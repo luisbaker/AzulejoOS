@@ -15,9 +15,17 @@ pub struct Apn {
     pub password: &'static str,
 }
 
-/// What the modem registers with, and what the internet goes through.
+/// What the modem registers with, and what the internet and the network's
+/// own calls go through.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Access { pub attach: Apn, pub internet: Apn }
+pub struct Access { pub attach: Apn, pub internet: Apn, pub ims: Option<Apn> }
+
+/// This system can't reach the old internet through IPv6 alone, so where the
+/// list has only that, both are asked for.
+fn with_ipv4(apn: Apn) -> Apn {
+    let both = |ip| if ip == 2 { 3 } else { ip };
+    Apn { ip: both(apn.ip), ip_abroad: both(apn.ip_abroad), ..apn }
+}
 
 fn ip(text: &str) -> u8 { match text { "6" => 2, "46" => 3, _ => 1 } }
 
@@ -38,7 +46,7 @@ fn of(network: &str, imsi: &str) -> Option<Access> {
     found.sort_by_key(|(everybody, ..)| *everybody);
     let first = |use_: &str| found.iter().find(|(_, uses, _)| uses.contains(&use_)).map(|(.., apn)| *apn);
     let internet = first("default")?;
-    Some(Access { attach: first("ia").unwrap_or(internet), internet })
+    Some(Access { attach: with_ipv4(first("ia").unwrap_or(internet)), internet: with_ipv4(internet), ims: first("ims") })
 }
 
 /// By the start of the subscriber's number, whose network has 5 or 6 digits.
@@ -67,6 +75,10 @@ mod tests {
         assert_eq!(find("208010000000001").unwrap().internet.name.split('.').next(), Some("orange"));
         assert_eq!(find("901370000000001").unwrap().internet.name, "mobiledata");
         assert_eq!(find("268010000000001").unwrap().internet.user, "vodafone");
+        let sfr = find("208100000000001").unwrap();
+        assert_eq!((sfr.ims.unwrap().name, sfr.internet.ip), ("ims", 3));
+        assert_eq!(find("208010000000001").unwrap().internet.ip, 3, "not IPv6 alone");
+        assert_eq!(find("901370000000001").unwrap().ims, None);
         assert_eq!(find("999990000000017"), None);
         assert_eq!((find(""), find("20801"), find("2080100000x")), (None, None, None));
     }

@@ -1,6 +1,6 @@
 [package]
 name = "azulejo-modem"
-description = "AzulejoOS's modem service: SIMs, network and mobile data"
+description = "AzulejoOS's modem service: SIMs, network, mobile data, calls and messages"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
