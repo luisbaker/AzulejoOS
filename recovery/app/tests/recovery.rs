@@ -64,7 +64,7 @@ fn recovery() {
     assert!(phone.table().is_none(), "looking at a file writes nothing");
     let good = image(0xA1, 9);
     let e = phone.install(Incoming::open(Cursor::new(&good)).unwrap(), &sum(b"x"), |_, _| {}).unwrap_err();
-    assert!(e.to_string().contains("soma"), "{e}");
+    assert!(e.to_string().contains("checksum"), "{e}");
     assert!(!phone.installed(Slot::A), "a wrong sum leaves nothing that looks whole");
     assert!(phone.activate(Slot::A).is_err());
     let cut = &good[..5 << 20];
@@ -114,12 +114,12 @@ fn recovery() {
         wait(40);
     };
     wait(50);
-    shot("1-inicio");
-    assert!(ElementHandle::find_by_accessible_label(&ui, "arrancar o AzulejoOS").next().is_none(), "nothing to start yet");
-    tap("instalar o sistema");
-    assert!(ui.get_text().contains("123456") && ui.get_text().contains("apaga tudo"));
-    shot("2-instalar");
-    tap("voltar"); tap("mais"); shot("3-mais"); tap("informação"); shot("4-info"); tap("voltar");
+    shot("1-home");
+    assert!(ElementHandle::find_by_accessible_label(&ui, "start AzulejoOS").next().is_none(), "nothing to start yet");
+    tap("install the system");
+    assert!(ui.get_text().contains("123456") && ui.get_text().contains("erases everything"));
+    shot("2-install");
+    tap("back"); tap("more"); shot("3-more"); tap("information"); shot("4-info"); tap("back");
 
     let http_server = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let port = http_server.server_addr().to_ip().unwrap().port();
@@ -144,7 +144,7 @@ fn recovery() {
     let t = put(good.clone(), sum(&good));
     while !matches!(shared.stage(), Stage::Ask { .. }) { wait(10) }
     wait(40);
-    shot("5-confirmar");
+    shot("5-confirm");
     menu.press(); // Power, on the first choice: no
     let r = finish(t);
     assert_eq!(r.0, 400, "{r:?}");
@@ -157,7 +157,7 @@ fn recovery() {
     menu.step(1); menu.press();
     let r = finish(t);
     assert_eq!(r, (200, "ok".into()));
-    shot("6-instalado");
+    shot("6-installed");
     let table = phone.table().unwrap();
     assert_eq!(table.active(), Some(Slot::A));
     let mut f = fs::File::open(root.join("dev/sda30")).unwrap();
@@ -176,7 +176,7 @@ fn recovery() {
     assert_eq!(phone.table().unwrap().active(), Some(Slot::A), "not used before it is activated");
     phone.activate(Slot::B).unwrap();
     assert!(read("system_b", new.len()) == new && read("system_a", good.len()) == good && &read("data", 9) == b"my photos");
-    tap("voltar"); tap("mais"); tap("trocar de sistema"); shot("7-trocar"); tap("usar o sistema A");
+    tap("back"); tap("more"); tap("switch system"); shot("7-switch"); tap("use system A");
     assert_eq!(phone.table().unwrap().active(), Some(Slot::A));
     assert_eq!(fs::read(root.join("dev/sda5")).unwrap(), vec![7; 4096], "the radio's parts are untouched");
 
@@ -190,8 +190,8 @@ fn recovery() {
     partition(root, "sdb1", "userdata", SPACE, 0);
     assert!(phone.disk("userdata").is_none(), "two of a name: never guess");
     fs::remove_dir_all(root.join("sys/class/block/sdb1")).unwrap();
-    tap("voltar"); shot("8-pronto");
-    tap("arrancar o AzulejoOS");
+    tap("back"); shot("8-ready");
+    tap("start AzulejoOS");
     assert_eq!(menu.ended(), Some(End::Start));
     let _ = Table::new(SPACE, &mut Cursor::new(vec![1; 99]));
 }

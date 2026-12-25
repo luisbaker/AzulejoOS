@@ -31,18 +31,18 @@ fn value<'a>(r: &'a Request, name: &'static str) -> &'a str { r.headers().iter()
 impl Page {
     fn handle(&self, mut r: Request) {
         // Another site can't reach us through a name of its own.
-        if value(&r, "Host") != self.host { return text(r, 403, "Endereço errado") }
+        if value(&r, "Host") != self.host { return text(r, 403, "Wrong address") }
         let (method, url) = (r.method().clone(), r.url().to_string());
         if (&method, url.as_str()) == (&Method::Get, "/") {
             let _ = r.respond(Response::from_string(include_str!("page.html")).with_header(header("Content-Type", "text/html; charset=utf-8"))
                 .with_header(header("Content-Security-Policy", "default-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")));
             return;
         }
-        if self.wrong.load(Ordering::Relaxed) >= MAX_WRONG { return text(r, 429, "Demasiados códigos errados. Reinicia o recovery") }
+        if self.wrong.load(Ordering::Relaxed) >= MAX_WRONG { return text(r, 429, "Too many wrong codes. Restart the recovery") }
         // In a header, which other sites aren't allowed to send.
         if value(&r, "X-Code") != self.shared.code {
             self.wrong.fetch_add(1, Ordering::Relaxed);
-            return text(r, 401, "O código não é o que o telemóvel mostra");
+            return text(r, 401, "That isn't the code on the phone");
         }
         self.wrong.store(0, Ordering::Relaxed);
         match (&method, url.as_str()) {
@@ -56,7 +56,7 @@ impl Page {
                 match all.iter().find(|(n, _)| Some(*n) == u.strip_prefix("/api/radio/")).map(|(_, d)| (File::open(&d.path), d.bytes)) {
                     Some((Ok(f), n)) => { let _ = r.respond(Response::new(200.into(), vec![], f.take(n), Some(n as usize), None)); }
                     Some((Err(e), _)) => text(r, 500, &e.to_string()),
-                    None => text(r, 404, "Não existe"),
+                    None => text(r, 404, "Not found"),
                 }
             }
             (Method::Post, "/api/owner") => {
@@ -77,19 +77,19 @@ impl Page {
                     Err(e) => text(r, 400, &e.to_string()),
                 }
             }
-            _ => text(r, 404, "Não existe"),
+            _ => text(r, 404, "Not found"),
         }
     }
 
     fn install(&self, r: &mut Request) -> io::Result<()> {
         let stop = |why: &str| Err(io::Error::other(why.to_string()));
         let sum = value(r, "X-Sha256").to_string();
-        if sum.len() != 64 || !sum.bytes().all(|b| b.is_ascii_hexdigit()) { return stop("Falta a soma SHA-256") }
-        let Some(owner) = self.owner.lock().unwrap().take() else { return stop("Faltam o nome e o PIN") };
-        if self.shared.busy() { return stop("Já há uma instalação em curso") }
+        if sum.len() != 64 || !sum.bytes().all(|b| b.is_ascii_hexdigit()) { return stop("The SHA-256 is missing") }
+        let Some(owner) = self.owner.lock().unwrap().take() else { return stop("The name and PIN are missing") };
+        if self.shared.busy() { return stop("An install is already running") }
         let image = Incoming::open(r.as_reader())?;
         let (slot, all) = self.phone.plan();
-        if !self.shared.ask(all, slot.letter(), self.ask) { return stop("Não foi confirmado no telemóvel") }
+        if !self.shared.ask(all, slot.letter(), self.ask) { return stop("It wasn't confirmed on the phone") }
         let total = image.bytes;
         let mut last = 0;
         let done = self.phone.install(image, &sum, |done, _| if done - last > 8 << 20 {

@@ -65,15 +65,15 @@ impl<R: Read> Incoming<R> {
         let more = read_up_to(&mut body, HEAD - head.len())?;
         head.extend(more);
         if head.len() < HEAD || head[1080..1082] != [0x53, 0xef] {
-            return Err(wrong("Este ficheiro não é uma imagem do sistema"));
+            return Err(wrong("This file isn't a system image"));
         }
         if head[1144..1160].split(|c| *c == 0).next() != Some(LABEL) {
-            return Err(wrong("Esta imagem não é um sistema que este telemóvel arranque"));
+            return Err(wrong("This image isn't a system that this phone can start"));
         }
         let word = |at: usize| u64::from(u32::from_le_bytes(head[at..at + 4].try_into().unwrap()));
         let shift = word(1024 + 24); let bytes = if shift <= 6 { word(1024 + 4) << (10 + shift) } else { 0 };
         if bytes < (64 << 10) {
-            return Err(wrong("A imagem do sistema está estragada"));
+            return Err(wrong("The system image is damaged"));
         }
         Ok(Incoming { body: Cursor::new(Vec::new()).chain(body), head, bytes, hash, count })
     }
@@ -96,8 +96,8 @@ impl Phone {
         Some(Disk { path: self.at("dev").join(e.file_name()), bytes: number("size")? * 512, read_only: number("ro")? != 0 })
     }
     fn space(&self) -> io::Result<Disk> {
-        let d = self.disk("userdata").ok_or_else(|| wrong("Não encontrei o espaço do sistema neste telemóvel"))?;
-        if d.read_only { Err(wrong("O espaço do sistema está protegido contra escrita")) } else { Ok(d) }
+        let d = self.disk("userdata").ok_or_else(|| wrong("The space for the system wasn't found on this phone"))?;
+        if d.read_only { Err(wrong("The space for the system is write-protected")) } else { Ok(d) }
     }
 
     pub fn table(&self) -> Option<Table> {
@@ -140,7 +140,7 @@ impl Phone {
         };
         let part = table.part(slot.partition()).unwrap().clone();
         if from.bytes > part.bytes() {
-            return Err(wrong("O sistema é maior do que o espaço dele"));
+            return Err(wrong("The system is bigger than its space"));
         }
         if fresh {
             // Whatever was here must not be found again in the new layout.
@@ -161,21 +161,21 @@ impl Phone {
                 Ok(0) => break,
                 Ok(n) => n,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(io::Error::new(e.kind(), format!("A transferência parou: {e}"))),
+                Err(e) => return Err(io::Error::new(e.kind(), format!("The transfer stopped: {e}"))),
             };
             if done + n as u64 > part.bytes() {
-                return Err(wrong("O sistema é maior do que o espaço dele"));
+                return Err(wrong("The system is bigger than its space"));
             }
             dev.write_all(&buffer[..n])?;
             done += n as u64;
             progress(done, from.bytes);
         }
         if done < from.bytes {
-            return Err(wrong("Faltou parte do sistema. Tenta outra vez"));
+            return Err(wrong("Part of the system is missing. Try again"));
         }
         let got: String = from.hash.lock().unwrap().clone().finalize().iter().map(|b| format!("{b:02x}")).collect();
         if !got.eq_ignore_ascii_case(sha256.trim()) {
-            return Err(wrong("A soma de verificação não coincide. O ficheiro está estragado ou não é o certo"));
+            return Err(wrong("The checksum doesn't match. The file is damaged or isn't the right one"));
         }
         dev.sync_all()?;
         dev.seek(SeekFrom::Start(part.offset()))?;
@@ -187,9 +187,9 @@ impl Phone {
     /// Starts from this slot from now on.
     pub fn activate(&self, slot: Slot) -> io::Result<()> {
         if !self.installed(slot) {
-            return Err(wrong(format!("Não há sistema no lado {}", slot.letter())));
+            return Err(wrong(format!("There is no system on side {}", slot.letter())));
         }
-        let mut t = self.table().ok_or_else(|| wrong("O AzulejoOS não está instalado"))?;
+        let mut t = self.table().ok_or_else(|| wrong("AzulejoOS isn't installed"))?;
         t.set_active(Some(slot));
         let mut dev = OpenOptions::new().write(true).open(self.space()?.path)?;
         t.write(&mut dev)?;
@@ -227,8 +227,8 @@ impl Phone {
     /// Loop devices over a slot's system and the owner's data.
     #[cfg(target_os = "linux")]
     pub fn map(&self, slot: Slot) -> io::Result<crate::linux::Map> {
-        let t = self.table().ok_or_else(|| wrong("O AzulejoOS não está instalado"))?;
-        let part = |n| t.part(n).ok_or_else(|| wrong("partições em falta"));
+        let t = self.table().ok_or_else(|| wrong("AzulejoOS isn't installed"))?;
+        let part = |n| t.part(n).ok_or_else(|| wrong("partitions are missing"));
         crate::linux::map(&self.space()?.path, part(slot.partition())?, part("data")?)
     }
 
@@ -239,13 +239,13 @@ impl Phone {
             let mut out = String::new();
             for slot in [Slot::A, Slot::B].into_iter().filter(|s| self.installed(*s)) {
                 let map = self.map(slot)?;
-                out += &format!("Sistema {}\n{}\n", slot.letter(), self.run("e2fsck", &["-f", "-p", &map.system.to_string_lossy()])?);
-                if !out.contains("Os teus dados") { out += &format!("Os teus dados\n{}\n", self.run("e2fsck", &["-f", "-p", &map.data.to_string_lossy()])?) }
+                out += &format!("System {}\n{}\n", slot.letter(), self.run("e2fsck", &["-f", "-p", &map.system.to_string_lossy()])?);
+                if !out.contains("Your data") { out += &format!("Your data\n{}\n", self.run("e2fsck", &["-f", "-p", &map.data.to_string_lossy()])?) }
                 crate::linux::unmap(&map)?;
             }
             if !out.is_empty() { return Ok(out) }
         }
-        Ok("Não há nada instalado para reparar.".into())
+        Ok("Nothing is installed, so there is nothing to repair.".into())
     }
 
     pub fn logs(&self) -> String {
@@ -253,19 +253,19 @@ impl Phone {
         let mut add = |title: &str, text: String| if !text.is_empty() { out += &format!("== {title}\n{text}\n") };
         let crash: String = fs::read_dir(self.at("sys/fs/pstore")).into_iter().flatten().flatten()
             .filter_map(|e| fs::read(e.path()).ok()).map(|b| String::from_utf8_lossy(&b).into_owned()).collect();
-        add("arranque anterior", crash);
-        add("arranque atual", self.run("dmesg", &[]).unwrap_or_else(|e| e.to_string()));
+        add("the start before", crash);
+        add("this start", self.run("dmesg", &[]).unwrap_or_else(|e| e.to_string()));
         out
     }
     pub fn info(&self) -> String {
         let read = |p: &str| fs::read_to_string(self.at(p)).unwrap_or_default().replace('\0', " ").trim().to_string();
-        let disk = self.disk("userdata").map(|d| format!("{} GB", d.bytes / 1_000_000_000)).unwrap_or("não encontrado".into());
-        let side = |s| match (self.installed(s), self.table().and_then(|t| t.active()) == Some(s)) { (true, true) => "em uso", (true, false) => "instalado", _ => "vazio" };
+        let disk = self.disk("userdata").map(|d| format!("{} GB", d.bytes / 1_000_000_000)).unwrap_or("not found".into());
+        let side = |s| match (self.installed(s), self.table().and_then(|t| t.active()) == Some(s)) { (true, true) => "in use", (true, false) => "installed", _ => "empty" };
         let battery = fs::read_dir(self.at("sys/class/power_supply")).into_iter().flatten().flatten()
-            .filter_map(|e| fs::read_to_string(e.path().join("capacity")).ok()).next().map(|c| format!("{}%", c.trim())).unwrap_or("desconhecida".into());
-        format!("Telemóvel: {}\nKernel: {}\nBateria: {battery}\nEspaço: {disk}\nSistema A: {}\nSistema B: {}\nPartições do rádio protegidas: {}",
+            .filter_map(|e| fs::read_to_string(e.path().join("capacity")).ok()).next().map(|c| format!("{}%", c.trim())).unwrap_or("unknown".into());
+        format!("Phone: {}\nKernel: {}\nBattery: {battery}\nStorage: {disk}\nSystem A: {}\nSystem B: {}\nRadio partitions protected: {}",
             read("proc/device-tree/model"), read("proc/sys/kernel/osrelease"), side(Slot::A), side(Slot::B),
-            if self.radio().iter().all(|d| d.1.read_only) { "sim" } else { "NÃO" })
+            if self.radio().iter().all(|d| d.1.read_only) { "yes" } else { "NO" })
     }
 
     /// The parts that can't be made again if lost. Only ever read.
@@ -283,13 +283,13 @@ impl Phone {
 pub fn first_start(user: &str, password: &str, zone: &str) -> Result<String, String> {
     let name = |s: &str| s.starts_with(|c: char| c.is_ascii_lowercase()) && s.len() <= 32 && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c));
     if !name(user) || ["root", "alarm", "admin", "omamobile", "omarchy", "sddm", "builder", "bin", "mail", "http", "git"].contains(&user) {
-        return Err("Nome: letras minúsculas, números, - e _, a começar por uma letra".into());
+        return Err("Name: lower-case letters, numbers, - and _, starting with a letter".into());
     }
     if password.chars().count() < 4 || password.chars().any(char::is_control) {
-        return Err("O PIN ou palavra-passe precisa de pelo menos 4 caracteres".into());
+        return Err("The PIN or password needs at least 4 characters".into());
     }
     if zone.is_empty() || !zone.chars().all(|c| c.is_ascii_alphanumeric() || "/_+-".contains(c)) {
-        return Err("Fuso horário inválido".into());
+        return Err("The time zone isn't valid".into());
     }
     let credential = if password.chars().all(|c| c.is_ascii_digit()) { "pin" } else { "password" };
     let hash = crate::hash_password(password)?;

@@ -27,7 +27,7 @@ export component Screen inherits Window {
         height: max(0px, parent.height - self.y - root.list-height - 48px - (root.progress >= 0 ? 60px : 0px));
         content-width: self.width;
         content-height: max(self.height, words.preferred-height);
-        words := Text { width: parent.width; text: root.text; color: white; wrap: word-wrap; font-size: root.small ? 12px : 19px; }
+        words := Text { x: 0; y: 0; width: parent.width; height: self.preferred-height; text: root.text; color: white; wrap: word-wrap; font-size: root.small ? 12px : 19px; }
     }
     if root.progress >= 0: Rectangle {
         x: 20px; y: parent.height - root.list-height - 84px; width: parent.width - 40px; height: 14px;
