@@ -12,20 +12,48 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
   <img src="docs/images/messages.png" width="19%" alt="A conversation in the Messages app">
 </p>
 
-*Taken in the PC simulator, with made-up data.*
+*The first version, in a PC simulator with made-up data. Pictures of the new one come with the image.*
 
 > [!WARNING]
 > **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Wi-Fi, Bluetooth, sound and calls don't work in the AzulejoOS image yet.
 
 ## Where it stands
 
-| Part | State |
+*Updated on 25 December 2026.*
+
+**Works, on a real Pixel 7 Pro**
+
+- [x] The recovery starts, with screen, touch and volume keys
+- [x] Its own partitions, with room for two systems (A and B)
+- [x] Installing a system over USB from the browser, with its checksum verified
+- [x] Starting the installed system (tested with Omamobile's image)
+- [x] Saving the radio's partitions (IMEI and calibration) on the computer
+
+**Being worked on now**
+
+- [ ] **AzulejoOS's own small image**, built by GitHub: only the kernel, drivers and hardware support underneath, and our interface on top. It hasn't started on a phone yet
+- [ ] **Start screen, lock with PIN, all apps and settings**, in Rust and Slint
+- [ ] **Phone, Messages and Notes** in Rust, in English and Portuguese. They build and pass their touch tests on a PC
+- [ ] **Building the base ourselves** from [`base/`](base): hardware support, graphics driver and tools
+- [ ] **Wi-Fi in the recovery** (WPA2, and WPA3 where the chip allows it): it downloads AzulejoOS and installs it, with no cable or computer
+
+**Missing**
+
+| Area | What |
 | --- | --- |
-| Recovery with two systems (A/B) in its own partitions | Works on a real Pixel 7 Pro: screen, touch, USB, installing and starting a system (tested with Omamobile's image) |
-| AzulejoOS image | Being built on GitHub; not started on a phone yet |
-| Start screen, lock and settings in Rust and Slint | First version |
-| Phone, Messages and Notes in Rust and Slint | Being finished; English and Portuguese |
-| Setup on the phone, Wi-Fi, sound, updates | Not started |
+| First start | Language, Wi-Fi, name and PIN on the phone itself |
+| Connections | Wi-Fi, Bluetooth, mobile data, hotspot, airplane mode, NFC |
+| Phone | Real calls and texts in our image; SIM PIN; eSIM; networks outside the US; **emergency calls** |
+| Sound and camera | Speakers, microphone, volume keys, notification sounds, camera and gallery |
+| Interface | Moving and resizing tiles, status bar with signal, quick settings, notifications, task switcher, gestures, rotation, brightness |
+| Apps | Clock with alarms, calculator, calendar, contacts, browser, files, music, email, maps, an app store |
+| Updates | Downloaded on the phone, into the other system, with a way back |
+| Security | Encrypted storage, a lock that no app can cover, permissions per app, signed images, backups |
+| Android apps | Through Waydroid |
+| Base | Building the kernel here, with the boot files that start it |
+| Phones | Any other than the Pixel 7 Pro |
+
+The details of each one are in the [road map](docs/ROADMAP.md).
 
 ## What is here
 
@@ -59,17 +87,9 @@ cd sdk
 ../.venv/bin/python -m azulejo run ../apps/telefone    # an app, with a pretend modem
 ```
 
-## What needs doing
+## Helping
 
-The full list is in [docs/ROADMAP.md](docs/ROADMAP.md). First:
-
-1. **Start the AzulejoOS image on a real Pixel 7 Pro.**
-2. **Setup on the phone**: language, Wi-Fi, name and PIN, with no computer.
-3. **Wi-Fi, Bluetooth and sound** with no extra steps for the owner. They need Google's firmware, which can't be handed out here.
-4. **Calls, texts and data**, and SIM cards outside the US: only proven on one US network, by Omamobile.
-5. **Emergency calls.** They depend on the modem work in Omamobile.
-6. **Updates on the phone**, into the other system, with a way back.
-7. **Clock with alarms, calculator, calendar, music and email** apps, and more languages.
+Pick something from "Missing" above, or try the recovery on a Pixel 7 Pro and write down what happens in [`device/cheetah/README.md`](device/cheetah/README.md). For another phone, start with [device/README.md](device/README.md).
 
 ## Tests
 
