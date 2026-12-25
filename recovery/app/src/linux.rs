@@ -174,6 +174,6 @@ pub fn dhcp_server(interface: &str) -> io::Result<()> {
 }
 
 pub fn log(words: &str) {
-    if let Ok(mut k) = OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open("/dev/kmsg") { let _ = writeln!(k, "azulejo: {words}"); }
+    if let Ok(mut k) = OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open("/dev/kmsg") { let _ = k.write_all(format!("azulejo: {words}\n").as_bytes()); }
     eprintln!("azulejo: {words}");
 }

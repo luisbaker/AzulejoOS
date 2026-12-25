@@ -3,7 +3,7 @@
 A recovery for phones with an unlocked bootloader, written in Rust and Slint. It starts from the phone's boot memory, so it works with no system installed or a broken one.
 
 > [!WARNING]
-> **It has never run on a phone.** It was tested on a PC, on a made-up phone. The first install erases everything on the phone.
+> **Early days.** It first started on a real Pixel 7 Pro on 2026-12-25: screen, touch, the USB page and the write protection work. Installing has only been tested on a PC so far. The first install erases everything on the phone.
 
 ## What it does
 
@@ -11,6 +11,7 @@ A recovery for phones with an unlocked bootloader, written in Rust and Slint. It
 - **Two systems, A and B**, in AzulejoOS's own partitions. A new version goes to the side that isn't in use, and your files stay. You can switch back from the menu.
 - **Repairs** the file systems, and shows the **logs** of this start and of the one before, if it crashed.
 - **Saves the radio's partitions** (IMEI and calibration) on the computer. They are only ever read.
+- **Broken glass:** the code is also in `/run/azulejo-code`, for the root shell on the cable.
 - **Debugging:** a root shell on the USB serial port, and SSH when the base's image has your key.
 
 It works with touch, or with the volume keys to move and Power to choose.
@@ -57,7 +58,7 @@ To take it out, write the release's own `init_boot.img` to `init_boot_b`. To go 
 
 ## Known limits
 
-- The bootloader must place `init_boot`'s files after the vendor ones. Android's documentation says so; nobody has checked it with this image.
+- The bootloader must place `init_boot`'s files after the vendor ones. Android's documentation says so, and it does on the Pixel 7 Pro.
 - Systems A and B share one kernel, in the phone's slot B. Going back to a system made for another kernel version can leave it without drivers, until that version's boot images are written too.
 - A kernel update from Omamobile writes `init_boot_b` again, which removes the recovery. Write it again afterwards.
 - Wi-Fi, Bluetooth and sound need Google's firmware, which the recovery doesn't install yet. Omamobile's `tools/phone-provision` does, from a Linux computer.

@@ -72,6 +72,8 @@ mod app {
         let (window, scale) = window(screen.width, screen.height)?;
 
         let shared = Shared::new(new_code()?);
+        // Also for the root shell on the cable, where the glass is broken.
+        azulejo_recovery::system::write_private("/run/azulejo-code".as_ref(), &format!("{}\n", shared.code))?;
         thread::spawn(|| if let Err(e) = linux::dhcp_server("usb0") { linux::log(&format!("dhcp: {e}")) });
         let (p, s) = (phone.clone(), shared.clone());
         thread::spawn(move || loop {
