@@ -1,8 +1,8 @@
 # AzulejoOS
 
-**A mobile operating system with live tiles, for everyday phones.** The goal is everything people expect from an Android phone, with a clean, tile-based interface, its own apps and its own app SDK. The first phone is the Pixel 7 Pro.
+**A mobile operating system with live tiles, for everyday phones.** The goal is everything people expect from a phone, with a clean, tile-based interface, its own apps and its own app SDK. The first phone is the Pixel 7 Pro.
 
-AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware support comes from [Omamobile](https://github.com/omamobile/omamobile): Arch Linux ARM with a mainline kernel. *Azulejo* is Portuguese for a decorated tile.
+AzulejoOS is its own system, built on Linux. Hardware support comes from [Omamobile](https://github.com/omamobile/omamobile): Arch Linux ARM with a mainline kernel. *Azulejo* is Portuguese for a decorated tile.
 
 <p>
   <img src="docs/images/start.png" width="19%" alt="Start screen with live tiles">
@@ -24,7 +24,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 **Works, on a real Pixel 7 Pro**
 
 - [x] The recovery starts, with screen and touch
-- [x] Its own partitions, apart from Android's
+- [x] Its own partitions, in its own format
 - [x] Installing a system over USB from the browser, with its checksum verified
 - [x] Starting the installed system (tested with Omamobile's image)
 - [x] Saving the radio's partitions (IMEI and calibration) on the computer
@@ -50,7 +50,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 | Apps | Clock with alarms, calculator, calendar, contacts, browser, files, music, email, maps, an app store |
 | Updates | Downloaded on the phone and installed by the recovery |
 | Security | Encrypted storage, a lock that no app can cover, permissions per app, signed images, backups |
-| Android apps | Through Waydroid |
+| APK apps | Through Waydroid |
 | Base | Building the kernel here, with the boot files that start it |
 | Phones | Any other than the Pixel 7 Pro |
 
@@ -60,7 +60,7 @@ The details of each one are in the [road map](docs/ROADMAP.md). How everything s
 
 | Folder | What it is |
 | --- | --- |
-| [`recovery/`](recovery) | The recovery: installs over USB, repairs, needs no Android partitions of its own: [recovery/README.md](recovery/README.md) |
+| [`recovery/`](recovery) | The recovery: installs over USB, repairs, needs no partitions of its own: [recovery/README.md](recovery/README.md) |
 | [`system/`](system) | The recipe of the image, the session's files, and the test that starts it without a phone |
 | [`base/`](base) | What the system needs from Omamobile, with its licence: the Pixel's hardware support, kernel settings, graphics, modem, sound |
 | [`shell/`](shell) | The start screen with live tiles, all apps, settings and the lock |

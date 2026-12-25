@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Android's logical partitions, after AOSP's liblp metadata_format.h.
+//! Logical partitions, after AOSP's liblp metadata_format.h.
 //!
 //! `super` holds: 4096 reserved bytes, the geometry and its backup (4096
 //! each), one metadata copy per slot, then the backups of all of those.
@@ -48,7 +48,7 @@ impl PartitionInfo {
     }
 }
 
-/// Android's `super` partition.
+/// The phone's `super` partition.
 pub struct Super {
     size: u64,
     /// One table for each metadata slot, or why it can't be read.

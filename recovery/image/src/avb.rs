@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Android Verified Boot: the hash footer at the end of a partition.
+//! Verified boot (AVB): the hash footer at the end of a partition.
 //!
 //! Writes the same bytes as `avbtool add_hash_footer --algorithm
 //! SHA256_RSA4096`. An unlocked bootloader takes any key, but wants a
@@ -29,7 +29,7 @@ pub struct Params {
     pub partition: String,
     pub partition_size: usize,
     /// Always the descriptor's own value. A higher one than the owner's
-    /// Android has would lock that Android out.
+    /// original system has would lock that system out.
     pub rollback_index: u64,
     pub security_patch: String,
 }

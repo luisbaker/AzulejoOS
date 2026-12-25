@@ -7,7 +7,7 @@
 | File | What it does |
 | --- | --- |
 | `source` | The pinned source, compiler and originals |
-| `toolchain` | Fetches the compiler and Android's image tools, each checked by SHA-256 |
+| `toolchain` | Fetches the compiler and the image tools, each checked by SHA-256 |
 | `build` | Kernel, modules, device trees and boot images |
 | `package` | The package, with base's PKGBUILD and its tests |
 | `check` | Fails unless `boot.img` holds the package's kernel to the byte, and every module is for its release |
@@ -17,8 +17,8 @@
 
 - **Source:** [omamobile/linux-omamobile](https://github.com/omamobile/linux-omamobile), tag `kernel-2026.11.24`, commit `00860bdedea4`. There are no patches to add: they are commits there.
 - **Settings:** arm64's `defconfig`, then `base/kernel/configs/omamobile.config`, then the release name, as `omamobile kernel --release` does.
-- **Compiler:** Omamobile's releases use Android's clang r596125 for x86. This uses the same version, made for ARM computers: another build of it, made with fewer speed-ups, so it is slower and the bytes of the kernel differ. `omamobile kernel --release` refuses ARM computers, so `build` has its steps instead.
-- **Boot images:** by `base/bin/omamobile`, unchanged. `boot` and `init_boot` are signed with Android's public test key, as Omamobile's are: an unlocked phone wants a signature there but takes any. It protects nothing.
+- **Compiler:** Omamobile's releases use Google's clang r596125 for x86. This uses the same version, made for ARM computers: another build of it, made with fewer speed-ups, so it is slower and the bytes of the kernel differ. `omamobile kernel --release` refuses ARM computers, so `build` has its steps instead.
+- **Boot images:** by `base/bin/omamobile`, unchanged. `boot` and `init_boot` are signed with a public test key, as Omamobile's are: an unlocked phone wants a signature there but takes any. It protects nothing.
 - **Name:** the release is Omamobile's, as the package's rules need. `uname -v` and `/proc/version` tell them apart: ours says `azulejoos@github`.
 
 ## Compared with

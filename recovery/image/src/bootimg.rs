@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Android boot images: reads vendor boot v3 and v4, writes init_boot v4.
+//! Boot images: reads vendor boot v3 and v4, writes init_boot v4.
 //! Offsets are those of AOSP's bootimg.h; all numbers are little endian.
 
 use crate::bytes::{index, le32, le64, pad, round_up, slice, text};
@@ -14,7 +14,7 @@ pub const PAGE: usize = 4096;
 const BOOT_V3_HEADER: usize = 1580;
 const BOOT_V4_HEADER: usize = 1584;
 
-/// The bootloader loads these only for Android's own recovery mode.
+/// The bootloader loads these only for the original recovery mode.
 const TYPE_RECOVERY: u32 = 2;
 
 pub struct VendorRamdisk<'a> {

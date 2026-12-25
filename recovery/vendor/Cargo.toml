@@ -4,7 +4,7 @@ name = "azulejo-vendor"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Reads firmware files out of Android's vendor partition, inside super"
+description = "Reads firmware files out of the phone's vendor partition, inside super"
 publish = false
 
 [dependencies]

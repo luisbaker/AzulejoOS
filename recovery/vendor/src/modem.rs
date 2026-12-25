@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Makes the small Android folder that the modem's two programs run in,
+//! Makes the small folder that the modem's two programs run in,
 //! from the phone's own partitions: `cbd`, which starts the modem, `rfsd`,
 //! which serves its files, a shell for `cbd`, and what those link to.
 
@@ -15,7 +15,7 @@ use crate::{apex, elf, Super};
 
 const RUNTIME: &str = "apex/com.android.runtime";
 const LOADER: &str = "apex/com.android.runtime/bin/linker64";
-/// Android's own C library: always from the runtime.
+/// Their own C library: always from the runtime.
 const BIONIC: [&str; 4] = ["libc.so", "libm.so", "libdl.so", "libdl_android.so"];
 const FROM_VENDOR: [&str; 3] = ["vendor/lib64", "vendor/lib64/hw", "system/lib64"];
 const FROM_SYSTEM: [&str; 2] = ["system/lib64", "vendor/lib64"];
@@ -33,13 +33,13 @@ const TOYBOX: [&str; 8] = ["tar", "timeout", "gunzip", "mkdir", "chmod", "rm", "
 const MAX_FILE: u64 = 64 << 20;
 
 /// The three partitions, unmounted in this order.
-struct Android {
+struct Original {
     runtime: Mount,
     system: Mount,
     vendor: Mount,
 }
 
-impl Android {
+impl Original {
     /// Where a path of the folder is on this system, after its links.
     fn find(&self, path: &str) -> io::Result<PathBuf> {
         let mut path = PathBuf::from(path);
@@ -96,10 +96,10 @@ fn plain(path: &Path) -> io::Result<PathBuf> {
 type Files = BTreeMap<String, (Vec<u8>, bool)>;
 
 /// A program and every library that it needs, and those need.
-fn program(android: &Android, path: &str, places: &[&str], files: &mut Files) -> io::Result<()> {
+fn program(original: &Original, path: &str, places: &[&str], files: &mut Files) -> io::Result<()> {
     let (mut todo, mut seen) = (vec![path.to_string()], BTreeSet::new());
     while let Some(path) = todo.pop() {
-        let (data, run) = android.read(&path)?;
+        let (data, run) = original.read(&path)?;
         for name in elf::needs(&data).map_err(|e| context(&path, e))?.libraries {
             if !seen.insert(name.clone()) || BIONIC.contains(&name.as_str()) {
                 continue;
@@ -107,7 +107,7 @@ fn program(android: &Android, path: &str, places: &[&str], files: &mut Files) ->
             if name.contains('/') {
                 return Err(bad(format!("{path} needs {name:?}")));
             }
-            let place = places.iter().map(|p| format!("{p}/{name}")).find(|p| android.find(p).is_ok());
+            let place = places.iter().map(|p| format!("{p}/{name}")).find(|p| original.find(p).is_ok());
             todo.push(place.ok_or_else(|| bad(format!("{path} needs {name}, which isn't there")))?);
         }
         files.insert(path, (data, run));
@@ -115,41 +115,41 @@ fn program(android: &Android, path: &str, places: &[&str], files: &mut Files) ->
     Ok(())
 }
 
-fn folder(android: &Android, path: &str, files: &mut Files) -> io::Result<()> {
-    for entry in fs::read_dir(android.find(path)?)? {
+fn folder(original: &Original, path: &str, files: &mut Files) -> io::Result<()> {
+    for entry in fs::read_dir(original.find(path)?)? {
         let entry = entry?;
         let name = entry.file_name().into_string().map_err(|_| bad("a name isn't text"))?;
         let path = format!("{path}/{name}");
         if entry.file_type()?.is_dir() {
-            folder(android, &path, files)?;
+            folder(original, &path, files)?;
         } else {
-            let data = android.read(&path)?;
+            let data = original.read(&path)?;
             files.insert(path, data);
         }
     }
     Ok(())
 }
 
-fn gather(android: &Android) -> io::Result<Files> {
+fn gather(original: &Original) -> io::Result<Files> {
     let mut files = Files::new();
     for path in ["vendor/bin/cbd", "vendor/bin/rfsd"] {
-        program(android, path, &FROM_VENDOR, &mut files)?;
+        program(original, path, &FROM_VENDOR, &mut files)?;
     }
     for path in ["system/bin/sh", "system/bin/toybox"] {
-        program(android, path, &FROM_SYSTEM, &mut files)?;
+        program(original, path, &FROM_SYSTEM, &mut files)?;
     }
     let has = |path: &str, what: &[u8]| files[path].0.windows(what.len()).any(|w| w == what);
     if !has("vendor/bin/cbd", b"CP Boot Daemon") || !has("vendor/bin/rfsd", b"/dev/umts_rfs0") {
         return Err(bad("these aren't the modem's programs"));
     }
     for path in FILES {
-        files.insert(path.into(), android.read(path)?);
+        files.insert(path.into(), original.read(path)?);
     }
-    folder(android, NETWORKS, &mut files)?;
-    files.insert(LOADER.into(), android.read(LOADER)?);
+    folder(original, NETWORKS, &mut files)?;
+    files.insert(LOADER.into(), original.read(LOADER)?);
     for name in BIONIC {
         let path = format!("{RUNTIME}/lib64/bionic/{name}");
-        let data = android.read(&path)?;
+        let data = original.read(&path)?;
         files.insert(path, data);
     }
     Ok(files)
@@ -184,7 +184,7 @@ pub fn modem(super_path: &Path, out: &Path) -> io::Result<usize> {
     let sup = Super::open(&back)?;
     let mut errors = Vec::new();
     for vendor in sup.vendors()? {
-        // The two sides of the same Android belong together.
+        // The two sides of the same system belong together.
         let name = vendor.name.replace("vendor", "system");
         let of = sup.partitions().into_iter().filter(|p| p.name == name && p.size > 0);
         for system in of.map(|p| sup.region(&p)) {
@@ -194,7 +194,7 @@ pub fn modem(super_path: &Path, out: &Path) -> io::Result<usize> {
                 let apex = File::open(system.root().join("system").join(format!("{RUNTIME}.apex")))?;
                 let size = apex.metadata()?.len();
                 let runtime = Mount::new(&apex, &apex::payload(&mut apex.try_clone()?, size)?)?;
-                gather(&Android { runtime, system, vendor })
+                gather(&Original { runtime, system, vendor })
             };
             match get() {
                 Ok(files) => {

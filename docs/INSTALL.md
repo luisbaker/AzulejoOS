@@ -6,7 +6,7 @@
 
 ## Before you start
 
-- **Everything on the phone is erased.** To go back, install Android again with Google's own web tool.
+- **Everything on the phone is erased.** To go back, install the phone's original system again with Google's own web tool.
 - **Emergency calls (112, 911) don't work.** Carry another phone.
 - **The phone's storage isn't encrypted.** Someone who finds it can read it.
 - The bootloader must be unlockable: *Settings > System > Developer options > OEM unlocking*. Phones sold by carriers often aren't.
@@ -38,4 +38,4 @@ azulejo-shell disable         # Omamobile's home screen again
 sudo pacman -R azulejo        # and the package
 ```
 
-If the screen stays black, connect over USB from the computer (`tools/phone-ssh` in Omamobile's bundle) and run `azulejo-shell disable` as the phone's user. To return to Android, see "Going back to Android" in Omamobile's guide.
+If the screen stays black, connect over USB from the computer (`tools/phone-ssh` in Omamobile's bundle) and run `azulejo-shell disable` as the phone's user. To return to the phone's original system, see Omamobile's guide.

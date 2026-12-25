@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! AzulejoOS's own partitions: a plain GPT inside the one big partition the
-//! phone gives us, so nothing here depends on Android's formats and the
+//! phone gives us, so nothing here depends on another system's formats and the
 //! phone's own table, which also lists the radio's calibration, is never
 //! written.
 

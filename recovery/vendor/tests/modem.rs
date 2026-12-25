@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! The modem's folder out of made-up Android partitions. Needs what
+//! The modem's folder out of made-up partitions. Needs what
 //! collect.rs does.
 #![cfg(target_os = "linux")]
 mod common;
@@ -38,10 +38,10 @@ fn ext4(root: &Path) -> Vec<u8> {
     fs::read(img).unwrap()
 }
 
-struct Android(PathBuf);
+struct Original(PathBuf);
 
-impl Android {
-    fn new() -> Android {
+impl Original {
+    fn new() -> Original {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("modem");
         let _ = fs::remove_dir_all(&dir);
         let (v, s, r) = (dir.join("vendor"), dir.join("system"), dir.join("runtime"));
@@ -64,7 +64,7 @@ impl Android {
             file(&r, &format!("lib64/bionic/{l}"), l);
         }
         file(&s, "system/apex/com.android.runtime.apex", make_apex(&ext4(&r), 0));
-        Android(dir)
+        Original(dir)
     }
     fn make(&self) -> PathBuf {
         let (vendor, system) = (ext4(&self.0.join("vendor")), ext4(&self.0.join("system")));
@@ -86,10 +86,10 @@ fn makes_the_modems_folder() {
     if !ready() {
         return;
     }
-    let android = Android::new();
-    let sup = android.make();
+    let original = Original::new();
+    let sup = original.make();
     let before = sha256_hex(&fs::read(&sup).unwrap());
-    let out = android.0.join("out");
+    let out = original.0.join("out");
     file(&out, "old", "from before");
     modem(&sup, &out).unwrap();
     assert_eq!(sha256_hex(&fs::read(&sup).unwrap()), before, "super changed");
@@ -113,24 +113,24 @@ fn makes_the_modems_folder() {
 
     // What fails leaves the folder that was there.
     let refused = |why: &str| {
-        let e = modem(&android.make(), &out).unwrap_err().to_string();
+        let e = modem(&original.make(), &out).unwrap_err().to_string();
         assert!(e.contains(why), "{e}");
         assert!(has("vendor/bin/rfsd"));
     };
-    let deep = android.0.join("system/system/lib64/libdeep.so");
+    let deep = original.0.join("system/system/lib64/libdeep.so");
     fs::remove_file(&deep).unwrap();
     refused("needs libdeep.so, which isn't there");
     symlink("/etc/passwd", &deep).unwrap();
     refused("libdeep.so");
-    file(&android.0.join("system"), "system/lib64/libdeep.so.1", elf(&[], ""));
+    file(&original.0.join("system"), "system/lib64/libdeep.so.1", elf(&[], ""));
     fs::remove_file(&deep).unwrap();
     symlink("libdeep.so.1", &deep).unwrap();
-    modem(&android.make(), &out).unwrap();
-    file(&android.0.join("vendor"), "bin/rfsd", elf(&[], "something else"));
+    modem(&original.make(), &out).unwrap();
+    file(&original.0.join("vendor"), "bin/rfsd", elf(&[], "something else"));
     refused("aren't the modem's programs");
-    file(&android.0.join("vendor"), "bin/rfsd", &elf(&["libc.so"], "")[..200]);
+    file(&original.0.join("vendor"), "bin/rfsd", &elf(&["libc.so"], "")[..200]);
     refused("rfsd");
-    let runtime = ext4(&android.0.join("runtime"));
-    file(&android.0.join("system"), "system/apex/com.android.runtime.apex", make_apex(&runtime, 8));
+    let runtime = ext4(&original.0.join("runtime"));
+    file(&original.0.join("system"), "system/apex/com.android.runtime.apex", make_apex(&runtime, 8));
     refused("compressed");
 }

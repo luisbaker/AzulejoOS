@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! Copies the Wi-Fi and Bluetooth firmware, and the modem's programs, out of
-//! Android's `vendor` and `system`, which are logical partitions inside
+//! The phone's `vendor` and `system`, which are logical partitions inside
 //! `super`. Never writes to `super`. Its metadata is not trusted; the ext4 in
 //! it is the kernel's to read, mounted read-only.
 

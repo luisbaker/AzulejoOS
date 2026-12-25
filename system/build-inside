@@ -40,7 +40,7 @@ modinfo -b "$T" -k "$RELEASE" -n brcmfmac pcie-gs201-cp cpif shm_ipc f2fs
 done_
 
 step "The modem"
-# From the position package only what runs Android's programs; no position yet.
+# From the position package only what runs the modem's programs; no position yet.
 v=$T/usr/lib/omamobile-vendor
 install -Dm755 -t "$v" /src/base/packages/omamobile-gnss/lib/omamobile-vendor-chroot
 install -Dm644 -t "$v" /packages/omamobile-fp-shim.so

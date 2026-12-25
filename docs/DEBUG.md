@@ -1,6 +1,6 @@
 # Debugging over the USB cable
 
-Like Android's USB debugging: off until the phone's owner allows a computer,
+Off until the phone's owner allows a computer,
 and then only for that computer's key. It listens on the cable alone, never on
 Wi-Fi or mobile data, and no password opens it.
 

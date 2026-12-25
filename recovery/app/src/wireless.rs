@@ -10,19 +10,19 @@ use crate::{linux::log, online::{Image, Net, Network, Refused}};
 const FOLDER: &str = "/azulejo/wifi";
 
 /// Dropped in this order: the address goes before the Wi-Fi.
-pub struct Wireless { connection: Option<Connection>, wifi: Option<Wifi>, seen: Vec<wifi::Network>, android: PathBuf }
+pub struct Wireless { connection: Option<Connection>, wifi: Option<Wifi>, seen: Vec<wifi::Network>, original: PathBuf }
 
 fn no(why: impl Into<String>) -> io::Error { io::Error::other(why.into()) }
 
 impl Wireless {
-    /// `android` is the partition with Google's firmware, only ever read.
+    /// `original` is the partition with Google's firmware, only ever read.
     /// None where this recovery has no drivers.
-    pub fn new(android: PathBuf) -> Option<Self> {
-        std::path::Path::new(FOLDER).join("start.sh").exists().then_some(Wireless { connection: None, wifi: None, seen: vec![], android })
+    pub fn new(original: PathBuf) -> Option<Self> {
+        std::path::Path::new(FOLDER).join("start.sh").exists().then_some(Wireless { connection: None, wifi: None, seen: vec![], original })
     }
     fn start(&self) -> io::Result<Wifi> {
         if wifi::interface().is_none() {
-            let files = azulejo_vendor::collect(&self.android, "/lib/firmware".as_ref()).map_err(|e| no(format!("Android's Wi-Fi files can't be read: {e}")))?;
+            let files = azulejo_vendor::collect(&self.original, "/lib/firmware".as_ref()).map_err(|e| no(format!("the phone's own Wi-Fi files can't be read: {e}")))?;
             for f in files { log(&format!("firmware {}: {} bytes, {:?}", f.name, f.size, f.check)) }
             // Always the owner's own choice, so it may try again after a start that hung.
             let o = Command::new("/bin/sh").args([&format!("{FOLDER}/start.sh"), "start", "--again"]).output()?;

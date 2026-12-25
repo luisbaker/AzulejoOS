@@ -81,7 +81,7 @@ jobs:
   driver:
     uses: ./.github/workflows/driver.yml
 
-  # What Android's programs expect around them, for their own C library.
+  # What the modem's programs expect around them, for their own C library.
   shim:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

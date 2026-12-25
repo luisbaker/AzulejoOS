@@ -1,6 +1,6 @@
 # AzulejoOS: o sistema completo
 
-Um sistema de telemóvel ao estilo Windows Phone para o Pixel 7 Pro, com as funções que se esperam de um Android. Este ficheiro é o mapa: o que existe, quem o fornece e o que falta.
+Um sistema de telemóvel ao estilo Windows Phone para o Pixel 7 Pro, com as funções que se esperam de um telemóvel. Este ficheiro é o mapa: o que existe, quem o fornece e o que falta.
 
 Atualizado a 25/12/2026. Os estados do hardware vêm da documentação do Omamobile (versão 2026.11.24). **Nada disto foi ainda testado por nós num Pixel 7 Pro.**
 
@@ -14,7 +14,7 @@ Atualizado a 25/12/2026. Os estados do hardware vêm da documentação do Omamob
 | Interface | Barra de estado, definições rápidas, bloqueio, teclado, multitarefa | Omamobile (por redesenhar) |
 | Serviços | Modem, SIM, Wi-Fi, som, câmara, GPS, impressão digital | Omamobile |
 | Sistema | Arch Linux ARM, Hyprland, kernel 7.3 | Omamobile |
-| Arranque | Bootloader da Google, desbloqueado; Android fica na slot A | Google |
+| Arranque | Bootloader da Google, desbloqueado | Google |
 
 Não fazemos um bootloader. O da Google é assinado e não se substitui; desbloqueado, arranca o nosso sistema.
 
@@ -86,7 +86,7 @@ Não fazemos um bootloader. O da Google é assinado e não se substitui; desbloq
 | Câmaras (principal, grande angular, tele, frontal) | 🟨 | Qualidade abaixo da Google; a tele não foca |
 | Vídeo, noite, HDR | 🟨 | Na app Omacam |
 | Galeria | ✅ | Loupe |
-| Altifalantes e microfones | 🟨 | Volume mais baixo que no Android |
+| Altifalantes e microfones | 🟨 | Volume mais baixo que no sistema original |
 | App de Música | ⬜ | O tile já controla o que estiver a tocar |
 | Rádio FM | ⛔ | Sem suporte no Pixel |
 
@@ -106,12 +106,12 @@ Não fazemos um bootloader. O da Google é assinado e não se substitui; desbloq
 | Loja de apps | ⬜ | Um catálogo de `.azl` assinados |
 | Assistente e ditado | 🟨 | O ditado por voz existe na base |
 
-## 6. Apps Android
+## 6. Apps APK
 
 | Função | Estado | Notas |
 | --- | --- | --- |
-| Instalar APK | 🟨 | Pelo Waydroid (Android 13). No Pixel 7 Pro a base só confirmou o arranque |
-| Câmara dentro das apps Android | ⬜ | Bloqueada de propósito |
+| Instalar APK | 🟨 | Pelo Waydroid. No Pixel 7 Pro a base só confirmou o arranque |
+| Câmara dentro das apps APK | ⬜ | Bloqueada de propósito |
 | Google Play, notificações push da Google | ⛔ | Não incluídos; microG é a alternativa |
 | Bancos e apps com Play Integrity | ⛔ | Muitas recusam bootloader desbloqueado |
 | Apps antigas do Windows Phone (`.xap`) | ⛔ | Precisam do sistema da Microsoft. Reescrevem-se no SDK |
@@ -152,7 +152,7 @@ Não fazemos um bootloader. O da Google é assinado e não se substitui; desbloq
 3. **Imagem AzulejoOS.** Um só ficheiro com a base, a interface e as apps, com nome próprio no arranque e atualizações próprias.
 4. **Interface completa.** Barra de estado, centro de ações, bloqueio e definições ao estilo WP.
 5. **Apps essenciais.** Relógio com alarmes, Calculadora, Calendário, Música, Email.
-6. **Android.** Waydroid com os APK a aparecer como tiles.
+6. **APK.** Waydroid com os APK a aparecer como tiles.
 7. **Segurança.** Encriptação, permissões por app, cópias de segurança.
 8. **Loja** e atualizações do AzulejoOS.
 

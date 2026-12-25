@@ -1,6 +1,6 @@
 # Road map
 
-The goal: everything people expect from an Android phone, with this interface. Hardware states come from Omamobile's documentation for release 2026.11.24. On a real Pixel 7 Pro this project has tested the recovery, and installing and starting Omamobile's image with it (2026-12-25).
+The goal: everything people expect from a phone, with this interface. Hardware states come from Omamobile's documentation for release 2026.11.24. On a real Pixel 7 Pro this project has tested the recovery, and installing and starting Omamobile's image with it (2026-12-25).
 
 **base**: works in Omamobile. **here**: made in AzulejoOS, tested on a PC only. **partly**: works with limits. **to do**. **no**: outside our control.
 
@@ -11,7 +11,7 @@ The goal: everything people expect from an Android phone, with this interface. H
 3. **One image that needs nothing else**: setup on the phone, Wi-Fi and sound without a computer, and updates into the other system.
 4. **The rest of the interface**: status bar, action centre, lock screen, settings.
 5. **Everyday apps**: clock with alarms, calculator, calendar, music, email.
-6. **Android apps** through Waydroid, as tiles.
+6. **APK apps** through Waydroid, as tiles.
 7. **Security**: encryption, permissions per app, backups.
 8. **A store**, and updates for AzulejoOS.
 
@@ -58,13 +58,13 @@ The goal: everything people expect from an Android phone, with this interface. H
 | Feature | State | Notes |
 | --- | --- | --- |
 | Cameras, video, night, HDR | partly | Below Google's quality; the telephoto doesn't focus |
-| Speakers and microphones | partly | Quieter than on Android |
+| Speakers and microphones | partly | Quieter than on the original system |
 | Notes | here | |
 | Browser, files, gallery | base | |
 | Maps | partly | No spoken navigation |
 | Clock with alarms | to do | An alarm must wake the phone |
 | Calculator, calendar, music, email, recorder | to do | |
-| Android apps | partly | Waydroid; on this phone the base has only confirmed that it starts |
+| APK apps | partly | Waydroid; on this phone the base has only confirmed that it starts |
 | Google Play, apps that need Play Integrity | no | Many banking apps refuse an unlocked bootloader |
 
 ## Security and upkeep

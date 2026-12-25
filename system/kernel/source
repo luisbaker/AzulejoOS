@@ -4,7 +4,7 @@ remote=https://github.com/omamobile/linux-omamobile.git
 tag=kernel-2026.11.24
 commit=00860bdedea46569f43602dd24fd1ca00ecb8e96
 release=7.3.0-rc6-omamobile-g00860bdedea4
-# Android's clang r596125 for ARM computers (build 15682573). Omamobile's is
+# Google's clang r596125 for ARM computers (build 15682573). Omamobile's is
 # the same version for x86 ones (build 15071444). SHA-256 as fetch-toolchain's --digest.
 clang=clang-r596125-arm64
 clang_sum=f382104ac36dd547185830583f40e98fe5ef44f1d183375e75a3d57cae1e35be

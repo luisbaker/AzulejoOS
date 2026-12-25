@@ -26,7 +26,7 @@ To open it, hold **volume up** while the phone starts. It also opens by itself w
 | `init_boot` | This recovery |
 | `userdata` | AzulejoOS's own space: a plain GPT with `system` and `data` |
 
-Only two things come from Android's world, because Google's bootloader asks for them: the names of the boot partitions, and the format of the boot images. The phone's own partition table is never written: it also lists the radio's calibration, which can't be made again.
+Only two things aren't our own, because Google's bootloader asks for them: the names of the boot partitions, and the format of the boot images. The phone's own partition table is never written: it also lists the radio's calibration, which can't be made again.
 
 The phone's own boot partitions come in pairs (`boot_a`, `boot_b`), because Google's bootloader looks for those names. Both hold the same files.
 
@@ -53,14 +53,14 @@ fastboot --set-active=b
 fastboot reboot
 ```
 
-To take it out, write the release's own `init_boot.img` to `init_boot_b`. To go back to Android, run `fastboot --set-active=a`; if its data was erased, Android asks for a factory reset.
+To take it out, write the release's own `init_boot.img` to `init_boot_b`. To go back to the phone's original system, run `fastboot --set-active=a`; if its data was erased, it asks for a factory reset.
 
 ## Known limits
 
-- The bootloader must place `init_boot`'s files after the vendor ones. Android's documentation says so, and it does on the Pixel 7 Pro.
+- The bootloader must place `init_boot`'s files after the vendor ones. That is documented, and it does on the Pixel 7 Pro.
 - The kernel is outside the system, so a system made for another kernel version also needs that version's boot images.
 - A phone laid out by an earlier recovery, with systems A and B, is laid out again at the next install, which erases it.
 - A kernel update from Omamobile writes `init_boot_b` again, which removes the recovery. Write it again afterwards.
 - Wi-Fi, Bluetooth and sound need Google's firmware, which the recovery doesn't install yet. Omamobile's `tools/phone-provision` does, from a Linux computer.
-- Only phones Omamobile supports, with an `init_boot` partition: Pixel 7 and later. Other Android phones need a kernel port first.
+- Only phones Omamobile supports, with an `init_boot` partition: Pixel 7 and later. Other phones need a kernel port first.
 - Your files aren't encrypted.

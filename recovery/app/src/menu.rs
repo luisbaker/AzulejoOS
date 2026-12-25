@@ -11,7 +11,7 @@ use slint::ComponentHandle;
 pub enum End { Start, Restart, Fastboot, PowerOff }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Do { Home, Online, Join(usize), Zone(usize), Install, Repair, Logs, Info, Android, More, End(End), Yes, No }
+enum Do { Home, Online, Join(usize), Zone(usize), Install, Repair, Logs, Info, Original, More, End(End), Yes, No }
 
 /// What the keyboard is for.
 #[derive(Clone, Debug)]
@@ -165,7 +165,7 @@ impl Menu {
                     (Do::Install, row("install over USB", "from a computer")),
                     (Do::Repair, row("repair the disk", "finds and fixes errors; erases nothing")),
                     (Do::Logs, row("logs", "to see why something failed")),
-                    (Do::More, row("more", "information, Android, restart")),
+                    (Do::More, row("more", "information, original system, restart")),
                 ];
                 if self.online.is_some() { rows.insert(0, (Do::Online, row("install over Wi-Fi", "the phone downloads the newest system"))) }
                 if ready { rows.insert(0, (Do::End(End::Start), row("start AzulejoOS", ""))) }
@@ -173,7 +173,7 @@ impl Menu {
             }
             Do::More => self.show("more", "", vec![
                 (Do::Info, row("information", "")),
-                (Do::Android, row("back to Android", "")),
+                (Do::Original, row("back to the original system", "")),
                 (Do::End(End::Fastboot), row("fastboot mode", "for a computer to write images")),
                 (Do::End(End::Restart), row("restart", "")),
                 (Do::End(End::PowerOff), row("power off", "")),
@@ -197,7 +197,7 @@ impl Menu {
                 }
             }
             Do::Install => {
-                let what = if self.phone.erases_all() { "This erases everything in the phone's storage, including Android's data.".to_string() }
+                let what = if self.phone.erases_all() { "This erases everything in the phone's storage, including the original system's data.".to_string() }
                     else { "The new system replaces the one on the phone. Your things stay.".to_string() };
                 self.show("install", &format!("1. Connect the phone to a computer by USB\n2. On the computer, open in a browser:\n     http://172.16.42.1\n3. Type this code there:\n     {}\n\n{what}\n\nNothing is erased until you say yes here.", self.shared.code), vec![Self::back()]);
             }
@@ -212,7 +212,7 @@ impl Menu {
                 self.ui.set_small(true);
             }
             Do::Info => self.show("information", &self.phone.info(), vec![Self::back()]),
-            Do::Android => self.show("android", "Android is still in the phone's slot A.\n\n1. Go to fastboot mode\n2. On the computer, run:\n     fastboot --set-active=a\n     fastboot reboot\n3. On the phone, choose \"Factory data reset\"\n\nThis erases AzulejoOS and what you have in it.",
+            Do::Original => self.show("original system", "The original system is still in the phone's slot A.\n\n1. Go to fastboot mode\n2. On the computer, run:\n     fastboot --set-active=a\n     fastboot reboot\n3. On the phone, choose \"Factory data reset\"\n\nThis erases AzulejoOS and what you have in it.",
                 vec![(Do::End(End::Fastboot), row("fastboot mode", "")), Self::back()]),
             Do::End(e) => *self.end.borrow_mut() = Some(e),
             Do::Yes => self.shared.answer(true),
@@ -238,7 +238,7 @@ impl Menu {
             Stage::WrongPassword(n) => self.ask_for(Field::Password(n), "That password wasn't accepted."),
             Stage::Joined => self.ask_for(Field::User, "Connected."),
             Stage::Ask { erases_all } => {
-                let text = if erases_all { "This erases EVERYTHING in this phone's storage, including photos and Android's data.\n\nIt can't be undone.".to_string() }
+                let text = if erases_all { "This erases EVERYTHING in this phone's storage, including photos and the original system's data.\n\nIt can't be undone.".to_string() }
                     else { "This replaces the system. Your things stay.\n\nIf it stops halfway, the phone has no system until you install again from here.".to_string() };
                 // "No" comes first, so a stray press erases nothing.
                 self.show("install?", &text, vec![(Do::No, row("no", "")), (Do::Yes, row(if erases_all { "yes, erase everything" } else { "yes, install" }, ""))]);

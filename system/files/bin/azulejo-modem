@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Prepares the modem once, from this phone's own partitions, which are only
-# read: Android's two modem programs, the board's number, and checksums of the
+# read: the modem's two programs, the board's number, and checksums of the
 # radio's data. The modem works on copies in memory, and doesn't start if the
 # data is no longer what these checksums say.
 set -euo pipefail

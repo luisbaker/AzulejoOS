@@ -41,7 +41,7 @@ jobs:
         run: |
           sudo apt-get install -y busybox-static > /dev/null
           busybox sh recovery/image/tests/hook_test.sh
-      - name: Android's files, from a made-up partition
+      - name: The phone's own files, from a made-up partition
         if: matrix.part == 'vendor'
         working-directory: recovery/vendor
         run: |

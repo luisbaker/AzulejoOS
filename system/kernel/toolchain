@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Puts the pinned compiler and Android's image tools into DIR, or checks the
+# Puts the pinned compiler and the image tools into DIR, or checks the
 # ones that are there. Needs an ARM computer with curl and python3.
 #   system/kernel/toolchain DIR
 set -euo pipefail

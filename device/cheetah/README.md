@@ -32,5 +32,5 @@ Tensor G2 (gs201), 1440x3120, 480x1040 logical at scale 3. Omamobile's reference
 ## Known problems, from Omamobile
 
 - No SIM PIN entry: turn the PIN lock off first.
-- Speakers are quieter than on Android; the telephoto camera doesn't focus.
+- Speakers are quieter than on the phone's original system; the telephoto camera doesn't focus.
 - No headset calls over Bluetooth, and no USB accessories.
