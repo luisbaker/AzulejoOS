@@ -1,70 +1,132 @@
 # The app SDK
 
-An app is a folder with an `azulejo.json`, an icon and QML files. It runs the same on the phone and in the PC simulator.
+An app is a small Rust program with a [Slint](https://slint.dev) interface, an `azulejo.json` and an icon. It runs the same on the phone and on a PC, with a pretend modem.
 
 ```sh
 azulejo new my-app org.example.myapp "My app"
 azulejo run my-app            # on a PC, with a pretend modem; --sim does that on the phone
 azulejo check my-app
-azulejo package my-app        # org.example.myapp-0.1.0.azl
-azulejo install org.example.myapp-0.1.0.azl
+azulejo package my-app        # org.example.myapp-0.1.0-aarch64.azl, when built on the phone
+azulejo install org.example.myapp-0.1.0-aarch64.azl
 azulejo list
 azulejo remove org.example.myapp
 ```
 
-From a checkout, use `bin/azulejo`, or on Windows `python -m azulejo` inside `sdk/`.
+You need [Rust](https://rustup.rs). From a checkout, use `cargo run -p azulejo-cli --` in place of `azulejo`, or put it in your path with `cargo install --path crates/cli`.
+
+A package has a built program, so it is for one kind of processor. To make the phone's on a PC, add `--target aarch64-unknown-linux-gnu`; Rust needs that target and a linker for it.
 
 > [!CAUTION]
 > Apps aren't sandboxed. One runs with all of your access, including your messages and calls. Install only what you trust.
 
-## `azulejo.json`
+## The files
 
-```json
-{ "id": "org.example.myapp", "name": "My app", "version": "0.1.0", "main": "Main.qml", "icon": "icon.svg" }
-```
+| File | What it is |
+| --- | --- |
+| `azulejo.json` | `id`, `name`, `names` (the name in other languages), `version`, `exec` (the program's name) and `icon` |
+| `ui/main.slint` | What is on the screen |
+| `src/main.rs` | What the app does |
+| `lang/pt.po` | The texts in Portuguese; one file for each language |
+| `build.rs` | `azulejo_build::compile("ui/main.slint")`, which finds `"@azulejo"` |
 
 ## A small app
 
-```qml
-import QtQuick
-import Azulejo
+`ui/main.slint`:
 
-App {
-  start: Component {
+```slint
+import { App, AppBar, AppBarButton, AppWindow, Icons, Page, Pivot, Theme } from "@azulejo";
+export { App, Theme }
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> tab;
+    callback add();
+    title: "My app";
     Page {
-      appTitle: "my app"
-      Pivot {
-        anchors.fill: parent
-        PivotItem { header: "one"; Label { x: Theme.margin; text: "Hello" } }
-        PivotItem { header: "two"; MetroButton { x: Theme.margin; text: "tile"; onTapped: tile.update(1, "Hello", "From my app") } }
-      }
-      appBar: AppBarButton { glyph: "add"; text: "new" }
+        app-title: "my app"; bar: true;
+        Pivot {
+            headers: ["one", "two"];
+            current <=> root.tab;
+            if root.tab == 0: Text { x: Theme.margin; y: 0; text: "Hello"; color: white; }
+            if root.tab == 1: Text { x: Theme.margin; y: 0; text: "Swipe back"; color: white; }
+        }
     }
-  }
+    AppBar { AppBarButton { glyph: Icons.add; text: "new"; tapped => { root.add(); } } }
 }
 ```
+
+`src/main.rs`:
+
+```rust
+use slint::ComponentHandle;
+slint::include_modules!();
+
+fn main() -> Result<(), slint::PlatformError> {
+    azulejo::set_app_id("org.example.myapp");   // the id in azulejo.json
+    let ui = MainWindow::new()?;
+    azulejo::prepare!(ui);                      // language, accent colour, font, and Back to the start screen
+    let (tile, weak) = (azulejo::Tile::new("org.example.myapp"), ui.as_weak());
+    ui.on_add(move || {
+        tile.update(1, "Hello", "From my app");
+        weak.unwrap().global::<App>().invoke_say("On the tile".into());
+    });
+    ui.run()
+}
+```
+
+Export `App` and `Theme` from your main file: `prepare!` needs both.
+
+## Languages
+
+Write every text in English, and mark it: `@tr("Hello {}", root.name)` in Slint, `azulejo::tr("Hello {}").replace("{}", name)` in Rust. In Rust, call `tr` after `prepare!`.
+
+To add a language, French for example:
+
+1. Copy `lang/pt.po` to `lang/fr.po`, change `Language:` and `Plural-Forms:` at the top, and translate each `msgstr`. A text left empty stays in English.
+2. Add the app's name to `azulejo.json`: `"names": { "pt": "A minha app", "fr": "Mon app" }`.
+3. Build again. The translations go into the program; nothing else is needed on the phone.
+
+The SDK has texts of its own, such as the warning about emergency calls. They are in `crates/azulejo/lang`. A new language needs a file there too, and its line in `SDK` in `crates/azulejo/src/lang.rs`.
+
+The language comes from the phone's locale: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set. `pt_BR` uses `lang/pt_BR.po`, or else `lang/pt.po`. Without a file for the language, the app is in English. To try one: `LANG=pt_PT.UTF-8 azulejo run my-app`.
+
+For now, translations made in Rust don't do plurals; `@tr("{n} note" | "{n} notes" % count)` in Slint does.
 
 ## Components
 
 | Component | What it is |
 | --- | --- |
-| `App` | The root. `start`, `navigate(component, properties)`, `back()`, `say(text)` |
-| `Page` | `appTitle`, `title`, content, `appBar`. Define `back()` returning `true` to handle Back yourself |
-| `Pivot`, `PivotItem` | Pages side by side, with a `header` each |
-| `AppBarButton`, `MetroButton` | `glyph`, `text`, `tapped()` |
-| `ListRow` | `title`, `subtitle`, `detail`, `tapped()`, `held()` |
-| `TextBox` | `text`, `placeholder`, `multiline`, `accepted()` |
-| `Label`, `Glyph`, `Theme` | Text, icons by name (`sdk/qml/Azulejo/glyphs.js`), colours and font |
+| `AppWindow` | The window. `page` is the page shown; Back calls `back()`, which goes to page 0, then home. The bar with Back and Start is part of it, and the content gets the height above |
+| `Page` | `app-title`, `title`, content. `bar: true` leaves room for an `AppBar`; `content-height` is what is left for the content |
+| `Pivot` | `headers` and `current`, for pages side by side: tap a header or swipe |
+| `AppBar`, `AppBarButton`, `MetroButton` | `glyph`, `text`, `tapped()`. `MetroButton` has also `filled`, `on`, `enabled` and `tint` |
+| `ListRow` | `title`, `subtitle`, `detail`, `tapped()`. Put them in a `ListView` from `std-widgets.slint` |
+| `TextBox` | `text`, `placeholder`, `multiline`, `accepted()`, `edited()` |
+| `Empty`, `Glyph` | What an empty list says; an icon |
+| `App` | `page`, `go-home()`, `say(text)` |
+| `Theme`, `Icons` | Colours, margin and font; icons by name (`crates/azulejo/ui/icons.slint`) |
 
-## Objects
+## In Rust
 
-| Object | What it does |
+| Type | What it does |
 | --- | --- |
-| `tile` | `update(count, title, body)`, `clear()`: the app's live tile |
-| `storage` | `get(key, default)`, `set(key, value)`: text that stays between runs |
-| `phone` | `dial`, `answer`, `decline`, `hangup`, `tones`, `setMuted`, `setSpeaker`; `calls`, `muted`, `speaker`, `network`; `log()`, `contacts()`, `conversations()`, `thread(id)`, `sendText(number, text)`, `replyTo(id, text)`, `markRead(id)`; signals `dataChanged()` and `failed(text)` |
+| `tr`, `lang` | A text in the phone's language; which language that is |
+| `Tile` | `update(count, title, body)`, `clear()`: the app's live tile |
+| `Storage` | `get(key)`, `set(key, value)`: text that stays between runs. `set` says whether it was saved |
+| `Phone` | `start(simulated())`, `listen(…)` for changes; `dial`, `answer`, `decline`, `hangup`, `tones`, `set_muted`, `set_speaker`; `calls`, `muted`, `speaker`, `network`; `log`, `contacts`, `conversations`, `thread`, `send_text`, `reply`, `mark_read` |
 
-`phone` refuses emergency numbers, with a message, because the base can't place those calls. Don't remove that check until calls to them are proven to work.
+`listen` calls you from another thread. Use `upgrade_in_event_loop` on a weak handle of the window, as [`apps/telefone`](../apps/telefone/src/lib.rs) does.
+
+`Phone` refuses emergency numbers, with a message, because the base can't place those calls. Don't remove that check until calls to them are proven to work.
+
+## Tests
+
+With the `testing` feature, `azulejo::testing` runs an app with no screen, touches it and takes pictures. See [`apps/notas/tests/app.rs`](../apps/notas/tests/app.rs).
+
+```sh
+cargo test --workspace
+AZULEJO_SHOTS=shots cargo test --workspace      # also writes pictures (PPM)
+cargo test -p azulejo-cli -- --ignored          # builds and packages a new app; slow
+```
 
 ## Not there yet
 

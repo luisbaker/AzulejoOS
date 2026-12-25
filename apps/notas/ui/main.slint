@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, Page, TextBox, Theme } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct Row { id: string, title: string, body: string, day: string }
+
+export component MainWindow inherits AppWindow {
+    in property <[Row]> notes;
+    in-out property <string> text;
+    callback open(string);      // "" for a new one
+    callback done();
+    callback remove();
+    title: @tr("Notes");
+    back => { if (root.page == 0) { App.go-home(); } else { root.done(); } }
+
+    if root.page == 0: Page {
+        app-title: @tr("notes"); title: @tr("all"); bar: true;
+        ListView { for note in root.notes: ListRow { title: note.title; subtitle: note.body; detail: note.day; tapped => { root.open(note.id); } } }
+        if root.notes.length == 0: Empty { text: @tr("No notes yet"); }
+    }
+    if root.page == 0: AppBar { AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.open(""); } } }
+
+    if root.page == 1: note := Page {
+        app-title: @tr("notes"); title: @tr("note"); bar: true;
+        box := TextBox {
+            x: Theme.margin; y: 0; width: parent.width - 2 * self.x; height: note.content-height - Theme.margin;
+            multiline: true; placeholder: @tr("write here"); text <=> root.text;
+        }
+        // Once it is there: the page's own change takes the focus first.
+        Timer { interval: 20ms; running: self.interval == 20ms; triggered => { self.running = false; box.focus(); } }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton { glyph: Icons.check; text: @tr("save"); tapped => { root.done(); } }
+        AppBarButton { glyph: Icons.bin; text: @tr("delete"); tapped => { root.remove(); } }
+    }
+}

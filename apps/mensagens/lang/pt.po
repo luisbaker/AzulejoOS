@@ -1,0 +1,53 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "messages"
+msgstr "mensagens"
+
+msgid "conversations"
+msgstr "conversas"
+
+msgid "No messages"
+msgstr "Sem mensagens"
+
+msgid "new"
+msgstr "nova"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "Responder a grupos ainda não é possível aqui"
+
+msgid "write a message"
+msgstr "escreve uma mensagem"
+
+msgid "send reply"
+msgstr "enviar resposta"
+
+msgid "number or name"
+msgstr "número ou nome"
+
+msgid "message"
+msgstr "mensagem"
+
+msgid "send"
+msgstr "enviar"
+
+msgid "Messages"
+msgstr "Mensagens"
+
+msgid "sending"
+msgstr "a enviar"
+
+msgid "not sent"
+msgstr "não enviada"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "(anexo: abre na app da base)"
+
+msgid "Write a number or choose a person"
+msgstr "Escreve um número ou escolhe uma pessoa"
+
+msgid "The message is empty"
+msgstr "A mensagem está vazia"

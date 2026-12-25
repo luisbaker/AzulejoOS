@@ -1,23 +1,29 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# azulejo-shell and install, in a temporary home.
+# What `install` stages, in a temporary folder. Builds the programs first,
+# unless AZULEJO_BIN names a folder that has them.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 ok() { echo "ok   $1"; }
+if [[ -z ${AZULEJO_BIN:-} ]]; then
+  cargo build --bins -p azulejo-cli -p azulejo-telefone -p azulejo-mensagens -p azulejo-notas
+  export AZULEJO_BIN=${CARGO_TARGET_DIR:-target}/debug
+fi
 ./install "$t/root"
-[[ -f $t/root/usr/lib/azulejo/sdk/qml/Azulejo/qmldir && -f $t/root/usr/share/applications/azulejo.telefone.desktop ]]; ok "install stages the files"
-grep -q "^Icon=/usr/lib/azulejo/apps/telefone/icon.svg" "$t/root/usr/share/applications/azulejo.telefone.desktop"; ok "desktop entry"
-mkdir -p "$t/stock" "$t/cfg/omarchy/plugins"; echo stock >"$t/stock/mark"
-export AZULEJO_TEST=1 AZULEJO_SHARE=$t/root/usr/share/azulejo AZULEJO_STOCK=$t/stock AZULEJO_COMPATIBLE=$t/compatible XDG_CONFIG_HOME=$t/cfg
-printf 'google,gs201-cheetah\0google,gs201\0' >"$t/compatible"
-d=$t/cfg/omarchy/plugins/omamobile.home
-ln -s "$t/stock" "$d"
-bin/azulejo-shell enable | grep -q cheetah; ok "enable finds the phone"
-grep -q '"cheetah"' "$d/device.json"; [[ -f $d/Home.qml && ! -L $d ]]; ok "plugin in place"
-bin/azulejo-shell enable >/dev/null; [[ $(ls -A "$t/cfg/omarchy/plugins") == omamobile.home ]]; ok "enable again leaves nothing behind"
-bin/azulejo-shell disable >/dev/null; [[ -f $t/stock/mark && ! -e $d/Home.qml ]]; ok "disable, stock untouched"
-rm -rf "$d"; mkdir "$d"; echo mine >"$d/mine"
-if bin/azulejo-shell enable 2>/dev/null; then echo "FAIL took over the user's own copy"; exit 1; fi
-[[ -f $d/mine ]]; ok "the user's own copy is left alone"
-printf 'other,phone\0' >"$t/compatible"; bin/azulejo-shell status | grep -q unknown; ok "unknown phone"
+for a in telefone mensagens notas; do
+  d=$t/root/usr/lib/azulejo/apps/$a
+  [[ -x $d/bin/azulejo-$a && -f $d/azulejo.json && -f $d/icon.svg ]]
+  e=$t/root/usr/share/applications/azulejo.$a.desktop
+  grep -qxF "Icon=/usr/lib/azulejo/apps/$a/icon.svg" "$e"
+  grep -qxF "Exec=\"/usr/lib/azulejo/apps/$a/bin/azulejo-$a\"" "$e"
+  grep -qxF "StartupWMClass=azulejo.$a" "$e"
+done
+ok "the apps and their desktop entries"
+e=$t/root/usr/share/applications/azulejo.telefone.desktop
+grep -qxF "Name=Phone" "$e"; grep -qxF "Name[pt]=Telefone" "$e"; ok "names in two languages"
+list() { env -u LC_MESSAGES LC_ALL="$1" AZULEJO_SYSTEM_APPS="$t/root/usr/lib/azulejo/apps" XDG_DATA_HOME="$t/data" "$t/root/usr/bin/azulejo" list; }
+[[ $(list C | wc -l) == 3 ]]; ok "the azulejo command finds them"
+list C | grep -q "Notes"; list pt_PT.UTF-8 | grep -q "Notas"; ok "and names them in the phone's language"
+if ./install relative 2>/dev/null; then echo "FAIL installed to a relative folder"; exit 1; fi
+ok "only absolute folders"

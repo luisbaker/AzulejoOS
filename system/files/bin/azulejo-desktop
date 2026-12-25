@@ -1,0 +1,18 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Runs inside labwc: sizes the screen, then the keyboard, the screen's
+# timeout and the start screen. Ends when the start screen can't stay up.
+set -u
+out=$(wlr-randr | awk 'NR == 1 {print $1}')
+wlr-randr --output "$out" ${AZULEJO_MODE:+--custom-mode "$AZULEJO_MODE"} --scale 3 || echo "azulejo-desktop: could not set the scale"
+/usr/bin/squeekboard &
+swayidle -w timeout 60 'azulejo-screen off' resume 'azulejo-screen on' &
+fast=0
+while ((fast < 5)); do
+  start=$SECONDS
+  azulejo-shell
+  echo "azulejo-desktop: the start screen ended ($?)"
+  if ((SECONDS - start < 10)); then fast=$((fast + 1)); else fast=0; fi
+  sleep 1
+done
+exit 1

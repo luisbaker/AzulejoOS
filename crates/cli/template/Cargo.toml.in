@@ -1,0 +1,17 @@
+[package]
+name = "@PROGRAM@"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+azulejo = { git = "https://github.com/luisbaker/AzulejoOS" }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2"] }
+
+[build-dependencies]
+azulejo-build = { git = "https://github.com/luisbaker/AzulejoOS" }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[workspace]

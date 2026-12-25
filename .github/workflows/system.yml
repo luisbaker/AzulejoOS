@@ -1,0 +1,75 @@
+name: system
+# Builds AzulejoOS's image for the Pixel 7 Pro and starts it without a phone.
+on:
+  push:
+    paths: ["system/**", "shell/**", "apps/**", "crates/**", "Cargo.*", ".github/workflows/system.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: system-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev netpbm fonts-open-sans > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: apps-test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: apps-test-
+      - run: cargo test --workspace --no-fail-fast
+        env:
+          AZULEJO_SHOTS: ${{ github.workspace }}/shots
+      - if: always()
+        run: for f in shots/*.ppm; do [ -e "$f" ] && pnmtopng "$f" > "${f%.ppm}.png"; done; rm -f shots/*.ppm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-screens
+          path: shots
+
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev systemd-container lz4 zstd > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: apps-arm-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: apps-arm-
+      - run: cargo build --release --workspace
+      - name: The image
+        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release out
+      - name: It starts
+        run: sudo bash system/test out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: system-screens
+          path: out/shots
+      - name: Pack it
+        run: |
+          sudo chown -R "$USER" out/AzulejoOS-cheetah.img out/packages.txt
+          cd out && zstd -T0 -12 -q AzulejoOS-cheetah.img
+          sha256sum AzulejoOS-cheetah.img.zst | tee AzulejoOS-cheetah.img.zst.sha256
+          ls -lh AzulejoOS-cheetah.img*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzulejoOS-cheetah
+          compression-level: 0
+          path: |
+            out/AzulejoOS-cheetah.img.zst
+            out/AzulejoOS-cheetah.img.zst.sha256
+            out/packages.txt

@@ -1,7 +1,8 @@
 {
   "id": "azulejo.telefone",
-  "name": "Telefone",
-  "version": "0.1.0",
-  "main": "Main.qml",
+  "name": "Phone",
+  "names": { "pt": "Telefone" },
+  "version": "0.2.0",
+  "exec": "azulejo-telefone",
   "icon": "icon.svg"
 }

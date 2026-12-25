@@ -1,0 +1,9 @@
+[Unit]
+Description=AzulejoOS: the owner's account
+ConditionPathExists=/etc/omamobile/firstboot.conf
+After=local-fs.target systemd-sysusers.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/azulejo-firstboot
+[Install]
+WantedBy=multi-user.target

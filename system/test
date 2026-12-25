@@ -1,0 +1,63 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Starts the built system on the build computer, with a pretend screen, as the
+# phone would: first start, lock, PIN, tiles, an app. Pictures go to OUT/shots.
+#   system/test OUT
+set -euo pipefail
+out=$(realpath "$1")
+cd "$out/work"
+mkdir -p upper overlay merged "$out/shots"
+mount -t overlay overlay -o "lowerdir=target,upperdir=upper,workdir=overlay" merged
+trap 'umount -l merged' EXIT
+hash=$(openssl passwd -6 2580)
+printf 'USERNAME=ana\nPASSWORD_HASH=%s\nHOSTNAME=azulejo\nTIMEZONE=Europe/Lisbon\nCREDENTIAL=pin\n' "$hash" > merged/etc/omamobile/firstboot.conf
+chmod 600 merged/etc/omamobile/firstboot.conf
+install -m755 grim merged/usr/bin/grim
+mkdir -p merged/etc/systemd/system/azulejo-session@.service.d
+cat > merged/etc/systemd/system/azulejo-session@.service.d/test.conf <<'EOF'
+[Service]
+TTYPath=
+StandardInput=null
+Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 SLINT_BACKEND=winit-software AZULEJO_MODE=1440x3120
+EOF
+cat > merged/usr/bin/azulejo-test <<'EOF'
+#!/bin/bash
+# As ana, inside the session.
+set -x
+for _ in $(seq 60); do [[ -S $XDG_RUNTIME_DIR/azulejo-shell ]] && break; sleep 1; done
+sleep 4
+export WAYLAND_DISPLAY=$(cd "$XDG_RUNTIME_DIR" && ls -d wayland-? | head -n 1)
+tap() { wlrctl pointer move -5000 -5000; wlrctl pointer move "$1" "$2"; wlrctl pointer click; sleep 0.4; }
+wlr-randr
+printf '2580\0' | unix_chkpwd ana nonull || { echo "the right PIN is refused"; exit 1; }
+printf '0000\0' | unix_chkpwd ana nonull && { echo "a wrong PIN is taken"; exit 1; }
+grim /shots/1-lock.png
+tap 240 300; sleep 1; grim /shots/2-pin.png
+# The keys 2 5 8 0 and the tick, as the lock draws them on 480x1040
+tap 240 690; tap 240 784; tap 240 878; tap 240 972; tap 392 972; sleep 2
+grim /shots/3-start.png
+tap 120 650; sleep 1
+wlrctl toplevel list | tee /shots/windows.txt
+/usr/lib/azulejo/apps/notas/bin/azulejo-notas & sleep 5
+grim /shots/4-notes.png
+wlrctl toplevel list | tee /shots/windows.txt
+azulejo-shell home; sleep 1; grim /shots/5-home.png
+azulejo-screen off; sleep 1; grim /shots/6-locked.png
+grep -q azulejo.start /shots/windows.txt && grep -q azulejo.notas /shots/windows.txt && touch /shots/passed
+EOF
+chmod 755 merged/usr/bin/azulejo-test
+cat > merged/etc/systemd/system/azulejo-test.service <<'EOF'
+[Unit]
+After=azulejo-firstboot.service
+[Service]
+Type=oneshot
+TimeoutStartSec=150
+ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test'
+ExecStopPost=/bin/bash -c 'journalctl -b --no-pager > /shots/journal.txt; systemctl --failed --no-pager > /shots/failed.txt; systemctl poweroff --no-block'
+EOF
+ln -sfn ../azulejo-test.service merged/etc/systemd/system/multi-user.target.wants/azulejo-test.service
+chmod 777 "$out/shots"
+timeout 240 systemd-nspawn -q -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
+cat "$out/shots/failed.txt" || true
+grep -E "azulejo|labwc|squeekboard|swayidle" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
+[[ -e $out/shots/passed ]] || { echo "::error::the system didn't get to the start screen and an app"; exit 1; }

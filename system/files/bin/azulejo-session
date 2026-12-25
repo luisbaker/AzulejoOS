@@ -1,0 +1,29 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# The phone's session: labwc draws the windows, azulejo-shell is the start
+# screen. Tries the graphics chip first; if that ends at once, draws without it.
+set -u
+export XDG_CURRENT_DESKTOP=azulejo XDG_SESSION_TYPE=wayland GTK_A11Y=none
+export WLR_NO_HARDWARE_CURSORS=1
+# The real display driver replaces the start-up one a few seconds into the boot.
+if [[ -z ${WLR_BACKENDS:-} ]]; then
+  for _ in $(seq 40); do
+    grep -qsx connected /sys/class/drm/card*-DSI-*/status && break
+    sleep 0.5
+  done
+  sleep 1
+fi
+gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true || true
+run() {
+  local start=$SECONDS
+  echo "azulejo-session: starting with ${1}"
+  labwc -C /usr/share/azulejo/labwc -S /usr/lib/azulejo/desktop
+  local status=$?
+  echo "azulejo-session: labwc ended ($status) after $((SECONDS - start)) s"
+  ((SECONDS - start >= 20))
+}
+if [[ ${WLR_RENDERER:-} != pixman ]]; then
+  run "the graphics chip" && exit 0
+  export WLR_RENDERER=pixman SLINT_BACKEND=winit-software LIBGL_ALWAYS_SOFTWARE=1
+fi
+run "no graphics chip"

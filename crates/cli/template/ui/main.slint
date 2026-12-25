@@ -1,0 +1,30 @@
+import { App, AppBar, AppBarButton, AppWindow, Icons, MetroButton, Page, Pivot, Theme } from "@azulejo";
+export { App, Theme }
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> count;
+    in-out property <int> tab;
+    callback counted(int);
+    title: "@NAME@";
+
+    Page {
+        app-title: "@NAME@"; bar: true;
+        Pivot {
+            headers: [@tr("hello"), @tr("about")];
+            current <=> root.tab;
+            if root.tab == 0: VerticalLayout {
+                padding: Theme.margin; spacing: 16px; alignment: start;
+                Text { text: @tr("You tapped {n} time" | "You tapped {n} times" % root.count); color: white; font-size: 26px; }
+                HorizontalLayout {
+                    alignment: start;
+                    MetroButton { text: @tr("tap"); filled: true; tapped => { root.count += 1; root.counted(root.count); } }
+                }
+            }
+            if root.tab == 1: VerticalLayout {
+                padding: Theme.margin; alignment: start;
+                Text { text: @tr("Pin this app to the start screen, and its tile shows the counter."); color: white; wrap: word-wrap; }
+            }
+        }
+    }
+    AppBar { AppBarButton { glyph: Icons.bin; text: @tr("clear"); tapped => { root.count = 0; root.counted(0); } } }
+}
