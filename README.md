@@ -54,7 +54,7 @@ AzulejoOS is its own system, built on Linux. Hardware support comes from [Omamob
 | Base | Building the kernel here, with the boot files that start it |
 | Phones | Any other than the Pixel 7 Pro |
 
-The details of each one are in the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md).
+The details of each one are in the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the modem and the mobile network work: [docs/MODEM.md](docs/MODEM.md).
 
 ## What is here
 
