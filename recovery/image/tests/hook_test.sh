@@ -15,6 +15,8 @@ try() {
   : > "$t/log"
   ( PATH="$t/bin:$PATH"; say() { echo "say $*" >> "$t/log"; }; ufs_ro_pass() { :; }
     ufs_unguarded() { cat "$t/unguarded"; }; boot_root() { echo boot_root >> "$t/log"; }
+    # Functions, because busybox takes its own mount before any in PATH.
+    for c in e2fsck resize2fs mount umount losetup mke2fs dumpe2fs; do eval "$c() { \"$t/bin/$c\" \"\$@\"; }"; done
     . "$t/hook.sh"; azulejo_start )
   [ -e "$t/run/omamobile-resizing" ] && { echo "FAIL $1: the disk mark was left behind"; bad=1; }
 }
