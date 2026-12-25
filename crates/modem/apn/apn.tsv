@@ -1,0 +1,1757 @@
+# Each network's access points: network, uses, IP at home, IP abroad, sign-in
+# (1 PAP, 2 CHAP, 3 either), user, password, which subscribers, name.
+# Taken from a public list; its licence is in NOTICE, next to this file.
+00101	default,ia	4	4					phone
+00101	default,ia	46	46					usccinternet
+00101	default,ia	46	46					VZWINTERNET
+001010	default,ia	46	46					VZWINTERNET
+20201	default,ia	46	4					internet
+20201	ims	46	46					ims
+20205	default	4	4		user	pass		internet.vodafone.gr
+20210	default,ia	4	4					gint.b-online.gr
+20403	default,ia	4	4	1	mvno	mvno	20403	internet.mvno.mobi
+20403	ims	4	4				20403	ims
+20404	default,ia	46	46	1	vodafone	vodafone		live.vodafone.com
+20404	ims	46	46					ims
+20404	default,ia	46	4				2040439909	ice.net
+20404	default,ia	46	4				2040438005	ice.net
+20404	default,ia	46	4				2040438006	ice.net
+20404	default,ia	46	4				2040438007	ice.net
+20404	default,ia	46	4				2040438008	ice.net
+20404	default,ia	46	4				2040438009	ice.net
+20404	default,ia	46	4				2040439904	ice.net
+20404	default,ia	46	4				2040439905	ice.net
+20404	default,ia	46	4				2040439505	ice.net
+20404	default,ia	46	4				2040439506	ice.net
+20407	default	4	4					move.dataxs.mobi
+20407	ims	6	6					ims
+20408	default,ia	46	46					internet
+20408	ims	46	46					ims
+20408	default,ia	4	4	1	mvno	mvno	204080950	internet.mvno.mobi
+20412	default,ia	46	46					internet
+20416	default,ia	46	4					smartsites.t-mobile
+20416	ims	46	46					ims
+20417	default,ia	46	46					internet.lebara.nl
+20417	ims	46	46					ims
+20420	default,ia	46	4					smartsites.t-mobile
+20420	ims	46	46					ims
+20465	default,ia	4	4					agms
+20469	default,ia	46	46					internet
+20469	ims	46	46					ims
+20601	default,ia	4	4				206018	em
+20601	default	46	46					internet.proximus.be
+20601	ims	46	46					ims
+20601	default,ia	4	4				20601889	telenetwap.be
+20605	default,ia	4	4					telenetwap.be
+20610	default,ia	4	4					mworld.be
+20610	ims	46	46					ims
+20620	default,ia	4	4	1	base	base		gprs.base.be
+20628	default,ia	4	4					bicsapn
+20630	default,ia	4	4					web.be
+20801	default	6	4					orange
+20801	ims	46	46					ims
+20809	default	46	46					sl2sfr
+20809	ims	46	46					ims
+20809	default,ia	4	4				208090021	pda.newcomobile.com
+20809	default,ia	4	4				208090036	coriolis
+20810	default	46	46					sl2sfr
+20810	ims	46	46					ims
+20815	default,ia	46	46					free
+20817	default,ia	4	4					bornsip
+20820	default,ia	6	4					mmsbouygtel.com
+20820	ims	46	46					ims
+20822	default,ia	4	4					mobiledata
+20823	default,ia	4	4					virgin-mobile.fr
+20828	default,ia	4	4					datapro
+20838	default,ia	46	46					fr.lebara.mobi
+20838	ims	46	46					ims
+21303	default,ia	4	4					internet
+21401	default,ia	4	4	1	wap@wap	wap125		airtelwap.es
+21401	ims	46	46					ims
+21402	default,ia	4	4					altecom.net
+21403	default,ia	4	4				2140352xxxxxxxx	CARREFOURINTERNET
+21404	default,ia	4	4					internet
+21405	default,ia	4	46				214050104xxxxxx	inet.es
+21405	default,ia	4	4	1	telefonica	telefonica		telefonica.es
+21405	ims	46	46					ims
+21406	default,ia	4	4				2140612	internet.mundo-r.com
+21407	default,ia	4	4	1	telefonica	telefonica		telefonica.es
+21407	ims	46	46					ims
+21408	default,ia	4	4	1	CLIENTE	EUSKALTEL		internet.euskaltel.mobi
+21415	default	46	4					datos
+21415	ims	46	46					ims
+21416	default,ia	4	4		telecable	telecable		internet.telecable.es
+21418	default,ia	4	4					internet.ono.com
+21421	default,ia	4	4					jazzinternet
+21422	default,ia	4	4					internet.digimobil.es
+21422	ims	46	4					ims
+21434	default,ia	46	4					inet.es
+21601	default,ia	4	4					online
+21603	default,ia	46	4					internet
+21603	ims	46	4					ims
+21630	default,ia	46	4					internet.telekom
+21630	ims	46	4					ims
+21670	default,ia	46	46					internet.vodafone.net
+21670	default,ia	4	4				21670xx1xxx	vitamax.internet.vodafone.net
+21670	ims	46	4					ims
+21803	default,ia	4	4					web.eronet.ba
+21805	default,ia	4	4					mtelsmart
+21890	default,ia	46	4					active.bhmobile.ba
+21901	ims	46	46					ims
+21901	default,ia	46	4					internet.ht.hr
+21902	default,ia	4	4					internet.tele2.hr
+21910	default,ia	4	4					internet
+21910	ims	46	4					ims
+22001	default,ia	4	4	1	telenor	gprs		internet
+22002	default,ia	4	4		gprs	gprs		internet
+22003	default,ia	4	4	1	mts	064		gprswap
+22004	default,ia	4	4		38267	38267		tmcg-wnw
+22005	default,ia	4	4		vipmobile	vipmobile		vipmobile
+22101	default,ia	4	4					vala-int
+22102	default,ia	4	4					IPKO
+22201	default,ia	4	4					wap.tim.it
+22201	ims	46	46					IMS
+22207	default,ia	4	4					web.kenamobile.it
+22208	default,ia	46	46					apn.fastweb.it
+22210	default	4	4					mobile.vodafone.it
+22210	ims	46	4					ims
+22236	default,ia	4	4					digi.mobile
+22236	ims	46	4					ims
+22253	default,ia	4	4					internet.coopvoce.it
+22288	default,ia	4	4					internet.it
+22299	default,ia	4	4					internet.it
+22601	default,ia	46	46	1	live	vodafone		live.vodafone.com
+22601	ims	46	46					ims
+22603	default	4	4					broadband
+22605	default,ia	46	46					internet
+22605	ims	46	4					ims
+22606	default	4	4					broadband
+22610	default	4	4					net
+22610	ims	6	6					ims
+22802	default,ia	4	4					internet
+22802	ims	46	46					ims
+22803	default,ia	46	46					internet
+22803	ims	46	46					ims
+23001	ims	46	46					ims
+23001	default,ia	4	4	1	wap	wap		internet.t-mobile.cz
+23002	default,ia	46	46					internet
+23002	ims	6	4					ims
+23003	default,ia	46	46					internet
+23003	ims	4	4					ims
+23101	default	4	4					internet
+23101	ims	46	4					ims
+23102	default,ia	46	4					internet
+23102	ims	46	4					ims
+23106	default,ia	4	4					o2internet
+23201	default,ia	46	4	1	ppp@a1plus.at	ppp		A1.net
+23201	ims	46	4					ims
+23203	default,ia	46	4	1	T	tm		internet.t-mobile.at
+23203	ims	46	4					ims
+23204	default,ia	46	4	1	t-mobile	tm		internet.t-mobile.at
+23204	ims	46	4					ims
+23205	default,ia	4	4					drei.at
+23205	ims	6	4					ims
+23207	ims	46	4					ims
+23207	default,ia	46	4	1	T	tm		internet.t-mobile.at
+23207	default,ia	4	4				23207761	webaut
+23207	default,ia	4	4				23207718	webaut
+23207	default,ia	4	4				23207799	webaut
+23210	default,ia	4	4					drei.at
+23210	ims	6	4					ims
+23211	default,ia	46	4	1	data@bob.at	ppp		bob.at
+23212	default,ia	46	4					webapn.at
+23214	default,ia	4	4					drei.at
+23214	ims	6	4					ims
+23219	default,ia	4	4					internet.tele2.at
+23401	default,ia	4	4					internet
+23402	default,ia	4	4		O2web	O2web		mobile.o2.co.uk
+23405	default,ia	4	4					spitfire1
+23405	ims	46	4					ims
+23410	default,ia	46	4	1	o2	p		mobile.o2.co.uk
+23410	ims	46	46					ims
+23411	default,ia	4	4		O2web	O2web		mobile.o2.co.uk
+23415	default,ia	46	4	1	wap	*wap		wap.vodafone.co.uk
+23415	ims	46	46					ims
+23420	default,ia	4	4					three.co.uk
+23420	ims	46	46					ims
+23427	default	4	4					move.dataxs.mobi
+23427	ims	6	6					ims
+23430	default,ia	46	4	1	eesecure	secure		everywhere
+23430	ims	46	46					ims
+23433	default,ia	46	4	1	eesecure	secure		everywhere
+23433	ims	46	46					ims
+23434	ims	46	46					ims
+23438	ims	46	46					ims
+23438	default,ia	46	46					goto.virginmobile.uk
+23439	default	4	4					gamma.co.uk
+23450	default,ia	4	4				234500022	em
+23450	default,ia	4	4					pepper
+23453	ims	46	46					ims
+23453	default,ia	4	4					globaldata
+23455	default,ia	4	4					internet
+23457	default,ia	46	46					mobile.sky
+23457	ims	46	46					IMS
+23458	default,ia	4	4					3gpronto
+23458	default,ia	4	4					internet
+23458	default,ia	4	4		webgo	webgo		web.prontogo.net
+23486	default,ia	4	4	1	eesecure	secure		everywhere
+23487	default,ia	46	46					uk.lebara.mobi
+23487	ims	46	46					ims
+23594	default,ia	4	4					three.co.uk
+23801	default,ia	46	46					internet
+23801	ims	46	46					ims
+23802	default	4	4					Internet
+23802	ims	46	46					ims
+23806	default,ia	46	46					data.tre.dk
+23806	ims	46	46					ims
+23820	default,ia	46	46					www.internet.mtelia.dk
+23820	ims	46	46					ims
+23830	default,ia	46	46					www.internet.mtelia.dk
+23830	ims	46	46					ims
+23877	default,ia	4	4					internet
+24002	default,ia	46	46					data.tre.se
+24002	ims	46	46					ims
+24004	default,ia	46	46					data.tre.se
+24006	default,ia	46	46					internet
+24006	ims	46	46					ims
+24007	default,ia	46	46					internet.tele2.se
+24007	ims	46	46					ims
+24007	default,ia	4	4	1	wap	wap	2400768xxxxxxxx	internet.tele2.no
+24007	default,ia	4	4				2400764xxxxxxxx	internet.tele2.at
+24007	default,ia	4	4				2400765xxxxxxxx	internet.tele2.at
+24007	default	4	4				240075610	gamma.co.uk
+24008	default,ia	46	46					services.telenor.se
+24008	ims	46	46					ims
+24009	default,ia	4	4					com4
+24010	default,ia	4	4					data.springmobil.se
+24040	default,ia	4	4					data.rewicom.net
+24201	default	46	46					telenor.smart
+24201	ims	46	46					ims
+24202	default,ia	46	46					telia
+24202	ims	46	46					ims
+24204	default,ia	4	4					internet.tele2.no
+24205	default,ia	46	46					internet
+24205	ims	46	46					ims
+24209	default,ia	4	4					com4
+24213	default,ia	46	4					ixt
+24213	ims	46	4					ixtims
+24214	default,ia	46	4					ice.net
+24214	ims	6	4					ims
+24403	default,ia	46	4					internet
+24405	default,ia	46	46					internet
+24405	ims	6	6					ims
+24405	default,ia	4	4				2440541	internet.saunalahti
+24410	default,ia	4	4		song@internet	songnet		internet.song.fi
+24412	default,ia	46	4					internet
+24412	ims	6	6					ims
+24413	default,ia	46	4					internet
+24413	ims	6	6					ims
+24414	default,ia	4	4					internet
+24421	default,ia	46	4					internet.saunalahti
+24491	default,ia	46	46					internet
+24491	ims	46	46					ims
+24601	default,ia	46	46	1	omni	omni		omnitel
+24601	ims	46	46					ims
+24602	default,ia	4	4					internet
+24603	default,ia	4	4					internet.tele2.lt
+24701	default,ia	46	46					internet.lmt.lv
+24701	ims	6	4					IMS
+24702	default,ia	4	4					internet.tele2.lv
+24705	default,ia	4	4					internet
+24710	default,ia	46	46					internet.lmt.lv
+24710	ims	6	4					IMS
+24801	default,ia	46	46					internet.emt.ee
+24801	ims	46	46					ims
+24801	default,ia	46	46				248010x2	send.ee
+24801	default,ia	46	46				248010x3	send.ee
+24801	default,ia	46	46				2480101601	send.ee
+24801	default,ia	46	46				248010241	send.ee
+24801	default,ia	46	46				2480104	send.ee
+24802	default,ia	46	46					internet
+24802	ims	6	4					ims
+24803	default,ia	4	4					internet.tele2.ee
+25001	default,ia	46	4	1	mts	mts		internet.mts.ru
+25001	ims	46	46					ims
+25002	default,ia	4	4					internet
+25002	ims	46	46					ims
+25011	default,ia	4	4					internet.yota
+25020	default,ia	46	46					internet.tele2.ru
+25020	ims	46	46					ims.tele2.ru
+25026	default,ia	4	4					vtb
+25027	default,ia	4	4					internet.letai.ru
+25028	default,ia	4	4					vodalte.ru
+25047	default,ia	4	4					Next
+25062	default,ia	4	4					m.tinkoff
+25099	default,ia	4	4	1	beeline	beeline		internet.beeline.ru
+25099	ims	4	4					ims
+25501	default,ia	4	4					www.umc.ua
+25502	default,ia	4	4					internet.beeline.ua
+25503	default,ia	4	4					www.kyivstar.net
+25503	default,ia	4	4					www.ab.kyivstar.net
+25503	default,ia	4	4					xl.kyivstar.net
+25503	default,ia	4	4					3g.kyivstar.net
+25506	default,ia	4	4					internet
+25507	default,ia	4	4					3g.utel.ua
+25701	default,ia	4	4					vmi.velcom.by
+25701	default,ia	4	4					wap.privet.by
+25702	default,ia	4	4	1	mts	mts		mts
+25704	default,ia	4	4					internet.life.com.by
+25901	default,ia	4	4					wap.orange.md
+25902	default,ia	4	4					internet
+25905	default,ia	4	4					internet3g.unite.md
+25905	default,ia	4	4					internet.unite.md
+25915	default	46	4					internet
+25915	ims	46	4					ims
+26001	default,ia	46	46					plus
+26001	ims	46	46					ims
+26002	default,ia	46	4					internet
+26002	ims	46	46					ims
+26003	default,ia	6	4	0	internet	internet		internetipv6
+26003	ims	6	6					ims
+26006	default,ia	46	46					internet
+26006	ims	46	46					ims
+26009	default,ia	4	4	1	lmpl	plus		data.lycamobile.pl
+26044	default,ia	4	4					rebtel
+26201	default,ia	46	4	1	telekom	telekom		internet.v6.telekom
+26201	ims	46	46					ims
+26202	default	46	46					web.vodafone.de
+26202	ims	46	46					ims
+26203	default,ia	46	46					internet
+26203	ims	46	46					ims
+26203	default,ia	4	4	1	mvno	mvno	26203483	internet.mvno.mobi
+26203	default,ia	46	46				26203293	internet
+26203	ims	46	46				26203293	ims
+26203	default,ia	46	46				26203330	internet
+26203	ims	46	46				26203330	ims
+26206	default,ia	46	4	1	telekom	telekom		internet.v6.telekom
+26206	ims	46	46					ims
+26207	default,ia	46	46					internet
+26207	ims	46	46					ims
+26207	default,ia	4	4				2620749	pinternet.interkom.de
+26207	default,ia	46	46				262074030000516	internet
+26208	ims	46	46					ims
+26209	default	46	46					web32.testnetz-vd2.de
+26209	ims	46	46					ims32.testnetz-vd2.de
+26214	default,ia	46	46					internet.lebara.de
+26214	ims	46	46					ims
+26220	default,ia	4	4	1	mvno	mvno	26220	internet.mvno.mobi
+26223	default,ia	46	46					internet
+26223	ims	46	46					ims
+26601	default,ia	4	4					www.gibtele.com
+26801	default	46	46	1	vodafone	vodafone		net2.vodafone.pt
+26801	ims	46	46					ims
+26803	default,ia	4	4					umts
+26806	default	4	4					internet
+26889	default,ia	46	46	1	vodafone	vodafone		net2.vodafone.pt
+26889	ims	46	46					ims
+27001	default,ia	4	4					web.pt.lu
+27001	ims	46	4					ims
+27002	default,ia	4	4					internet
+27077	default,ia	4	4					internet
+27099	default,ia	4	4					orange.lu
+27201	default,ia	4	4					live.vodafone.com
+27201	ims	4	4					ims
+27202	default,ia	4	4					internet
+27203	default,ia	46	46					data.myeirmobile.ie
+27203	ims	46	46					IMS
+27205	default,ia	4	4					3ireland.ie
+27401	default,ia	4	4					internet
+27402	default,ia	4	4					gprs.is
+27403	default,ia	4	4					gprs.is
+27411	default,ia	4	4					net.nova.is
+27601	default,ia	4	4					internet.t
+27602	default,ia	4	4					vodafoneweb
+27603	default,ia	4	4					internet
+27801	default,ia	4	4		internet	internet		internet
+27821	default,ia	4	4					rtgsurfing
+27821	default,ia	4	4					gointernet
+28001	default,ia	4	4					cytamobile
+28010	default,ia	4	4					internet
+28020	default,ia	4	4					ip.primetel
+28310	default,ia	4	4					Internet
+28401	default,ia	4	4					internet.a1.bg
+28403	default,ia	46	46	0	vivacom	vivacom		internet.vivacom.bg
+28403	ims	46	46					ims
+28411	default,ia	4	4					bulsat.com
+28413	default,ia	4	4					apn.maxtelecom.bg
+28601	default,ia	46	4					internet
+28601	ims	46	4					ims
+28602	default,ia	46	4					internet
+28602	ims	46	4					ims
+28603	default,ia	46	4					internet
+28603	ims	46	4					ims
+28613	default,ia	46	4					internet
+28801	default,ia	4	4					internet
+28802	default,ia	4	4					gprs.fo
+28803	default,ia	4	4					chili
+29001	default,ia	4	4					internet
+29003	default,ia	4	4					internet
+29003	ims	46	4					ims
+29340	default,ia	4	4	1	simobil	internet		internet.simobil.si
+29340	default,ia	4	4				293400130	websi
+29341	default,ia	4	4	1	mobitel	internet		internet
+29364	default,ia	4	4					internet.t-2.net
+29370	default,ia	4	4					internet
+29401	default,ia	4	4	1	internet	t-mobile		internet
+29403	default,ia	4	4		vipoperator	vipoperator		vipoperator
+29501	default,ia	4	4					gprs.swisscom.ch
+29502	default,ia	4	4					internet-ofl
+29505	default,ia	4	4		gprs@a1plus.at	fl1		fl1
+29505	default,ia	4	4				2950509	em
+29509	default,ia	4	4					em
+29701	default,ia	4	4		gprs	gprs		internet
+29702	default,ia	4	4	1	38267	38267		tmcg-4g
+29703	default,ia	4	4					mtelinternet
+302270	default,ia	46	4					wisp.mobi.eastlink.ca
+302320	default,ia	46	46					chatrweb.apn
+302370	ims	46	46					ims
+302490	default,ia	46	4					internet.freedommobile.ca
+302500	default,ia	4	4					media.ng
+302610	default,ia	46	4					pda.bell.ca
+302610	ims	46	46					ims
+302660	default,ia	46	4					sp.mts
+302720	default,ia	46	46					ltemobile.apn
+302720	ims	46	46					ims
+302720	default,ia	46	46				302720x94	chatrweb.apn
+302720	default,ia	46	4				302720x92	ltemobile.apn
+302720	default,ia	46	4				302720x97	ltemobile.apn
+302720	default,ia	4	4				302720x98	rogers-core-appl1.apn
+302780	default,ia	46	4					pda.stm.sk.ca
+302780	default,ia	46	4				3027805	lum
+310004	default,ia	46	4					internet
+310004	default,ia	46	46					VZWINTERNET
+310004	ims	46	46					VZWIMS
+310020	default,ia	46	46					smart.com
+310028	default,ia	46	46					VZWINTERNET
+310028	ia,ims	46	46					VZWIMS
+310040	ia,ims	46	46					VZWIMS
+310040	default,ia	46	46					VZWINTERNET
+310066	default	4	4		*	*		internet
+310080	default,ia	4	4					corrgprs
+310100	default,ia	4	4					isp.plateau
+310120	default,ia,ims	4	4					sprint
+310120	ia	46	4		null	null		otasn
+310120	default,ia	4	4					cinet.spcs
+310130	default,ia,ims	4	4					home.cww.com
+310180	default,ia	4	4		13257630000	mmsc		internet.wcc.net
+310260	default,ia	6	4				31026097	h2g2
+310260	ims	6	4				31026097	ims
+310320	default,ia	4	4					isp.cellularoneaz.net
+310360	ia,ims	46	46					VZWIMS
+310360	default,ia	46	46					VZWINTERNET
+310420	default,ia	4	4					wap.gocbw.com
+310450	default,ia	4	4					internet.vedge.com
+310470	default,ia	46	4					internet.4g.ntelos.com
+310570	default,ia	4	4					internet
+310580	ia,ims	46	46					VZWIMS
+310580	default,ia	46	46					VZWINTERNET
+310600	ia,ims	46	46					VZWIMS
+310600	default,ia	46	46					VZWINTERNET
+310610	default,ia	4	4					internet.epictouch
+310690	default	4	4					limitless.us4g.com
+310750	ia,ims	46	46					VZWIMS
+310750	default,ia	46	46					VZWINTERNET
+310770	default,ia	4	4					i2.iwireless.com
+310770	default,ia	4	4					wap1.iwireless.com
+310840	default,ia	4	4					isp
+310880	default,ia	4	4					wapdtcw.com
+310900	ia,ims	46	46					VZWIMS
+310900	default,ia	46	46					VZWINTERNET
+310920	ia,ims	46	46					VZWIMS
+310920	default,ia	46	46					VZWINTERNET
+310930	ia,ims	46	46					VZWIMS
+310930	default,ia	46	46					VZWINTERNET
+311050	ia,ims	46	46					VZWIMS
+311050	default,ia	46	46					VZWINTERNET
+311080	default,ia	4	4					PINE
+311190	default,ia	4	4					isp.cellular1.net
+311220	default,ia	46	46					usccinternet
+311221	default,ia	46	46					usccinternet
+311222	default,ia	46	46					usccinternet
+311223	default,ia	46	46					usccinternet
+311224	default,ia	46	46					usccinternet
+311225	default,ia	46	46					usccinternet
+311226	default,ia	46	46					usccinternet
+311227	default,ia	46	46					usccinternet
+311228	default,ia	46	46					usccinternet
+311229	default,ia	46	46					usccinternet
+311230	default,ia	46	4					internet.cs4glte.com
+311310	ia,ims	46	46					VZWIMS
+311310	default,ia	46	46					VZWINTERNET
+311340	ia,ims	46	46					VZWIMS
+311340	default,ia	46	46					VZWINTERNET
+311370	default,ia	4	4					web.gci
+311390	default,ia	46	46					VZWINTERNET
+311390	ia,ims	46	46					VZWIMS
+311410	ia,ims	46	46					VZWIMS
+311410	default,ia	46	46					VZWINTERNET
+311420	ia,ims	46	46					VZWIMS
+311420	default,ia	46	46					VZWINTERNET
+311440	ia,ims	46	46					VZWIMS
+311440	default,ia	46	46					VZWINTERNET
+311450	ia,ims	46	46					VZWIMS
+311450	default,ia	46	46					VZWINTERNET
+311480	default,ia	46	4					VZWINTERNET
+311480	ia,ims	46	6					IMS
+311500	default	4	4					wap
+311530	default,ia	4	4					mms.mymobiletxt.com
+311530	default,ia	4	4					wap.mymobiletxt.com
+311580	default,ia	46	46					usccinternet
+311581	default,ia	46	46					usccinternet
+311582	default,ia	46	46					usccinternet
+311583	default,ia	46	46					usccinternet
+311584	default,ia	46	46					usccinternet
+311585	default,ia	46	46					usccinternet
+311586	default,ia	46	46					usccinternet
+311587	default,ia	46	46					usccinternet
+311588	default,ia	46	46					usccinternet
+311589	default,ia	46	46					usccinternet
+311600	ia,ims	46	46					VZWIMS
+311600	default,ia	46	46					VZWINTERNET
+311670	ims	46	46					ims
+311670	default,ia	46	46					lte.internet.pinebelt.net
+311740	default,ia	4	4					akcell.mobi
+311750	default,ia	46	4					CdmaNai
+311750	default,ia	46	46					home.netamerica.com
+311882	default,ia	46	4					internet.curiosity.sprint.com
+311910	default,ia	46	4					mymn4g.net
+311930	default,ia	46	4					internet.syringawireless.com
+312420	default,ia	46	4					internet.lte.ntwls.com
+312630	ims	46	46					ims
+312630	default,ia	46	46					data
+312870	default,ia	4	4					gigsky
+313770	ims	46	46					ims
+313770	default,ia	4	4					globaldata
+314720	default,ia	46	4					internet
+314720	ims	46	46					ims
+330110	default,ia	4	4					lte.claropr.com
+334020	default,ia	46	46	1	webgprs	webgprs2002		internet.itelcel.com
+334020	ims	46	46					ims
+334050	default,ia	46	46				334050x	web.iusacellgsm.mx
+334090	default,ia	46	46				334090x	wap.attmex.mx
+334140	default,ia	4	4					internet.altan
+334140	ims	4	4					ims
+334170	default,ia	46	4					internet
+334170	ims	46	46					ims
+33805	default,ia	4	4					web
+33818	default,ia	4	4					internet
+33818	default,ia	4	4					ppinternet
+338050	default,ia	4	4					web
+338070	default,ia	4	4					internet.ideasclaro.com.jm
+338180	default,ia	4	4					internet
+338180	default,ia	4	4					ppinternet
+34001	default,ia	4	4	1	orange	orange		orangeweb
+34001	ims	46	46					ims
+34002	default	4	4					internet.sfr
+34020	default,ia	46	46					digicel
+342600	default,ia	4	4					internet
+344920	default,ia	4	4					internet
+346140	default,ia	4	4					internet
+34817	default,ia	4	4					internet
+34877	default,ia	4	4					wap.digicelbvi.com
+348170	default,ia	4	4					internet
+352110	default,ia	4	4					internet
+354860	default,ia	4	4					internet
+356110	default,ia	4	4					internet
+358110	default,ia	4	4					internet
+360110	default,ia	4	4					internet
+36269	default,ia	4	4					web.digicelcuracao.com
+36301	default	46	46					internet.setar.aw
+36301	ims	46	46					ims
+36302	default,ia	4	4					web.digicelaruba.com
+36449	default,ia	4	4					pda.newcomobile.com
+36449	ims	4	4					ims
+365840	default,ia	4	4					internet
+366110	default,ia	4	4					internet
+36801	default,ia	4	4					internet
+37001	default,ia	4	4					altice
+37002	default,ia	46	46					internet.ideasclaro.com.do
+37004	default,ia	4	4	1	viva	viva		edge.viva.net.do
+37005	default,ia	46	4					smart.wind4g.com.do
+37202	default,ia	4	4					wap.digicelha.com
+37203	default,ia	4	4					natcom
+37412	default,ia	4	4					internet
+37413	default,ia	4	4					web.digiceltt.com
+374120	default,ia	4	4					internet
+374121	default,ia	4	4					internet
+374122	default,ia	4	4					internet
+374123	default,ia	4	4					internet
+374124	default,ia	4	4					internet
+374125	default,ia	4	4					internet
+374126	default,ia	4	4					internet
+374127	default,ia	4	4					internet
+374128	default,ia	4	4					internet
+374129	default,ia	4	4					internet
+374130	default,ia	4	4					web.digiceltt.com
+376350	default,ia	4	4					internet
+40001	default,ia	4	4					default
+40002	default,ia	4	4					default
+40003	default,ia	4	4					default
+40004	default,ia	4	4					default
+40101	default,ia	4	4	1	@internet.beeline	beeline		internet.beeline.kz
+40101	default,ia	4	4					internet.dos.kz
+40101	default,ia	4	4				40101568	izi.me
+40102	default,ia	4	4					internet
+40107	default,ia	4	4					internet
+40177	default,ia	4	4					internet
+40211	default,ia	46	4					default
+40277	default,ia	46	46					ticlnet
+40401	default,ia	46	46					portalnmms
+40401	default,ia	46	46					www
+40402	default,ia	46	46					airtelfun.com
+40402	default,ia	46	46					airtelgprs.com
+40402	ims	46	46					ims
+40403	default,ia	46	46					airtelgprs.com
+40403	default,ia	46	46					airtelfun.com
+40403	ims	46	46					ims
+40404	default,ia	46	46					internet
+40404	default,ia	46	46					imis
+40405	default,ia	46	46					www
+40405	default,ia	46	46					portalnmms
+40407	default,ia	46	46					internet
+40407	default,ia	46	46					imis
+40409	default,ia	46	46					smartnet
+40409	default,ia	46	46					smartwap
+40410	default,ia	46	46					airtelgprs.com
+40410	default,ia	46	46					airtelfun.com
+40410	ims	46	46					ims
+40411	default,ia	46	46					www
+40411	default,ia	46	46					portalnmms
+40412	default,ia	46	46					internet
+40412	default,ia	46	46					imis
+40413	default,ia	46	46					www
+40413	default,ia	46	46					portalnmms
+40414	default,ia	46	46					internet
+40414	default,ia	46	46					imis
+40415	default,ia	46	46					www
+40415	default,ia	46	46					portalnmms
+40416	default,ia	46	46					airtelgprs.com
+40416	default,ia	46	46					airtelfun.com
+40416	ims	46	46					ims
+40417	default,ia	46	46					aircelwebpost
+40417	default,ia	46	46					aircelwappost
+40417	default,ia	46	46					aircelwap
+40417	default,ia	46	46					aircelweb
+40417	default,ia	46	46					aircelgprs
+40418	default,ia	46	46					smartnet
+40418	default,ia	46	46					smartwap
+40418	default,ia	46	46					rcomnet
+40419	default,ia	46	46					internet
+40419	default,ia	46	46					imis
+40420	default,ia	46	46					www
+40420	default,ia	46	46					portalnmms
+40422	default,ia	46	46					internet
+40422	default,ia	46	46					imis
+40424	default,ia	46	46					internet
+40424	default,ia	46	46					imis
+40425	default,ia	46	46					aircelwebpost
+40425	default,ia	46	46					aircelwappost
+40425	default,ia	46	46					aircelwap
+40425	default,ia	46	46					aircelweb
+40425	default,ia	46	46					aircelgprs
+40427	default,ia	46	46					www
+40427	default,ia	46	46					portalnmms
+40428	default,ia	46	46					aircelwebpost
+40428	default,ia	46	46					aircelwappost
+40428	default,ia	46	46					aircelwap
+40428	default,ia	46	46					aircelweb
+40428	default,ia	46	46					aircelgprs
+40429	default,ia	46	46					aircelwebpost
+40429	default,ia	46	46					myaircelpost
+40429	default,ia	46	46					myaircel
+40429	default,ia	46	46					aircelweb
+40429	default,ia	46	46					aircelgprs
+40429	default,ia	46	46					aircelwap
+40430	default,ia	46	46					www
+40430	default,ia	46	46					portalnmms
+40431	default,ia	46	46					airtelgprs.com
+40431	default,ia	46	46					airtelfun.com
+40431	ims	46	46					ims
+40433	default,ia	46	46					aircelwebpost
+40433	default,ia	46	46					myaircelpost
+40433	default,ia	46	46					myaircel
+40433	default,ia	46	46					aircelweb
+40433	default,ia	46	46					aircelgprs
+40433	default,ia	46	46					aircelwap
+40434	default,ia	46	46					bsnlnet
+40434	default,ia	46	46					bsnllive
+40435	default,ia	46	46					aircelwebpost
+40435	default,ia	46	46					aircelwappost
+40435	default,ia	46	46					aircelwap
+40435	default,ia	46	46					aircelweb
+40435	default,ia	46	46					aircelgprs
+40436	default,ia	46	46					smartnet
+40436	default,ia	46	46					smartwap
+40436	default,ia	46	46					rcomnet
+40437	default,ia	46	46					aircelwebpost
+40437	default,ia	46	46					aircelwappost
+40437	default,ia	46	46					aircelwap
+40437	default,ia	46	46					aircelweb
+40437	default,ia	46	46					aircelgprs
+40438	default,ia	46	46					bsnlnet
+40438	default,ia	46	46					bsnllive
+40440	default,ia	46	46					airtelgprs.com
+40440	default,ia	46	46					airtelfun.com
+40440	ims	46	46					ims
+40441	default,ia	46	46					aircelgprs.po
+40441	default,ia	46	46					aircelgprs.pr
+40441	default,ia	46	46					aircelwap.po
+40441	default,ia	46	46					aircelwap.pr
+40441	default,ia	46	46					aircelgprs
+40441	default,ia	46	46					aircelwap
+40442	default,ia	46	46					aircelgprs.po
+40442	default,ia	46	46					aircelgprs.pr
+40442	default,ia	46	46					aircelwap.po
+40442	default,ia	46	46					aircelwap.pr
+40442	default,ia	46	46					aircelgprs
+40443	default,ia	46	46					www
+40443	default,ia	46	46					portalnmms
+40444	default,ia	46	46					internet
+40444	default,ia	46	46					imis
+40445	default,ia	46	46					airtelgprs.com
+40445	default,ia	46	46					airtelfun.com
+40445	ims	46	46					ims
+40446	default,ia	46	46					www
+40446	default,ia	46	46					portalnmms
+40449	default,ia	46	46					airtelgprs.com
+40449	default,ia	46	46					airtelfun.com
+40449	ims	46	46					ims
+40450	default,ia	46	46					smartnet
+40450	default,ia	46	46					smartwap
+40451	default,ia	46	46					bsnlnet
+40451	default,ia	46	46					bsnllive
+40452	default,ia	46	46					smartnet
+40452	default,ia	46	46					smartwap
+40453	default,ia	46	46					bsnlnet
+40453	default,ia	46	46					bsnllive
+40454	default,ia	46	46					bsnlnet
+40454	default,ia	46	46					bsnllive
+40455	default,ia	46	46					bsnlnet
+40455	default,ia	46	46					bsnllive
+40456	default,ia	46	46					internet
+40456	default,ia	46	46					imis
+40457	default,ia	46	46					bsnlnet
+40457	default,ia	46	46					bsnllive
+40458	default,ia	46	46					bsnlnet
+40458	default,ia	46	46					bsnllive
+40459	default,ia	46	46					bsnlnet
+40459	default,ia	46	46					bsnllive
+40460	default,ia	46	46					www
+40460	default,ia	46	46					portalnmms
+40462	default,ia	46	46					bsnlnet
+40462	default,ia	46	46					bsnllive
+40464	default,ia	46	46					bsnlnet
+40464	default,ia	46	46					bsnllive
+40466	default,ia	46	46					bsnlnet
+40466	default,ia	46	46					bsnllive
+40467	default,ia	46	46					smartnet
+40467	default,ia	46	46					smartwap
+40468	default,ia	46	46	0	mtnl	mtnl123		mtnl.net
+40469	default,ia	46	46	0	mtnl	mtnl123		mtnl.net
+40470	default,ia	46	46					airtelgprs.com
+40470	default,ia	46	46					airtelfun.com
+40470	ims	46	46					ims
+40471	default,ia	46	46					bsnlnet
+40471	default,ia	46	46					bsnllive
+40472	default,ia	46	46					bsnlnet
+40472	default,ia	46	46					bsnllive
+40473	default,ia	46	46					bsnlnet
+40473	default,ia	46	46					bsnllive
+40474	default,ia	46	46					bsnlnet
+40474	default,ia	46	46					bsnllive
+40475	default,ia	46	46					bsnlnet
+40475	default,ia	46	46					bsnllive
+40476	default,ia	46	46					bsnlnet
+40476	default,ia	46	46					bsnllive
+40477	default,ia	46	46					bsnlnet
+40477	default,ia	46	46					bsnllive
+40478	default,ia	46	46					internet
+40478	default,ia	46	46					imis
+40479	default,ia	46	46					bsnlnet
+40479	default,ia	46	46					bsnllive
+40480	default,ia	46	46					bsnlnet
+40480	default,ia	46	46					bsnllive
+40481	default,ia	46	46					bsnlnet
+40481	default,ia	46	46					bsnllive
+40482	default,ia	46	46					internet
+40482	default,ia	46	46					imis
+40483	default,ia	46	46					smartnet
+40483	default,ia	46	46					smartwap
+40484	default,ia	46	46					www
+40484	default,ia	46	46					portalnmms
+40485	default,ia	46	46					smartnet
+40485	default,ia	46	46					smartwap
+40486	default,ia	46	46					www
+40486	default,ia	46	46					portalnmms
+40487	default,ia	46	46					internet
+40487	default,ia	46	46					imis
+40488	default,ia	46	46					www
+40488	default,ia	46	46					portalnmms
+40489	default,ia	46	46					internet
+40489	default,ia	46	46					imis
+40490	default,ia	46	46					airtelgprs.com
+40490	default,ia	46	46					airtelfun.com
+40490	ims	46	46					ims
+40491	default,ia	46	46					aircelwebpost
+40491	default,ia	46	46					aircelwappost
+40491	default,ia	46	46					aircelwap
+40491	default,ia	46	46					aircelweb
+40492	default,ia	46	46					airtelgprs.com
+40492	default,ia	46	46					airtelfun.com
+40492	ims	46	46					ims
+40493	default,ia	46	46					airtelgprs.com
+40493	default,ia	46	46					airtelfun.com
+40493	ims	46	46					ims
+40494	default,ia	46	46					airtelgprs.com
+40494	default,ia	46	46					airtelfun.com
+40494	ims	46	46					ims
+40495	default,ia	46	46					airtelgprs.com
+40495	default,ia	46	46					airtelfun.com
+40495	ims	46	46					ims
+40496	default,ia	46	46					airtelgprs.com
+40496	default,ia	46	46					airtelfun.com
+40496	ims	46	46					ims
+40497	default,ia	46	46					airtelgprs.com
+40497	default,ia	46	46					airtelfun.com
+40497	ims	46	46					ims
+40498	default,ia	46	46					airtelgprs.com
+40498	default,ia	46	46					airtelfun.com
+40498	ims	46	46					ims
+40501	default,ia	46	46					rcomnet
+40501	default,ia	46	46					rcomwap
+40503	default,ia	46	46					rcomnet
+40503	default,ia	46	46					rcomwap
+40504	default,ia	46	46					rcomnet
+40504	default,ia	46	46					rcomwap
+40505	default,ia	46	46					rcomnet
+40505	default,ia	46	46					rcomwap
+40506	default,ia	46	46					rcomnet
+40506	default,ia	46	46					rcomwap
+40507	default,ia	46	46					rcomnet
+40507	default,ia	46	46					rcomwap
+40508	default,ia	46	46					rcomnet
+40508	default,ia	46	46					rcomwap
+40509	default,ia	46	46					rcomnet
+40509	default,ia	46	46					rcomwap
+40510	default,ia	46	46					rcomnet
+40510	default,ia	46	46					rcomwap
+40511	default,ia	46	46					rcomnet
+40511	default,ia	46	46					rcomwap
+40512	default,ia	46	46					rcomnet
+40512	default,ia	46	46					rcomwap
+40513	default,ia	46	46					rcomnet
+40513	default,ia	46	46					rcomwap
+40514	default,ia	46	46					rcomnet
+40514	default,ia	46	46					rcomwap
+40515	default,ia	46	46					rcomnet
+40515	default,ia	46	46					rcomwap
+40517	default,ia	46	46					rcomnet
+40517	default,ia	46	46					rcomwap
+40518	default,ia	46	46					rcomnet
+40518	default,ia	46	46					rcomwap
+40519	default,ia	46	46					rcomnet
+40519	default,ia	46	46					rcomwap
+40520	default,ia	46	46					rcomnet
+40520	default,ia	46	46					rcomwap
+40521	default,ia	46	46					rcomnet
+40521	default,ia	46	46					rcomwap
+40522	default,ia	46	46					rcomnet
+40522	default,ia	46	46					rcomwap
+40523	default,ia	46	46					rcomnet
+40523	default,ia	46	46					rcomwap
+405025	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405025	default,ia	46	46					TATA.DOCOMO.INTERNET
+405026	default,ia	46	46					TATA.DOCOMO.INTERNET
+405026	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405027	default,ia	46	46					TATA.DOCOMO.INTERNET
+405027	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405028	default,ia	46	46					TATA.DOCOMO.INTERNET
+405028	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405029	default,ia	46	46					TATA.DOCOMO.INTERNET
+405029	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405030	default,ia	46	46					TATA.DOCOMO.INTERNET
+405030	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405031	default,ia	46	46					TATA.DOCOMO.INTERNET
+405031	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405032	default,ia	46	46					TATA.DOCOMO.INTERNET
+405032	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405033	default,ia	46	46					TATA.DOCOMO.INTERNET
+405033	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405034	default,ia	46	46					TATA.DOCOMO.INTERNET
+405034	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405035	default,ia	46	46					TATA.DOCOMO.INTERNET
+405035	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405036	default,ia	46	46					TATA.DOCOMO.INTERNET
+405036	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405037	default,ia	46	46					TATA.DOCOMO.INTERNET
+405037	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405038	default,ia	46	46					TATA.DOCOMO.INTERNET
+405038	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405039	default,ia	46	46					TATA.DOCOMO.INTERNET
+405039	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405040	default,ia	46	46					TATA.DOCOMO.INTERNET
+405040	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405041	default,ia	46	46					TATA.DOCOMO.INTERNET
+405041	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405042	default,ia	46	46					TATA.DOCOMO.INTERNET
+405042	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405043	default,ia	46	46					TATA.DOCOMO.INTERNET
+405043	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405044	default,ia	46	46					TATA.DOCOMO.INTERNET
+405044	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405045	default,ia	46	46					TATA.DOCOMO.INTERNET
+405045	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405046	default,ia	46	46					TATA.DOCOMO.INTERNET
+405046	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+405047	default,ia	46	46					TATA.DOCOMO.INTERNET
+405047	default,ia	46	46					TATA.DOCOMO.DIVE.IN
+40551	default,ia	46	46					airtelgprs.com
+40551	default,ia	46	46					airtelfun.com
+40551	ims	46	46					ims
+40552	default,ia	46	46					airtelgprs.com
+40552	default,ia	46	46					airtelfun.com
+40552	ims	46	46					ims
+40553	default,ia	46	46					airtelgprs.com
+40553	default,ia	46	46					airtelfun.com
+40553	ims	46	46					ims
+40554	default,ia	46	46					airtelgprs.com
+40554	default,ia	46	46					airtelfun.com
+40554	ims	46	46					ims
+40555	default,ia	46	46					airtelgprs.com
+40555	default,ia	46	46					airtelfun.com
+40555	ims	46	46					ims
+40556	default,ia	46	46					airtelgprs.com
+40556	default,ia	46	46					airtelfun.com
+40556	ims	46	46					ims
+40566	default,ia	46	46					www
+40566	default,ia	46	46					portalnmms
+40567	default,ia	46	46					www
+40567	default,ia	46	46					portalnmms
+40570	default,ia	46	46					internet
+40570	default,ia	46	46					imis
+405750	default,ia	46	46					www
+405750	default,ia	46	46					portalnmms
+405751	default,ia	46	46					www
+405751	default,ia	46	46					portalnmms
+405752	default,ia	46	46					www
+405752	default,ia	46	46					portalnmms
+405753	default,ia	46	46					www
+405753	default,ia	46	46					portalnmms
+405754	default,ia	46	46					www
+405754	default,ia	46	46					portalnmms
+405755	default,ia	46	46					www
+405755	default,ia	46	46					portalnmms
+405756	default,ia	46	46					www
+405756	default,ia	46	46					portalnmms
+405799	default,ia	46	46					internet
+405799	default,ia	46	46					imis
+405800	default,ia	46	46					aircelgprs
+405800	default,ia	46	46					aircelwap
+405801	default,ia	46	46					aircelgprs
+405801	default,ia	46	46					aircelwap
+405802	default,ia	46	46					aircelgprs
+405802	default,ia	46	46					aircelwap
+405803	default,ia	46	46					aircelgprs
+405803	default,ia	46	46					aircelwap
+405804	default,ia	46	46					aircelgprs
+405804	default,ia	46	46					aircelwap
+405805	default,ia	46	46					aircelgprs
+405805	default,ia	46	46					aircelwap
+405806	default,ia	46	46					aircelgprs
+405806	default,ia	46	46					aircelwap
+405807	default,ia	46	46					aircelgprs
+405807	default,ia	46	46					aircelwap
+405808	default,ia	46	46					aircelgprs
+405808	default,ia	46	46					aircelwap
+405809	default,ia	46	46					aircelgprs
+405809	default,ia	46	46					aircelwap
+405810	default,ia	46	46					aircelgprs
+405810	default,ia	46	46					aircelwap
+405811	default,ia	46	46					aircelgprs
+405811	default,ia	46	46					aircelwap
+405812	default,ia	46	46					aircelgprs
+405812	default,ia	46	46					aircelwap
+405813	default,ia	46	46					uninor
+405814	default,ia	46	46					uninor
+405815	default,ia	46	46					uninor
+405816	default,ia	46	46					uninor
+405817	default,ia	46	46					uninor
+405818	default,ia	46	46					uninor
+405819	default,ia	46	46					uninor
+405820	default,ia	46	46					uninor
+405821	default,ia	46	46					uninor
+405822	default,ia	46	46					uninor
+405823	default,ia	46	46					vinternet.com
+405824	default,ia	46	46					vinternet.com
+405825	default,ia	46	46					vinternet.com
+405826	default,ia	46	46					vinternet.com
+405827	default,ia	46	46					vinternet.com
+405828	default,ia	46	46					vinternet.com
+405829	default,ia	46	46					vinternet.com
+405830	default,ia	46	46					vinternet.com
+405831	default,ia	46	46					vinternet.com
+405832	default,ia	46	46					vinternet.com
+405833	default,ia	46	46					vinternet.com
+405834	default,ia	46	46					vinternet.com
+405835	default,ia	46	46					vinternet.com
+405836	default,ia	46	46					vinternet.com
+405837	default,ia	46	46					vinternet.com
+405838	default,ia	46	46					vinternet.com
+405839	default,ia	46	46					vinternet.com
+405840	default,ia	46	46					jionet
+405840	ims	46	46					ims
+405841	default,ia	46	46					vinternet.com
+405842	default,ia	46	46					vinternet.com
+405843	default,ia	46	46					vinternet.com
+405844	default,ia	46	46					uninor
+405845	default,ia	46	46					internet
+405845	default,ia	46	46					imis
+405846	default,ia	46	46					internet
+405846	default,ia	46	46					imis
+405847	default,ia	46	46					internet
+405847	default,ia	46	46					imis
+405848	default,ia	46	46					internet
+405848	default,ia	46	46					imis
+405849	default,ia	46	46					internet
+405849	default,ia	46	46					imis
+405850	default,ia	46	46					internet
+405850	default,ia	46	46					imis
+405851	default,ia	46	46					internet
+405851	default,ia	46	46					imis
+405852	default,ia	46	46					internet
+405852	default,ia	46	46					imis
+405853	default,ia	46	46					internet
+405853	default,ia	46	46					imis
+405854	default,ia	46	46					jionet
+405854	ims	46	46					ims
+405855	default,ia	46	46					jionet
+405855	ims	46	46					ims
+405856	default,ia	46	46					jionet
+405856	ims	46	46					ims
+405857	default,ia	46	46					jionet
+405857	ims	46	46					ims
+405858	default,ia	46	46					jionet
+405858	ims	46	46					ims
+405859	default,ia	46	46					jionet
+405859	ims	46	46					ims
+405860	default,ia	46	46					jionet
+405860	ims	46	46					ims
+405861	default,ia	46	46					jionet
+405861	ims	46	46					ims
+405862	default,ia	46	46					jionet
+405862	ims	46	46					ims
+405863	default,ia	46	46					jionet
+405863	ims	46	46					ims
+405864	default,ia	46	46					jionet
+405864	ims	46	46					ims
+405865	default,ia	46	46					jionet
+405865	ims	46	46					ims
+405866	default,ia	46	46					jionet
+405866	ims	46	46					ims
+405867	default,ia	46	46					jionet
+405867	ims	46	46					ims
+405868	default,ia	46	46					jionet
+405868	ims	46	46					ims
+405869	default,ia	46	46					jionet
+405869	ims	46	46					ims
+405870	default,ia	46	46					jionet
+405870	ims	46	46					ims
+405871	default,ia	46	46					jionet
+405871	ims	46	46					ims
+405872	default,ia	46	46					jionet
+405872	ims	46	46					ims
+405873	default,ia	46	46					jionet
+405873	ims	46	46					ims
+405874	default,ia	46	46					jionet
+405874	ims	46	46					ims
+405875	default,ia	46	46					uninor
+405876	default,ia	46	46					uninor
+405877	default,ia	46	46					uninor
+405878	default,ia	46	46					uninor
+405879	default,ia	46	46					uninor
+405880	default,ia	46	46					uninor
+405881	default,ia	46	46					gprs.stel.in
+405882	default,ia	46	46					gprs.stel.in
+405883	default,ia	46	46					gprs.stel.in
+405884	default,ia	46	46					gprs.stel.in
+405885	default,ia	46	46					gprs.stel.in
+405886	default,ia	46	46					gprs.stel.in
+405908	default,ia	46	46					internet
+405909	default,ia	46	46					internet
+405910	default,ia	46	46					internet
+405911	default,ia	46	46					internet
+405912	default,ia	46	46					internet
+405913	default,ia	46	46					internet
+405914	default,ia	46	46					internet
+405915	default,ia	46	46					internet
+405916	default,ia	46	46					internet
+405917	default,ia	46	46					internet
+405918	default,ia	46	46					internet
+405919	default,ia	46	46					internet
+405920	default,ia	46	46					internet
+405921	default,ia	46	46					internet
+405922	default,ia	46	46					internet
+405923	default,ia	46	46					internet
+405924	default,ia	46	46					internet
+405925	default,ia	46	46					uninor
+405926	default,ia	46	46					uninor
+405927	default,ia	46	46					uninor
+405928	default,ia	46	46					uninor
+405929	default,ia	46	46					uninor
+405930	default,ia	46	46					internet
+405931	default,ia	46	46					internet
+405932	default,ia	46	46					vinternet.com
+41001	default,ia	4	4		Mobilink	Mobilink		connect.mobilinkworld.com
+41003	default,ia	4	4					Ufone.internet
+41004	default,ia	4	4					zonginternet
+41006	default,ia	4	4					internet
+41007	default,ia	4	4					Wap.warid
+41201	default,ia	4	4					default
+41220	default,ia	4	4					default
+41240	default,ia	4	4					default
+41250	default,ia	4	4					default
+41301	default,ia	4	4					default
+41302	default,ia	4	4					default
+41303	default,ia	4	4					default
+41305	default,ia	4	4					default
+41308	default,ia	4	4					default
+41401	default,ia	4	4					mptnet
+41405	default,ia	4	4					Internet
+41406	default,ia	4	4					internet
+41501	default,ia	4	4		mic1	mic1		internet.mic1.com.lb
+41501	default,ia	4	4		mic1	mic1		wap.mic1.com.lb
+41503	default,ia	4	4					touch
+41503	default,ia	4	4					wap
+41601	default,ia	4	4	1	zain	zain		zain
+41601	default,ia	4	4	1	zain	zain		Zain
+41603	default,ia	4	4					net
+41603	default,ia	4	4					wap
+41677	default,ia	4	4	1	net	net		net.orange.jo
+41677	default,ia	4	4	1	wap	wap		wap.orange.jo
+41701	default,ia	4	4					net.syriatel.com
+41702	default,ia	4	4					internet
+41750	ims	4	4					ims
+41750	default	4	4					internet
+41805	default,ia	4	4					net.asiacell.com
+41808	default,ia	4	4					default
+41820	default,ia	4	4	1	atheer	atheer		internet
+41830	default,ia	4	4	1	atheer	atheer		internet
+41840	default,ia	4	4					internet.korek.com
+41840	default,ia	4	4		korek	korek		net.korek.com
+41845	default,ia	4	4					default
+41862	default,ia	4	4					default
+41892	default,ia	4	4					default
+41902	default,ia	4	4		pps	pps		pps
+41902	default,ia	4	4	3	pps	pps		pps
+41903	default,ia	4	4					action.ooredoo.com
+41904	default,ia	4	4					viva
+42001	default	4	4					jawalnet.com.sa
+42001	ims	46	46					ims
+42003	default,ia	4	4					web1
+42003	default,ia	4	4					web2
+42004	default,ia	4	4					zain
+42101	default,ia	4	4					default
+42102	default,ia	4	4					default
+42104	default,ia	4	4					default
+42111	default,ia	46	4					ymdata
+42111	ims	46	4					ims
+42202	default,ia	4	4	1	taif	taif		taif
+42203	default,ia	4	4	1	test	test		isp.nawras.com.om
+42402	default,ia	4	4					etisalat.ae
+42402	ims	46	4					ims
+42403	default	4	4					du
+42403	ims	46	4					ims
+42501	default,ia	4	4					uwap.orange.co.il
+42502	default,ia	4	4					sphone
+42503	default,ia	4	4	2	pcl@3g	pcl		sphone.pelephone.net.il
+42505	default,ia	4	4					internet
+42506	default,ia	4	4					internet
+42507	default,ia	4	4					net.hotm
+42508	default,ia	4	4					internet.golantelecom.net.il
+42509	default,ia	46	46					we
+42510	default,ia	4	4					uwap.orange.co.il
+42514	default,ia	4	4					data.youphone.co.il
+42515	default,ia	4	4					hcminternet
+42516	default,ia	4	4					internet.rl
+42519	default,ia	46	46					019
+42526	default,ia	4	4					annatel
+42601	default,ia	4	4					internet.batelco.com
+42601	default,ia	4	4	0	wap	wap		wap.batelco.com
+42602	default,ia	4	4	0	internet	internet		internet
+42602	default,ia	4	4	0	wap	wap		wap
+42604	default,ia	4	4					viva.bh
+42604	default,ia	4	4					vivawap.bh
+42701	default,ia	4	4					data
+42702	default,ia	4	4					web.vodafone.com.qa
+42888	default,ia	4	4					default
+42891	default,ia	4	4					default
+42898	default,ia	4	4					default
+42899	default,ia	4	4					internet
+42901	default,ia	4	4					default
+42902	default,ia	4	4					default
+42903	default,ia	4	4					default
+42904	default,ia	4	4					default
+43208	default,ia	46	46					shatelmobile
+43208	ims	46	46					SHM-IMS
+43211	default,ia	4	4					mcinet
+43214	default,ia	4	4					mcinet
+43219	default,ia	4	4					mcinet
+43220	default,ia	4	4					rightel
+43235	default,ia	4	4					mtnirancell
+43270	default,ia	4	4					mcinet
+43293	default,ia	4	4					mcinet
+43404	default,ia	4	4	1	beeline	beeline		internet.beeline.uz
+43405	default,ia	4	4					internet
+43406	default,ia	4	4					default
+43407	default,ia	4	4	1	mts	mts		net.mts.uz
+43601	default,ia	4	4					default
+43602	default,ia	4	4					default
+43603	default,ia	4	4					default
+43604	default,ia	4	4					default
+43604	ims	4	4					ims
+43605	default,ia	4	4					default
+43612	default,ia	4	4					default
+43701	default,ia	4	4					default
+43703	default,ia	4	4					default
+43705	default,ia	4	4					default
+43709	default,ia	4	4					default
+43801	default,ia	4	4					default
+43802	default,ia	4	4					default
+44003	default,ia	46	4	3	mio@iij	iij		iijmio.jp
+44003	default,ia	46	4	3	vmobile@jp	vmobile		vmobile.jp
+44010	default,ia	46	4					spmode.ne.jp
+44010	ims	46	46					ims
+44010	default	4	4	2	mobileid@ocn	mobile		ocn.ne.jp
+44010	default	4	4	2	mobileid@ocn	mobile		lte-d.ocn.ne.jp
+44010	default	4	4	2	tone	tone		tone.ne.jp
+44011	default,ia	46	46					rakuten.jp
+44011	ims	46	46					ims
+44013	default	4	4	2	mobileid@ocn	mobile		ocn.ne.jp
+44013	default	4	4	2	mobileid@ocn	mobile		lte-d.ocn.ne.jp
+44020	ims	6	4					IMS
+44020	default,ia	4	4	2	ym	ym		plus.acs.jp
+44051	default,ia	4	4	3	rakuten@vdm	0000		a.rmobile.jp
+45005	ims	46	46					IMS
+45005	default,ia	46	4					lte.sktelecom.com
+45006	ia,ims	46	4					IMS
+45006	default	46	4					internet.lguplus.co.kr
+45008	ims	46	46					IMS
+45008	default,ia	46	4					lte.ktfwing.com
+45201	default,ia	4	4	1	mms	mms		m-wap
+45202	default,ia	4	4	1	mms	mms		m3-world
+45204	default,ia	4	4					v-internet
+45204	ims	46	46					ims
+45205	default,ia	4	4					internet
+45205	default,ia	4	4					wap
+45207	default,ia	4	4					internet
+45208	default,ia	4	4					e-internet
+45208	default,ia	4	4					e-wap
+45400	default,ia	46	46					mobile
+45400	ims	6	6					ims
+45402	default,ia	46	46					mobile
+45402	ims	6	6					ims
+45403	default,ia	46	46					mobile.three.com.hk
+45403	ims	46	46					ims
+45404	default,ia	46	46					mobile.three.com.hk
+45404	ims	46	46					ims
+45405	default,ia	46	46					mobile.three.com.hk
+45405	ims	46	46					ims
+45406	default,ia	46	46					SmarTone
+45406	ims	46	46					ims
+45410	default,ia	46	46					hkcsl
+45410	ims	6	6					ims
+45412	default,ia	46	46					cmhk
+45412	ims	46	46					ims
+45413	default,ia	46	46					cmhk
+45414	default,ia	46	46					mobile.three.com.hk
+45414	ims	46	46					ims
+45415	default,ia	46	46					SmarTone
+45416	ims	6	6					ims
+45416	default,ia	46	46					mobile
+45417	default,ia	46	46					SmarTone
+45418	default,ia	46	46					mobile
+45418	ims	6	6					ims
+45419	default,ia	46	46					mobile
+45419	ims	6	6					ims
+45420	ims	6	6					ims
+45429	ims	6	6					ims
+45430	default,ia	46	46					hkia-5g
+45500	default,ia	46	46					smartgprs
+45501	default,ia	46	46					ctm-mobile
+45501	default,ia	46	46					ctmprepaid
+45501	ims	46	46					ims
+45502	default,ia	46	46					ctnet
+45502	ims	6	6					ims
+45503	default,ia	46	46					mobile.three.com.mo
+45504	default,ia	46	46					ctm-mobile
+45504	default,ia	46	46					ctmprepaid
+45504	ims	46	46					ims
+45505	default,ia	46	46					mobile.three.com.mo
+45505	ims	46	46					mobile.three.com.mo
+45507	default,ia	46	46					ctnet
+45507	ims	6	6					ims
+45601	default,ia	4	4					default
+45602	default,ia	4	4					default
+45604	default,ia	4	4					default
+45605	default,ia	4	4					default
+45606	default,ia	4	4					default
+45608	default,ia	4	4					default
+45609	default,ia	4	4					default
+45611	default,ia	4	4					default
+45618	default,ia	4	4					default
+45701	default,ia	4	4					default
+45702	default,ia	4	4					default
+45703	default,ia	4	4					default
+45708	default,ia	4	4					default
+46000	default,ia	46	46					cmnet
+46000	ims	46	46					ims
+46001	default,ia	46	46					3gnet
+46001	ims	46	46					ims
+46002	default,ia	46	46					cmnet
+46002	ims	46	46					ims
+46003	default,ia	46	46					ctnet
+46003	ims	46	46					ims
+46004	default,ia	46	46					cmnet
+46004	ims	46	46					ims
+46007	default,ia	46	46					cmnet
+46007	ims	46	46					ims
+46008	default,ia	46	46					cmnet
+46008	ims	46	46					ims
+46009	default,ia	46	46					3gnet
+46009	ims	46	46					ims
+46011	default,ia	46	46					ctnet
+46011	ims	46	46					ims
+46013	default,ia	46	46					cmnet
+46013	ims	46	46					ims
+46015	default,ia	46	46					cbnet
+46015	ims	46	46					ims
+46060	default,ia	46	46					cmnet
+46060	ims	46	46					ims
+46601	default,ia	46	46					internet
+46601	ims	46	46					ims
+46602	default,ia	46	46					internet
+46602	ims	46	46					ims
+46605	default,ia	46	4					gtnet
+46605	ims	46	46					ims
+46689	default,ia	46	4					internet
+46689	ims	4	4					ims
+46692	default,ia	46	4					internet
+46692	ims	46	46					ims
+46697	default,ia	46	4					Internet
+46697	ims	6	6					ims
+46699	default,ia	46	4					Internet
+46699	ims	6	6					ims
+47001	default,ia	4	4					gpinternet
+47201	default,ia	4	4					default
+47202	default,ia	4	4					OoredooData
+50210	default,ia	4	4					diginet
+50211	default,ia	46	46					unifi
+50212	default,ia	46	46					unet
+50212	ims	46	46					ims
+50213	default,ia	4	4					celcom3g
+50216	default,ia	4	4					diginet
+50217	default,ia	46	46					unet
+50218	default,ia	4	4					my3g
+50219	default,ia	4	4					celcom3g
+502142	default,ia	46	46					unet
+502143	default,ia	4	4					diginet
+502145	default,ia	4	4					celcom3g
+502146	default,ia	4	4					diginet
+502147	default,ia	46	46					unet
+502148	default,ia	4	4					celcom3g
+502152	default,ia	4	4					yesnet
+502152	ims	4	4					ims
+502153	default,ia	46	46					unifi
+50501	ims	46	46					ims
+50501	default,ia	4	4					telstra.wap
+50502	default,ia	4	4					yesinternet
+50502	default,ia	4	4				505029	yesinternet
+50503	default,ia	4	4					live.vodafone.com
+50503	ims	46	46					ims
+50507	default,ia	4	4					vfinternet.au
+50512	default,ia	4	4					3netaccess
+50512	default,ia	4	4					3services
+50552	default,ia	46	46					optitel
+50552	ims	4	4					optitel.ims
+50571	ims	46	46					ims
+50571	default,ia	4	4					telstra.wap
+50571	default	4	4					hos
+50572	ims	46	46					ims
+50572	default,ia	4	4					telstra.wap
+50572	default	4	4					hos
+50588	default,ia	46	46					internet
+50588	ims	46	46					ims
+50590	default,ia	4	4					internet
+51001	default,ia	4	4					indosatgprs
+51008	default,ia	4	4	1	axis	123456		AXIS
+51009	default,ia	4	4	3	smartfren	smartfren		Smartfren4G
+51010	default,ia	4	4					internet
+51011	default,ia	4	4					internet
+51021	default,ia	4	4					indosatgprs
+51028	default,ia	4	4	3	smartfren	smartfren		Smartfren4G
+51089	default,ia	4	4	1	3gprs	3gprs		3gprs
+51401	default,ia	4	4					default
+51402	default,ia	4	4					default
+51403	default,ia	4	4					default
+51502	default,ia	4	4					internet.globe.com.ph
+51502	default,ia	4	4					http.globe.com.ph
+51503	default,ia	4	4					internet
+51505	default,ia	4	4					minternet
+51518	default,ia	4	4					redinternet
+52000	default,ia	4	4	1	true	true		internet
+52000	ims	46	46					ims
+52001	default,ia	4	4					internet
+52001	ims	46	46					ims
+52003	default,ia	46	4					internet
+52003	ims	46	46					ims
+52004	default,ia	4	4	1	true	true		internet
+52004	ims	46	46					ims
+52005	default,ia	4	4					www.dtac.co.th
+52005	ims	46	46					ims
+52015	default,ia	4	4					internet
+52015	ims	46	46					ims
+52018	default,ia	4	4					www.dtac.co.th
+52018	ims	46	46					ims
+52047	default,ia	4	4					www.dtac.co.th
+52047	ims	46	46					ims
+52099	default,ia	4	4	1	true	true		internet
+52501	default,ia	46	46					e-ideas
+52501	default,ia	46	46					hicard
+52501	ims	46	46					ims
+52503	default,ia	46	46					sunsurf
+52503	ims	46	46					IMS
+52505	default,ia	46	46					shwap
+52505	default,ia	46	46					shppd
+52505	ims	46	46					ims
+52510	default,ia	46	4					tpg
+52802	default,ia	4	4					default
+52811	default,ia	4	4					default
+53001	default,ia	4	4					vodafone
+53005	default,ia	4	4					internet
+53024	default,ia	4	4					internet
+53602	default,ia	4	4					default
+53701	default,ia	4	4					default
+53703	default,ia	4	4					lte
+53703	default,ia	4	4					internet.digicelpng.com
+53703	default,ia	4	4				5370309	em
+53901	default,ia	4	4					default
+53943	default,ia	4	4					default
+53988	default,ia	4	4					web.digicelpacific.com
+54001	default,ia	4	4					default
+54002	default,ia	4	4					default
+54100	default,ia	4	4					default
+54101	default,ia	4	4					default
+54105	default,ia	4	4					web.digicelpacific.com
+54201	default,ia	4	4					default
+54202	default,ia	4	4					web.digicelpacific.com
+54411	default,ia	4	4					default
+54501	default,ia	4	4					default
+54509	default,ia	4	4					default
+54601	default,ia	4	4					default
+54720	default,ia	4	4					default
+54801	default,ia	4	4					default
+54901	default,ia	4	4					default
+54927	default,ia	4	4					default
+55001	default,ia	4	4					default
+55101	default,ia	4	4					default
+55201	default,ia	4	4					default
+55280	default,ia	4	4					default
+60201	default,ia	4	4					mobinilweb
+60202	default,ia	4	4	3	internet	internet		internet.vodafone.net
+60203	default,ia	46	4					etisalat
+60301	default,ia	4	4	1	wap	wap		wap
+60301	default,ia	4	4	1	internet	internet		internet
+60302	default,ia	4	4					djezzy.internet
+60303	default,ia	4	4					internet
+60400	default,ia	4	4					internet.orange.ma
+60401	default,ia	4	4					wap.iamgprs.ma
+60401	default,ia	4	4					www.iamgprs1.ma
+60402	default,ia	4	4					www.wana.ma
+60501	default,ia	4	4					weborange
+60502	default,ia	4	4					internet.tn
+60502	default,ia	4	4	1	gprs	gprs		gprs.tn
+60503	default,ia	4	4					internet.ooredoo.tn
+60600	default,ia	4	4					default
+60601	default,ia	4	4					default
+60601	ims	46	4					ims
+60602	default,ia	4	4					default
+60603	default,ia	4	4					default
+60606	default,ia	4	4					default
+60701	default,ia	4	4					default
+60702	default,ia	4	4					default
+60703	default,ia	4	4					default
+60704	default,ia	4	4					default
+60801	default,ia	4	4		wap	wap		wap
+60801	default,ia	4	4		internet	internet		internet
+60802	default,ia	4	4					web.sentel.com
+60803	default,ia	4	4		wap	wap		expresso
+60901	default,ia	4	4					default
+60902	default,ia	4	4					default
+60910	default,ia	4	4					default
+61002	default,ia	4	4	1	internet	internet		internet
+61002	default,ia	4	4		wap	wap		wap
+61101	default,ia	4	4					default
+61102	default,ia	4	4					default
+61103	default,ia	4	4					default
+61104	default,ia	4	4					default
+61105	default,ia	4	4					default
+61202	default,ia	4	4		web	web		moov
+61203	default,ia	4	4	1	web	web		orangeciweb
+61203	default,ia	4	4		wap	wap		orangeciwap
+61204	default,ia	4	4		web	web		gprs.koz.ci
+61205	default,ia	4	4		vide	vide		web.mtn.ci
+61301	default,ia	4	4					default
+61302	default,ia	4	4					default
+61303	default,ia	4	4					default
+61404	default,ia	4	4					orange.ne
+61501	default,ia	4	4					default
+61503	default,ia	4	4					default
+61601	default,ia	4	4					default
+61602	default,ia	4	4					default
+61603	default,ia	4	4					default
+61604	default,ia	4	4					default
+61605	default,ia	4	4					default
+61701	default,ia	4	4					orange
+61801	default,ia	4	4					default
+61802	default,ia	4	4					default
+61804	default,ia	4	4					default
+61807	default,ia	4	4					Orange
+61820	default,ia	4	4					default
+61901	default,ia	4	4					default
+61902	default,ia	4	4					default
+61903	default,ia	4	4					default
+61904	default,ia	4	4					default
+61905	default,ia	4	4					default
+61925	default,ia	4	4					default
+62001	default,ia	4	4					internet
+62002	default,ia	4	4					browse
+62003	default,ia	4	4					web.tigo.com.gh
+62006	default,ia	4	4					wap
+62007	default,ia	4	4	1	glo	glo		glowap
+62120	default,ia	4	4	1	internet	internet		internet.ng.zain.com
+62120	default,ia	4	4	1	wap	wap		wap.ng.zain.com
+62130	default,ia	4	4	1	web	web		internet
+62130	default,ia	4	4	1	web	web		web.gprs.mtnnigeria.net
+62150	default,ia	4	4	1	gprs	gprs		glosecure
+62160	default,ia	4	4					etisalat
+62201	default,ia	4	4					default
+62202	default,ia	4	4					default
+62203	default,ia	4	4					default
+62204	default,ia	4	4					default
+62301	default,ia	4	4					default
+62302	default,ia	4	4					default
+62303	default,ia	4	4					orangeca3g
+62304	default,ia	4	4					default
+62402	default,ia	4	4		orange	orange		orangecmgprs
+62501	default,ia	4	4					default
+62502	default,ia	4	4					default
+62601	default,ia	4	4					default
+62701	default,ia	4	4					default
+62703	default,ia	4	4					default
+62801	default,ia	4	4					default
+62802	default,ia	4	4					default
+62803	default,ia	4	4					default
+62804	default,ia	4	4					default
+62901	default,ia	4	4					default
+62910	default,ia	4	4					default
+63001	default,ia	4	4					vodanet
+63089	default,ia	4	4					tigo.web
+63102	default,ia	4	4					default
+63104	default,ia	4	4					default
+63202	default,ia	4	4					default
+63203	default,ia	4	4					4Gogb
+63207	default,ia	4	4					default
+63301	default,ia	4	4					default
+63302	default,ia	4	4					default
+63310	default,ia	4	4					default
+63401	default,ia	4	4					default
+63402	default,ia	4	4					default
+63407	default,ia	4	4					default
+63409	default,ia	4	4					default
+63510	default,ia	4	4					default
+63512	default,ia	4	4					default
+63513	default,ia	4	4					default
+63514	default,ia	4	4					default
+63601	default,ia	4	4					default
+63701	default,ia	4	4					default
+63704	default,ia	4	4					default
+63710	default,ia	4	4					default
+63725	default,ia	4	4					default
+63730	default,ia	4	4					default
+63757	default,ia	4	4					default
+63760	default,ia	4	4					default
+63771	default,ia	4	4					default
+63782	default,ia	4	4					default
+63801	default,ia	4	4					default
+63902	default,ia	4	4	1	saf	data		safaricom
+63903	default,ia	4	4					internet
+63903	default,ia	4	4					ke.celtel.com
+63905	default,ia	4	4					Internet
+63907	default,ia	4	4					bew.orange.co.ke
+64101	default,ia	4	4					internet
+64110	default,ia	4	4					internet
+64111	default,ia	4	4					utweb
+64114	default,ia	4	4					orange.ug
+64122	default,ia	4	4					web.waridtel.co.ug
+64201	default,ia	4	4					default
+64202	default,ia	4	4					default
+64203	default,ia	4	4					default
+64207	default,ia	4	4					default
+64208	default,ia	4	4					default
+64282	default,ia	4	4					default
+64301	default,ia	4	4					default
+64303	default,ia	4	4					default
+64304	default,ia	4	4					default
+64501	default,ia	4	4					default
+64502	default,ia	4	4					default
+64503	default,ia	4	4					default
+64602	default,ia	4	4					orangenet
+64602	default,ia	4	4		world	orange		orangeworld
+64700	default,ia	6	4		orange	orange		orangerun
+64700	ims	46	4					ims
+64703	default,ia	4	4					free.re
+64710	default	4	4					sl2sfr
+64803	default,ia	4	4					default
+64804	default,ia	4	4					default
+64901	default,ia	4	4					default
+64902	default,ia	4	4					default
+64903	default,ia	4	4					default
+65001	default,ia	4	4					default
+65010	default,ia	4	4					default
+65101	default,ia	4	4					internet
+65202	default,ia	4	4					internet.orange.co.bw
+65310	default,ia	4	4					default
+65401	default,ia	4	4					default
+65501	default,ia	4	4					lte.vodacom.za
+65501	default,ia	4	4					internet
+65501	ims	46	4					IMS
+65502	default,ia	4	4					internet
+65507	default,ia	4	4					internet
+65507	default,ia	4	4				6550710	vdata
+65510	default,ia	4	4					myMTN
+65510	ims	46	46					IMS
+65701	default,ia	4	4					default
+70267	default,ia	4	4					default
+70299	default,ia	4	4					default
+70401	default,ia	4	4					ba.amx
+70402	default,ia	46	46					broadband.tigo.gt
+70403	default,ia	46	46	1	movistargt	movistargt		internet.movistar.gt
+70601	default,ia	4	4					internet.ideasclaro
+70602	default,ia	4	4					web.digicelsv.com
+70603	default,ia	4	4					internet.tigo.sv
+70604	default,ia	46	46	0	movistarsv	movistarsv		internet.movistar.sv
+708001	default,ia	4	4					internet.ideasclaro
+70802	default,ia	4	4					internet.tigo.hn
+70804	default,ia	4	4					web.digicelhn.com
+708020	default,ia	4	4					internet.tigo.hn
+708040	default,ia	4	4					web.digicelhn.com
+71021	default,ia	4	4					internet.ideasclaro
+71030	default,ia	46	46	0	movistarni	movistarni		internet.movistar.ni
+71070	default,ia	4	4					internet
+71073	default,ia	4	4					internet.ideasclaro
+71201	default,ia	4	4					kolbi3g
+71202	default,ia	4	4					kolbi3g
+71203	default,ia	4	4					internet.ideasclaro
+71204	default,ia	46	46	0	movistarcr	movistarcr		internet.movistar.cr
+71401	default,ia	4	4					apn01.cwpanama.com.pa
+71402	default,ia	46	46	0	movistarpa	movistarpa		internet.movistar.pa
+71403	default,ia	4	4	0	CLAROWEB	CLAROWEB		web.claro.com.pa
+71404	default,ia	4	4					web.digicelpanama.com
+71606	default,ia	46	46	1	movistar@datos	movistar		movistar.pe
+71606	ims	46	46					ims
+71610	default,ia	46	46	1	claro	claro		claro.pe
+71610	ims	46	46					ims
+71615	default,ia	4	4					bitel
+71617	default,ia	4	4					entel.pe
+71617	ims	46	46					ims
+72207	default,ia	46	46	1	wap	wap		wap.gprs.unifon.com.ar
+72207	ims	46	46					ims
+72234	default,ia	4	4	0	datos	datos		datos.personal.com
+72234	ims	46	46					ims
+722310	default,ia	46	46					igprs.claro.com.ar
+722310	ims	6	6					ims
+722341	default,ia	4	4	0	datos	datos		datos.personal.com
+722341	ims	46	46					ims
+72402	default,ia	46	4	1	tim	tim		timbrasil.br
+72402	ims	6	4					ims
+72403	default,ia	46	4	1	tim	tim		timbrasil.br
+72403	ims	6	4					ims
+72404	default,ia	46	4	1	tim	tim		timbrasil.br
+72404	ims	6	4					ims
+72405	default,ia	4	4	0	claro	claro		java.claro.com.br
+72406	default,ia	46	4	1	vivo	vivo		zap.vivo.com.br
+72406	ims	46	4					ims
+72407	default,ia	4	4		sercomtel	sercomtel		sercomtel.com.br
+72410	default,ia	46	4	1	vivo	vivo		zap.vivo.com.br
+72410	ims	46	4					ims
+72411	default,ia	46	4	1	vivo	vivo		zap.vivo.com.br
+72411	ims	46	4					ims
+72415	default,ia	4	4	1	sercomtel	sercomtel		sercomtel.com.br
+72416	default,ia	46	46					gprs.oi.com.br
+72419	default,ia	4	4		celular	celular		gprs.telemigcelular.com.br
+72421	default,ia	46	4					internet.ligue.vc
+72421	ims	46	4					ims
+72423	default,ia	46	4	1	vivo	vivo		zap.vivo.com.br
+72423	ims	46	4					ims
+72424	default,ia	46	46					gprs.oi.com.br
+72429	default,ims	46	46					unifique.br
+72431	default,ia	46	46					gprs.oi.com.br
+72432	default,ia	4	4		algar	1212		algar.br
+72433	default,ia	4	4		algar	1212		algar.br
+72434	default,ia	4	4		algar	1212		algar.br
+72454	default,ia	4	4					portoconecta.br
+72454	default,ia	46	4	1	tim	tim		timbrasil.br
+72454	ims	6	4					ims
+73001	default,ia	4	4	0	entelpcs	entelpcs		bam.entelpcs.cl
+73002	default,ia	46	46	0	wap	wap		wap.tmovil.cl
+73002	ims	46	46					ims
+73003	default,ia	4	4	1	clarochile	clarochile		bam.clarochile.cl
+73003	ims	4	4					ims
+73007	default,ia	4	4					imovil.virginmobile.cl
+73008	default,ia	4	4	2	vtrmovil	vtrmovil		movil.vtr.com
+73009	default,ia	46	46					internet
+73009	ims	4	4					ims
+73010	default,ia	4	4	1	entelpcs	entelpcs		bam.entelpcs.cl
+73212	default,ia	46	46	1	movistar	movistar		internet.movistar.com.co
+732101	default,ia	46	46	1	COMCELWEB	COMCELWEB		internet.comcel.com.co
+732101	ims	46	46					ims
+732103	default,ia	46	46					web.colombiamovil.com.co
+732111	default,ia	46	46					web.colombiamovil.com.co
+732123	default,ia	46	46	1	movistar	movistar		internet.movistar.com.co
+732123	ims	46	46					ims
+732130	default,ia	4	4					lte.avantel.com.co
+732187	default,ia	4	4					internetmovil.etb.net.co
+732360	default,ia	46	46					internet.wom.co
+732360	ims	46	46					ims
+73401	default,ia	4	4					internet.digitel.ve
+73402	default,ia	4	4					internet.digitel.ve
+73403	default,ia	4	4					internet.digitel.ve
+73404	default,ia	46	46					internet.movistar.ve
+73406	default,ia	4	4					int.movilnet.com.ve
+73601	default,ia	4	4					internet.nuevatel.com
+73602	default,ia	4	4					4g.entel
+73603	default,ia	4	4					internet.tigo.bo
+73801	default,ia	4	4					web.digicelgy.com
+73802	default,ia	4	4					default
+74000	default,ia	46	46	0	movistar	movistar		internet.movistar.com.ec
+74000	ims	46	46	0	movistar	movistar		ims
+74001	default,ia	4	4					internet.claro.com.ec
+74002	default,ia	4	4					internet.cnt.net.ec
+74401	default,ia	4	4					vox.internet
+74402	default,ia	4	4					igprs.claro.com.py
+74404	default,ia	4	4					internet.tigo.py
+74405	default,ia	4	4	1	personal	personal		internet
+74602	default,ia	4	4					default
+74603	default,ia	4	4					web.digicelsr.com
+74801	default,ia	46	46					antel.lte
+74807	default,ia	46	46	1	movistar	movistar		webapn.movistar.com.uy
+74810	default,ia	4	4					igprs.claro.com.uy
+90128	default,ia	4	4		vodafone	vodafone		ciot.vodafone.com
+90137	default,ia	4	4					mobiledata
+90140	default	4	4					internet.m2mportal.de
+90143	default,ia	4	4					em
+90154	default	4	4					move.dataxs.mobi
+90154	ims	6	6					ims
+90158	default,ia	4	4					bicsapn
+90178	default,ia	4	4					ep05.tis.com
+999480	default	46	4					VZWINTERNET

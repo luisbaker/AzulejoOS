@@ -71,7 +71,8 @@ DENIED_FAMILIES = (0x0E, 0x13)
 # Expected request lengths (the stock builders').
 LENGTHS = {0x0600: 983, 0x0603: 251, 0x0613: 246, 0x0d00: 12 + 679, 0x0d1b: 272,
            0x0d08: 12 + 679, 0x0102: 21, 0x0d1d: 21, 0x0748: 13, 0x0710: 13, 0x0625: 14,
-           0x061b: 16, 0x0d39: 14, 0x0d03: 15, 0x0d02: 18, 0x0d0a: 15, 0x0902: 16, 0x0928: 16, 0x0400: 29}
+           0x061b: 16, 0x0d39: 14, 0x0d03: 15, 0x0d02: 18, 0x0d0a: 15, 0x0902: 16, 0x0928: 16, 0x0400: 29,
+           0x0800: 18, 0x093f: 13, 0x0949: 18}
 
 
 def addr(text):
@@ -156,7 +157,7 @@ class Sim:
     def ok(self, mid, token, p):
         self.respond(mid, token)
 
-    r_0613 = r_0625 = r_0d39 = r_0d07 = r_0d1d = r_0102 = r_0902 = r_0928 = ok
+    r_0613 = r_0625 = r_0d39 = r_0d07 = r_0d1d = r_0102 = r_0902 = r_0928 = r_093f = r_0949 = ok
 
     def r_0603(self, mid, token, p):            # SET_INITIAL_ATTACH_APN
         self.log(event='initial_attach', apn=p[4:0xd9 - 12].split(b'\0')[0].decode('ascii', 'replace'))
@@ -203,6 +204,19 @@ class Sim:
 
     def r_0801(self, mid, token, p):            # GET_RADIO_POWER
         self.respond(mid, token, 0, struct.pack('<I', self.radio_state))
+
+    def r_0800(self, mid, token, p):            # SET_RADIO_POWER
+        self.radio = 1 if p[0] == 2 else 0
+        self.radio_state = 2 if self.radio else 1
+        self.respond(mid, token)
+        self.indicate(0x0802, struct.pack('<I', self.radio_state))
+        # What a modem says while it searches and when it's found a network.
+        for i in range(self.a.search_polls + 1 if self.radio else 0):
+            self.after(0.2 * (i + 1), lambda: self.indicate(0x070e))
+
+    def r_0700(self, mid, token, p):            # GET_CS_REG_STATE
+        reg = 1 if self.registered() else (2 if self.radio == 1 else 0)
+        self.respond(mid, token, 0, bytes([reg, 0, 14 if reg == 1 else 0]) + bytes(40))
 
     def r_0749(self, mid, token, p):
         self.respond(mid, token, 0, bytes([self.nr_mode]))
