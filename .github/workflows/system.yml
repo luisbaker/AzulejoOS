@@ -52,7 +52,7 @@ jobs:
           for p in ${{ matrix.packages }}; do git rev-parse "HEAD:base/packages/$p"; done > sums
           git rev-parse HEAD:system/package HEAD:system/builder >> sums
           echo "sum=$(sha256sum < sums | cut -c1-32)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: built
         with:
           path: packages
@@ -62,10 +62,19 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y systemd-container > /dev/null
           sudo bash system/package packages ${{ matrix.packages }}
           sudo chown -R "$USER" packages
+      # Kept at once: a later step that fails must not cost another build.
+      - uses: actions/cache/save@v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: packages
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      # Packed, as artifacts refuse the ":" in a package's name.
+      - run: tar -cf packages-${{ matrix.name }}.tar packages
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ matrix.name }}
-          path: packages
+          compression-level: 0
+          path: packages-${{ matrix.name }}.tar
 
   image:
     needs: packages
@@ -87,7 +96,8 @@ jobs:
         with:
           pattern: packages-*
           merge-multiple: true
-          path: packages
+          path: packed
+      - run: for t in packed/*.tar; do tar -xf "$t"; done; ls packages
       - name: The image
         run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out
       - name: It starts

@@ -20,4 +20,5 @@ tempfile.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = "6"
+# 5: the last with calls that wait by themselves.
+zbus = "5"
