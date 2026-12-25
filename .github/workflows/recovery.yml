@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, image]
+        part: [app, image, net, vendor]
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
@@ -29,6 +29,8 @@ jobs:
             ~/.cargo/registry
             recovery/${{ matrix.part }}/target
           key: test-${{ matrix.part }}-${{ hashFiles(format('recovery/{0}/Cargo.lock', matrix.part)) }}
+      - if: matrix.part == 'app' || matrix.part == 'net'
+        run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev > /dev/null
       - run: cargo test
         working-directory: recovery/${{ matrix.part }}
         env:
@@ -38,6 +40,22 @@ jobs:
         run: |
           sudo apt-get install -y busybox-static > /dev/null
           busybox sh recovery/image/tests/hook_test.sh
+      - name: Android's files, from a made-up partition
+        if: matrix.part == 'vendor'
+        working-directory: recovery/vendor
+        run: |
+          sudo env "PATH=$PATH" "HOME=$HOME" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" \
+            AZULEJO_NEED_ROOT=1 cargo test --test collect
+          sudo chown -R "$USER" target
+      - name: Wi-Fi, with made-up radios
+        if: matrix.part == 'net'
+        working-directory: recovery/net
+        run: |
+          sudo apt-get install -y hostapd wpasupplicant dnsmasq-base iw iproute2 kmod "linux-modules-extra-$(uname -r)" > /dev/null
+          cargo build --example connect
+          status=0; sudo bash tests/hwsim.sh target/debug/examples/connect || status=$?
+          [ "$status" != 77 ] || { echo "::warning::no made-up radios on this computer: Wi-Fi was not tried"; status=0; }
+          exit "$status"
       - name: Pictures of the screens
         if: always() && matrix.part == 'app'
         run: |
@@ -62,6 +80,7 @@ jobs:
             ~/.cargo/registry
             recovery/app/target
           key: program-${{ hashFiles('recovery/app/Cargo.lock') }}
+      - run: sudo apt-get update -qq && sudo apt-get install -y musl-tools > /dev/null   # for ring's C and assembly
       - run: cargo build --release --target aarch64-unknown-linux-musl
         working-directory: recovery/app
       - name: The program is static and starts

@@ -153,15 +153,26 @@ pub fn map(dev: &Path, system: &Part, data: &Part) -> io::Result<Map> {
 pub fn unmap(m: &Map) -> io::Result<()> { detach(&m.system).and(detach(&m.data)) }
 
 // ----------------------------------------------------------------- the cable
+/// Keeps a socket to one network: with Wi-Fi on, nobody there may reach it.
+fn only(socket: &impl AsRawFd, interface: &str) -> io::Result<()> {
+    let name = CString::new(interface)?;
+    // SAFETY: the option gets a live name and its true size.
+    check(unsafe { libc::setsockopt(socket.as_raw_fd(), libc::SOL_SOCKET, libc::SO_BINDTODEVICE, name.as_ptr().cast(), name.as_bytes_with_nul().len() as _) }).map(drop)
+}
+pub fn listen(address: &str, interface: &str) -> io::Result<std::net::TcpListener> {
+    let l = std::net::TcpListener::bind(address)?;
+    only(&l, interface)?;
+    Ok(l)
+}
+
 /// Answers DHCP on the USB network only.
 pub fn dhcp_server(interface: &str) -> io::Result<()> {
-    let name = CString::new(interface)?;
     // SAFETY: a plain socket, owned by the UdpSocket made from it.
     let socket = unsafe { std::net::UdpSocket::from_raw_fd(check(libc::socket(libc::AF_INET, libc::SOCK_DGRAM | libc::SOCK_CLOEXEC, 0))?) };
     let on: libc::c_int = 1;
+    only(&socket, interface)?;
     // SAFETY: each option gets a live value and its true size.
     unsafe {
-        check(libc::setsockopt(socket.as_raw_fd(), libc::SOL_SOCKET, libc::SO_BINDTODEVICE, name.as_ptr().cast(), name.as_bytes_with_nul().len() as _))?;
         for o in [libc::SO_REUSEADDR, libc::SO_BROADCAST] { check(libc::setsockopt(socket.as_raw_fd(), libc::SOL_SOCKET, o, (&raw const on).cast(), size_of_val(&on) as _))?; }
         let address = libc::sockaddr_in { sin_family: libc::AF_INET as _, sin_port: 67u16.to_be(), sin_addr: libc::in_addr { s_addr: 0 }, sin_zero: [0; 8] };
         check(libc::bind(socket.as_raw_fd(), (&raw const address).cast(), size_of_val(&address) as _))?;

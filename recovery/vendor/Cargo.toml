@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+[package]
+name = "azulejo-vendor"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Reads firmware files out of Android's vendor partition, inside super"
+publish = false
+
+[dependencies]
+sha2 = "0.11"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# Hashing is far too slow unoptimised.
+[profile.dev.package."*"]
+opt-level = 3
+
+# Standalone: not part of the repository's workspace.
+[workspace]

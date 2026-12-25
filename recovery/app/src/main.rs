@@ -31,7 +31,7 @@ fn main() { eprintln!("The recovery runs on the phone. On a PC, run its tests.")
 
 #[cfg(target_os = "linux")]
 mod app {
-    use azulejo_recovery::{linux::{self, Input}, menu::{End, Menu}, new_code, server, system::Phone, Screen, Shared};
+    use azulejo_recovery::{linux::{self, Input}, menu::{End, Menu}, new_code, online::Net, server, system::Phone, wireless::Wireless, Screen, Shared};
     use slint::{platform::{software_renderer::{MinimalSoftwareWindow, RepaintBufferType}, Platform, PointerEventButton, WindowAdapter, WindowEvent}, ComponentHandle, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel};
     use std::{rc::Rc, thread, time::{Duration, Instant}};
 
@@ -77,7 +77,7 @@ mod app {
         thread::spawn(|| if let Err(e) = linux::dhcp_server("usb0") { linux::log(&format!("dhcp: {e}")) });
         let (p, s) = (phone.clone(), shared.clone());
         thread::spawn(move || loop {
-            match tiny_http::Server::http("172.16.42.1:80") {
+            match linux::listen("172.16.42.1:80", "usb0").map_err(Into::into).and_then(|l| tiny_http::Server::from_listener(l, None)) {
                 Ok(http) => server::serve(http, p.clone(), s.clone(), "172.16.42.1", Duration::from_secs(180)),
                 Err(e) => linux::log(&format!("page: {e}")), // the cable's network isn't up yet
             }
@@ -85,7 +85,8 @@ mod app {
         });
 
         let ui = Screen::new()?;
-        let menu = Menu::new(ui.clone_strong(), phone, shared, None);
+        let net = phone.disk("super").and_then(|d| Wireless::new(d.path)).map(|w| Box::new(w) as Box<dyn Net>);
+        let menu = Menu::new(ui.clone_strong(), phone, shared, net);
         ui.show()?;
         let input = linux::input();
         let mut picture = vec![Rgb8Pixel::default(); screen.width * screen.height];

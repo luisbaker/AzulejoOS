@@ -9,6 +9,8 @@ pub mod menu;
 pub mod online;
 pub mod server;
 pub mod system;
+#[cfg(target_os = "linux")]
+pub mod wireless;
 
 use std::sync::{Arc, Condvar, Mutex};
 
