@@ -3,9 +3,10 @@
 //!
 //! The bootloader puts the generic ramdisk (`init_boot`) after the vendor
 //! ones, and the kernel unpacks them in order, so a file here replaces an
-//! earlier one of the same name. The image holds two files: the base's
-//! `/init` with a hook, and the recovery program.
+//! earlier one of the same name. The image holds the base's `/init` with a
+//! hook, the recovery program, and what is added beside it.
 
+pub mod add;
 pub mod avb;
 pub mod bootimg;
 pub mod bytes;
@@ -34,11 +35,12 @@ pub struct Made {
     pub free: Option<usize>,
 }
 
-/// The whole of `make`, without touching any file. `key` is called only
-/// when the phone needs a footer.
+/// The whole of `make`, without touching any file. `added` is what
+/// `add::entries` made. `key` is called only when the phone needs a footer.
 pub fn make(
     vendor: &[u8],
     program: &[u8],
+    added: Vec<cpio::Entry>,
     conf: &conf::Conf,
     key: impl FnOnce() -> Result<avb::Key>,
 ) -> Result<Made> {
@@ -57,11 +59,13 @@ pub fn make(
         .map_err(|_| "the base's /init is not a text script".to_string())?;
     let init = hook::hook(init)?;
 
-    let ramdisk = lz4::compress(&cpio::write(&[
+    let mut files = vec![
         cpio::Entry::file("init", init.as_bytes()),
         cpio::Entry::dir("azulejo"),
         cpio::Entry::file(RECOVERY_PATH, program),
-    ])?)?;
+    ];
+    files.extend(added);
+    let ramdisk = lz4::compress(&cpio::write(&files)?)?;
     let image = bootimg::init_boot(&ramdisk, conf.os_version, conf.os_patch_level)?;
     let content = image.len();
     match &conf.avb {

@@ -1,0 +1,63 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Collects the kernel modules Wi-Fi needs, from the base's own kernel package.
+#   recovery/wifi/modules OUT
+# OUT gets the modules, their order in "load" and the kernel's name in "release".
+# Needs curl, zstd, lz4 and kmod.
+set -euo pipefail
+mkdir -p "$1"; out=$(realpath "$1")
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; cd "$work"
+
+# The chip (BCM4389) on its PCIe link. brcmfmac asks for its vendor part by
+# name, so no dependency shows it: pcie.c gives the 4389 to "wcc". The SysMMU
+# is off in the base's device tree; its driver then does nothing.
+# This order brought Wi-Fi up on a Pixel 7 Pro.
+want=(pcie-gs201-sysmmu phy-gs201-pcie pcie-gs201 cfg80211 brcmfmac brcmfmac-wcc)
+# Not loaded at the start: there for when the kernel asks for them.
+extra=(ccm gcm ctr)
+# Must be in the kernel itself.
+builtin=(net/packet/af_packet crypto/cmac crypto/aes drivers/pci/pwrctrl/pci-pwrctrl-generic)
+
+base=https://pkgs.omamobile.org
+sums=ffbef68167efea549454e721224f0997e665ed6fafb33edc2480f776cd81e350   # as in system/build
+package=linux-omamobile-7.3.0rc6.r906.g00860bdedea4-1-aarch64.pkg.tar.zst
+sum=b6bd624d1bbe6db0d692a7d6159dd12cdeb2fbc7fbfc8ee3ab5fc34b3102ca5e
+
+get() { curl -sSfL --retry 3 -o "$2" "$base/$1"; }
+mkdir images
+get releases/cheetah/2026.11.24/SHA256SUMS SHA256SUMS; echo "$sums  SHA256SUMS" | sha256sum -c
+get releases/cheetah/2026.11.24/images/boot.img images/boot.img
+sha256sum -c --ignore-missing SHA256SUMS | grep -x 'images/boot.img: OK'
+size=$(od -An -tu4 -j8 -N4 images/boot.img | tr -d ' ')
+tail -c +4097 images/boot.img | head -c "$size" > kernel.lz4 || true
+lz4 -dcq kernel.lz4 > kernel || true   # the padding after it is no lz4
+grep -aoE 'Linux version [^ ]+' kernel > names || true
+read -r _ _ release < names || { echo "no kernel in boot.img" >&2; exit 1; }
+echo "the phone's kernel: $release"
+
+get "stable/aarch64/$package" "$package"; echo "$sum  $package" | sha256sum -c
+tar --zstd -xf "$package" usr/lib/modules usr/share/omamobile/linux
+got=$(cat usr/share/omamobile/linux/kernel.release)
+[[ $got == "$release" ]] || { echo "the modules are for $got and the phone starts $release" >&2; exit 1; }
+
+from=usr/lib/modules/$release
+for m in "${builtin[@]}"; do grep -qx "kernel/$m.ko" "$from/modules.builtin" || { echo "$m is not in the kernel" >&2; exit 1; }; done
+depmod -b "$work/usr" "$release" 2>/dev/null || depmod -b "$work" "$release"
+rm -f "$out"/*.ko "$out/load"
+for m in "${want[@]}" "${extra[@]}"; do
+  line=$(grep -E "(^|/)$m\.ko:" "$from/modules.dep") || { echo "no module $m" >&2; exit 1; }
+  # "module: dependencies", the first to load being the last.
+  read -ra files <<< "${line/:/ }"
+  for ((i = ${#files[@]} - 1; i >= 0; i--)); do
+    name=$(basename "${files[i]}" .ko)
+    [[ ! -e $out/$name.ko ]] || continue
+    vermagic=$(modinfo -F vermagic "$from/${files[i]}")
+    [[ $vermagic == "$release "* ]] || { echo "$name is for $vermagic" >&2; exit 1; }
+    install -m 644 "$from/${files[i]}" "$out/$name.ko"
+    [[ " ${extra[*]} " == *" $m "* ]] || echo "$name" >> "$out/load"
+  done
+done
+echo "$release" > "$out/release"
+# GPL-2.0: where the source of exactly these modules is.
+{ echo "Linux modules, GPL-2.0-only (brcmfmac, brcmutil: ISC). Source:"; cat usr/share/omamobile/linux/SOURCE; } > "$out/SOURCE"
+cat "$out/load"; ls -l "$out"

@@ -107,8 +107,65 @@ jobs:
           name: program
           path: recovery/app/target/aarch64-unknown-linux-musl/release/azulejo-recovery
 
+  wifi:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Git's own sums of what each part is made from.
+      - id: from
+        run: |
+          echo "program=$(git rev-parse HEAD:recovery/wifi/build HEAD:recovery/wifi/wpa_supplicant.config HEAD:recovery/wifi/tests/selftest.c | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+          echo "modules=$(git rev-parse HEAD:recovery/wifi/modules)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: program
+        with:
+          path: wpa
+          key: wpa-${{ steps.from.outputs.program }}
+      - name: wpa_supplicant
+        if: steps.program.outputs.cache-hit != 'true'
+        run: bash recovery/wifi/build wpa
+      - uses: actions/cache/save@v4
+        if: steps.program.outputs.cache-hit != 'true'
+        with:
+          path: wpa
+          key: ${{ steps.program.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        id: modules
+        with:
+          path: modules
+          key: wifi-modules-${{ steps.from.outputs.modules }}
+      - name: The drivers
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y kmod lz4 zstd > /dev/null
+          bash recovery/wifi/modules modules
+      - uses: actions/cache/save@v4
+        if: steps.modules.outputs.cache-hit != 'true'
+        with:
+          path: modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
+      - name: wpa_supplicant is static and starts
+        run: |
+          file wpa/wpa_supplicant | grep -E "static(ally|-pie) linked"
+          mkdir empty && cp wpa/wpa_supplicant empty/
+          sudo chroot empty /wpa_supplicant -v | grep "wpa_supplicant v2"
+      - name: The start script, in the phone's kind of shell
+        run: |
+          sudo apt-get install -y busybox-static > /dev/null
+          busybox sh recovery/wifi/tests/start_test.sh
+      - name: Put together
+        run: |
+          mkdir -p added/wifi && cp -r modules added/wifi/modules
+          cp -r recovery/wifi/start.sh wpa/wpa_supplicant wpa/licenses added/wifi/
+          find added -type f -printf '%9s %P\n' | sort -k2; du -sb added
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wifi
+          path: added
+
   image:
-    needs: [test, program]
+    needs: [test, program, wifi]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -121,6 +178,10 @@ jobs:
         with:
           name: program
           path: program
+      - uses: actions/download-artifact@v4
+        with:
+          name: wifi
+          path: added
       - name: The base's boot files, checked
         run: |
           mkdir -p base/images && cd base
@@ -137,12 +198,12 @@ jobs:
           # The start-up script needs these in the base's boot memory.
           cargo run --release -- info ../../base/images/vendor_kernel_boot.img > base.txt
           cat base.txt
-          for f in mke2fs e2fsck resize2fs dumpe2fs losetup switch_root mount umount head tr wc; do
+          for f in mke2fs e2fsck resize2fs dumpe2fs losetup switch_root mount umount head tr wc depmod modprobe rmmod readlink ip; do
             grep -qE "(^|[ /])$f( |$)" base.txt || { echo "the base has no $f"; exit 1; }
           done
           cargo run --release -- make --ramdisk-from ../../base/images/vendor_kernel_boot.img \
             --device-conf ../../base/device.conf \
-            --recovery ../../program/azulejo-recovery --out azulejo-recovery-cheetah.img
+            --recovery ../../program/azulejo-recovery --add ../../added --out azulejo-recovery-cheetah.img
           cargo run --release -- info azulejo-recovery-cheetah.img
           sha256sum azulejo-recovery-cheetah.img | tee azulejo-recovery-cheetah.img.sha256
       - uses: actions/upload-artifact@v4

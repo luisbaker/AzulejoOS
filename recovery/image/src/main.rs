@@ -5,16 +5,17 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use azulejo_image::{avb, conf, info, make, Result, MAX_INPUT};
+use azulejo_image::{add, avb, conf, info, make, Result, MAX_INPUT};
 
 const USAGE: &str = "\
 Usage:
-  azulejo-image make --ramdisk-from VENDOR.img --recovery PROGRAM --device-conf device.conf --out init_boot.img [--key KEY.pem]
+  azulejo-image make --ramdisk-from VENDOR.img --recovery PROGRAM --device-conf device.conf --out init_boot.img [--add DIR] [--key KEY.pem]
   azulejo-image info IMAGE
 
 make   puts the recovery and a hooked copy of the base's /init in an init_boot
        image. VENDOR.img is the base's vendor_kernel_boot.img, or vendor_boot.img
-       on phones that keep the initramfs there. It never talks to a phone.
+       on phones that keep the initramfs there. DIR's files go to /azulejo/
+       in the ramdisk. It never talks to a phone.
 info   shows what is inside a boot or vendor boot image.";
 
 fn main() -> ExitCode {
@@ -49,14 +50,15 @@ fn read(path: &Path) -> Result<Vec<u8>> {
 }
 
 fn run_make(args: &[OsString]) -> Result<String> {
-    const NAMES: [&str; 5] = [
+    const NAMES: [&str; 6] = [
         "--ramdisk-from",
         "--recovery",
         "--device-conf",
         "--out",
         "--key",
+        "--add",
     ];
-    let mut values: [Option<PathBuf>; 5] = Default::default();
+    let mut values: [Option<PathBuf>; 6] = Default::default();
     for pair in args.chunks(2) {
         let name = pair[0].to_string_lossy();
         let slot = NAMES
@@ -68,7 +70,7 @@ fn run_make(args: &[OsString]) -> Result<String> {
             return Err(format!("{name} is given twice"));
         }
     }
-    let [vendor, program, device, out, key] = values;
+    let [vendor, program, device, out, key, dir] = values;
     let need = |value: Option<PathBuf>, n: usize| {
         value.ok_or_else(|| format!("{} is missing\n{USAGE}", NAMES[n]))
     };
@@ -89,7 +91,16 @@ fn run_make(args: &[OsString]) -> Result<String> {
         .map_err(|_| "device.conf is not UTF-8 text".to_string())?;
     let conf = conf::Conf::parse(&text)?;
     let mut notes = String::new();
-    let made = make(&read(&vendor)?, &read(&program)?, &conf, || {
+    let mut files = Vec::new();
+    if let Some(dir) = &dir {
+        walk(dir, "", &mut files)?;
+        if files.is_empty() {
+            return Err(format!("--add: no files in {}", dir.display()));
+        }
+        notes.push_str(&format!("{} files added\n", files.len()));
+    }
+    let added = add::entries(files)?;
+    let made = make(&read(&vendor)?, &read(&program)?, added, &conf, || {
         load_key(key.as_deref(), &out, &mut notes)
     })?;
 
@@ -114,6 +125,29 @@ fn run_make(args: &[OsString]) -> Result<String> {
         conf.codename,
         made.content
     ))
+}
+
+/// Every file under `dir`, with its path from there. No links: what one
+/// points to may be anywhere on this computer.
+fn walk(dir: &Path, prefix: &str, files: &mut Vec<(String, Vec<u8>)>) -> Result<()> {
+    let fail = |e| format!("cannot read {}: {e}", dir.display());
+    for entry in fs::read_dir(dir).map_err(fail)? {
+        let entry = entry.map_err(fail)?;
+        let (path, kind) = (entry.path(), entry.file_type().map_err(fail)?);
+        let name = entry.file_name();
+        let name = name
+            .to_str()
+            .ok_or_else(|| format!("{}: not a usable name", path.display()))?;
+        let name = format!("{prefix}{name}");
+        if kind.is_dir() {
+            walk(&path, &format!("{name}/"), files)?;
+        } else if kind.is_file() {
+            files.push((name, read(&path)?));
+        } else {
+            return Err(format!("{}: not a plain file or folder", path.display()));
+        }
+    }
+    Ok(())
 }
 
 fn beside(out: &Path, suffix: &str) -> PathBuf {

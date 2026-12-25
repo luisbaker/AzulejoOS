@@ -1,0 +1,71 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Builds a small static wpa_supplicant for the recovery.
+#   recovery/wifi/build OUT
+# Needs a 64-bit ARM computer with docker and curl: GitHub's do. OUT gets the
+# program and the licences of all that is in it.
+set -euo pipefail
+if [[ ${1:-} != --inside ]]; then
+  src=$(cd -- "$(dirname -- "$0")" && pwd)
+  mkdir -p "$1"; out=$(realpath "$1")
+  work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; cd "$work"
+  get() { curl -sSfL --retry 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c; }
+  get wpa.tar.gz https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz 69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5
+  get openssl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+  get LGPL-2.1 https://raw.githubusercontent.com/thom311/libnl/libnl3_12_0/COPYING dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551
+  get musl https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.6 b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b
+  # Alpine 3.25, whose musl and libnl go into the program.
+  docker run --rm -v "$src:/src:ro" -v "$work:/get:ro" -v "$out:/out" -e OWNER="$(id -u):$(id -g)" \
+    alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e \
+    sh -c 'apk add -q bash build-base linux-headers perl pkgconf libnl3-dev libnl3-static && exec bash /src/build --inside'
+  exit
+fi
+
+[[ $(uname -m) == aarch64 ]] || { echo "this needs a 64-bit ARM computer" >&2; exit 1; }
+mkdir /b && cd /b
+tar -xf /get/wpa.tar.gz && tar -xf /get/openssl.tar.gz
+try() { "$@" > /b/log 2>&1 || { tail -n 40 /b/log; exit 1; }; }
+export CFLAGS="-Os -ffunction-sections -fdata-sections"
+
+# Only libcrypto, and in it what wpa_supplicant uses: Alpine's whole one alone
+# would take 2 of init_boot's 8 MB. No assembly: it is large, and the chip
+# encrypts the traffic.
+cd /b/openssl-*
+try ./Configure linux-aarch64 no-shared no-tests no-apps no-docs no-module no-legacy no-engine no-dso no-asm no-async \
+  no-autoload-config no-threads no-thread-pool no-ssl no-tls no-dtls no-quic no-comp no-cmp no-cms no-ct no-ocsp \
+  no-ts no-srp no-srtp no-psk no-rfc3779 no-http no-sock no-dgram no-ui-console no-multiblock no-secure-memory \
+  no-ec2m no-ecx no-dsa no-sm2 no-sm3 no-sm4 no-ml-dsa no-ml-kem no-slh-dsa no-aria no-bf no-blake2 no-camellia \
+  no-cast no-chacha no-poly1305 no-idea no-mdc2 no-ocb no-rc2 no-rc4 no-rmd160 no-scrypt no-argon2 no-seed \
+  no-siphash no-siv no-whirlpool no-gost
+try make -j"$(nproc)" build_generated
+try make -j"$(nproc)" libcrypto.a
+openssl=$PWD
+
+cd /b/wpa_supplicant-*/wpa_supplicant
+cp /src/wpa_supplicant.config .config
+cp /src/tests/selftest.c .
+export CFLAGS="$CFLAGS -I$openssl/include" LDFLAGS="-static -s -Wl,--gc-sections -L$openssl"
+# Static libraries are searched in order, and libnl-genl needs libnl.
+build() { try make -j"$(nproc)" BUILDDIR="/b/$1" EXTRALIBS="-lnl-genl-3 -lnl-3 -lcrypto" "${@:2}" wpa_supplicant; }
+build test CONFIG_MODULE_TESTS=y CONFIG_MAIN=selftest
+try ./wpa_supplicant; tail -n 1 /b/log
+rm wpa_supplicant
+build real
+install -m 755 wpa_supplicant /out/wpa_supplicant
+
+mkdir -p /out/licenses
+sed -n '/^License$/,/POSSIBILITY OF SUCH DAMAGE/p' ../README | cat ../COPYING - > /out/licenses/wpa_supplicant
+grep -q 'Redistributions in binary form' /out/licenses/wpa_supplicant
+cp "$openssl/LICENSE.txt" /out/licenses/openssl
+cp /get/LGPL-2.1 /out/licenses/libnl
+cp /get/musl /out/licenses/musl
+cat > /out/licenses/README <<EOF
+In the program wpa_supplicant, all unmodified and linked statically:
+wpa_supplicant 2.12.2, BSD-3-Clause, https://w1.fi/releases/
+OpenSSL's libcrypto 3.5.10, Apache-2.0, https://openssl-library.org
+$(apk info -v 2>/dev/null | grep '^libnl3-static'), LGPL-2.1-only, https://github.com/thom311/libnl
+$(apk info -v 2>/dev/null | grep '^musl-dev'), MIT, https://musl.libc.org
+AzulejoOS's recovery/wifi/build makes it from their sources; to use another
+libnl, change it there.
+EOF
+chmod 644 /out/licenses/*; chown -R "$OWNER" /out

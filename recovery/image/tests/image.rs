@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use azulejo_image::bootimg::{Boot, VendorBoot};
-use azulejo_image::{avb, conf::Conf, cpio, hook, info, lz4, make, ramdisk};
+use azulejo_image::{add, avb, conf::Conf, cpio, hook, info, lz4, make, ramdisk};
 
 const INIT: &str = include_str!("fixtures/init");
 const BOARD: &str = "google,gs201-cheetah";
@@ -183,7 +183,7 @@ fn round_trip_v4_and_v3() {
         vendor(3, 4096, &[(0, lz4)]),
         vendor(3, 2048, &[(0, base_cpio(INIT))]),
     ] {
-        let made = make(&image, &program, &conf(), key).unwrap();
+        let made = make(&image, &program, Vec::new(), &conf(), key).unwrap();
         assert_eq!(
             check_output(&made.image, &program),
             hook::hook(INIT).unwrap()
@@ -229,7 +229,7 @@ fn the_last_normal_boot_ramdisk_wins() {
     );
     let program = program(b"x");
     for image in [table, streams, archives, mixed] {
-        let made = make(&image, &program, &conf(), key).unwrap();
+        let made = make(&image, &program, Vec::new(), &conf(), key).unwrap();
         assert!(check_output(&made.image, &program).contains("azulejo_main"));
     }
 }
@@ -310,7 +310,9 @@ fn hook_refuses_a_changed_base() {
 #[test]
 fn damaged_input_gives_errors_not_panics() {
     let good = base_vendor();
-    let made = make(&good, &program(b"x"), &conf(), key).unwrap().image;
+    let made = make(&good, &program(b"x"), Vec::new(), &conf(), key)
+        .unwrap()
+        .image;
     let boot_end = Boot::parse(&made).unwrap().ramdisk.len() + 4096;
     let ramdisk_end = 4096 + VendorBoot::parse(&good).unwrap().ramdisks[0].data.len();
     let entries = |image: &[u8]| VendorBoot::parse(image).and_then(|v| v.normal_boot_entries());
@@ -362,7 +364,7 @@ fn damaged_input_gives_errors_not_panics() {
         }
     }
     for junk in [&b""[..], b"VNDRBOOT", b"ANDROID!", b"nothing"] {
-        assert!(make(junk, &program(b"x"), &conf(), key).is_err());
+        assert!(make(junk, &program(b"x"), Vec::new(), &conf(), key).is_err());
         assert!(info::describe(junk).is_err());
     }
 }
@@ -371,7 +373,7 @@ fn damaged_input_gives_errors_not_panics() {
 fn wrong_contents_are_refused() {
     let p = program(b"x");
     let pack = |entries: &[cpio::Entry]| vendor(4, 2048, &[(1, cpio::write(entries).unwrap())]);
-    let fail = |image: &[u8], p: &[u8]| make(image, p, &conf(), key).err().unwrap();
+    let fail = |image: &[u8], p: &[u8]| make(image, p, Vec::new(), &conf(), key).err().unwrap();
 
     assert!(fail(
         &pack(&[plain("etc/omamobile-compatible", BOARD.as_bytes())]),
@@ -402,11 +404,15 @@ fn wrong_contents_are_refused() {
 #[test]
 fn too_large_says_by_how_much() {
     let vendor = base_vendor();
-    let small = make(&vendor, &program(b"x"), &conf(), key).unwrap();
+    let small = make(&vendor, &program(b"x"), Vec::new(), &conf(), key).unwrap();
     // Noise does not compress, so this is certain to be too large
-    let error = make(&vendor, &program(&noise(9_000_000)), &conf(), || {
-        panic!("no key needed yet")
-    })
+    let error = make(
+        &vendor,
+        &program(&noise(9_000_000)),
+        Vec::new(),
+        &conf(),
+        || panic!("no key needed yet"),
+    )
     .err()
     .unwrap();
     assert!(error.contains("bytes too large"), "{error}");
@@ -421,8 +427,12 @@ fn too_large_says_by_how_much() {
 #[test]
 fn same_key_same_bytes() {
     let p = program(&noise(50_000));
-    let one = make(&base_vendor(), &p, &conf(), key).unwrap().image;
-    let two = make(&base_vendor(), &p, &conf(), key).unwrap().image;
+    let one = make(&base_vendor(), &p, Vec::new(), &conf(), key)
+        .unwrap()
+        .image;
+    let two = make(&base_vendor(), &p, Vec::new(), &conf(), key)
+        .unwrap()
+        .image;
     assert!(one == two);
 }
 
@@ -481,7 +491,7 @@ fn device_conf_rules() {
     assert!(fails("CODENAME=cheetah", "rm -rf").contains("KEY=value"));
     // No footer asked for: none is made, and no key is needed
     let bare = Conf::parse(&good.replace(" init_boot:0x800000", "")).unwrap();
-    let made = make(&base_vendor(), &program(b"x"), &bare, || {
+    let made = make(&base_vendor(), &program(b"x"), Vec::new(), &bare, || {
         panic!("no key needed")
     })
     .unwrap();
@@ -495,4 +505,106 @@ fn device_conf_rules() {
 fn keys() {
     assert!(avb::Key::from_pem("nonsense").is_err());
     assert_eq!(key().unwrap().to_pem().unwrap(), pem());
+}
+
+#[test]
+fn added_files() {
+    let p = program(b"x");
+    let mut module = program(b"module");
+    module[16] = 1; // ET_REL
+    let files = || {
+        vec![
+            ("wifi/start.sh".to_string(), b"#!/bin/sh\n".to_vec()),
+            ("wifi/modules/a-b.ko".into(), module.clone()),
+            ("wifi/wpa".into(), p.clone()),
+            ("wifi/modules/load".into(), b"a-b\n".to_vec()),
+        ]
+    };
+    let image = |files| {
+        make(
+            &base_vendor(),
+            &p,
+            add::entries(files).unwrap(),
+            &conf(),
+            key,
+        )
+        .unwrap()
+        .image
+    };
+    let one = image(files());
+    let entries = ramdisk::unpack(Boot::parse(&one).unwrap().ramdisk).unwrap();
+    let list: Vec<_> = entries.iter().map(|e| (e.name.as_str(), e.mode)).collect();
+    // A folder always comes before what is in it, or the kernel drops that
+    assert_eq!(
+        list,
+        [
+            ("azulejo", 0o040755),
+            ("azulejo/recovery", 0o100755),
+            ("azulejo/wifi", 0o040755),
+            ("azulejo/wifi/modules", 0o040755),
+            ("azulejo/wifi/modules/a-b.ko", 0o100644),
+            ("azulejo/wifi/modules/load", 0o100644),
+            ("azulejo/wifi/start.sh", 0o100755),
+            ("azulejo/wifi/wpa", 0o100755),
+            ("init", 0o100755)
+        ]
+    );
+    assert_eq!(
+        cpio::last_file(&entries, "azulejo/wifi/modules/a-b.ko").unwrap(),
+        module
+    );
+    // The order in which the computer lists them changes nothing
+    let mut turned = files();
+    turned.reverse();
+    assert!(image(turned) == one);
+}
+
+#[test]
+fn unsafe_added_files_are_refused() {
+    let fail = |names: &[&str]| {
+        let files = names
+            .iter()
+            .map(|n| (n.to_string(), b"x".to_vec()))
+            .collect();
+        add::entries(files)
+            .err()
+            .unwrap_or_else(|| panic!("{names:?} was accepted"))
+    };
+    for bad in [
+        "",
+        "/init",
+        "../init",
+        "a/../../init",
+        "a//b",
+        "a/",
+        "./a",
+        ".git/x",
+        "a\\b",
+        "c:x",
+        "a b",
+        "a\nb",
+        "a\0b",
+        "caf\u{e9}",
+    ] {
+        assert!(fail(&[bad]).contains("cannot add"), "{bad:?}");
+    }
+    assert!(fail(&["recovery"]).contains("recovery program's place"));
+    assert!(fail(&["recovery/x"]).contains("both a file and a folder"));
+    assert!(fail(&["a", "a"]).contains("twice"));
+    assert!(fail(&["a", "a/b"]).contains("both a file and a folder"));
+    let script = vec![("s".to_string(), b"#!/bin/sh\r\n".to_vec())];
+    assert!(add::entries(script)
+        .unwrap_err()
+        .contains("Windows line endings"));
+}
+
+#[test]
+fn too_much_added_is_refused() {
+    let big = add::entries(vec![("big".into(), noise(9_000_000))]).unwrap();
+    let error = make(&base_vendor(), &program(b"x"), big, &conf(), || {
+        panic!("no key needed yet")
+    })
+    .err()
+    .unwrap();
+    assert!(error.contains("bytes too large"), "{error}");
 }
