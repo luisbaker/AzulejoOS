@@ -52,7 +52,7 @@ export component MainWindow inherits AppWindow {
                         height: words.preferred-height + 38px;
                         background: b.mine ? Theme.accent.darker(50%) : Theme.accent;
                         words := Text { x: 12px; y: 8px; width: parent.width - 24px; text: b.body; color: white; font-size: 18px; wrap: word-wrap; }
-                        stamp := Text { x: parent.width - self.width - 12px; y: talk.content-height - 24px; text: b.at; color: white; opacity: 0.8; font-size: 12px; }
+                        stamp := Text { x: parent.width - self.width - 12px; y: parent.height - 24px; text: b.at; color: #ffffffcc; font-size: 12px; }
                     }
                 }
             }

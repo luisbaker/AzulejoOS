@@ -16,9 +16,9 @@ curl -sSfO "$base/SHA256SUMS"; echo "$sums  SHA256SUMS" | sha256sum -c
 curl -sSf -o images/boot.img "$base/images/boot.img"
 sha256sum -c --ignore-missing SHA256SUMS | grep -x 'images/boot.img: OK'
 size=$(od -An -tu4 -j8 -N4 images/boot.img | tr -d ' ')
-tail -c +4097 images/boot.img | head -c "$size" > kernel.lz4
+dd if=images/boot.img of=kernel.lz4 iflag=skip_bytes,count_bytes skip=4096 count="$size" bs=1M status=none
 lz4 -dcq kernel.lz4 > kernel || true   # the padding after it is no lz4
-release=$(grep -aoE -m1 'Linux version [^ ]+' kernel | head -n 1 | cut -d' ' -f3)
+release=$(grep -aoE -m1 'Linux version [^ ]+' kernel | cut -d' ' -f3)
 echo "the phone's kernel: ${release:?not found in boot.img}"
 mkdir -p target && bash "$src/system/builder" "$PWD/builder"
 systemd-nspawn -q -D builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$programs:/programs" --bind="$packages:/packages" \

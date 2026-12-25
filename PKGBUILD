@@ -12,7 +12,6 @@ makedepends=(rust)
 optdepends=('omatel-agent: calls and texts')
 # The C code of the bundled SQLite doesn't link with makepkg's own LTO.
 options=(!lto)
-install=azulejo.install
 
 build() {
   cd "$startdir"

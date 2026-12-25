@@ -26,6 +26,9 @@ fn flow(d: &Driver, language: &str) {
     assert_eq!(phone.conversations()[0].unread, 0, "opening it marks it read");
     d.tap(&ui, t("write a message", "escreve uma mensagem"));
     d.keys("Tem sim!");
+    let at = azulejo::when(phone.thread(1)[1].at);
+    let stamps: Vec<_> = d.all(&ui, &at).iter().map(|e| (e.absolute_position(), e.size())).collect();
+    assert!(!stamps.is_empty() && stamps.iter().all(|(p, _)| p.y < 300.), "each message says when: {at:?} {stamps:?}");
     d.shot(&format!("mensagens-{language}-2"));
     d.tap(&ui, t("send reply", "enviar resposta"));
     assert_eq!(phone.thread(1).last().unwrap().body, "Tem sim!");

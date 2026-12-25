@@ -148,10 +148,10 @@ export component MainWindow inherits Window {
     private property <length> cell: (root.width - 2 * 12px - 8px) / 2;
 
     // ---- the status bar
-    Text { x: Theme.margin; y: 8px; text: root.status; color: white; font-size: 14px; }
-    Text { x: parent.width - self.width - Theme.margin; y: 8px; text: root.time; color: white; font-size: 14px; }
+    if !root.locked: Text { x: Theme.margin; y: 8px; text: root.status; color: white; font-size: 14px; }
+    if !root.locked: Text { x: parent.width - self.width - Theme.margin; y: 8px; text: root.time; color: white; font-size: 14px; }
 
-    swipe := SwipeGestureHandler {
+    if !root.locked: SwipeGestureHandler {
         y: 34px; height: parent.height - self.y;
         handle-swipe-left: root.page < 1;
         handle-swipe-right: root.page > 0;

@@ -1,7 +1,0 @@
-{
-  "id": "exemplo.app",
-  "name": "App",
-  "version": "0.1.0",
-  "main": "Main.qml",
-  "icon": "icon.svg"
-}
