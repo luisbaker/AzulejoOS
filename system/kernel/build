@@ -41,7 +41,8 @@ mk defconfig
 (cd "$tree" && scripts/kconfig/merge_config.sh -m -O "$obj" "$obj/.config" "$base/kernel/configs/omamobile.config"
   scripts/config --file "$obj/.config" --set-str LOCALVERSION -omamobile --enable LOCALVERSION_AUTO)
 mk olddefconfig
-[[ $(mk -s kernelrelease | tail -n 1) == "$release" ]] || die "this would not be $release"
+got=$(mk -s kernelrelease | tail -n 1)
+[[ $got == "$release" ]] || die "this would be ${got:-nothing}, not $release"
 cp "$obj/.config" "$out/config"
 done_
 
