@@ -24,7 +24,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 **Works, on a real Pixel 7 Pro**
 
 - [x] The recovery starts, with screen and touch
-- [x] Its own partitions, with room for two systems (A and B)
+- [x] Its own partitions, apart from Android's
 - [x] Installing a system over USB from the browser, with its checksum verified
 - [x] Starting the installed system (tested with Omamobile's image)
 - [x] Saving the radio's partitions (IMEI and calibration) on the computer
@@ -35,6 +35,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 - [ ] **Start screen, lock with PIN, all apps and settings**, in Rust and Slint
 - [ ] **Phone, Messages and Notes** in Rust, in English and Portuguese. They build and pass their touch tests on a PC
 - [ ] **Building the base ourselves** from [`base/`](base): hardware support, graphics driver and tools
+- [ ] **One system partition** instead of two, which leaves 16 GB more for your things
 - [ ] **Wi-Fi in the recovery** (WPA2, and WPA3 where the chip allows it): it downloads AzulejoOS and installs it, with no cable or computer
 
 **Missing**
@@ -47,7 +48,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 | Sound and camera | Speakers, microphone, volume keys, notification sounds, camera and gallery |
 | Interface | Moving and resizing tiles, status bar with signal, quick settings, notifications, task switcher, gestures, rotation, brightness |
 | Apps | Clock with alarms, calculator, calendar, contacts, browser, files, music, email, maps, an app store |
-| Updates | Downloaded on the phone, into the other system, with a way back |
+| Updates | Downloaded on the phone and installed by the recovery |
 | Security | Encrypted storage, a lock that no app can cover, permissions per app, signed images, backups |
 | Android apps | Through Waydroid |
 | Base | Building the kernel here, with the boot files that start it |

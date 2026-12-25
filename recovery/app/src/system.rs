@@ -10,7 +10,7 @@ use std::{
 
 use sha2::{Digest, Sha256};
 
-use crate::gpt::{Slot, Table};
+use crate::gpt::Table;
 
 /// The label of the base's system images, checked before anything is erased.
 const LABEL: &[u8] = b"omamobile-root";
@@ -104,13 +104,12 @@ impl Phone {
         let d = self.disk("userdata")?;
         Table::read(&mut File::open(d.path).ok()?, d.bytes).ok()?
     }
-    /// Whether that slot holds a system that could start.
-    pub fn installed(&self, slot: Slot) -> bool {
+    /// Whether there is a whole system to start.
+    pub fn installed(&self) -> bool {
         let look = || -> io::Result<bool> {
-            let t = self.table().ok_or(io::ErrorKind::NotFound)?;
-            let p = t.part(slot.partition()).ok_or(io::ErrorKind::NotFound)?.offset();
+            let t = self.table().filter(Table::ready).ok_or(io::ErrorKind::NotFound)?;
             let mut f = File::open(self.space()?.path)?;
-            f.seek(SeekFrom::Start(p))?;
+            f.seek(SeekFrom::Start(t.part("system").ok_or(io::ErrorKind::NotFound)?.offset()))?;
             let mut head = [0; HEAD];
             f.read_exact(&mut head)?;
             Ok(head[1080..1082] == [0x53, 0xef])
@@ -118,39 +117,34 @@ impl Phone {
         look().unwrap_or(false)
     }
 
-    /// The slot an install would write, and whether it erases everything:
-    /// the first one lays out the space; later ones keep `data` and the
-    /// system in use.
-    pub fn plan(&self) -> (Slot, bool) {
-        match self.table() {
-            Some(t) => (t.active().map(Slot::other).unwrap_or(Slot::A), false),
-            None => (Slot::A, true),
-        }
-    }
+    /// Whether an install erases everything: the first one lays out the
+    /// space; later ones replace the system and keep `data`.
+    pub fn erases_all(&self) -> bool { self.table().is_none() }
 
-    /// Writes a system. Its start goes in last, once the whole of it matches
-    /// `sha256` (of the file as sent), so a broken install never looks whole.
-    pub fn install<R: Read>(&self, mut from: Incoming<R>, sha256: &str, mut progress: impl FnMut(u64, u64)) -> io::Result<Slot> {
+    /// Writes a system over the one there. Its start goes in last, once the
+    /// whole of it matches `sha256` (of the file as sent), so a broken
+    /// install never looks whole. `ready` then lets the phone start it.
+    pub fn install<R: Read>(&self, mut from: Incoming<R>, sha256: &str, mut progress: impl FnMut(u64, u64)) -> io::Result<()> {
         let space = self.space()?;
-        let (slot, fresh) = self.plan();
         let mut dev = OpenOptions::new().read(true).write(true).open(&space.path)?;
-        let table = match self.table() {
-            Some(t) => t,
-            None => Table::new(space.bytes, &mut Cursor::new(crate::random_bytes::<64>()?))?,
+        let (mut table, fresh) = match self.table() {
+            Some(t) => (t, false),
+            None => (Table::new(space.bytes, &mut Cursor::new(crate::random_bytes::<64>()?))?, true),
         };
-        let part = table.part(slot.partition()).unwrap().clone();
+        let part = table.part("system").unwrap().clone();
         if from.bytes > part.bytes() {
             return Err(wrong("The system is bigger than its space"));
         }
+        table.set_ready(false);
         if fresh {
             // Whatever was here must not be found again in the new layout.
             let data = table.part("data").unwrap().offset();
-            for at in [0, part.offset(), table.part("system_b").unwrap().offset(), data] {
+            for at in [0, part.offset(), data] {
                 dev.seek(SeekFrom::Start(at))?;
                 dev.write_all(&vec![0; 1 << 20])?;
             }
-            table.write(&mut dev)?;
         }
+        table.write(&mut dev)?;
         dev.seek(SeekFrom::Start(part.offset()))?;
         dev.write_all(&[0; HEAD])?;
         dev.sync_all()?;
@@ -180,34 +174,30 @@ impl Phone {
         dev.sync_all()?;
         dev.seek(SeekFrom::Start(part.offset()))?;
         dev.write_all(&from.head)?;
-        dev.sync_all()?;
-        Ok(slot)
+        dev.sync_all()
     }
 
-    /// Starts from this slot from now on.
-    pub fn activate(&self, slot: Slot) -> io::Result<()> {
-        if !self.installed(slot) {
-            return Err(wrong(format!("There is no system on side {}", slot.letter())));
-        }
+    /// The system is whole: the phone starts it from now on.
+    pub fn ready(&self) -> io::Result<()> {
         let mut t = self.table().ok_or_else(|| wrong("AzulejoOS isn't installed"))?;
-        t.set_active(Some(slot));
+        t.set_ready(true);
         let mut dev = OpenOptions::new().write(true).open(self.space()?.path)?;
         t.write(&mut dev)?;
         dev.sync_all()
     }
 
     /// Puts the owner's account in a system just written, for its first start.
-    pub fn finish(&self, slot: Slot, conf: &str) -> io::Result<()> {
-        self.mounted(slot, |root| write_private(&root.join("etc/omamobile/firstboot.conf"), conf))
+    pub fn finish(&self, conf: &str) -> io::Result<()> {
+        self.mounted(|root| write_private(&root.join("etc/omamobile/firstboot.conf"), conf))
     }
 
     #[cfg(target_os = "linux")]
-    fn mounted(&self, slot: Slot, f: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> {
+    fn mounted(&self, f: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> {
         let dir = self.at("run/azulejo-system");
         if self.root != Path::new("/") {
             return f(&dir); // a made-up phone, in tests
         }
-        let map = self.map(slot)?;
+        let map = self.map()?;
         fs::create_dir_all(&dir)?;
         let must = |program: &str, args: &[&str]| -> io::Result<()> {
             let o = std::process::Command::new(program).args(args).output()?;
@@ -222,28 +212,27 @@ impl Phone {
         done
     }
     #[cfg(not(target_os = "linux"))] // tests on a PC: no mounting
-    fn mounted(&self, _: Slot, f: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> { f(&self.at("run/azulejo-system")) }
+    fn mounted(&self, f: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> { f(&self.at("run/azulejo-system")) }
 
-    /// Loop devices over a slot's system and the owner's data.
+    /// Loop devices over the system and the owner's data.
     #[cfg(target_os = "linux")]
-    pub fn map(&self, slot: Slot) -> io::Result<crate::linux::Map> {
+    pub fn map(&self) -> io::Result<crate::linux::Map> {
         let t = self.table().ok_or_else(|| wrong("AzulejoOS isn't installed"))?;
         let part = |n| t.part(n).ok_or_else(|| wrong("partitions are missing"));
-        crate::linux::map(&self.space()?.path, part(slot.partition())?, part("data")?)
+        crate::linux::map(&self.space()?.path, part("system")?, part("data")?)
     }
 
-    /// Checks both systems and the data, and mends what is safe to mend.
+    /// Checks the system and the data, and mends what is safe to mend.
     pub fn repair(&self) -> io::Result<String> {
         #[cfg(target_os = "linux")]
         {
-            let mut out = String::new();
-            for slot in [Slot::A, Slot::B].into_iter().filter(|s| self.installed(*s)) {
-                let map = self.map(slot)?;
-                out += &format!("System {}\n{}\n", slot.letter(), self.run("e2fsck", &["-f", "-p", &map.system.to_string_lossy()])?);
-                if !out.contains("Your data") { out += &format!("Your data\n{}\n", self.run("e2fsck", &["-f", "-p", &map.data.to_string_lossy()])?) }
+            if self.table().is_some() {
+                let map = self.map()?;
+                let check = |title: &str, dev: &Path| Ok::<_, io::Error>(format!("{title}\n{}\n", self.run("e2fsck", &["-f", "-p", &dev.to_string_lossy()])?));
+                let out = check("The system", &map.system).and_then(|s| Ok(s + &check("Your things", &map.data)?));
                 crate::linux::unmap(&map)?;
+                return out;
             }
-            if !out.is_empty() { return Ok(out) }
         }
         Ok("Nothing is installed, so there is nothing to repair.".into())
     }
@@ -260,11 +249,10 @@ impl Phone {
     pub fn info(&self) -> String {
         let read = |p: &str| fs::read_to_string(self.at(p)).unwrap_or_default().replace('\0', " ").trim().to_string();
         let disk = self.disk("userdata").map(|d| format!("{} GB", d.bytes / 1_000_000_000)).unwrap_or("not found".into());
-        let side = |s| match (self.installed(s), self.table().and_then(|t| t.active()) == Some(s)) { (true, true) => "in use", (true, false) => "installed", _ => "empty" };
         let battery = fs::read_dir(self.at("sys/class/power_supply")).into_iter().flatten().flatten()
             .filter_map(|e| fs::read_to_string(e.path().join("capacity")).ok()).next().map(|c| format!("{}%", c.trim())).unwrap_or("unknown".into());
-        format!("Phone: {}\nKernel: {}\nBattery: {battery}\nStorage: {disk}\nSystem A: {}\nSystem B: {}\nRadio partitions protected: {}",
-            read("proc/device-tree/model"), read("proc/sys/kernel/osrelease"), side(Slot::A), side(Slot::B),
+        format!("Phone: {}\nKernel: {}\nBattery: {battery}\nStorage: {disk}\nAzulejoOS: {}\nRadio partitions protected: {}",
+            read("proc/device-tree/model"), read("proc/sys/kernel/osrelease"), if self.installed() { "installed" } else { "not installed" },
             if self.radio().iter().all(|d| d.1.read_only) { "yes" } else { "NO" })
     }
 

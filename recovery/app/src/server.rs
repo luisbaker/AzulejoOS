@@ -88,16 +88,15 @@ impl Page {
         let Some(owner) = self.owner.lock().unwrap().take() else { return stop("The name and PIN are missing") };
         if self.shared.busy() { return stop("An install is already running") }
         let image = Incoming::open(r.as_reader())?;
-        let (slot, all) = self.phone.plan();
-        if !self.shared.ask(all, slot.letter(), self.ask) { return stop("It wasn't confirmed on the phone") }
+        if !self.shared.ask(self.phone.erases_all(), self.ask) { return stop("It wasn't confirmed on the phone") }
         let total = image.bytes;
         let mut last = 0;
         let done = self.phone.install(image, &sum, |done, _| if done - last > 8 << 20 {
             last = done;
             self.shared.set(Stage::Writing { done, total });
-        }).and_then(|slot| { self.phone.finish(slot, &owner)?; self.phone.activate(slot)?; Ok(slot) });
+        }).and_then(|()| self.phone.finish(&owner)).and_then(|()| self.phone.ready());
         match done {
-            Ok(slot) => { self.shared.set(Stage::Done { slot: slot.letter() }); Ok(()) }
+            Ok(()) => { self.shared.set(Stage::Done); Ok(()) }
             Err(e) => { self.shared.set(Stage::Failed(e.to_string())); Err(e) }
         }
     }

@@ -17,7 +17,7 @@ fn main() {
         Some("wanted") => i32::from(!linux::wanted()),
         Some("map") => match phone.table() {
             None => 3,
-            Some(t) => match t.active().ok_or_else(|| std::io::Error::other("no system is active")).and_then(|s| phone.map(s)) {
+            Some(_) => match if phone.installed() { phone.map() } else { Err(std::io::Error::other("no whole system")) } {
                 Ok(m) => { println!("{} {}", m.system.display(), m.data.display()); 0 }
                 Err(e) => { linux::log(&format!("map: {e}")); 1 }
             },

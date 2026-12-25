@@ -18,9 +18,9 @@ slint::include_modules!();
 pub enum Stage {
     Idle,
     /// Waits for the owner's answer on the phone itself.
-    Ask { erases_all: bool, slot: char },
+    Ask { erases_all: bool },
     Writing { done: u64, total: u64 },
-    Done { slot: char },
+    Done,
     Failed(String),
 }
 
@@ -37,9 +37,9 @@ impl Shared {
     pub fn set(&self, s: Stage) { *self.stage.lock().unwrap() = (s, None) }
     pub fn busy(&self) -> bool { matches!(self.stage(), Stage::Ask { .. } | Stage::Writing { .. }) }
     /// Starts an install, unless one is on already.
-    fn ask(&self, erases_all: bool, slot: char, wait: std::time::Duration) -> bool {
+    fn ask(&self, erases_all: bool, wait: std::time::Duration) -> bool {
         let mut s = self.stage.lock().unwrap();
-        *s = (Stage::Ask { erases_all, slot }, None);
+        *s = (Stage::Ask { erases_all }, None);
         s = self.answered.wait_timeout_while(s, wait, |s| s.1.is_none()).unwrap().0;
         let yes = s.1 == Some(true);
         *s = (if yes { Stage::Writing { done: 0, total: 1 } } else { Stage::Idle }, None);

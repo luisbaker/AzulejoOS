@@ -3,7 +3,7 @@
 //! One test: a process has one screen.
 use std::{cell::RefCell, fs, io::{Cursor, Read, Seek, SeekFrom, Write}, net::TcpStream, path::Path, rc::Rc, time::{Duration, Instant}};
 
-use azulejo_recovery::{gpt::{Slot, Table}, menu::{End, Menu}, server, system::{Incoming, Phone}, Screen, Shared, Stage};
+use azulejo_recovery::{gpt::Table, menu::{End, Menu}, server, system::{Incoming, Phone}, Screen, Shared, Stage};
 use i_slint_backend_testing::ElementHandle;
 use sha2::{Digest, Sha256};
 use slint::{platform::{software_renderer::{MinimalSoftwareWindow, RepaintBufferType}, Platform, PointerEventButton, WindowAdapter, WindowEvent}, ComponentHandle, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel};
@@ -57,7 +57,7 @@ fn recovery() {
     let phone = Phone { root: root.into() };
 
     // ---- the installer, by itself
-    assert_eq!(phone.plan(), (Slot::A, true));
+    assert!(phone.erases_all());
     for (what, bad) in [("not a system", vec![1; 8192]), ("empty", vec![]), ("another ext4", { let mut i = image(1, 1); i[1144] = b'x'; i })] {
         assert!(Incoming::open(Cursor::new(bad)).is_err(), "{what}");
     }
@@ -65,18 +65,17 @@ fn recovery() {
     let good = image(0xA1, 9);
     let e = phone.install(Incoming::open(Cursor::new(&good)).unwrap(), &sum(b"x"), |_, _| {}).unwrap_err();
     assert!(e.to_string().contains("checksum"), "{e}");
-    assert!(!phone.installed(Slot::A), "a wrong sum leaves nothing that looks whole");
-    assert!(phone.activate(Slot::A).is_err());
+    assert!(!phone.installed(), "a wrong sum leaves nothing that looks whole");
     let cut = &good[..5 << 20];
     assert!(phone.install(Incoming::open(Cursor::new(cut)).unwrap(), &sum(cut), |_, _| {}).is_err(), "cut off");
-    assert!(!phone.installed(Slot::A));
+    assert!(!phone.installed());
 
-    assert_eq!(phone.plan(), (Slot::A, false), "the space is laid out already: nothing more to erase");
+    assert!(!phone.erases_all(), "the space is laid out already: nothing more to erase");
 
     // ---- the page and the screen, on a phone as new
     disk.set_len(0).unwrap();
     disk.set_len(SPACE).unwrap();
-    assert_eq!(phone.plan(), (Slot::A, true));
+    assert!(phone.erases_all());
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Pc(window.clone(), Instant::now()))).unwrap();
     window.set_size(PhysicalSize::new(480, 1040));
@@ -148,7 +147,7 @@ fn recovery() {
     menu.press(); // Power, on the first choice: no
     let r = finish(t);
     assert_eq!(r.0, 400, "{r:?}");
-    assert!(!phone.installed(Slot::A));
+    assert!(!phone.installed());
     // Yes.
     assert_eq!(owner().0, 200);
     let t = put(good.clone(), sum(&good));
@@ -159,31 +158,30 @@ fn recovery() {
     assert_eq!(r, (200, "ok".into()));
     shot("6-installed");
     let table = phone.table().unwrap();
-    assert_eq!(table.active(), Some(Slot::A));
+    assert!(table.ready() && phone.installed());
     let mut f = fs::File::open(root.join("dev/sda30")).unwrap();
     let mut read = |name: &str, n: usize| { let mut v = vec![0; n]; f.seek(SeekFrom::Start(table.part(name).unwrap().offset())).unwrap(); f.read_exact(&mut v).unwrap(); v };
-    assert!(read("system_a", good.len()) == good, "written whole");
+    assert!(read("system", good.len()) == good, "written whole");
     assert!(read("data", 4096).iter().all(|b| *b == 0));
     let conf = fs::read_to_string(root.join("run/azulejo-system/etc/omamobile/firstboot.conf")).unwrap();
     assert!(conf.contains("USERNAME=ana\n") && conf.contains("PASSWORD_HASH=$6$") && conf.contains("CREDENTIAL=pin\n") && !conf.contains("2580"), "{conf}");
 
-    // ---- an update goes to the other side, compressed, and keeps the data
+    // ---- an update replaces the system, compressed, and keeps the data
     { let mut w = fs::OpenOptions::new().write(true).open(root.join("dev/sda30")).unwrap(); w.seek(SeekFrom::Start(table.part("data").unwrap().offset())).unwrap(); w.write_all(b"my photos").unwrap(); }
     let new = image(0xB2, 6);
     let small = ruzstd::encoding::compress_to_vec(&new[..], ruzstd::encoding::CompressionLevel::Fastest);
-    assert_eq!(phone.plan(), (Slot::B, false));
+    assert!(!phone.erases_all());
     phone.install(Incoming::open(&small[..]).unwrap(), &sum(&small), |_, _| {}).unwrap();
-    assert_eq!(phone.table().unwrap().active(), Some(Slot::A), "not used before it is activated");
-    phone.activate(Slot::B).unwrap();
-    assert!(read("system_b", new.len()) == new && read("system_a", good.len()) == good && &read("data", 9) == b"my photos");
-    tap("back"); tap("more"); tap("switch system"); shot("7-switch"); tap("use system A");
-    assert_eq!(phone.table().unwrap().active(), Some(Slot::A));
+    assert!(!phone.installed(), "not started before it is ready");
+    phone.finish("USERNAME=ana\n").unwrap();
+    phone.ready().unwrap();
+    assert!(phone.installed() && read("system", new.len()) == new && &read("data", 9) == b"my photos");
     assert_eq!(fs::read(root.join("dev/sda5")).unwrap(), vec![7; 4096], "the radio's parts are untouched");
 
     // ---- too big, protected, and starting
     let mut big = image(1, 1); big[1028..1032].copy_from_slice(&(5u32 << 20).to_le_bytes());
     assert!(phone.install(Incoming::open(Cursor::new(big)).unwrap(), "", |_, _| {}).is_err());
-    assert!(phone.installed(Slot::B), "a refused one harms nothing");
+    assert!(phone.installed(), "a refused one harms nothing");
     fs::write(root.join("sys/class/block/sda30/ro"), "1\n").unwrap();
     assert!(phone.install(Incoming::open(Cursor::new(&good)).unwrap(), &sum(&good), |_, _| {}).is_err());
     fs::write(root.join("sys/class/block/sda30/ro"), "0\n").unwrap();

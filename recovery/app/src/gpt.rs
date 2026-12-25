@@ -12,17 +12,9 @@ const ENTRY: usize = 128;
 const TABLE: u64 = (ENTRIES * ENTRY) as u64 / SECTOR; // 4 sectors
 /// Linux file system data, 0FC63DAF-8483-4772-8E79-3D69D8477DE4.
 const LINUX: [u8; 16] = [0xAF, 0x3D, 0xC6, 0x0F, 0x83, 0x84, 0x72, 0x47, 0x8E, 0x79, 0x3D, 0x69, 0xD8, 0x47, 0x7D, 0xE4];
-/// The slot the phone starts: bit 48, as ChromeOS keeps its priority there.
-const ACTIVE: u64 = 1 << 48;
+/// On `system`: a whole system is in there, ready to start.
+const READY: u64 = 1 << 48;
 const GIB: u64 = 1 << 30;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Slot { A, B }
-impl Slot {
-    pub fn other(self) -> Self { if self == Slot::A { Slot::B } else { Slot::A } }
-    pub fn partition(self) -> &'static str { if self == Slot::A { "system_a" } else { "system_b" } }
-    pub fn letter(self) -> char { if self == Slot::A { 'A' } else { 'B' } }
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Part { pub name: String, pub first: u64, pub last: u64, pub attributes: u64, id: [u8; 16] }
@@ -47,33 +39,30 @@ fn uuid(random: &mut impl Read) -> io::Result<[u8; 16]> {
 }
 
 impl Table {
-    /// system_a, system_b and data, for a space of `bytes`.
+    /// `system` and `data`, for a space of `bytes`.
     pub fn new(bytes: u64, random: &mut impl Read) -> io::Result<Self> {
         let sectors = bytes / SECTOR;
         if bytes < 24 * GIB {
             return Err(bad("the space is smaller than 24 GiB"));
         }
-        // Two equal systems, up to 16 GiB each; the rest is the owner's.
+        // The system gets up to 16 GiB; the rest is the owner's.
         let system = (bytes / 5).min(16 * GIB) / (1 << 20) * (1 << 20) / SECTOR;
         let start = (1 << 20) / SECTOR;
         let last = sectors - TABLE - 2;
         let mut part = |name: &str, first, last| Ok::<_, io::Error>(Part { name: name.into(), first, last, attributes: 0, id: uuid(random)? });
         let parts = vec![
-            part("system_a", start, start + system - 1)?,
-            part("system_b", start + system, start + 2 * system - 1)?,
-            part("data", start + 2 * system, last)?,
+            part("system", start, start + system - 1)?,
+            part("data", start + system, last)?,
         ];
         Ok(Table { parts, sectors, id: uuid(random)? })
     }
 
     pub fn part(&self, name: &str) -> Option<&Part> { self.parts.iter().find(|p| p.name == name) }
-    /// The slot to start; none when nothing was installed.
-    pub fn active(&self) -> Option<Slot> {
-        [Slot::A, Slot::B].into_iter().find(|s| self.part(s.partition()).is_some_and(|p| p.attributes & ACTIVE != 0))
-    }
-    pub fn set_active(&mut self, slot: Option<Slot>) {
-        for p in &mut self.parts {
-            p.attributes = if slot.is_some_and(|s| s.partition() == p.name) { p.attributes | ACTIVE } else { p.attributes & !ACTIVE };
+    /// Whether an install went all the way to its end.
+    pub fn ready(&self) -> bool { self.part("system").is_some_and(|p| p.attributes & READY != 0) }
+    pub fn set_ready(&mut self, ready: bool) {
+        for p in self.parts.iter_mut().filter(|p| p.name == "system") {
+            p.attributes = if ready { p.attributes | READY } else { p.attributes & !READY };
         }
     }
 
@@ -164,7 +153,7 @@ impl Table {
         }
         // Ours has exactly these; any other table isn't ours to touch.
         let names: Vec<_> = parts.iter().map(|p| p.name.as_str()).collect();
-        Ok((names == ["system_a", "system_b", "data"]).then_some(Table { parts, sectors, id: h[56..72].try_into().unwrap() }))
+        Ok((names == ["system", "data"]).then_some(Table { parts, sectors, id: h[56..72].try_into().unwrap() }))
     }
 }
 
@@ -194,14 +183,14 @@ mod tests {
         let mut d = Sparse::new(size);
         assert_eq!(Table::read(&mut d, size).unwrap(), None);
         let mut t = Table::new(size, &mut random()).unwrap();
-        assert_eq!(t.active(), None);
-        assert_eq!(t.part("system_a").unwrap().bytes(), 16 * GIB);
-        assert!(t.part("data").unwrap().bytes() > 77 * GIB);
+        assert!(!t.ready());
+        assert_eq!(t.part("system").unwrap().bytes(), 16 * GIB);
+        assert!(t.part("data").unwrap().bytes() > 93 * GIB);
         for w in t.parts.windows(2) { assert_eq!(w[0].last + 1, w[1].first) }
-        t.set_active(Some(Slot::B));
+        t.set_ready(true);
         t.write(&mut d).unwrap();
         assert_eq!(Table::read(&mut d, size).unwrap(), Some(t.clone()));
-        assert_eq!(t.active(), Some(Slot::B));
+        assert!(t.ready() && t.part("data").unwrap().attributes == 0);
         d.head[4096 + 60] ^= 1;
         assert_eq!(Table::read(&mut d, size).unwrap(), Some(t.clone()), "the spare copy is used");
         d.tail.fill(0);
