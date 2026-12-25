@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-//! What the modem's service (omamobile-sitd) says of the mobile network. Only
-//! read here, but for its radio, which aeroplane mode turns off.
+//! What the modem's service (azulejo-modemd) says of the mobile network. Only
+//! read here, but for the mobile data and its radio, which aeroplane mode
+//! turns off.
 
 use std::{env, fs, path::PathBuf};
 
@@ -15,6 +16,8 @@ pub struct Cell {
     pub sim: Sim,
     /// `None` while the service hasn't said.
     pub radio: Option<bool>,
+    /// Whether the owner wants the internet through it, if the service said.
+    pub data: Option<bool>,
     /// On a network, its own or another's.
     pub registered: bool,
     pub roaming: bool,
@@ -60,6 +63,7 @@ fn cell(status: &Value) -> Option<Cell> {
             _ => Sim::Unknown,
         },
         radio: match m["radio"].as_str() { Some("on") => Some(true), Some("off") => Some(false), _ => None },
+        data: status["data"]["on"].as_bool(),
         registered,
         roaming: m["registration"] == "roaming",
         bars: if registered { (m["signal"].as_i64().unwrap_or(0).clamp(0, 100) as i32 + 19) / 20 } else { 0 },
@@ -68,7 +72,7 @@ fn cell(status: &Value) -> Option<Cell> {
     })
 }
 
-fn folder() -> PathBuf { env::var_os("AZULEJO_SIT").map_or_else(|| "/run/omamobile-sit".into(), PathBuf::from) }
+fn folder() -> PathBuf { env::var_os("AZULEJO_SIT").map_or_else(|| "/run/azulejo-modem".into(), PathBuf::from) }
 
 /// One question to the service, and its answer.
 #[cfg(unix)]
@@ -97,6 +101,8 @@ pub fn read() -> Option<Cell> {
 /// Refused during a call.
 pub fn radio(on: bool) -> bool { ask(json!({ "action": "radio", "on": on }), 60).is_some() }
 
+pub fn data(on: bool) -> bool { ask(json!({ "action": "data", "on": on }), 10).is_some() }
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,6 +125,7 @@ mod tests {
         // Off the network there is no signal, whatever was last measured.
         let none = say("denied", "LTE", 80, "absent");
         assert_eq!((none.registered, none.bars, none.tech, none.operator.as_str(), none.sim), (false, 0, "", "", Sim::Absent));
+        assert_eq!(cell(&json!({ "modem": { "present": true }, "data": { "on": false } })).unwrap().data, Some(false));
         assert_eq!(cell(&json!({})), None);
         assert_eq!(cell(&json!({ "modem": { "present": false } })), None);
     }

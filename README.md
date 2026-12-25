@@ -31,14 +31,14 @@ AzulejoOS is its own system, built on Linux and made for **many phones**. It beg
 - [x] Our own start-up animation draws on the phone's screen
 - [x] Wi-Fi in the system, with the time set from the internet
 - [x] Taking the Wi-Fi and modem firmware from the phone's own partitions
-- [x] The modem starts, and our own service reads the eSIM. **It doesn't get on a network yet**
+- [x] A SIM gets on 4G and the internet, through our own modem service
 - [x] Saving the radio's partitions (IMEI and calibration) on the computer
 
 **Written and tested on a computer, next on the phone**
 
 - [ ] Lock, quick settings, notifications and every page of Settings
 - [ ] Phone and Messages with a real network
-- [ ] Our modem service: internet, texts and calls over 4G
+- [ ] Our modem service: texts and calls over 4G, then 5G
 - [ ] The kernel and its boot images, built by GitHub
 - [ ] Installing over Wi-Fi, with no cable or computer
 

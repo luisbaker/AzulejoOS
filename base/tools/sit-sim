@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""sit-sim: a scripted S5300 for testing omamobile-sitd offline.
+"""sit-sim: a scripted S5300 for testing crates/modem offline.
 
 Speaks SIT as /dev/umts_ipc0 delivers it (the 12-byte request/response
 header, the 8-byte indication header, one message per read) over a

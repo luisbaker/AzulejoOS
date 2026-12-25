@@ -7,10 +7,11 @@ What we know, where it comes from, and how to add another modem. The eSIM has [i
 1. **The modem starts.** On the Pixel 7 Pro its firmware is loaded from the phone's own partitions.
 2. **The SIM is read:** is it there, does it want a PIN, which network is it from (the first digits of the IMSI).
 3. **The access point is set:** what the modem registers with, from [our list](../crates/modem/apn/apn.tsv).
-4. **The radio goes on,** once, and stays on.
-5. **The modem looks for a network** and registers: for calls (CS), for data (PS), or both. A data-only SIM only has the second.
-6. **Data:** the modem opens a connection and gives an address, which goes on a network interface.
-7. **IMS:** calls and SMS over 4G and 5G are SIP messages through a connection of their own. Emergency calls normally go this way too.
+4. **The carrier's profile** is given to the modem (below). Without it, ours saw every network and joined none.
+5. **The radio goes on,** once, and stays on.
+6. **The modem looks for a network** and registers: for calls (CS), for data (PS), or both. A data-only SIM only has the second.
+7. **Data:** the modem opens a connection and gives an address, which goes on a network interface.
+8. **IMS:** calls and SMS over 4G and 5G are SIP messages through a connection of their own. Emergency calls normally go this way too.
 
 ## Generations
 
@@ -18,17 +19,25 @@ What we know, where it comes from, and how to add another modem. The eSIM has [i
 | --- | --- | --- | --- |
 | 2G (GSM, GPRS, EDGE) | Very slow | By the network itself (CS) | Recognised; no calls or SMS there |
 | 3G (UMTS, HSPA) | Slow | By the network itself (CS) | Recognised; no calls or SMS there |
-| 4G (LTE) | Fast | **VoLTE**, through IMS. Without it, the phone drops to 2G or 3G for the call (CSFB) | The main one: network and data written, not yet proven on a real network |
+| 4G (LTE) | Fast | **VoLTE**, through IMS. Without it, the phone drops to 2G or 3G for the call (CSFB) | **Works:** network and internet, seen on Bouygues Telecom (tray) on 2026-12-26; an eSIM registered too. Calls and texts are written, not proven |
 | 5G NSA | 5G speed added to a 4G connection (EN-DC). The phone is registered on **4G** | VoLTE, as on 4G | Off |
 | 5G SA | 5G alone, with a 5G core | **VoNR**, or a drop to 4G for the call (EPS fallback) | Off |
 
 - **NSA isn't a network of its own.** The modem still says "LTE", and tells of the 5G part separately. The phone shows "5G" from that.
 - **SA is another way to register** ([TS 24.501](https://www.3gpp.org/dynareport/24501.htm)) and needs a SIM and a plan that allow it.
 - **2G and 3G are being switched off** in many countries. A phone without VoLTE then has no calls at all, so VoLTE comes before CS calls here.
-- **5G is off on purpose:** in the base's tests the phone registered on it, but nothing went through. The order to turn it on: NSA first, then SA, then VoNR.
+- **5G is off on purpose.** With `0748` = 3 the modem joins NSA by itself, but then nothing that is sent is answered; with 0, everything is, on the same connection. Our side of the way is fine: the modem takes the packets both times. The order to turn it on: NSA first, then SA, then VoNR.
 - **Emergency calls** differ on each: CS on 2G and 3G, IMS on 4G and 5G, or a drop to an older network. All of them have to work before we say that 112 does.
 
 On this modem, `070a` sets which generations are allowed, `0748` the 5G mode (0 is off), `073d` EN-DC (for NSA) and `0754` SA. The values of the last two aren't known yet.
+
+## The carrier's profile
+
+The phone's own modem files have a database of carriers and a set of profiles for the modem: timers, bands, which services it may use. Our service reads the database ([`profile.rs`](../crates/modem/src/shannon/profile.rs)), finds the SIM's carrier by the start of its number, or else the profile for everybody, and sends its number with `4600`. The modem uses it and says so with `4601`, about 12 seconds later. Nothing is written on the phone: it's gone at the next start, and sent again. A SIM that is on a network already isn't sent one.
+
+## Access points and addresses
+
+A network may have several access points: one for phones and another for data-only SIMs. Each is tried in turn. Some networks only give IPv6 addresses. Names of sites then work, as the network translates; an IPv4 address written by hand doesn't yet (it needs 464XLAT).
 
 ## Kinds of modem
 

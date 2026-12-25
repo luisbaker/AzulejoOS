@@ -52,7 +52,7 @@ The chip is reached with three requests: `020d` opens a channel to the ISD-R, `0
 | Part | Now | Later |
 | --- | --- | --- |
 | Talking to the server and the chip (LPA) | `lpac`, a separate program (AGPL-3.0) | Perhaps our own, in Rust |
-| Carrying commands to the chip | The base's `omamobile-esim`, in Python | `azulejo-modemd` |
+| Carrying commands to the chip | Nothing now | `azulejo-modemd` |
 | Settings > Network & wireless > Mobile & SIM | Not made | Ours |
 
 Only one program may use a channel of the modem at a time, so the modem service has to carry the commands itself. It keeps other requests waiting during a download.

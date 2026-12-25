@@ -24,15 +24,16 @@ Without these it isn't a phone.
 | Feature | State | Notes |
 | --- | --- | --- |
 | Start screen and touch | phone | |
-| SIM on a network | to do | The eSIM is read, but doesn't register yet |
-| Mobile data, texts | written | Our modem service; the apps still have to be linked to it |
+| SIM on a network | phone | 4G, a physical SIM and an eSIM |
+| Mobile data | phone | 4G. An IPv4 address written by hand doesn't open on networks with only IPv6 |
+| Texts | written | Our modem service; the app still has to be linked to it |
 | Calls over 4G | written | No sound yet, and the Phone app isn't linked |
 | Calls on 2G and 3G | to do | |
 | **Emergency calls** | to do | **Don't work.** They come before any daily use |
 | Speakers, microphone, earpiece, ringing | to do | |
 | Volume keys, vibration, silent mode | to do | |
 | Wi-Fi | written | Works in the recovery; still to be proven in the system |
-| SIM PIN | to do | |
+| SIM PIN | written | In the service; no screen for it yet |
 | Lock with PIN | written | |
 | Clock with alarms, timer, stopwatch | to do | An alarm must wake the phone |
 | A battery that lasts the day | to do | Sleep, and waking up for calls |
@@ -84,7 +85,7 @@ Without these it isn't a phone.
 
 | Feature | State | Notes |
 | --- | --- | --- |
-| 5G, VoNR, Wi-Fi calling | to do | [MODEM.md](MODEM.md) |
+| 5G, VoNR, Wi-Fi calling | to do | The modem joins 5G, but nothing comes back yet. [MODEM.md](MODEM.md) |
 | Fingerprint | to do | |
 | Position and maps, with directions | to do | |
 | Hotspot, VPN, NFC tags | to do | |

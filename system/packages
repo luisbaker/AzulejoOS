@@ -7,7 +7,7 @@ networkmanager wpa_supplicant wireless-regdb
 # The phone's kernel, drivers and hardware services, from Omamobile
 linux-omamobile omamobile-device-cheetah mesa
 # The modem: calls, messages, mobile data and eSIM
-omamobile-modem omamobile-modem-sit mobile-broadband-provider-info lpac
+omamobile-modem lpac
 # The screen: windows, keyboard, timeout, text
 labwc wlr-randr wlrctl swayidle squeekboard libbsd dconf gsettings-desktop-schemas
 fontconfig libxkbcommon ttf-opensans
