@@ -1,0 +1,36 @@
+name: release
+# Publishes the image of a system run that passed its start test. The
+# recovery downloads the newest release over Wi-Fi.
+on:
+  workflow_dispatch:
+    inputs:
+      run: {description: "The system workflow's run", required: true}
+      version: {description: "Such as 0.2.0", required: true}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - run: |
+          [[ $RUN =~ ^[0-9]+$ && $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          read -r done branch path commit < <(gh api "repos/$GH_REPO/actions/runs/$RUN" -q '[.conclusion, .head_branch, .path, .head_sha] | join(" ")')
+          [[ $done == success && $branch == main && $path == .github/workflows/system.yml* ]] || { echo "::error::only a system run of main that passed"; exit 1; }
+          gh run download "$RUN" -n AzulejoOS-cheetah -D image
+          cd image && sha256sum -c AzulejoOS-cheetah.img.zst.sha256
+          cat > ../notes.md <<EOF
+          AzulejoOS for the Pixel 7 Pro (\`cheetah\`), made from $commit.
+
+          **Early test version, not for daily use.** Emergency calls (112, 911) don't work. No calls, sound or Wi-Fi in the system yet, and the storage isn't encrypted. Installing it for the first time erases the phone.
+
+          Install it with the [recovery](https://github.com/$GH_REPO/blob/main/recovery/README.md).
+          EOF
+          gh release create "v$VERSION" --target "$commit" --title "AzulejoOS $VERSION" --notes-file ../notes.md --latest \
+            AzulejoOS-cheetah.img.zst AzulejoOS-cheetah.img.zst.sha256 packages.txt
