@@ -22,6 +22,7 @@ pub const PACKET_SERVICE: u16 = 0x0710;
 pub const REFUSED: u16 = 0x074a;
 pub const NR_MODE: u16 = 0x0748;
 pub const POWER: u16 = 0x0800;
+pub const POWER_STATE: u16 = 0x0801;
 pub const POWER_CHANGED: u16 = 0x0802;
 pub const SIGNAL: u16 = 0x0906;
 pub const STACKS: u16 = 0x093f;
@@ -29,9 +30,9 @@ pub const CLOCK: u16 = 0x0949;
 
 /// The only requests that ever leave this service. None of them changes the
 /// phone's identity, its calibration, a lock or a SIM.
-const ALLOWED: [u16; 16] = [
+const ALLOWED: [u16; 17] = [
     SIM_STATUS, IMSI, DATA_START, DATA_LIST, ATTACH_APN, DATA_PROFILE, DATA_ALLOWED, VOICE_STATE,
-    PACKET_STATE, OPERATOR, PACKET_SERVICE, NR_MODE, POWER, STACKS, CLOCK, 0x0601,
+    PACKET_STATE, OPERATOR, PACKET_SERVICE, NR_MODE, POWER, STACKS, CLOCK, 0x0601, POWER_STATE,
 ];
 
 /// Its content may identify the owner, so `Debug` leaves it out.

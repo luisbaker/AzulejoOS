@@ -17,7 +17,7 @@ fn main() {
 mod phone {
     use std::{
         env, fs::{self, File}, io::{self, BufRead, BufReader, Read, Write}, mem,
-        os::{fd::{AsRawFd, FromRawFd, OwnedFd, RawFd}, unix::{ffi::OsStrExt, fs::{OpenOptionsExt, PermissionsExt}, net::{UnixListener, UnixStream}}},
+        os::{fd::{AsRawFd, FromRawFd, OwnedFd, RawFd}, unix::{ffi::OsStrExt, fs::{FileTypeExt, OpenOptionsExt, PermissionsExt}, net::{UnixListener, UnixStream}}},
         path::{Path, PathBuf}, time::{Duration, Instant},
     };
 
@@ -35,7 +35,6 @@ mod phone {
 
     /// A channel of the modem, or the socket that stands for one in tests.
     fn open(path: &Path) -> io::Result<File> {
-        use std::os::unix::fs::FileTypeExt;
         if !fs::metadata(path)?.file_type().is_socket() {
             return fs::OpenOptions::new().read(true).write(true).custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC).open(path);
         }
@@ -73,7 +72,7 @@ mod phone {
         }
     }
 
-    struct Line { file: File, stack: Stack, token: u32, since: Instant, limit: Duration }
+    struct Line { file: File, socket: bool, trace: bool, stack: Stack, token: u32, since: Instant, limit: Duration }
 
     impl Line {
         fn send(&mut self) -> io::Result<()> {
@@ -90,11 +89,17 @@ mod phone {
             let mut buffer = [0; 65536];
             loop {
                 match self.file.read(&mut buffer) {
+                    // A channel of the modem says so when nothing waits.
+                    Ok(0) if !self.socket => return Ok(()),
                     Ok(0) => return Err(io::Error::other("the modem is gone")),
                     Ok(n) => match sit::message(&buffer[..n]) {
                         // An answer that came too late is for nobody.
                         Some(Message::Answer { token, .. }) if token != self.token => {}
-                        Some(message) => self.stack.take(message),
+                        Some(message) => {
+                            // Numbers and lengths only, never the content.
+                            if self.trace { println!("{message:?}") }
+                            self.stack.take(message);
+                        }
                         None => eprintln!("a message of {n} bytes can't be read"),
                     },
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(()),
@@ -195,8 +200,11 @@ mod phone {
         let count = paths.split(',').count() as u8;
         let mut lines = paths.split(',').enumerate().map(|(i, path)| Ok(Line {
             file: open(path.as_ref()).map_err(|e| io::Error::other(format!("{path}: {e}")))?,
+            trace: env::var_os("AZULEJO_MODEM_TRACE").is_some(),
+            socket: fs::metadata(path)?.file_type().is_socket(),
             stack: Stack::new(i == 0, count, clock(), Wanted { data: false, ..wanted }),
-            token: 0, since: start, limit: LIMIT,
+            // Not an earlier run's, whose answers may still come.
+            token: std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.subsec_nanos()), since: start, limit: LIMIT,
         })).collect::<io::Result<Vec<_>>>()?;
 
         let socket = folder.join("socket");
