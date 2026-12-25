@@ -46,11 +46,17 @@ jobs:
           - {name: graphics, packages: mesa}
     steps:
       - uses: actions/checkout@v4
+      # Git's own sums of the folders these packages come from.
+      - id: from
+        run: |
+          for p in ${{ matrix.packages }}; do git rev-parse "HEAD:base/packages/$p"; done > sums
+          git rev-parse HEAD:system/package HEAD:system/builder >> sums
+          echo "sum=$(sha256sum < sums | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: built
         with:
           path: packages
-          key: packages-${{ matrix.name }}-${{ hashFiles('system/package', matrix.name == 'graphics' && 'base/packages/mesa/**' || 'base/packages/[ow]*/**') }}
+          key: packages-${{ matrix.name }}-${{ steps.from.outputs.sum }}
       - if: steps.built.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y systemd-container > /dev/null
