@@ -10,6 +10,8 @@ pub enum Security {
     Open,
     Wpa2,
     Wpa3,
+    /// WPA3 alone, where this phone's Wi-Fi driver can't do it.
+    Wpa3Missing,
     /// Takes both kinds of phones.
     Mixed,
     /// Company networks, WEP, and other kinds the recovery can't join.
@@ -23,7 +25,7 @@ impl Network {
     /// Safe to show.
     pub fn name(&self) -> String { String::from_utf8_lossy(&self.ssid).chars().map(|c| if c.is_control() || matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}') { '\u{FFFD}' } else { c }).collect() }
     pub fn password(&self) -> bool { !matches!(self.security, Security::Open) }
-    pub fn usable(&self) -> bool { self.security != Security::Unsupported }
+    pub fn usable(&self) -> bool { !matches!(self.security, Security::Unsupported | Security::Wpa3Missing) }
     /// 0 to 4, for a picture or words.
     pub fn bars(&self) -> u8 { match self.signal { -55.. => 4, -67.. => 3, -75.. => 2, -85.. => 1, _ => 0 } }
 }
@@ -90,6 +92,12 @@ fn merge(all: Vec<Network>) -> Vec<Network> {
     out
 }
 
+/// For a phone whose driver has no WPA3: networks that take both are joined
+/// the older way.
+fn without_wpa3(all: &mut [Network]) {
+    for n in all { n.security = match n.security { Security::Wpa3 => Security::Wpa3Missing, Security::Mixed => Security::Wpa2, s => s } }
+}
+
 /// What to set for a network, or why its password can't be right.
 fn settings(ssid: &[u8], security: Security, password: &str) -> Result<Vec<(&'static str, String)>, &'static str> {
     if ssid.is_empty() || ssid.len() > 32 { return Err("The network's name isn't valid") }
@@ -98,7 +106,7 @@ fn settings(ssid: &[u8], security: Security, password: &str) -> Result<Vec<(&'st
     let mut add = |k, v: &str| out.push((k, v.to_string()));
     match security {
         Security::Open => { add("key_mgmt", "NONE"); return Ok(out) }
-        Security::Unsupported => return Err("This phone can't join that kind of network from here"),
+        Security::Unsupported | Security::Wpa3Missing => return Err("This phone can't join that kind of network from here"),
         Security::Wpa3 => {
             if password.is_empty() || password.len() > 128 { return Err("The password has the wrong length") }
             add("proto", "RSN");
@@ -266,7 +274,9 @@ mod linux {
                     if e.starts_with("CTRL-EVENT-TERMINATING") { return Err(wrong("Wi-Fi stopped working")) }
                 }
             }
-            self.list()
+            let mut all = self.list()?;
+            if !self.commands.ask("GET_CAPABILITY auth_alg")?.split_whitespace().any(|a| a == "SAE") { without_wpa3(&mut all) }
+            Ok(all)
         }
 
         /// What it saw last. A page holds only part, so ask from where it ended.
@@ -353,11 +363,12 @@ mod linux {
                 "SCAN" => ("OK\n".into(), vec!["<3>CTRL-EVENT-SCAN-STARTED ".into(), "<3>CTRL-EVENT-SCAN-RESULTS ".into()]),
                 "BSS RANGE=0- MASK=21881" => ("id=3\nlevel=-70\nflags=[WPA2-PSK-CCMP][ESS]\nssid=home\n====\nid=5\nlevel=-40\nflags=[ESS]\nssid=====\n====\n".into(), vec![]),
                 "BSS RANGE=6- MASK=21881" => ("id=9\nlevel=-50\nflags=[WPA2-SAE-CCMP][ESS]\nssid=home\n####\n".into(), vec![]),
+                "GET_CAPABILITY auth_alg" => ("OPEN SHARED SAE".into(), vec![]),
                 q => panic!("{q}"),
             });
             let got = w.scan().unwrap();
             assert_eq!(got.iter().map(|n| (n.name(), n.signal, n.security)).collect::<Vec<_>>(), [("====".into(), -40, Security::Open), ("home".into(), -50, Security::Mixed)]);
-            assert_eq!(asked.lock().unwrap().len(), 4);
+            assert_eq!(asked.lock().unwrap().len(), 5);
         }
 
         fn joining(events: &'static [&'static str], timeout: u64) -> (io::Result<Joined>, Vec<String>) {
@@ -425,6 +436,15 @@ mod tests {
         use Security::*;
         let n = |s: &str, signal, security| Network { ssid: s.into(), signal, security };
         assert_eq!(merge(vec![n("a", -80, Wpa2), n("b", -50, Open), n("a", -40, Open), n("b", -70, Unsupported), n("c", -60, Wpa3), n("c", -61, Wpa2)]), [n("a", -40, Wpa2), n("b", -50, Unsupported), n("c", -60, Mixed)]);
+    }
+
+    #[test]
+    fn older_drivers() {
+        use Security::*;
+        let mut all = [Wpa3, Mixed, Wpa2, Open].map(|security| Network { ssid: b"a".into(), signal: -40, security });
+        without_wpa3(&mut all);
+        assert_eq!(all.each_ref().map(|n| (n.security, n.usable())), [(Wpa3Missing, false), (Wpa2, true), (Wpa2, true), (Open, true)]);
+        assert!(settings(b"a", Wpa3Missing, "password").is_err());
     }
 
     #[test]

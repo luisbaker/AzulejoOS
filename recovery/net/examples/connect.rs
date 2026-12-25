@@ -18,7 +18,7 @@ fn run() -> std::io::Result<i32> {
     let [interface, name, rest @ ..] = &args[..] else { return Err(std::io::Error::other("connect INTERFACE NAME [--resolve HOST] [--hold SECONDS]")) };
     let option = |o: &str| rest.iter().position(|a| a == o).and_then(|i| rest.get(i + 1));
 
-    let mut wifi = Wifi::start("wpa_supplicant", interface)?;
+    let mut wifi = Wifi::start(&std::env::var("AZULEJO_WPA").unwrap_or("wpa_supplicant".into()), interface)?;
     let all = wifi.scan()?;
     for n in &all { println!("network {} dBm {:?} {}", n.signal, n.security, n.name()) }
     let Some(n) = all.iter().find(|n| n.name() == *name) else { return Ok(4) };

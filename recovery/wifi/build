@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Builds a small static wpa_supplicant for the recovery.
 #   recovery/wifi/build OUT
-# Needs a 64-bit ARM computer with docker and curl: GitHub's do. OUT gets the
+# Needs a 64-bit ARM computer with docker and curl: GitHub's do. A PC makes
+# one for its own kind, for the tests of recovery/net. OUT gets the
 # program and the licences of all that is in it.
 set -euo pipefail
 if [[ ${1:-} != --inside ]]; then
@@ -21,7 +22,7 @@ if [[ ${1:-} != --inside ]]; then
   exit
 fi
 
-[[ $(uname -m) == aarch64 ]] || { echo "this needs a 64-bit ARM computer" >&2; exit 1; }
+case $(uname -m) in aarch64|x86_64) ;; *) echo "this needs a 64-bit computer" >&2; exit 1 ;; esac
 mkdir /b && cd /b
 tar -xf /get/wpa.tar.gz && tar -xf /get/openssl.tar.gz
 try() { "$@" > /b/log 2>&1 || { tail -n 40 /b/log; exit 1; }; }
@@ -31,7 +32,7 @@ export CFLAGS="-Os -ffunction-sections -fdata-sections"
 # would take 2 of init_boot's 8 MB. No assembly: it is large, and the chip
 # encrypts the traffic.
 cd /b/openssl-*
-try ./Configure linux-aarch64 no-shared no-tests no-apps no-docs no-module no-legacy no-engine no-dso no-asm no-async \
+try ./Configure "linux-$(uname -m)" no-shared no-tests no-apps no-docs no-module no-legacy no-engine no-dso no-asm no-async \
   no-autoload-config no-threads no-thread-pool no-ssl no-tls no-dtls no-quic no-comp no-cmp no-cms no-ct no-ocsp \
   no-ts no-srp no-srtp no-psk no-rfc3779 no-http no-sock no-dgram no-ui-console no-multiblock no-secure-memory \
   no-ec2m no-ecx no-dsa no-sm2 no-sm3 no-sm4 no-ml-dsa no-ml-kem no-slh-dsa no-aria no-bf no-blake2 no-camellia \

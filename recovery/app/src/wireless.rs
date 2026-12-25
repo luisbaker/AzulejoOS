@@ -39,7 +39,7 @@ impl Net for Wireless {
         if found.is_err() { self.connection = None; self.wifi = None } // starts again next time
         self.seen = found?;
         Ok(self.seen.iter().map(|n| {
-            let safe = match n.security { Security::Open => "open: anyone can listen".into(), s => format!("{s:?}") };
+            let safe = match n.security { Security::Open => "open: anyone can listen".into(), Security::Wpa3Missing => "WPA3 only".into(), Security::Unsupported => "not for the recovery".into(), s => format!("{s:?}") };
             Network { name: n.name(), note: format!("{safe}, {} of 4", n.bars()), password: n.password(), usable: n.usable() }
         }).collect())
     }

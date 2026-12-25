@@ -183,7 +183,7 @@ impl Menu {
             Do::Join(i) => {
                 let n = self.networks.borrow().get(i).cloned();
                 match n {
-                    Some(n) if !n.usable => self.show("Wi-Fi", &format!("{} needs a sign-in that the recovery can't do. Choose another network.", n.name), vec![(Do::Online, row("networks", "")), Self::back()]),
+                    Some(n) if !n.usable => self.show("Wi-Fi", &format!("This phone can't join {} from here ({}). Choose another network, or let your router take WPA2 too.", n.name, n.note), vec![(Do::Online, row("networks", "")), Self::back()]),
                     Some(n) if n.password => self.ask_for(Field::Password(n), ""),
                     Some(n) => self.job(Job::Join(n, String::new())),
                     None => {}

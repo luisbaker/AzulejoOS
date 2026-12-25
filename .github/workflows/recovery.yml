@@ -53,15 +53,17 @@ jobs:
         run: |
           sudo apt-get install -y hostapd wpasupplicant dnsmasq-base iw iproute2 kmod > /dev/null
           cargo build --example connect
-          test="$PWD/tests/hwsim.sh $PWD/target/debug/examples/connect"
+          # With the recovery's own small wpa_supplicant, not Ubuntu's.
+          bash ../wifi/build wpa && wpa/wpa_supplicant -v | head -n 1
+          test="env AZULEJO_WPA=$PWD/wpa/wpa_supplicant bash $PWD/tests/hwsim.sh $PWD/target/debug/examples/connect"
           sudo apt-get install -y "linux-modules-extra-$(uname -r)" > /dev/null 2>&1 || true
-          if modinfo mac80211_hwsim > /dev/null 2>&1; then sudo bash $test; exit; fi
+          if modinfo mac80211_hwsim > /dev/null 2>&1; then sudo $test; exit; fi
           # This computer's kernel has no made-up radios: Ubuntu's usual one has, in a virtual machine.
           sudo apt-get install -y --no-install-recommends virtme-ng qemu-system-x86 busybox-static linux-image-generic > /dev/null
           kernel=$(ls /boot/vmlinuz-*-generic | sort -V | tail -n 1)
           modinfo -k "${kernel#/boot/vmlinuz-}" mac80211_hwsim > /dev/null
           ls -l /dev/kvm || true
-          sudo timeout 900 vng --run "$kernel" --user root --memory 2G --cpus 2 -- "bash $test" 2>&1 | tee vm.log
+          sudo timeout 900 vng --run "$kernel" --user root --memory 2G --cpus 2 -- "$test" 2>&1 | tee vm.log
           tr -d '\r' < vm.log | grep -qx PASSED
       - name: Pictures of the screens
         if: always() && matrix.part == 'app'
