@@ -13,6 +13,7 @@ pub const TEXT_CENTRE: u16 = 0x0108;
 pub const TEXT_IN: u16 = 0x010c;
 pub const TEXT_REPORT: u16 = 0x010d;
 pub const SIM_STATUS: u16 = 0x0200;
+pub const SIM_PIN: u16 = 0x0201;
 pub const SIM_FILE: u16 = 0x0208;
 pub const SIM_CHANGED: u16 = 0x0210;
 pub const IMSI: u16 = 0x0400;
@@ -54,10 +55,10 @@ pub const IMS_LEAVE: u16 = 0x0d38;
 pub const IMS_START: u16 = 0x0d39;
 
 /// The only requests that ever leave this service. None of them changes the
-/// phone's identity, its calibration, a lock or a SIM; of a SIM's files only
-/// one may be read (`isim`).
-const ALLOWED: [u16; 32] = [
-    CALLS, TEXT_STORED, TEXT_CENTRE, SIM_STATUS, SIM_FILE, IMSI, DATA_START, DATA_END, DATA_LIST, ATTACH_APN,
+/// phone's identity, its calibration, a lock or a SIM; a SIM's PIN goes only
+/// when the owner types it, and of its files only one may be read (`isim`).
+const ALLOWED: [u16; 33] = [
+    CALLS, TEXT_STORED, TEXT_CENTRE, SIM_STATUS, SIM_PIN, SIM_FILE, IMSI, DATA_START, DATA_END, DATA_LIST, ATTACH_APN,
     DATA_PROFILE, DATA_ALLOWED, VOICE_STATE, PACKET_STATE, OPERATOR, PACKET_SERVICE, DATA_STACK, NR_MODE, POWER,
     POWER_STATE, STACKS, CLOCK, IMS_DIAL, IMS_ANSWER, IMS_HANG_UP, IMS_MENU, IMS_JOIN, IMS_TONE, IMS_TEXT,
     IMS_TEXT_STORED, IMS_LEAVE, IMS_START,

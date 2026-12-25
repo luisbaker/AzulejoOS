@@ -61,6 +61,8 @@ pub struct Stack {
     ims: Link,
     ims_answer: Vec<u8>,
     ims_app: Option<Vec<u8>>,
+    /// The application that wants the PIN.
+    pin_app: Vec<u8>,
     /// The size of the file's records, how many, and the one asked.
     records: (u8, u8, u8),
     servers: Vec<Ipv6Addr>,
@@ -78,7 +80,7 @@ impl Stack {
         let mut stack = Stack {
             wanted, now: Duration::ZERO, token, todo: VecDeque::new(), sent: vec![], power_asked: None, power_again: None,
             sim_asked: Duration::ZERO, access: None, rat: 0, allowed: None, attached: false, nr_again: false,
-            internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, records: (0, 0, 0),
+            internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, pin_app: vec![], records: (0, 0, 0),
             servers: vec![], names: vec![], dial: None, text: None, line: Line::default(), heard: vec![], log: vec![],
         };
         if !wanted.radio { stack.power_asked = Some(false) }
@@ -131,6 +133,15 @@ impl Stack {
             Ask::Dial(number) => {
                 self.dial = Some(number);
                 self.todo.push_front((sit::CALLS, vec![]));
+            }
+            Ask::Pin(pin) => {
+                let mut asked = vec![pin.len() as u8];
+                asked.extend(pin.bytes());
+                asked.resize(9, 0);
+                asked.push(self.pin_app.len() as u8);
+                asked.extend(&self.pin_app);
+                asked.resize(26, 0);
+                self.todo.push_front((sit::SIM_PIN, asked));
             }
             Ask::Answer => self.todo.push_front((sit::IMS_ANSWER, vec![1, 0, 1, 0, 0, 0])),
             Ask::HangUp(id) => self.todo.push_front((sit::IMS_HANG_UP, vec![id, 1, 0])),
@@ -202,7 +213,16 @@ impl Stack {
         match id {
             // Without the subscriber's network there are still calls.
             sit::IMSI if self.wanted.radio => self.power(true),
-            sit::POWER => self.power_again = Some(self.now + POWER_AGAIN),
+            // It may be on already.
+            sit::POWER => {
+                self.power_again = Some(self.now + POWER_AGAIN);
+                self.ask(sit::POWER_STATE, vec![]);
+            }
+            // How many tries are left.
+            sit::SIM_PIN => {
+                self.heard.push(Heard::Pin(how));
+                self.ask(sit::SIM_STATUS, vec![]);
+            }
             // Some take it only with the radio on.
             sit::NR_MODE if self.line.radio != Some(true) => self.nr_again = true,
             sit::DATA_START if asked[0] == INTERNET => self.internet_failed(),
@@ -237,10 +257,15 @@ impl Stack {
                 self.line.access = self.access.is_some();
                 self.set_up();
             }
+            sit::SIM_PIN => {
+                self.heard.push(Heard::Pin(Sent::Yes));
+                self.ask(sit::SIM_STATUS, vec![]);
+            }
             sit::POWER_STATE => {
                 self.power_is(data);
                 if self.line.radio == Some(true) {
                     self.power_asked = Some(true);
+                    self.power_again = None;
                     self.todo.push_front((sit::DATA_LIST, vec![]));
                     if !self.wanted.radio { self.power(false) }
                 }
@@ -381,6 +406,8 @@ impl Stack {
             (Some(1), _) => Sim::Starting,
             _ => Sim::Unknown,
         };
+        self.pin_app = app.filter(|a| a[3] <= 16).map_or(vec![], |a| a[4..4 + a[3] as usize].to_vec());
+        self.line.pin_tries = app.filter(|_| self.line.sim == Sim::Pin).map(|a| a[59]);
         if self.line.sim == was { return }
         self.log.push(format!("SIM: {}", self.line.sim.name()));
         if self.line.sim == Sim::Ready {
@@ -706,6 +733,44 @@ mod tests {
         s.want(Wanted { data_abroad: true, ..ALL });
         let sent = reply(&mut s, 1, "", &|_, _| None);
         assert_eq!((sent[0].clone(), sent[1].0, sent.len()), ((sit::DATA_ALLOWED, vec![1, 1]), sit::DATA_START, 2));
+    }
+
+    #[test]
+    fn a_pin_goes_once() {
+        let mut s = Stack::new(0, ALL);
+        let mut locked = sim(2);
+        locked[3 + 59] = 3;
+        let mut wrong = locked.clone();
+        wrong[3 + 59] = 2;
+        reply(&mut s, 0, "", &|id, _| (id == sit::SIM_STATUS).then(|| (0, locked.clone())));
+        assert_eq!((s.line.sim, s.line.pin_tries), (Sim::Pin, Some(3)));
+        s.tell(Ask::Pin("1234".into()));
+        let sent = reply(&mut s, 0, "", &|id, _| match id { sit::SIM_PIN => Some((3, vec![])), sit::SIM_STATUS => Some((0, wrong.clone())), _ => None });
+        assert_eq!((&sent[0].1[..9], sent[0].1.len()), (&b"\x041234\0\0\0\0"[..], 26));
+        assert!(s.heard.pop() == Some(Heard::Pin(Sent::Refused)) && s.line.pin_tries == Some(2));
+        for second in 0..200 { s.tick(Duration::from_secs(second)); assert!(!run(&mut s, 0, "").contains(&sit::SIM_PIN)) }
+        // Without an answer neither.
+        s.tell(Ask::Pin("1234".into()));
+        while s.next().is_some() {}
+        s.tick(Duration::from_secs(300));
+        assert!(s.heard.pop() == Some(Heard::Pin(Sent::Unknown)) && !run(&mut s, 0, "").contains(&sit::SIM_PIN));
+        assert!(!s.log.join(" ").contains("1234"), "never in the log");
+    }
+
+    #[test]
+    fn a_radio_that_is_on_is_left_alone() {
+        let mut s = Stack::new(0, ALL);
+        let asks = std::cell::Cell::new(0);
+        for second in 0..60 {
+            s.tick(Duration::from_secs(second));
+            reply(&mut s, 1, "", &|id, _| match id {
+                sit::POWER => { asks.set(asks.get() + 1); Some((2, vec![])) }
+                sit::POWER_STATE => Some((0, vec![if asks.get() > 0 { 2 } else { 1 }, 0, 0, 0])),
+                sit::SIM_STATUS => Some((0, vec![0, 0, 0])),
+                _ => None,
+            });
+        }
+        assert_eq!((asks.get(), s.line.radio), (1, Some(true)));
     }
 
     #[test]

@@ -90,6 +90,8 @@ pub enum Ims { #[default] Off, Trying, On, Failed }
 #[derive(Clone, Default, PartialEq)]
 pub struct Line {
     pub sim: Sim,
+    /// How many wrong PINs the SIM still takes, when it wants one.
+    pub pin_tries: Option<u8>,
     pub radio: Option<bool>,
     pub packet: Place,
     pub voice: Place,
@@ -121,6 +123,8 @@ pub enum CallState { Active, Held, Dialing, RingingOut, RingingIn, Waiting, Ende
 #[derive(Clone, PartialEq)]
 pub enum Ask {
     Dial(String),
+    /// The SIM's PIN, as the owner typed it: once, never again by itself.
+    Pin(String),
     Answer,
     HangUp(u8),
     Tone(u8, char),
@@ -149,6 +153,7 @@ pub enum Heard {
     /// `pdu` there's nothing to keep.
     Text { ticket: u16, pdu: Option<Vec<u8>> },
     TextSent(Sent),
+    Pin(Sent),
     /// A name of the network that only the phone can look up.
     Resolve(String),
 }
