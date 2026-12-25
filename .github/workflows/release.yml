@@ -1,6 +1,9 @@
 name: release
-# Publishes the image of a system run that passed its start test. The
-# recovery downloads the newest release over Wi-Fi.
+# Puts the image of a system run that passed its start test in a draft release:
+#   gh release create v0.2.0 --draft --target COMMIT --title ... --notes-file ...
+#   gh workflow run release.yml -f run=RUN -f version=0.2.0
+#   gh release edit v0.2.0 --draft=false --latest
+# The recovery downloads the newest release over Wi-Fi.
 on:
   workflow_dispatch:
     inputs:
@@ -25,12 +28,7 @@ jobs:
           [[ $done == success && $branch == main && $path == .github/workflows/system.yml* ]] || { echo "::error::only a system run of main that passed"; exit 1; }
           gh run download "$RUN" -n AzulejoOS-cheetah -D image
           cd image && sha256sum -c AzulejoOS-cheetah.img.zst.sha256
-          cat > ../notes.md <<EOF
-          AzulejoOS for the Pixel 7 Pro (\`cheetah\`), made from $commit.
-
-          **Early test version, not for daily use.** Emergency calls (112, 911) don't work. No calls, sound or Wi-Fi in the system yet, and the storage isn't encrypted. Installing it for the first time erases the phone.
-
-          Install it with the [recovery](https://github.com/$GH_REPO/blob/main/recovery/README.md).
-          EOF
-          gh release create "v$VERSION" --target "$commit" --title "AzulejoOS $VERSION" --notes-file ../notes.md --latest \
-            AzulejoOS-cheetah.img.zst AzulejoOS-cheetah.img.zst.sha256 packages.txt
+          # The owner makes the draft first and publishes it after this: this
+          # job may not tag a commit whose workflows aren't today's.
+          [[ $(gh release view "v$VERSION" --json isDraft,targetCommitish -q '"\(.isDraft) \(.targetCommitish)"') == "true $commit" ]] || { echo "::error::v$VERSION is no draft for $commit"; exit 1; }
+          gh release upload "v$VERSION" AzulejoOS-cheetah.img.zst AzulejoOS-cheetah.img.zst.sha256 packages.txt
