@@ -13,8 +13,9 @@ if [[ ${1:-} != --inside ]]; then
 fi
 shift
 sed -i 's/^#\?DownloadUser.*//; s/^\[options\]/[options]\nDisableSandbox/; s/^CheckSpace/#CheckSpace/' /etc/pacman.conf
-sed -i "s/^#\?MAKEFLAGS=.*/MAKEFLAGS=-j$(nproc)/; s/^#\?PACKAGER=.*/PACKAGER='AzulejoOS'/; s/^OPTIONS=.*/OPTIONS=(strip !docs !libtool !staticlibs emptydirs zipman purge !debug lto)/" /etc/makepkg.conf
+sed -i "s/^#\?MAKEFLAGS=.*/MAKEFLAGS=-j$(nproc)/; s/^#\?PACKAGER=.*/PACKAGER='AzulejoOS <azulejoos@localhost.invalid>'/; s/^OPTIONS=.*/OPTIONS=(strip !docs !libtool !staticlibs emptydirs zipman purge !debug lto)/" /etc/makepkg.conf
 pacman-key --init && pacman-key --populate archlinuxarm
+pacman -Rdd --noconfirm linux-aarch64   # the builder's own kernel, never started
 pacman -Syu --noconfirm --needed base-devel git python
 useradd -m maker && echo 'maker ALL=(ALL) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/maker
 for name; do
