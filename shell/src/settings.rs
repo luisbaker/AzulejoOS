@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: MIT
+//! What the status bar and the settings say, from what the system says.
+
+use std::{env, fs};
+
+use azulejo::tr;
+use slint::{ComponentHandle, SharedString};
+
+use crate::{system::{modem::{Cell, Sim}, wifi::Network, State}, Device, MainWindow, Net, Status};
+
+/// 1 to 4.
+fn bars(n: &Network) -> i32 { (n.signal as i32 + 24).clamp(25, 100) / 25 }
+
+/// The icon of the mobile network and its name; nothing when there is no news of it.
+fn cell(c: &Cell) -> (&'static str, String) {
+    match c.sim {
+        _ if c.radio == Some(false) => ("", tr("Turned off")),
+        Sim::Absent => ("no-sim", tr("No SIM")),
+        Sim::Pin | Sim::Puk => ("locked", tr("SIM locked by a PIN")),
+        Sim::NetworkLocked => ("locked", tr("SIM not accepted by this phone")),
+        Sim::Broken => ("locked", tr("The SIM can't be read")),
+        _ if c.registered => {
+            let on = if c.tech.is_empty() { tr("Connected") } else { format!("{} {}", c.tech, c.mode).trim_end().into() };
+            ("on", if c.roaming { tr("{}, roaming").replace("{}", &on) } else { on })
+        }
+        Sim::Unknown => ("", tr("Not known yet")),
+        Sim::Ready => ("none", tr("Looking for a network")),
+    }
+}
+fn signal(c: &Cell) -> String { tr("{} of 5").replace("{}", &c.bars.to_string()) }
+
+pub fn status(s: &State, (battery, charging): (i32, bool)) -> Status {
+    let (icon, name) = s.cell.as_ref().map(cell).unwrap_or_default();
+    let on = s.cell.as_ref().filter(|_| icon == "on");
+    Status {
+        cell: icon.into(),
+        cell_label: on.map_or(name, |c| tr("Mobile signal, {} of 5").replace("{}", &c.bars.to_string())).into(),
+        bars: on.map_or(0, |c| c.bars),
+        tech: on.map_or("", |c| c.tech).into(),
+        operator: on.map_or("", |c| &c.operator).into(),
+        wifi: s.network().map_or(0, bars),
+        bluetooth: s.bluetooth == Some(true),
+        plane: s.plane,
+        battery, charging,
+    }
+}
+
+fn net(n: &Network) -> Net {
+    use crate::system::wifi::Security;
+    Net {
+        name: n.name.as_str().into(), bars: bars(n), password: n.security.password(),
+        can_join: n.security != Security::Other || n.saved, saved: n.saved, on: n.on,
+    }
+}
+
+/// "12.3 GB", or "12,3 GB".
+fn size(bytes: u64) -> SharedString {
+    let text = format!("{:.1} GB", bytes as f64 / 1e9);
+    if azulejo::lang::locale().starts_with("pt") { text.replace('.', ",") } else { text }.into()
+}
+
+pub fn show(ui: &MainWindow, s: &State, (battery, charging): (i32, bool)) {
+    let d = ui.global::<Device>();
+    d.set_battery(battery);
+    d.set_charging(charging);
+    d.set_has_light(s.light.is_some());
+    d.set_has_wifi(s.wifi.is_some());
+    d.set_wifi(s.wifi == Some(true));
+    let nets: Vec<_> = s.networks.iter().map(net).collect();
+    if let Some(n) = nets.iter().find(|n| n.name == d.get_net().name) { d.set_net(n.clone()) }
+    crate::put(d.get_nets(), nets, |n| d.set_nets(n));
+    d.set_has_bluetooth(s.bluetooth.is_some());
+    d.set_bluetooth(s.bluetooth == Some(true));
+    d.set_has_data(s.data.is_some());
+    d.set_data(s.data == Some(true));
+    d.set_has_radios(s.radios());
+    d.set_plane(s.plane);
+    d.set_has_modem(s.cell.is_some());
+    if let Some(c) = &s.cell {
+        d.set_operator(c.operator.as_str().into());
+        d.set_network(cell(c).1.into());
+        d.set_signal(if c.registered { signal(c) } else { String::new() }.into());
+        d.set_sim(match c.sim {
+            Sim::Ready => tr("Ready"),
+            Sim::Absent => tr("No SIM"),
+            Sim::Pin => tr("Locked by a PIN. Turn the PIN off in another phone to use it here."),
+            Sim::Puk => tr("Locked. Only its PUK, from the operator, opens it."),
+            Sim::NetworkLocked => tr("SIM not accepted by this phone"),
+            Sim::Broken => tr("The SIM can't be read"),
+            Sim::Unknown => tr("Not known yet"),
+        }.into());
+    }
+    d.set_has_clock(s.clock.is_some());
+    if let Some((zone, auto)) = &s.clock {
+        d.set_zone(zone.as_str().into());
+        d.set_auto_time(*auto);
+    }
+    if let Some((all, free)) = s.storage {
+        let used = all.saturating_sub(free);
+        d.set_size(size(all));
+        d.set_free(size(free));
+        d.set_used(size(used));
+        d.set_full((used as f64 / all as f64) as f32);
+    }
+}
+
+/// What stays the same while the phone is on.
+pub fn show_phone(ui: &MainWindow) {
+    // A test puts a folder of its own in the place of the phone's root.
+    let read = |file: &str| fs::read_to_string(env::var("AZULEJO_ROOT").unwrap_or_default() + file).unwrap_or_default();
+    let d = ui.global::<Device>();
+    d.set_version(read("/usr/lib/os-release").lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("AzulejoOS").trim_matches('"').into());
+    d.set_kernel(read("/proc/sys/kernel/osrelease").trim().into());
+    d.set_model(read("/sys/firmware/devicetree/base/model").trim_matches(['\0', '\n', ' ']).into());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn never_a_made_up_signal() {
+        let icon = |c: Cell| status(&State { cell: Some(c), ..Default::default() }, (-1, false));
+        assert_eq!(status(&State::default(), (-1, false)).cell, "", "no modem, no icon");
+        assert_eq!(icon(Cell::default()).cell, "", "nor before it says something");
+        let on = Cell { sim: Sim::Ready, radio: Some(true), registered: true, bars: 3, tech: "4G", ..Default::default() };
+        let s = icon(on.clone());
+        assert_eq!((s.cell.as_str(), s.bars, s.tech.as_str(), s.cell_label.as_str()), ("on", 3, "4G", "Mobile signal, 3 of 5"));
+        let s = icon(Cell { radio: Some(false), ..on.clone() });
+        assert_eq!((s.cell.as_str(), s.bars, s.tech.as_str()), ("", 0, ""), "the radio is off");
+        assert_eq!(icon(Cell { registered: false, ..on.clone() }).cell, "none");
+        assert_eq!(icon(Cell { sim: Sim::Absent, registered: false, ..on.clone() }).cell, "no-sim");
+        assert_eq!(icon(Cell { sim: Sim::Pin, registered: false, ..on }).cell, "locked");
+    }
+
+    #[test]
+    fn strengths() {
+        let n = |signal| Network { name: "x".into(), signal, security: crate::system::wifi::Security::Open, on: true, saved: false };
+        assert_eq!([0, 25, 26, 50, 75, 100].map(|s| bars(&n(s))), [1, 1, 2, 2, 3, 4]);
+    }
+}

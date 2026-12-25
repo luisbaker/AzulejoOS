@@ -33,7 +33,7 @@ export component MainWindow inherits AppWindow {
 
     if root.page == 0: Page {
         app-title: @tr("messages"); title: @tr("conversations"); bar: true;
-        ListView { content-y <=> root.scrolled; for c[i] in root.conversations: ListRow { index: i; title: c.name; subtitle: c.body; detail: c.at; strong: c.unread; subtitle-color: c.unread ? Theme.accent-text : Theme.subtle; tapped => { root.open(c.id); } } }
+        ListView { content-y <=> root.scrolled; for c[i] in root.conversations: ListRow { index: i; person: true; title: c.name; subtitle: c.body; detail: c.at; strong: c.unread; subtitle-color: c.unread ? Theme.accent-text : Theme.subtle; tapped => { root.open(c.id); } } }
         if root.conversations.length == 0: Empty { text: @tr("No messages yet"); }
     }
     if root.page == 0: AppBar { AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.compose(); } } }
@@ -52,19 +52,28 @@ export component MainWindow inherits AppWindow {
                 padding-left: Theme.margin; padding-right: Theme.margin; spacing: Theme.gap; alignment: start;
                 for b in root.bubbles: HorizontalLayout {
                     alignment: b.mine ? end : start;
-                    Rectangle {
+                    bubble := Rectangle {
+                        private property <color> fill: b.mine ? Theme.chrome : Theme.tile;
+                        // The corner that points at who wrote it.
+                        private property <length> tail: 10px;
                         width: min(scroll.width * 0.78, max(96px, max(words.preferred-width, stamp.preferred-width) + 24px));
-                        height: words.preferred-height + stamp.preferred-height + 20px;
-                        background: b.mine ? Theme.chrome : Theme.accent;
-                        words := Text { x: 12px; y: 8px; width: parent.width - 24px; text: b.body; color: b.mine ? Theme.foreground : Theme.on-accent; font-size: Theme.text-body; wrap: word-wrap; }
-                        stamp := Text { x: parent.width - self.width - 12px; y: parent.height - self.height - 8px; text: b.at; color: b.mine ? Theme.subtle : Theme.on-accent; font-size: Theme.text-caption; }
+                        height: words.preferred-height + stamp.preferred-height + 20px + self.tail;
+                        Rectangle { y: b.mine ? 0px : bubble.tail; height: parent.height - bubble.tail; background: bubble.fill; border-width: Theme.edge; border-color: Theme.foreground; }
+                        Image {
+                            x: b.mine ? parent.width - self.width - 16px : 16px; y: b.mine ? parent.height - bubble.tail : 0px;
+                            width: 14px; height: bubble.tail; image-fit: ImageFit.fill;
+                            source: b.mine ? @image-url("tail-mine.svg") : @image-url("tail-theirs.svg");
+                            colorize: Theme.high-contrast ? Theme.foreground : bubble.fill;
+                        }
+                        words := Text { x: 12px; y: (b.mine ? 0px : bubble.tail) + 8px; width: parent.width - 24px; text: b.body; color: b.mine ? Theme.foreground : Theme.on-accent; font-size: Theme.text-body; wrap: word-wrap; }
+                        stamp := Text { x: parent.width - self.width - 12px; y: parent.height - self.height - 8px - (b.mine ? bubble.tail : 0px); text: b.at; color: b.mine ? Theme.subtle : Theme.on-accent; font-size: Theme.text-caption; }
                     }
                 }
             }
         }
         closed := Text { visible: root.group; x: Theme.margin; y: talk.content-height - self.height - Theme.gap; width: parent.width - 2 * Theme.margin; text: root.group ? @tr("Replying to groups isn't possible here yet") : ""; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; }
         if !root.group: TextBox { x: Theme.margin; y: talk.content-height - 8px - (Theme.touch-large + self.height) / 2; width: parent.width - 2 * Theme.margin - Theme.touch-large - Theme.gap; placeholder: @tr("write a message"); text <=> root.draft; edited => { root.drafted(); } accepted => { root.reply(); } }
-        if !root.group: IconButton { x: parent.width - Theme.margin - self.width; y: talk.content-height - self.height - 8px; width: Theme.touch-large; height: Theme.touch-large; background: self.pressed ? Theme.foreground : Theme.accent; tint: self.pressed ? Theme.background : Theme.on-accent; glyph: Icons.send; label: @tr("send reply"); tapped => { root.reply(); } }
+        if !root.group: IconButton { x: parent.width - Theme.margin - self.width; y: talk.content-height - self.height - 8px; width: Theme.touch-large; height: Theme.touch-large; background: self.pressed ? Theme.foreground : Theme.fill; tint: self.pressed ? Theme.background : Theme.on-fill; glyph: Icons.send; label: @tr("send reply"); tapped => { root.reply(); } }
     }
 
     if root.page == 2: Page {
@@ -73,7 +82,7 @@ export component MainWindow inherits AppWindow {
             y: 0; alignment: start; spacing: Theme.margin;
             HorizontalLayout { padding-left: Theme.margin; padding-right: Theme.margin; TextBox { label: @tr("To"); placeholder: @tr("number or name"); error: root.to-error; text <=> root.to; edited => { root.chosen = ""; root.to-error = ""; root.search(root.to); root.drafted(); } } }
             if root.chosen != "": HorizontalLayout { padding-left: Theme.margin; Text { text: root.chosen; color: Theme.subtle; font-size: Theme.text-secondary; } }
-            if root.chosen == "" && root.matches.length > 0: VerticalLayout { for p in root.matches: ListRow { title: p.name; subtitle: p.number; tapped => { root.to = p.name; root.chosen = p.number; root.to-error = ""; root.drafted(); } } }
+            if root.chosen == "" && root.matches.length > 0: VerticalLayout { for p in root.matches: ListRow { person: true; title: p.name; subtitle: p.number; tapped => { root.to = p.name; root.chosen = p.number; root.to-error = ""; root.drafted(); } } }
             HorizontalLayout { padding-left: Theme.margin; padding-right: Theme.margin; TextBox { height: 200px; multiline: true; label: @tr("Message"); error: root.text-error; text <=> root.text; edited => { root.text-error = ""; root.drafted(); } } }
         }
     }

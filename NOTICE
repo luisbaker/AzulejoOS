@@ -4,7 +4,10 @@ no Microsoft code, fonts or images are used.
 
 The icon paths in plugin/Model.js, crates/azulejo/ui/icons and most icon.svg
 files are from Google's Material Icons, Apache License 2.0
-(https://www.apache.org/licenses/LICENSE-2.0).
+(https://www.apache.org/licenses/LICENSE-2.0). So are bluetooth, bolt,
+brightness, clock, dark, data and resize in shell/ui/icons. The other icons there,
+and back, search, start, person and eye in crates/azulejo/ui/icons, were drawn
+for AzulejoOS and are under its own licence.
 
 The base/ folder is from Omamobile (https://github.com/omamobile/omamobile),
 Copyright (c) 2026 Derek Ross and Omamobile contributors, mostly under the MIT

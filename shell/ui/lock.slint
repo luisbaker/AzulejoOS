@@ -2,7 +2,7 @@
 // The lock. It is black in both themes, and the window makes nothing else
 // while it is there: what isn't made can't be seen, touched or read out.
 import { Theme, Icons } from "@azulejo";
-import { Dialog, Pace, Pic, Press, StatusBar } from "parts.slint";
+import { Dialog, Pace, Pic, Pics, Press, Status, StatusBar } from "parts.slint";
 
 export struct Waiting { id: string, name: string, icon: image, count: int }
 
@@ -13,7 +13,8 @@ component Key inherits Rectangle {
     in property <string> label: root.text;
     callback tapped();
     callback hold();
-    background: touch.pressed ? Theme.accent : #1F1F1F;
+    background: touch.pressed ? Theme.accent : Theme.high-contrast ? black : #1F1F1F;
+    border-width: Theme.edge; border-color: white;
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.tapped(); }
@@ -22,7 +23,7 @@ component Key inherits Rectangle {
     VerticalLayout {
         alignment: center;
         if root.text != "": Text { horizontal-alignment: center; text: root.text; color: white; font-size: Theme.text-key; font-weight: Theme.weight-light; }
-        if root.letters != "": Text { horizontal-alignment: center; text: root.letters; color: touch.pressed ? white : #A0A0A0; font-size: Theme.text-caption; }
+        if root.letters != "": Text { horizontal-alignment: center; text: root.letters; color: touch.pressed || Theme.high-contrast ? white : #A0A0A0; font-size: min(Theme.text-caption, 17px); }
     }
     touch := Press { enabled: root.live; tapped => { root.tapped(); } hold => { root.hold(); } }
 }
@@ -30,10 +31,7 @@ component Key inherits Rectangle {
 export component Lock inherits Rectangle {
     in property <string> time;
     in property <string> date;
-    in property <int> battery;
-    in property <bool> charging;
-    in property <bool> wifi;
-    in property <bool> bluetooth;
+    in property <Status> status;
     in property <[Waiting]> waiting;
     in property <string> emergency-text;
     in-out property <bool> asking;
@@ -58,7 +56,10 @@ export component Lock inherits Rectangle {
     private property <bool> dragged;
     private property <float> up: root.pulling ? clamp((root.asking ? 1 : 0) + root.pull / root.panel-height, 0, 1) : root.asking ? 1 : 0;
     animate up { duration: root.pulling ? 0ms : root.asking ? Pace.below : Pace.out; easing: Theme.ease-enter; }
-    private property <length> rise: -24px * root.up * Pace.way;
+    // The time stands low, over what waits, and goes up to make room for the keys.
+    private property <length> waiting-y: root.height - Theme.nav-height - 212px;
+    private property <length> clock-rest: root.waiting-y - 24px - day.preferred-height - clock.preferred-height;
+    private property <length> clock-y: root.clock-rest + (72px - root.clock-rest) * (Pace.way == 0 ? (root.asking ? 1 : 0) : root.up);
     background: black;
     // Nothing under the lock is ever touched.
     TouchArea {
@@ -80,24 +81,23 @@ export component Lock inherits Rectangle {
         accessible-label: @tr("Unlock the phone");
         accessible-action-default => { root.asking = true; }
     }
-    StatusBar { y: 0; ink: white; time: root.time; battery: root.battery; charging: root.charging; wifi: root.wifi; bluetooth: root.bluetooth; }
-    Text { x: 20px; y: 72px + root.rise; text: root.time; color: white; font-size: Theme.text-display; font-weight: Theme.weight-light; }
-    Text { x: 24px; y: 196px + root.rise; width: parent.width - 48px; text: root.date; color: white; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; }
+    StatusBar { y: 0; ink: white; status: root.status; }
+    clock := Text { x: 20px; y: root.clock-y; text: root.time; color: white; font-size: Theme.text-display; font-weight: Theme.weight-light; }
+    day := Text { x: 24px; y: root.clock-y + clock.preferred-height; width: parent.width - 48px; text: root.date; color: white; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; }
     // How many, not what: that is for after the PIN.
-    for w[i] in root.waiting: Rectangle {
-        x: Theme.margin; y: 256px + i * 80px + root.rise; width: parent.width - 2 * Theme.margin; height: 72px;
-        visible: i < 4 && (!root.asking || self.y + self.height < root.keys-y - 96px);
-        background: #1F1F1F;
-        accessible-role: button;
-        accessible-label: @tr("{0}, {1} new", w.name, w.count);
-        accessible-action-default => { root.pick(w.id); }
-        Pic { x: 16px; source: w.icon; colorize: white; }
-        VerticalLayout {
-            x: 56px; width: parent.width - 72px; alignment: center;
-            Text { text: w.name; color: white; font-size: Theme.text-body; font-weight: Theme.weight-strong; overflow: elide; }
-            Text { text: @tr("{} new", w.count); color: #A0A0A0; font-size: Theme.text-secondary; }
+    if !root.asking: HorizontalLayout {
+        x: Theme.margin; y: root.waiting-y; height: Theme.touch-large; spacing: Theme.gap; opacity: 1 - root.up;
+        for w[i] in root.waiting: Rectangle {
+            visible: i < 5;
+            width: i < 5 ? 80px : 0px;
+            background: waits.pressed ? #333333 : transparent;
+            accessible-role: button;
+            accessible-label: @tr("{0}, {1} new", w.name, w.count);
+            accessible-action-default => { root.pick(w.id); }
+            Pic { x: 8px; source: w.icon.width > 0 ? w.icon : Pics.notices; colorize: white; }
+            Text { x: 16px + Theme.icon; text: w.count > 99 ? "99+" : w.count; color: white; font-size: Theme.text-subheading; accessible-role: none; }
+            waits := TouchArea { enabled: root.live; clicked => { root.pick(w.id); } }
         }
-        TouchArea { enabled: root.live; clicked => { root.pick(w.id); } }
     }
     if root.asking || root.up > 0: Rectangle {
         y: root.keys-y - 92px + (1 - root.up) * root.panel-height * Pace.way;

@@ -34,7 +34,8 @@ component AppLine inherits Rectangle {
     accessible-action-default => { root.tapped(); }
     accessible-action-expand => { root.hold(root.absolute-position.y); }
     Rectangle {
-        x: Theme.margin; width: 48px; height: 48px; background: Theme.accent;
+        x: Theme.margin; width: 48px; height: 48px; background: Theme.tile;
+        border-width: Theme.edge; border-color: Theme.foreground;
         Pic { width: 28px; source: root.app.icon; colorize: Theme.on-accent; }
     }
     words := Text { x: 80px; width: parent.width - 80px - Theme.margin; text: root.app.name; color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; }
@@ -54,9 +55,9 @@ export component AppList inherits Rectangle {
     public function jump(row: int) { list.content-y = max(-row * 64px, min(0px, list.height - list.content-height)); }
     public function to-top() { list.content-y = 0; }
 
-    Text { x: Theme.margin - 2px; y: 14px; text: @tr("apps"); color: Theme.foreground; font-size: Theme.text-title; font-weight: Theme.weight-light; }
+    // Above the list, where the keyboard never covers it.
     list := Flickable {
-        y: 88px; width: parent.width; height: parent.height - self.y - Theme.bar-height;
+        y: Theme.control + 20px; width: parent.width; height: parent.height - self.y;
         content-width: self.width;
         content-height: lines.preferred-height + 24px;
         lines := VerticalLayout {
@@ -67,14 +68,13 @@ export component AppList inherits Rectangle {
             }
         }
     }
-    if root.rows.length == 0: Text { x: Theme.margin; y: 96px; text: @tr("No app is called that"); color: Theme.subtle; font-size: Theme.text-subheading; }
+    if root.rows.length == 0: Text { x: Theme.margin; y: list.y + 8px; text: @tr("No app is called that"); color: Theme.subtle; font-size: Theme.text-subheading; }
     Rectangle {
-        y: parent.height - Theme.bar-height; height: Theme.bar-height;
-        background: Theme.background;
+        y: 0; height: list.y;
         Rectangle {
             x: Theme.margin; width: parent.width - 2 * Theme.margin; height: Theme.control;
             background: box.has-focus ? Theme.box-focus : Theme.box;
-            border-width: box.has-focus ? Theme.border : 0px; border-color: Theme.accent;
+            border-width: box.has-focus ? Theme.border : 0px; border-color: Theme.fill;
             accessible-role: text-input;
             accessible-label: @tr("Search apps");
             accessible-value: root.search;
@@ -82,11 +82,12 @@ export component AppList inherits Rectangle {
                 x: 12px; width: parent.width - 24px - (root.search != "" ? 40px : 0px); height: parent.height;
                 text <=> root.search;
                 color: Theme.box-text; font-size: Theme.text-body; vertical-alignment: center; single-line: true;
-                selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
+                selection-background-color: Theme.fill; selection-foreground-color: Theme.on-fill;
                 accessible-role: none;
                 edited => { root.searched(self.text); }
                 accepted => { root.enter(); }
             }
+            if root.search == "": Pic { x: parent.width - self.width - 12px; source: Icons.search; colorize: Theme.box-hint; }
             if root.search == "": Text { x: 12px; text: @tr("search apps"); color: Theme.box-hint; font-size: Theme.text-body; }
             if root.search != "": Rectangle {
                 x: parent.width - 48px; width: 48px;
@@ -113,12 +114,12 @@ export component Letters inherits Rectangle {
         x: 12px + mod(i, 4) * (self.width + 8px);
         y: root.height - 8px - (root.lines - floor(i / 4)) * (root.tall + 8px) + 8px;
         width: (root.width - 48px) / 4; height: root.tall;
-        background: !self.there ? Theme.chrome : touch.pressed ? Theme.foreground : Theme.accent;
+        background: !self.there ? Theme.chrome : touch.pressed ? Theme.foreground : Theme.fill;
         accessible-role: button;
         accessible-label: @tr("Jump to {}", l.letter);
         accessible-enabled: self.there;
         accessible-action-default => { if (self.there) { root.jump(l.row); } }
-        Text { x: 12px; y: parent.height - self.height - 4px; text: l.letter; color: !parent.there ? Theme.subtle : touch.pressed ? Theme.background : Theme.on-accent; font-size: Theme.text-key; font-weight: Theme.weight-light; }
+        Text { x: 12px; y: parent.height - self.height - 4px; text: l.letter; color: !parent.there ? Theme.subtle : touch.pressed ? Theme.background : Theme.on-fill; font-size: Theme.text-key; font-weight: Theme.weight-light; }
         touch := TouchArea { clicked => { if (there) { root.jump(l.row); } } }
     }
 }

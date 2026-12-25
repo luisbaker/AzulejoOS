@@ -19,7 +19,8 @@ component Face inherits Rectangle {
     private property <bool> clock: root.data.id == "live:clock";
     private property <bool> news: root.data.title != "" && (root.data.size == 2 || root.back);
     private property <length> pad: 12px;
-    background: Theme.accent;
+    background: Theme.tile;
+    border-width: Theme.edge; border-color: Theme.foreground;
     clip: true;
     // Its middle stays while the tile turns.
     in property <length> tall: root.height;
@@ -46,14 +47,16 @@ component Face inherits Rectangle {
         }
         if root.data.size > 0: Text {
             x: root.pad; y: parent.height - self.height - 8px;
-            width: parent.width - 2 * root.pad - (root.data.count > 0 ? 32px : 0px);
+            width: parent.width - 2 * root.pad - (root.data.count > 0 ? 36px : 0px);
             text: root.clock ? root.date : root.data.name; color: Theme.on-accent; font-size: Theme.text-secondary; overflow: elide;
         }
-        if root.data.count > 0: Text {
-            x: parent.width - self.width - (root.data.size == 0 ? 6px : root.pad);
-            y: root.data.size == 0 ? 2px : parent.height - self.height - 6px;
-            text: root.data.count > 99 ? "99+" : root.data.count; color: Theme.on-accent;
-            font-size: root.data.size == 0 ? Theme.text-caption : Theme.text-subheading;
+        // How many, in a circle in the lower right corner.
+        if root.data.count > 0: Rectangle {
+            private property <length> edge: root.data.size == 0 ? 4px : 8px;
+            height: number.preferred-height + 4px; width: max(self.height, number.preferred-width + 12px);
+            x: parent.width - self.width - self.edge; y: parent.height - self.height - self.edge;
+            border-radius: self.height / 2; background: Theme.dim;
+            number := Text { text: root.data.count > 99 ? "99+" : root.data.count; color: Theme.on-accent; font-size: root.data.size == 0 ? Theme.text-caption : Theme.text-body; accessible-role: none; }
         }
     }
 }

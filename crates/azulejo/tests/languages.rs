@@ -32,12 +32,12 @@ fn literals(source: &str, start: &str, found: &mut BTreeSet<String>) {
     }
 }
 
-/// Every text of the SDK, the three apps and the template has a translation
+/// Every text of the SDK, the three apps, the shell and the template has a translation
 /// in each catalog beside it, with the same parts to fill in.
 #[test]
 fn every_text_is_translated() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for app in ["crates/azulejo", "apps/telefone", "apps/mensagens", "apps/notas", "crates/cli/template"] {
+    for app in ["crates/azulejo", "apps/telefone", "apps/mensagens", "apps/notas", "shell", "crates/cli/template"] {
         let dir = root.join(app);
         let mut texts = BTreeSet::new();
         for file in ["src", "ui"].iter().flat_map(|d| fs::read_dir(dir.join(d)).unwrap()).map(|f| f.unwrap().path()) {

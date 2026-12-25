@@ -5,7 +5,7 @@
 
 use std::{cell::{Cell, RefCell}, collections::VecDeque, env, fs, io::{Read, Write}, path::{Path, PathBuf}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
-use azulejo_shell::{Held, MainWindow, Theme};
+use azulejo_shell::{Device, Held, MainWindow, Theme};
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
 use slint::{
     platform::{software_renderer::{MinimalSoftwareWindow, RepaintBufferType}, EventLoopProxy, Platform, PointerEventButton, WindowAdapter, WindowEvent},
@@ -120,6 +120,30 @@ impl Phone {
     fn touch(&self, x: f32, y: f32) { self.down(x, y); self.up(x, y) }
     #[track_caller]
     fn tap(&self, label: &str) { let (x, y) = self.middle(label); self.touch(x, y) }
+    /// A touch whose answer is looked at right away: the time stands still
+    /// from the moment the finger leaves.
+    #[track_caller]
+    fn press(&self, label: &str) { let (x, y) = self.middle(label); self.press_at(x, y) }
+    fn press_at(&self, x: f32, y: f32) {
+        self.down(x, y);
+        self.send(WindowEvent::PointerReleased { position: LogicalPosition::new(x, y), button: PointerEventButton::Left });
+        self.send(WindowEvent::PointerExited);
+    }
+    /// From Start, page by page.
+    #[track_caller]
+    fn settings(&self, pages: &[&str]) {
+        self.tap("Start");
+        self.tap("Settings");
+        self.wait(300);
+        for page in pages { self.row(page) }
+    }
+    /// A row of a page, not the button of the same name in the bar.
+    #[track_caller]
+    fn row(&self, label: &str) {
+        let e = self.on_screen(label).into_iter().rfind(|e| e.absolute_position().y < H as f32 - 48.).expect(label);
+        let (at, size) = (e.absolute_position(), e.size());
+        self.touch(at.x + size.width / 2., at.y + size.height / 2.);
+    }
     #[track_caller]
     fn hold(&self, label: &str) { let (x, y) = self.middle(label); self.down(x, y); self.wait(600); self.up(x, y) }
     fn swipe(&self, from: (f32, f32), to: (f32, f32)) { self.down(from.0, from.1); self.glide(from, to); self.up(to.0, to.1) }
@@ -135,7 +159,7 @@ impl Phone {
     #[track_caller]
     fn pin(&self, digits: &str, tick: &str) {
         for d in digits.chars() { self.tap(&d.to_string()) }
-        self.tap(tick);
+        self.press(tick);
     }
     #[track_caller]
     fn unlock(&self, tick: &str) {
@@ -175,25 +199,79 @@ fn stand_in(args: &[String]) -> Option<i32> {
         fs::write(home.join("power"), &args[1]).unwrap();
         return Some(0);
     }
-    if line.contains("TYPE,STATE,CONNECTION device") {
-        println!("wifi:{}\ngsm:disconnected:", if has("wifi") { "connected:Casa" } else { "unavailable:" });
+    // Every program can read what is on a command line.
+    let mut log = fs::OpenOptions::new().append(true).create(true).open(home.join("asked")).unwrap();
+    writeln!(log, "{line}").unwrap();
+    let text = |f: &str| fs::read_to_string(home.join(f)).unwrap_or_default();
+    if line.ends_with("TYPE device") {
+        println!("wifi\nloopback\ngsm");
     } else if line.contains("WIFI,WWAN radio") {
         println!("{}:disabled", if has("wifi") { "enabled" } else { "disabled" });
     } else if line.contains("radio wifi") {
         set("wifi", line.ends_with("on"));
     } else if line.contains("radio wwan") {
         return Some(1); // refused
+    } else if line.contains("radio all off") {
+        set("wifi", false);
+    } else if line.contains("device wifi list") {
+        for (name, signal, security) in [("Casa", 90, "WPA2"), ("Café", 70, ""), ("Novo", 55, "WPA3"), ("Vizinho", 30, "WPA1 WPA2"), ("Escola", 20, "WPA2 802.1X")] {
+            println!("{}:{name}:{signal}:{security}", if text("on") == name { "*" } else { " " });
+        }
+    } else if line.contains("device wifi rescan") {
+    } else if line.contains("UUID,TYPE connection show") {
+        for f in fs::read_dir(home.join("ways")).unwrap() { println!("{}:802-11-wireless", f.unwrap().file_name().to_string_lossy()) }
+    } else if line.contains("802-11-wireless.ssid connection show") {
+        println!("{}", text(&format!("ways/{}", args.last()?)).lines().next()?);
+    } else if line.contains("connection add") {
+        let after = |key: &str| args.iter().position(|a| a == key).map_or("", |i| &args[i + 1]);
+        let id = format!("00000000-0000-4000-8000-{:012}", text("asked").lines().count());
+        fs::write(home.join("ways").join(&id), format!("{}\n{}", after("ssid"), after("802-11-wireless-security.key-mgmt"))).unwrap();
+        println!("Connection '{}' ({id}) successfully added.", after("ssid"));
+    } else if line.contains("connection up") {
+        let mut secret = String::new();
+        std::io::stdin().read_to_string(&mut secret).unwrap();
+        let way = text(&format!("ways/{}", args[args.iter().position(|a| a == "uuid")? + 1]));
+        let right = match way.split_once('\n')? {
+            ("Casa", _) => true, // it is kept
+            ("Café", "") => secret.is_empty(),
+            ("Novo", "sae") => secret == format!("802-11-wireless-security.psk:{WPA3}\n"),
+            ("Vizinho", "wpa-psk") => secret == format!("802-11-wireless-security.psk:{WPA2}\n"),
+            _ => false,
+        };
+        if !right { return Some(4) }
+        fs::write(home.join("on"), way.lines().next()?).unwrap();
+    } else if line.contains("connection delete") {
+        let way = home.join("ways").join(args.last()?);
+        if fs::read_to_string(&way).ok()?.lines().next()? == text("on") { fs::remove_file(home.join("on")).unwrap() }
+        fs::remove_file(way).unwrap();
     } else if line.contains("get-property org.bluez") {
         if !has("bluez") { return Some(1) }
         println!("b {}", has("bluetooth"));
     } else if line.contains("set-property org.bluez") {
         set("bluetooth", line.ends_with("true"));
+    } else if line.contains("show -p Timezone") {
+        println!("Timezone={}\nNTP={}", text("zone"), if has("ntp") { "yes" } else { "no" });
+    } else if line.contains("list-timezones") {
+        println!("America/Sao_Paulo\nAtlantic/Azores\nEurope/Lisbon\nEurope/Madrid");
+    } else if line.contains("set-timezone") {
+        fs::write(home.join("zone"), args.last()?).unwrap();
+    } else if line.contains("set-ntp") {
+        set("ntp", line.ends_with("yes"));
+    } else if line.contains("--output=size,avail") {
+        println!("   1B-blocks        Avail\n115000000000  98000000000");
+    } else if line.contains("is-active") {
+        if !has("data") { return Some(3) }
+    } else if args.len() == 3 && args[1] == "data" {
+        set("data", args[2] == "on");
     } else {
         return Some(2);
     }
     std::io::stdout().flush().unwrap();
     Some(0)
 }
+
+const WPA2: &str = "uma casa azul";
+const WPA3: &str = "novo: 3?";
 
 fn settings() -> serde_json::Value { serde_json::from_str(&fs::read_to_string(azulejo::paths::start_settings()).unwrap()).unwrap() }
 fn saved_order() -> Vec<String> { settings()["tiles"].as_array().unwrap().iter().map(|t| t["app"].as_str().unwrap().into()).collect() }
@@ -207,7 +285,7 @@ fn main() {
     for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] { env::set_var(var, home.path().join(var)) }
     env::set_var("AZULEJO_TEST_HOME", home.path());
     let me = env::current_exe().unwrap();
-    for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL"] { env::set_var(var, &me) }
+    for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF", "AZULEJO_SIT_TOOL"] { env::set_var(var, &me) }
     env::set_var("USER", "ana");
     env::set_var("AZULEJO_SYSTEM_APPS", concat!(env!("CARGO_MANIFEST_DIR"), "/../apps"));
     let lamp = home.path().join("backlight/panel");
@@ -215,7 +293,14 @@ fn main() {
     fs::write(lamp.join("max_brightness"), "1000\n").unwrap();
     fs::write(lamp.join("brightness"), "500\n").unwrap();
     env::set_var("AZULEJO_BACKLIGHT", home.path().join("backlight"));
-    fs::write(home.path().join("wifi"), "").unwrap();
+    for dir in ["ways", "sit", "root/usr/lib", "root/proc/sys/kernel", "root/sys/firmware/devicetree/base"] { fs::create_dir_all(home.path().join(dir)).unwrap() }
+    for (file, text) in [
+        ("wifi", ""), ("on", "Casa"), ("ways/00000000-0000-4000-8000-000000000000", "Casa\nwpa-psk"), ("zone", "Europe/Lisbon"), ("ntp", ""),
+        ("root/usr/lib/os-release", "NAME=AzulejoOS\nPRETTY_NAME=\"AzulejoOS 0.2\"\n"), ("root/proc/sys/kernel/osrelease", "6.12.0-azulejo\n"),
+        ("root/sys/firmware/devicetree/base/model", "Google Pixel 7 Pro\0"),
+    ] { fs::write(home.path().join(file), text).unwrap() }
+    env::set_var("AZULEJO_ROOT", home.path().join("root"));
+    env::set_var("AZULEJO_SIT", home.path().join("sit"));
     // An app of the user's own, which can be uninstalled.
     let own = azulejo::paths::apps().join("org.example.agua");
     fs::create_dir_all(&own).unwrap();
@@ -245,6 +330,12 @@ fn main() {
     motion(&p);
     panel(&p, home.path());
     options(&p, home.path());
+    pages(&p, home.path());
+    wifi(&p, home.path());
+    aeroplane(&p, home.path());
+    mobile(&p, home.path());
+    ease(&p);
+    banner(&p);
     broken(&p);
     portuguese(&p);
     println!("shell: ok");
@@ -255,7 +346,7 @@ fn lock(p: &Phone) {
     assert!(ui.get_locked(), "starts locked");
     assert!(p.shows("Notes, 2 new"), "says how many wait");
     p.shot("en-01-lock");
-    let hidden = |when: &str| for l in ["Phone", "Settings", "All apps", "Start", "Search", "Shopping", "Milk, bread", "Notifications and quick settings", "Search apps"] {
+    let hidden = |when: &str| for l in ["Phone", "Settings", "All apps", "Start", "Search", "Shopping", "Milk, bread", "Casa", "Notifications and quick settings", "Search apps"] {
         assert!(p.all(l).is_empty(), "{l:?} can be reached under the lock ({when})");
     };
     hidden("clock");
@@ -308,9 +399,9 @@ fn lock(p: &Phone) {
     for y in [600., 688., 776., 864.] { p.touch(240., y) }
     assert_eq!(ui.get_pin(), "2580", "the keys are where system/test touches");
     // The lock goes up and the tiles come, one after the other.
-    p.touch(392., 864.);
-    p.until("unlocked", || !ui.get_locked());
     let y = p.place("Unlock").1;
+    p.press_at(392., 864.);
+    p.until("unlocked", || !ui.get_locked());
     p.wait(80);
     let half = p.place("Unlock").1;
     assert!(half < y - 100. && half > y - 1040., "{y} {half}");
@@ -349,11 +440,19 @@ fn navigation(p: &Phone) {
     p.back();
     assert!(!ui.get_reach());
     p.tap("Settings");
-    assert_eq!(ui.get_page(), 2);
+    assert_eq!((ui.get_page(), ui.get_place().as_str()), (2, ""));
+    p.wait(300);
+    p.tap("Update & security");
+    p.tap("Restart and turn off");
     p.tap("restart");
     assert_eq!(ui.get_question(), "reboot");
     p.back();
-    assert_eq!((ui.get_question().as_str(), ui.get_page()), ("", 2));
+    assert_eq!((ui.get_question().as_str(), ui.get_place().as_str()), ("", "power"));
+    // One level at a time.
+    for place in ["update", ""] {
+        p.tap("Back");
+        assert_eq!((ui.get_page(), ui.get_place().as_str()), (2, place));
+    }
     p.tap("Back");
     assert_eq!(ui.get_page(), 0);
     for _ in 0..3 { p.back() }
@@ -452,6 +551,7 @@ fn apps(p: &Phone) {
 /// Each at its start, half way and at its end.
 fn motion(p: &Phone) {
     let ui = p.ui();
+    p.until("the tools have answered", || ui.get_has_light());
     // The pages follow the finger, one to one, then settle.
     let x = || p.place("All apps").0;
     let start = x();
@@ -471,20 +571,18 @@ fn motion(p: &Phone) {
     p.down(100., 20.);
     p.glide((100., 20.), (100., 320.));
     p.shot("motion-4-panel");
-    let y = p.place("Brightness").1;
+    let y = p.place("Close").1;
     p.up(100., 320.);
-    assert!(ui.get_panel() && p.place("Brightness").1 > y + 500.);
+    let open = p.place("Close").1;
+    assert!(ui.get_panel() && open > y + 500.);
     p.send(WindowEvent::KeyPressed { text: "\u{1b}".into() });
     p.wait(40);
-    assert!(!ui.get_panel() && p.place("Brightness").1 < 900.);
+    assert!(!ui.get_panel() && p.place("Close").1 < open);
     p.touch(394., 700.); // counts while it leaves
     assert!(p.all("Brightness").is_empty());
     // A question comes from below and goes back.
-    p.tap("Settings");
-    p.wait(300);
-    let (qx, qy) = p.middle("turn off");
-    p.down(qx, qy);
-    p.send(WindowEvent::PointerReleased { position: LogicalPosition::new(qx, qy), button: PointerEventButton::Left });
+    p.settings(&["Update & security", "Restart and turn off"]);
+    p.press("turn off");
     p.wait(64);
     let y = p.place("Turn off the phone?").1;
     p.wait(300);
@@ -492,7 +590,8 @@ fn motion(p: &Phone) {
     assert!(y > end + 20. && end > 700. && end < 992., "{y} {end}");
     p.back();
     assert!(p.all("cancel").is_empty());
-    p.back();
+    p.tap("Start");
+    p.wait(300);
     // A tile gives way under the finger.
     let (tx, ty) = p.middle("Messages");
     p.down(tx, ty);
@@ -542,7 +641,7 @@ fn panel(p: &Phone, home: &Path) {
     p.swipe((100., 20.), (110., 300.));
     assert!(ui.get_panel(), "a swipe down opens it");
     p.wait(400);
-    assert!(p.shows("Casa") && p.shows("mobile data") && p.shows("Brightness"));
+    assert!(p.shows("Casa") && p.shows("Mobile data") && p.shows("All settings") && p.shows("Brightness"));
     assert!(!p.shows("Bluetooth"), "what the phone lacks isn't there");
     assert!(!p.shows("Phone"), "nothing under the panel can be touched");
     let n = |id, app: &str, app_id: &str, title: &str, text: &str| Held { id, app: app.into(), app_id: app_id.into(), title: title.into(), text: text.into(), at: "14:32".into(), tap: false };
@@ -556,10 +655,10 @@ fn panel(p: &Phone, home: &Path) {
     p.swipe((100., y), (400., y));
     assert_eq!(ui.get_notices().row_count(), 1, "a swipe puts it away");
     p.tap("Casa");
-    p.until("Wi-Fi off", || !home.join("wifi").exists() && p.shows("Wi-Fi") && !ui.get_wifi());
+    p.until("Wi-Fi off", || !home.join("wifi").exists() && p.shows("Wi-Fi") && ui.get_status().wifi == 0);
     p.tap("Wi-Fi");
-    p.until("Wi-Fi on", || home.join("wifi").exists() && ui.get_wifi());
-    p.tap("mobile data");
+    p.until("Wi-Fi on", || home.join("wifi").exists() && ui.get_status().wifi == 4);
+    p.tap("Mobile data");
     p.until("a refusal is told", || p.shows("The phone didn't accept that change"));
     assert!(!ui.get_switches().iter().any(|s| s.id == "data" && s.on), "and the switch says the truth");
     let y = p.middle("Brightness").1;
@@ -567,7 +666,10 @@ fn panel(p: &Phone, home: &Path) {
     p.until("brighter", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "1000");
     p.touch(56., y);
     p.until("dimmer, never dark", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "20");
-    p.tap("dark");
+    assert!(!p.shows("Dark"));
+    p.tap("Expand");
+    p.shot("en-30-panel-expanded");
+    p.tap("Dark");
     assert!(ui.global::<Theme>().get_light() && settings()["light"] == true);
     p.wait(5200);
     p.shot("en-31-panel-light");
@@ -581,38 +683,61 @@ fn panel(p: &Phone, home: &Path) {
     p.shot("en-33-start-light");
     p.swipe((100., 20.), (110., 300.));
     p.wait(300);
-    p.tap("clear all");
-    assert!(ui.get_notices().row_count() == 0 && p.shows("Nothing new") || ui.get_notices().row_count() == 0);
+    p.tap("Clear all");
+    assert!(ui.get_notices().row_count() == 0 && p.shows("Nothing new"));
+    // Held, a switch opens its page; Back returns from there at once.
+    p.hold("Casa");
+    p.wait(300);
+    assert_eq!((ui.get_panel(), ui.get_page(), ui.get_place().as_str()), (false, 2, "wifi"));
     p.back();
-    assert!(!ui.get_panel());
+    assert_eq!(ui.get_page(), 0);
+    p.swipe((100., 20.), (110., 300.));
+    p.wait(300);
+    p.tap("All settings");
+    assert_eq!((ui.get_panel(), ui.get_page(), ui.get_place().as_str()), (false, 2, ""));
+    p.back();
+    // By app, the one with the newest first.
+    for (id, app) in [(4, "Update"), (5, "Notes"), (6, "Update")] { azulejo_shell::notify(&ui, n(id, app, "", "x", "")) }
+    let order: Vec<_> = ui.get_notices().iter().map(|n| (n.id, n.first)).collect();
+    assert_eq!(order, [(6, true), (4, false), (5, true)]);
+    ui.invoke_clear_notices();
+    p.wait(300);
 }
 
 fn options(p: &Phone, home: &Path) {
     let ui = p.ui();
-    p.tap("Settings");
-    p.wait(300);
+    p.settings(&[]);
     p.shot("en-40-settings-light");
+    p.tap("Personalisation");
+    p.tap("Background");
     p.tap("Dark");
     assert!(!ui.global::<Theme>().get_light() && settings()["light"] == false);
+    p.back();
+    p.tap("Colours");
     p.tap("Cereja");
     let red = ui.global::<Theme>().get_accents().row_data(7).unwrap();
     assert_eq!(ui.global::<Theme>().get_accent(), red);
     assert_eq!(azulejo::accent(), red, "the apps get it too");
-    p.shot("en-41-settings");
-    p.tap("Larger tiles");
-    p.tap("Less motion");
-    assert!(ui.global::<Theme>().get_reduced_motion() && settings()["reducedMotion"] == true);
-    p.tap("Start");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().2, 224.);
-    p.shot("en-42-larger");
-    p.tap("Settings");
+    p.shot("en-41-colours");
+    p.back();
+    p.row("Start");
     p.tap("Larger tiles");
     p.tap("Clock");
     assert!(p.tile("live:clock").is_none());
     p.tap("Clock");
     assert!(p.tile("live:clock").is_some());
-    p.tap("Less motion");
-    p.wait(5200);
+    p.tap("Start");
+    assert_eq!(p.tile("azulejo.telefone").unwrap().2, 224.);
+    p.shot("en-42-larger");
+    p.settings(&["Personalisation"]);
+    p.row("Start");
+    p.tap("Larger tiles");
+    p.settings(&["Ease of access", "Less motion"]);
+    p.row("Less motion");
+    assert!(ui.global::<Theme>().get_reduced_motion() && settings()["reducedMotion"] == true);
+    p.row("Less motion");
+    assert!(!ui.global::<Theme>().get_reduced_motion());
+    p.settings(&["Update & security", "Restart and turn off"]);
     p.tap("turn off");
     p.shot("en-43-turn-off");
     p.tap("cancel");
@@ -621,6 +746,288 @@ fn options(p: &Phone, home: &Path) {
     // The button of the question, not the one behind it.
     p.tap("restart");
     assert_eq!(fs::read_to_string(home.join("power")).unwrap(), "reboot");
+    // What was typed is found among the pages, by name or by what is in them.
+    p.settings(&[]);
+    p.tap("Find a setting");
+    p.keys("bright");
+    assert!(p.shows("Display") && !p.shows("System") && !p.shows("Battery"));
+    p.shot("en-44-find");
+    p.tap("Display");
+    assert_eq!(ui.get_place(), "display");
+    p.back();
+    assert!(p.shows("Display") && !p.shows("System"), "Back returns to what was found");
+    p.back();
+    assert_eq!(ui.get_page(), 0);
+    p.settings(&[]);
+    assert!(p.shows("System"), "a new visit starts over");
+}
+
+/// Every page opens, says what the phone knows, and Back goes up from it.
+fn pages(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    p.settings(&[]);
+    p.shot("en-50-settings");
+    let all: [(&str, &[(&str, &str)]); 7] = [
+        ("System", &[("Display", "Brightness"), ("Notifications", "Show new ones over Start"), ("Battery", "68%"), ("Storage", "17.0 GB used of 115.0 GB"), ("About", "Model, Google Pixel 7 Pro")]),
+        ("Devices", &[("Bluetooth", "Bluetooth isn't working on this phone yet.")]),
+        ("Network & wireless", &[("Wi-Fi", "Café"), ("Mobile & SIM", "The mobile network isn't working on this phone yet."), ("Aeroplane mode", "Aeroplane mode")]),
+        ("Personalisation", &[("Start", "Larger tiles"), ("Colours", "Azul"), ("Background", "Light"), ("Lock screen", "Show how many wait on the lock screen")]),
+        ("Time & language", &[("Date & time", "Time zone"), ("Language", "Português")]),
+        ("Ease of access", &[("Text size", "100%"), ("High contrast", "High contrast"), ("Less motion", "Less motion")]),
+        ("Update & security", &[("Phone update", "Version, AzulejoOS 0.2"), ("Restart and turn off", "restart")]),
+    ];
+    for (i, (category, inside)) in all.iter().enumerate() {
+        p.row(category);
+        p.shot(&format!("en-51-{i}"));
+        for (j, (page, says)) in inside.iter().enumerate() {
+            p.row(page);
+            p.until(&format!("{page} says {says}"), || p.shows(says));
+            p.shot(&format!("en-51-{i}-{j}"));
+            p.back();
+        }
+        p.back();
+        assert_eq!((ui.get_page(), ui.get_place().as_str()), (2, ""), "{category}");
+    }
+
+    p.settings(&["System", "Display"]);
+    p.touch(236., p.middle("Brightness").1);
+    p.touch(236., p.on_screen("Brightness").last().map(|e| e.absolute_position().y + e.size().height / 2.).unwrap());
+    p.until("half as bright", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "500");
+
+    p.settings(&["Time & language", "Date & time"]);
+    p.tap("Set the time automatically");
+    p.until("the time isn't set by itself", || !home.join("ntp").exists() && !ui.global::<Device>().get_auto_time());
+    p.tap("Time zone");
+    p.until("the zones", || p.shows("Europe/Madrid"));
+    p.tap("Find a city");
+    p.keys("sao p");
+    assert!(p.shows("America/Sao_Paulo") && !p.shows("Europe/Madrid"));
+    p.shot("en-52-zones");
+    p.tap("America/Sao_Paulo");
+    p.until("another zone", || fs::read_to_string(home.join("zone")).unwrap() == "America/Sao_Paulo" && ui.global::<Device>().get_zone() == "America/Sao_Paulo");
+    assert_eq!(ui.get_place(), "clock", "chosen, and back");
+
+    // Without a modem, a radio or a clock the pages say so, and offer nothing.
+    p.settings(&["Network & wireless", "Mobile & SIM"]);
+    assert!(p.shows("Mobile data") && !p.shows("SIM, Ready"));
+    p.tap("eSIM");
+    assert!(p.shows("eSIM profiles can't be added or changed here yet."));
+    p.shot("en-53-esim");
+}
+
+fn wifi(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    let on = || fs::read_to_string(home.join("on")).unwrap_or_default();
+    let ways = || fs::read_dir(home.join("ways")).unwrap().count();
+    let joined = |name: &str| ui.global::<Device>().get_nets().iter().any(|n| n.on && n.name == name);
+    p.settings(&["Network & wireless", "Wi-Fi"]);
+    // The one in use first, then by strength.
+    let names: Vec<_> = ui.global::<Device>().get_nets().iter().map(|n| n.name.to_string()).collect();
+    assert_eq!(names, ["Casa", "Café", "Novo", "Vizinho", "Escola"]);
+
+    p.tap("Vizinho");
+    p.tap("join");
+    assert!(!ui.global::<Device>().get_joining(), "not without a password");
+    p.tap("Password");
+    p.keys("curta");
+    p.tap("join");
+    assert!(ui.global::<Device>().get_refused() && ways() == 1, "too short to be tried");
+    p.keys(" mas errada");
+    assert!(!ui.global::<Device>().get_refused());
+    p.shot("en-60-password");
+    assert!(p.on_screen("Password").iter().all(|e| e.accessible_value().is_none_or(|v| v.is_empty())), "no reader says it");
+    p.tap("join");
+    p.until("a wrong password is told", || ui.global::<Device>().get_refused());
+    assert!(!ui.global::<Device>().get_joining() && ways() == 1 && on() == "Casa", "and nothing of it is kept");
+    p.shot("en-61-refused");
+    p.tap("Show the password");
+    p.shot("en-62-shown");
+    for _ in 0.."curta mas errada".len() { p.keys("\u{8}") }
+    p.keys(WPA2);
+    p.tap("join");
+    p.until("joined", || joined("Vizinho"));
+    p.wait(300);
+    assert!(p.shows("Connected") && !p.shows("join") && !p.shows("Password"));
+    p.shot("en-63-joined");
+
+    // WPA3 alone, then one without a password.
+    p.back();
+    p.tap("Novo");
+    p.tap("Password");
+    p.keys(WPA3);
+    p.tap("join");
+    p.until("joined with WPA3", || joined("Novo"));
+    p.back();
+    p.tap("Café");
+    assert!(!p.shows("Password"));
+    p.tap("join");
+    p.until("joined an open one", || joined("Café"));
+    p.back();
+    p.wait(300);
+    p.tap("Casa");
+    assert!(!p.shows("Password"), "its password is kept");
+    p.tap("join");
+    p.until("joined again", || joined("Casa"));
+    p.back();
+    p.tap("Escola");
+    assert!(!p.shows("join") && !p.shows("Password"));
+    p.back();
+
+    p.tap("Vizinho");
+    p.tap("forget");
+    p.until("forgotten", || ways() == 3 && !ui.global::<Device>().get_nets().iter().any(|n| n.saved && n.name == "Vizinho"));
+    assert_eq!(ui.get_place(), "wifi");
+    p.tap("Wi-Fi");
+    p.until("Wi-Fi off", || !home.join("wifi").exists() && ui.global::<Device>().get_nets().row_count() == 0);
+    p.tap("Wi-Fi");
+    p.until("Wi-Fi on", || home.join("wifi").exists() && joined("Casa"));
+    let asked = fs::read_to_string(home.join("asked")).unwrap();
+    for password in [WPA2, WPA3, "errada", "curta"] { assert!(!asked.contains(password), "a password on a command line") }
+}
+
+fn aeroplane(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    fs::write(home.join("bluez"), "").unwrap();
+    fs::write(home.join("bluetooth"), "").unwrap();
+    p.settings(&["Network & wireless", "Aeroplane mode"]);
+    p.until("Bluetooth", || ui.get_status().bluetooth);
+    p.row("Aeroplane mode");
+    p.until("all off", || !home.join("wifi").exists() && !home.join("bluetooth").exists() && ui.get_status().plane && ui.get_status().wifi == 0);
+    p.shot("en-70-aeroplane");
+    assert!(!ui.get_status().bluetooth);
+    // Wi-Fi alone can be on again, and then stays as it was before.
+    p.row("Aeroplane mode");
+    p.until("all back", || home.join("wifi").exists() && home.join("bluetooth").exists() && !ui.get_status().plane && ui.get_status().wifi == 4);
+}
+
+fn mobile(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    assert_eq!((ui.get_status().cell.as_str(), ui.get_status().tech.as_str()), ("", ""), "no signal is made up");
+    let file = home.join("sit/state.json");
+    let say = |registration: &str, tech: &str, signal: i32, sim: &str| {
+        let state = serde_json::json!({ "modem": { "present": true, "registration": registration, "tech": tech, "signal": signal, "radio": "on", "operator_name": "Rede Azul", "sim": { "state": sim } } });
+        azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+    };
+    say("home", "LTE-CA", 75, "ready");
+    p.settings(&["Network & wireless"]);
+    p.until("the signal", || p.shows("Mobile signal, 4 of 5"));
+    assert_eq!(ui.get_status().tech, "4G");
+    p.tap("Mobile & SIM");
+    assert!(p.shows("Operator, Rede Azul") && p.shows("Network, 4G") && p.shows("SIM, Ready"));
+    p.tap("Mobile data");
+    p.until("data on", || home.join("data").exists() && ui.global::<Device>().get_data());
+    p.shot("en-71-mobile");
+    p.tap("Start");
+    p.shot("en-72-status-4g");
+    p.swipe((100., 20.), (110., 300.));
+    p.wait(400);
+    p.shot("en-73-panel-4g");
+    p.back();
+    // Under the lock too, but not whose networks they are.
+    azulejo_shell::show(&ui, "lock");
+    p.wait(300);
+    assert!(p.shows("Mobile signal, 4 of 5") && p.all("Casa").is_empty() && p.all("Rede Azul").is_empty());
+    p.shot("en-74-lock-4g");
+    p.unlock("Unlock");
+    for (registration, sim, says) in [("roaming", "ready", "Mobile signal, 1 of 5"), ("searching", "ready", "Looking for a network"), ("not-registered", "absent", "No SIM"), ("not-registered", "pin", "SIM locked by a PIN")] {
+        say(registration, "NR", 12, sim);
+        p.until(says, || p.shows(says));
+        assert_eq!(ui.get_status().tech, if registration == "roaming" { "5G" } else { "" });
+        p.shot(&format!("en-75-status-{registration}-{sim}"));
+    }
+    say("home", "NR", 60, "ready");
+    p.settings(&["Network & wireless", "Mobile & SIM"]);
+    p.until("which 5G it is", || p.shows("Network, 5G SA"));
+    assert_eq!(ui.get_status().tech, "5G", "the status bar has only the generation");
+    fs::remove_file(&file).unwrap();
+    p.until("no news, no icon", || ui.get_status().cell.is_empty());
+}
+
+/// Large text and high contrast, on every kind of screen.
+fn ease(p: &Phone) {
+    let ui = p.ui();
+    p.settings(&["Ease of access", "Text size"]);
+    let y = p.middle("Text size").1;
+    p.touch(456., y);
+    assert_eq!((ui.global::<Theme>().get_text_scale(), settings()["textScale"].as_f64()), (2., Some(2.)));
+    p.shot("large-80-text-size");
+    let tour = |name: &str| {
+        p.settings(&[]);
+        p.shot(&format!("{name}-81-settings"));
+        p.row("Network & wireless");
+        p.row("Wi-Fi");
+        p.shot(&format!("{name}-82-wifi"));
+        p.tap("Start");
+        p.shot(&format!("{name}-83-start"));
+        p.tap("All apps");
+        p.wait(300);
+        p.shot(&format!("{name}-84-apps"));
+        p.tap("Start");
+        p.wait(300);
+        p.swipe((100., 20.), (110., 300.));
+        p.wait(400);
+        p.shot(&format!("{name}-85-panel"));
+        p.back();
+        azulejo_shell::show(&ui, "lock");
+        p.wait(300);
+        p.shot(&format!("{name}-86-lock"));
+        p.touch(240., 700.);
+        p.shot(&format!("{name}-87-pin"));
+        p.back();
+        p.unlock("Unlock");
+    };
+    tour("large");
+    p.settings(&["Ease of access", "Text size"]);
+    p.touch(16., p.middle("Text size").1);
+    assert_eq!(ui.global::<Theme>().get_text_scale(), 1.);
+    p.back();
+    p.row("High contrast");
+    p.row("High contrast");
+    assert!(ui.global::<Theme>().get_high_contrast() && settings()["highContrast"] == true);
+    tour("contrast");
+    p.settings(&["Ease of access", "High contrast"]);
+    p.row("High contrast");
+    assert!(!ui.global::<Theme>().get_high_contrast());
+    p.tap("Start");
+}
+
+fn banner(p: &Phone) {
+    let ui = p.ui();
+    let n = |id| Held { id, app: "Update".into(), app_id: String::new(), title: "Ready".into(), text: "To install".into(), at: "14:32".into(), tap: false };
+    let label = "Ready, To install, Update";
+    p.tap("Start");
+    azulejo_shell::notify(&ui, n(21));
+    p.wait(300);
+    assert!(p.shows(label));
+    p.shot("en-90-banner");
+    let y = p.middle(label).1;
+    p.swipe((100., y), (400., y));
+    assert!(!p.shows(label) && ui.get_notices().row_count() == 1, "put away, but on the panel");
+    azulejo_shell::notify(&ui, n(22));
+    p.wait(5000);
+    assert!(p.shows(label));
+    p.wait(1500);
+    assert!(!p.shows(label));
+    p.settings(&["System", "Notifications"]);
+    p.tap("Show new ones over Start");
+    p.tap("Show how many wait on the lock screen");
+    azulejo_shell::notify(&ui, n(23));
+    p.wait(300);
+    assert!(!p.shows(label));
+    azulejo_shell::show(&ui, "lock");
+    p.wait(300);
+    assert!(p.all("Update, 3 new").is_empty());
+    p.unlock("Unlock");
+    p.settings(&["System", "Notifications"]);
+    p.tap("Show new ones over Start");
+    p.tap("Show how many wait on the lock screen");
+    ui.invoke_clear_notices();
+    // What the Search button of an app asks.
+    azulejo_shell::show(&ui, "search");
+    p.wait(300);
+    assert_eq!(ui.get_page(), 1);
+    p.keys("not");
+    assert_eq!(ui.get_search(), "not");
     p.tap("Start");
 }
 
@@ -654,12 +1061,21 @@ fn broken(p: &Phone) {
 
 fn portuguese(p: &Phone) {
     let ui = p.ui();
-    p.tap("Settings");
-    p.wait(300);
+    p.settings(&["Time & language", "Language"]);
     p.tap("Português");
     p.wait(300);
-    assert!(p.shows("reiniciar") && p.shows("Menos movimento"), "the language changes at once");
+    p.back();
+    p.back();
+    assert!(p.shows("Rede e sem fios") && p.shows("Acessibilidade"), "the language changes at once");
     p.shot("pt-40-settings");
+    p.tap("Sistema");
+    p.tap("Armazenamento");
+    assert!(p.shows("17,0 GB usados de 115,0 GB"));
+    p.shot("pt-41-storage");
+    p.back();
+    p.back();
+    p.tap("Atualização e segurança");
+    p.tap("Reiniciar e desligar");
     p.tap("desligar");
     p.shot("pt-43-turn-off");
     p.tap("cancelar");
@@ -677,7 +1093,7 @@ fn portuguese(p: &Phone) {
     p.back();
     p.swipe((100., 20.), (110., 300.));
     p.wait(400);
-    assert!(p.shows("dados móveis") && p.shows("Brilho"));
+    assert!(p.shows("Dados móveis") && p.shows("Brilho"));
     p.shot("pt-30-panel");
     azulejo_shell::show(&ui, "home");
     p.wait(300);

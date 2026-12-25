@@ -1,65 +1,402 @@
 // SPDX-License-Identifier: MIT
-import { Theme } from "@azulejo";
-import { Button, Pace, RadioRow, ToggleRow } from "parts.slint";
+// The settings: a page of categories with a search, their pages, and the
+// pages under those. Every control here does what it says; what the phone
+// can't do is said in one line.
+import { Theme, Icons, TextBox } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+import { Bar, Button, Pic, Pics, RadioRow, Slide, ToggleRow } from "parts.slint";
+
+export struct Net { name: string, bars: int, password: bool, can-join: bool, saved: bool, on: bool }
+
+// What the program knows and does. src/settings.rs fills it in.
+export global Device {
+    in property <string> version;
+    in property <string> kernel;
+    in property <string> model;
+    in property <int> battery: -1;
+    in property <bool> charging;
+    in property <string> used;          // "12.3 GB"; nothing: not known
+    in property <string> free;
+    in property <string> size;
+    in property <float> full;           // 0 to 1
+    in property <bool> has-light;
+
+    in property <bool> has-wifi;
+    in property <bool> wifi;
+    in property <[Net]> nets;
+    in-out property <Net> net;          // the one whose page is open
+    in-out property <bool> joining;
+    in-out property <bool> refused;     // it didn't let the phone in
+    in property <bool> has-bluetooth;
+    in property <bool> bluetooth;
+    in property <bool> has-modem;
+    in property <string> operator;
+    in property <string> network;       // "4G", "Looking for a network"
+    in property <string> signal;
+    in property <string> sim;
+    in property <bool> has-data;
+    in property <bool> data;
+    in property <bool> has-radios;
+    in property <bool> plane;
+
+    in property <bool> has-clock;
+    in property <bool> auto-time;
+    in property <string> zone;
+    in property <[string]> zones;
+    in property <[string]> languages: ["English", "Português"];
+    in property <int> language;
+    in property <bool> clock-tile;
+    in-out property <bool> show-waiting: true;
+    in-out property <bool> show-banners: true;
+    in property <int> scale;            // 0 to 5
+
+    callback toggle(string);            // "wifi", "data", "bluetooth", "plane"
+    callback opened(string);
+    callback join(string);              // the password, for `net`
+    callback forget();
+    callback auto(bool);
+    callback find-zone(string);
+    callback pick-zone(string);
+    callback set-scale(int);
+    callback contrast(bool);
+    callback still(bool);
+    callback light(bool);
+    callback colour(int);
+    callback large(bool);
+    callback clock(bool);
+    callback waiting(bool);
+    callback banners(bool);
+    callback speak(int);
+    pure callback matches(string, string) -> bool;
+}
+
+struct Place { id: string, in: string, name: string, about: string, icon: image }
+
+// Where everything is, in the order it shows.
+global Map {
+    out property <[Place]> all: [
+        { id: "system", in: "", name: @tr("System"), about: @tr("Display, notifications, battery"), icon: Pics.system },
+        { id: "devices", in: "", name: @tr("Devices"), about: "Bluetooth", icon: Pics.devices },
+        { id: "network", in: "", name: @tr("Network & wireless"), about: @tr("Wi-Fi, mobile, aeroplane mode"), icon: Pics.network },
+        { id: "personal", in: "", name: @tr("Personalisation"), about: @tr("Start, colours, lock screen"), icon: Pics.personal },
+        { id: "time", in: "", name: @tr("Time & language"), about: @tr("Date, time zone, language"), icon: Pics.time },
+        { id: "ease", in: "", name: @tr("Ease of access"), about: @tr("Text size, contrast, motion"), icon: Pics.ease },
+        { id: "update", in: "", name: @tr("Update & security"), about: @tr("Version, restart, turn off"), icon: Pics.update },
+        { id: "display", in: "system", name: @tr("Display"), about: @tr("Brightness"), icon: Pics.display },
+        { id: "notices", in: "system", name: @tr("Notifications"), about: @tr("Where new ones show"), icon: Pics.notices },
+        { id: "battery", in: "system", name: @tr("Battery"), about: Device.battery < 0 ? @tr("Level") : Device.battery + "%", icon: Pics.battery },
+        { id: "storage", in: "system", name: @tr("Storage"), about: Device.free == "" ? @tr("Used and free") : @tr("{} free", Device.free), icon: Pics.storage },
+        { id: "about", in: "system", name: @tr("About"), about: @tr("Name, version, model"), icon: Pics.about },
+        { id: "bluetooth", in: "devices", name: "Bluetooth", about: !Device.has-bluetooth ? @tr("Not available") : Device.bluetooth ? @tr("On") : @tr("Off"), icon: Pics.bluetooth },
+        { id: "wifi", in: "network", name: "Wi-Fi", about: !Device.has-wifi ? @tr("Not available") : !Device.wifi ? @tr("Off") : Device.nets.length > 0 && Device.nets[0].on ? Device.nets[0].name : @tr("Not connected"), icon: Pics.wifi },
+        { id: "mobile", in: "network", name: @tr("Mobile & SIM"), about: Device.has-modem ? Device.network : @tr("Not available"), icon: Pics.sim },
+        { id: "plane", in: "network", name: @tr("Aeroplane mode"), about: Device.plane ? @tr("On") : @tr("Off"), icon: Pics.plane },
+        { id: "tiles", in: "personal", name: @tr("Start"), about: @tr("Tiles"), icon: Pics.tiles },
+        { id: "colours", in: "personal", name: @tr("Colours"), about: @tr("The accent of tiles and buttons"), icon: Pics.colours },
+        { id: "background", in: "personal", name: @tr("Background"), about: Theme.light ? @tr("Light") : @tr("Dark"), icon: Pics.background },
+        { id: "lock", in: "personal", name: @tr("Lock screen"), about: @tr("What shows before the PIN"), icon: Pics.lock },
+        { id: "clock", in: "time", name: @tr("Date & time"), about: Device.zone, icon: Pics.zone },
+        { id: "language", in: "time", name: @tr("Language"), about: Device.languages[Device.language], icon: Pics.language },
+        { id: "text", in: "ease", name: @tr("Text size"), about: round(Theme.text-scale * 100) + "%", icon: Pics.text },
+        { id: "contrast", in: "ease", name: @tr("High contrast"), about: Theme.high-contrast ? @tr("On") : @tr("Off"), icon: Pics.contrast },
+        { id: "motion", in: "ease", name: @tr("Less motion"), about: Theme.reduced-motion ? @tr("On") : @tr("Off"), icon: Pics.motion },
+        { id: "version", in: "update", name: @tr("Phone update"), about: Device.version, icon: Pics.update },
+        { id: "power", in: "update", name: @tr("Restart and turn off"), about: "", icon: Pics.power },
+        // Under a page, so not in a list or a search.
+        { id: "net", in: "wifi", name: Device.net.name, about: "", icon: Pics.wifi },
+        { id: "esim", in: "mobile", name: "eSIM", about: "", icon: Pics.sim },
+        { id: "zones", in: "clock", name: @tr("Time zone"), about: "", icon: Pics.zone },
+    ];
+    out property <int> places: 27;      // those that are in a list
+}
 
 component Heading inherits Text {
-    x: Theme.margin; height: self.preferred-height + 28px; vertical-alignment: bottom;
+    x: Theme.margin; height: self.preferred-height + 24px; vertical-alignment: bottom;
     color: Theme.subtle; font-size: Theme.text-secondary;
+    accessible-role: text; accessible-label: self.text;
+}
+
+// A sentence of the page's own.
+component Note inherits VerticalLayout {
+    in property <string> text;
+    in property <color> ink: Theme.subtle;
+    padding-left: Theme.margin; padding-right: Theme.margin; padding-top: 12px; padding-bottom: 8px;
+    Text { text: root.text; color: root.ink; font-size: Theme.text-body; wrap: word-wrap; }
+}
+
+component Fact inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    padding-left: Theme.margin; padding-right: Theme.margin; padding-top: 12px; padding-bottom: 4px;
+    accessible-role: text;
+    accessible-label: root.name + ", " + root.value;
+    Text { text: root.name; color: Theme.subtle; font-size: Theme.text-secondary; accessible-role: none; }
+    Text { text: root.value; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; accessible-role: none; }
+}
+
+component Row inherits Rectangle {
+    in property <image> icon;
+    in property <string> name;
+    in property <string> about;
+    in property <bool> lock;
+    callback tapped();
+    height: max(Theme.touch-large, words.preferred-height + 28px);
+    background: touch.pressed ? Theme.pressed : transparent;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-description: root.about;
+    accessible-action-default => { root.tapped(); }
+    Pic { x: Theme.margin + 4px; width: Theme.icon-tile-small; source: root.icon; colorize: Theme.accent-text; }
+    if root.lock: Pic { x: Theme.margin + 28px; y: parent.height / 2 + 4px; width: 16px; source: Pics.lock; colorize: Theme.foreground; }
+    words := VerticalLayout {
+        x: 76px; width: parent.width - 76px - Theme.margin; alignment: center;
+        Text { text: root.name; color: Theme.foreground; font-size: Theme.text-body; overflow: elide; accessible-role: none; }
+        if root.about != "": Text { text: root.about; color: Theme.subtle; font-size: Theme.text-secondary; overflow: elide; accessible-role: none; }
+    }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+component Buttons inherits HorizontalLayout {
+    padding: Theme.margin; spacing: Theme.gap;
+}
+
+component Scroll inherits Flickable {
+    width: 100%; height: 100%;
+    content-width: self.width; content-height: all.preferred-height + 24px;
+    all := VerticalLayout { y: 0; width: root.width; alignment: start; @children }
+}
+
+component WifiPage inherits Scroll {
+    callback go(string);
+    // Looked for again while it is on the screen.
+    init => { Device.opened("wifi"); }
+    Timer { interval: 12s; running: Device.wifi; triggered => { Device.opened("wifi"); } }
+    if !Device.has-wifi: Note { text: @tr("This phone's Wi-Fi isn't working."); }
+    if Device.has-wifi: ToggleRow { text: "Wi-Fi"; on: Device.wifi; tapped => { Device.toggle("wifi"); } }
+    if Device.wifi && Device.nets.length == 0: Note { text: @tr("No networks found yet."); }
+    if Device.wifi: VerticalLayout {
+        for n in Device.nets: Row {
+            icon: Pics.fans[n.bars - 1]; name: n.name; lock: n.password;
+            about: n.on ? @tr("Connected") : n.saved ? @tr("Saved") : n.password ? @tr("Secured") : n.can-join ? @tr("Open") : @tr("Can't be joined here");
+            tapped => { Device.net = n; Device.refused = false; root.go("net"); }
+        }
+    }
+}
+
+component NetPage inherits Scroll {
+    callback done();
+    callback typed();                   // the password box has gone, and the keyboard with it
+    private property <string> password;
+    // A way in that is kept needs no password, until it is refused.
+    private property <bool> asks: Device.net.password && !Device.net.on && (!Device.net.saved || Device.refused);
+    changed asks => { if (!root.asks) { root.typed(); } }
+    function join() { if (!Device.joining && (!root.asks || root.password != "")) { Device.join(root.password); } }
+    if !Device.net.can-join && !Device.net.on: Note { text: @tr("This network asks for a user name, or has old security. The phone can't join it yet."); }
+    if Device.net.on: Note { text: @tr("Connected"); }
+    if Device.net.can-join && !Device.net.on && !Device.net.password: Note { text: @tr("Anyone can join this network. Others may see what isn't encrypted."); }
+    if Device.net.can-join && root.asks: HorizontalLayout {
+        padding: Theme.margin; padding-bottom: 0;
+        TextBox {
+            label: @tr("Password"); secret: true; text <=> root.password;
+            error: Device.refused ? @tr("It didn't work. Check the password.") : "";
+            edited => { Device.refused = false; }
+            accepted => { root.join(); }
+        }
+    }
+    if Device.refused && !root.asks: Note { text: @tr("The phone couldn't join this network. Try again closer to it."); ink: Theme.danger; }
+    if Device.joining: Note { text: @tr("Joining. This can take a minute."); }
+    if (Device.net.can-join && !Device.net.on && !Device.joining) || Device.net.saved: Buttons {
+        if Device.net.can-join && !Device.net.on && !Device.joining: Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("join"); fill: Theme.fill; enabled: !root.asks || root.password != ""; tapped => { root.join(); } }
+        if Device.net.saved: Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("forget"); tapped => { Device.forget(); root.done(); } }
+    }
+}
+
+component MobilePage inherits Scroll {
+    callback go(string);
+    if !Device.has-modem: Note { text: @tr("The mobile network isn't working on this phone yet."); }
+    if Device.has-modem && Device.operator != "": Fact { name: @tr("Operator"); value: Device.operator; }
+    if Device.has-modem: Fact { name: @tr("Network"); value: Device.network; }
+    if Device.has-modem && Device.signal != "": Fact { name: @tr("Signal"); value: Device.signal; }
+    if Device.has-modem: Fact { name: "SIM"; value: Device.sim; }
+    if Device.has-data: ToggleRow { text: @tr("Mobile data"); on: Device.data; tapped => { Device.toggle("data"); } }
+    Row { icon: Pics.sim; name: "eSIM"; tapped => { root.go("esim"); } }
+}
+
+component PlanePage inherits Scroll {
+    if !Device.has-radios: Note { text: @tr("This phone has no radio to turn off yet."); }
+    if Device.has-radios: ToggleRow { text: @tr("Aeroplane mode"); on: Device.plane; tapped => { Device.toggle("plane"); } }
+    if Device.has-radios: Note { text: @tr("Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."); }
+    if Device.has-modem: Note { text: @tr("The mobile network may only come back after a restart."); }
+}
+
+component ZonesPage inherits Rectangle {
+    callback done();
+    init => { box.text = ""; Device.find-zone(""); }
+    HorizontalLayout {
+        x: 0; y: 0; width: 100%; height: Theme.control; padding-left: Theme.margin; padding-right: Theme.margin;
+        box := TextBox { placeholder: @tr("Find a city"); edited => { Device.find-zone(self.text); } }
+    }
+    ListView {
+        y: Theme.control + 12px; width: 100%; height: parent.height - self.y;
+        for z in Device.zones: RadioRow { text: z; on: z == Device.zone; tapped => { Device.pick-zone(z); root.done(); } }
+    }
+}
+
+component Swatches inherits Rectangle {
+    // Not translated: these are the names of our own colours.
+    private property <[string]> names: ["Azul", "Tejo", "Água", "Pinhal", "Oliva", "Ocre", "Barro", "Cereja", "Rosa", "Uva", "Cortiça", "Ardósia"];
+    private property <length> cell: (root.width - 2 * Theme.margin - 3 * 8px) / 4;
+    height: 3 * root.cell + 3 * 8px;
+    for c[i] in Theme.accents: Rectangle {
+        x: Theme.margin + mod(i, 4) * (root.cell + 8px); y: 8px + floor(i / 4) * (root.cell + 8px);
+        width: root.cell; height: root.cell; background: c;
+        border-width: Theme.accent == c ? 4px : 0px; border-color: Theme.foreground;
+        accessible-role: radio-button;
+        accessible-label: root.names[i];
+        accessible-checkable: true; accessible-checked: Theme.accent == c;
+        accessible-action-default => { Device.colour(i); }
+        TouchArea { clicked => { Device.colour(i); } }
+    }
+}
+
+component Header inherits Rectangle {
+    in property <image> icon;
+    in property <string> name;
+    height: Theme.settings-head;
+    Pic { x: Theme.margin; width: 28px; source: root.icon; colorize: Theme.accent-text; }
+    Text {
+        x: 60px; width: parent.width - self.x - Theme.margin;
+        text: root.name.to-uppercase(); color: Theme.foreground; font-size: Theme.text-body; font-weight: Theme.weight-strong; overflow: elide;
+        accessible-role: text; accessible-label: root.name;
+    }
 }
 
 export component Settings inherits Rectangle {
-    in property <[string]> languages;
-    in property <int> language;
-    in property <bool> clock;           // the clock has a tile
-    in property <string> version;
-    callback colour(int);
-    callback set-light(bool);
-    callback set-still(bool);
-    callback set-large(bool);
-    callback set-clock(bool);
-    callback speak(int);
+    in property <string> place;         // the page; none: the first one
+    in-out property <string> find;
+    in property <float> brightness;
+    callback go(string);
+    callback back();
     callback ask(string);
-    // Not colour names: they are the names of ours, the same in every language.
-    private property <[string]> names: ["Azul", "Tejo", "Água", "Pinhal", "Oliva", "Ocre", "Barro", "Cereja", "Rosa", "Uva", "Cortiça", "Ardósia"];
+    callback lighten(float);
+    callback typed();
     background: Theme.background;
     TouchArea { }
-    Text { x: Theme.margin - 2px; y: 14px; width: parent.width - 2 * Theme.margin; text: @tr("settings"); color: Theme.foreground; font-size: Theme.text-title; font-weight: Theme.weight-light; overflow: elide; }
-    Flickable {
-        y: 88px; width: parent.width; height: parent.height - self.y;
-        content-width: self.width; content-height: all.preferred-height + 24px;
-        all := VerticalLayout {
-            y: 0; width: root.width; alignment: start;
-            Heading { text: @tr("Background"); }
-            RadioRow { text: @tr("Dark"); on: !Theme.light; tapped => { root.set-light(false); } }
-            RadioRow { text: @tr("Light"); on: Theme.light; tapped => { root.set-light(true); } }
-            Heading { text: @tr("Colour"); }
-            Rectangle {
-                private property <length> cell: (root.width - 2 * Theme.margin - 5 * 8px) / 6;
-                height: 2 * self.cell + 8px + 8px;
-                for c[i] in Theme.accents: Rectangle {
-                    x: Theme.margin + mod(i, 6) * (parent.cell + 8px); y: 8px + floor(i / 6) * (parent.cell + 8px);
-                    width: parent.cell; height: parent.cell; background: c;
-                    border-width: Theme.accent == c ? 4px : 0px; border-color: Theme.foreground;
-                    accessible-role: radio-button;
-                    accessible-label: root.names[i];
-                    accessible-checkable: true; accessible-checked: Theme.accent == c;
-                    accessible-action-default => { root.colour(i); }
-                    TouchArea { clicked => { root.colour(i); } }
+    if root.place == "": Header { y: 0; icon: Icons.settings; name: @tr("Settings"); }
+    for p in Map.all: Rectangle {
+        y: 0; height: Theme.settings-head;
+        if p.id == root.place: Header { icon: p.icon; name: p.name; }
+    }
+    Rectangle {
+        y: Theme.settings-head; height: parent.height - self.y;
+        clip: true;
+        if root.place == "": Rectangle {
+            HorizontalLayout {
+                y: 0; height: Theme.control; padding-left: Theme.margin; padding-right: Theme.margin;
+                TextBox { placeholder: @tr("Find a setting"); glyph: Icons.search; text <=> root.find; }
+            }
+            Scroll {
+                y: Theme.control + 12px; height: parent.height - self.y;
+                for p[i] in Map.all: VerticalLayout {
+                    if root.find == "" ? p.in == "" : p.in != "" && i < Map.places && Device.matches(p.name + " " + p.about, root.find):
+                        Row { icon: p.icon; name: p.name; about: p.about; tapped => { root.go(p.id); } }
                 }
             }
-            Heading { text: @tr("Start"); }
-            ToggleRow { text: @tr("Clock"); on: root.clock; tapped => { root.set-clock(!root.clock); } }
-            ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { root.set-large(!Theme.large-tiles); } }
-            ToggleRow { text: @tr("Less motion"); on: Theme.reduced-motion; tapped => { root.set-still(!Theme.reduced-motion); } }
-            Heading { text: @tr("Language"); }
-            for l[i] in root.languages: RadioRow { text: l; on: root.language == i; tapped => { root.speak(i); } }
-            Heading { text: @tr("Phone"); }
-            HorizontalLayout {
-                padding: Theme.margin; padding-top: 8px; spacing: Theme.gap;
+        }
+        // A category: its pages.
+        if root.place != "": Scroll {
+            for p[i] in Map.all: VerticalLayout {
+                if p.in == root.place && i < Map.places: Row { icon: p.icon; name: p.name; about: p.about; tapped => { root.go(p.id); } }
+            }
+        }
+
+        if root.place == "display": Scroll {
+            if !Device.has-light: Note { text: @tr("This phone's brightness can't be changed yet."); }
+            if Device.has-light: Heading { text: @tr("Brightness"); }
+            if Device.has-light: Slide { label: @tr("Brightness"); value: root.brightness; moved(to) => { root.lighten(to); } }
+        }
+        if root.place == "notices": Scroll {
+            ToggleRow { text: @tr("Show new ones over Start"); on: Device.show-banners; tapped => { Device.banners(!Device.show-banners); } }
+            ToggleRow { text: @tr("Show how many wait on the lock screen"); on: Device.show-waiting; tapped => { Device.waiting(!Device.show-waiting); } }
+        }
+        if root.place == "battery": Scroll {
+            if Device.battery < 0: Note { text: @tr("This phone doesn't say how full its battery is."); }
+            if Device.battery >= 0: HorizontalLayout {
+                padding-left: Theme.margin;
+                Text { text: Device.battery + "%"; color: Theme.foreground; font-size: Theme.text-hero; font-weight: Theme.weight-light; }
+            }
+            if Device.battery >= 0: Bar { value: Device.battery / 100; low: Device.battery <= 10 && !Device.charging; }
+            if Device.battery >= 0: Note { text: Device.charging ? @tr("Charging") : @tr("Not charging"); }
+        }
+        if root.place == "storage": Scroll {
+            if Device.size == "": Note { text: @tr("The phone couldn't read how much is free."); }
+            if Device.size != "": Heading { text: @tr("This phone"); }
+            if Device.size != "": Bar { value: Device.full; low: Device.full > 0.95; }
+            if Device.size != "": Note { text: @tr("{0} used of {1}", Device.used, Device.size); ink: Theme.foreground; }
+            if Device.size != "": Fact { name: @tr("Free"); value: Device.free; }
+        }
+        if root.place == "about": Scroll {
+            Fact { name: @tr("Name"); value: "AzulejoOS"; }
+            Fact { name: @tr("Version"); value: Device.version; }
+            if Device.kernel != "": Fact { name: @tr("Kernel"); value: Device.kernel; }
+            if Device.model != "": Fact { name: @tr("Model"); value: Device.model; }
+        }
+        if root.place == "bluetooth": Scroll {
+            if !Device.has-bluetooth: Note { text: @tr("Bluetooth isn't working on this phone yet."); }
+            if Device.has-bluetooth: ToggleRow { text: "Bluetooth"; on: Device.bluetooth; tapped => { Device.toggle("bluetooth"); } }
+            if Device.has-bluetooth: Note { text: @tr("Pairing a new device isn't possible here yet."); }
+        }
+        if root.place == "wifi": WifiPage { go(id) => { root.go(id); } }
+        if root.place == "net": NetPage { done => { root.back(); } typed => { root.typed(); } }
+        if root.place == "mobile": MobilePage { go(id) => { root.go(id); } }
+        if root.place == "esim": Scroll { Note { text: @tr("eSIM profiles can't be added or changed here yet."); } }
+        if root.place == "plane": PlanePage { }
+        if root.place == "tiles": Scroll {
+            ToggleRow { text: @tr("Clock"); on: Device.clock-tile; tapped => { Device.clock(!Device.clock-tile); } }
+            // Large text always has them.
+            if Theme.text-scale < 1.5: ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { Device.large(!Theme.large-tiles); } }
+        }
+        if root.place == "colours": Scroll { Swatches { } }
+        if root.place == "background": Scroll {
+            RadioRow { text: @tr("Dark"); on: !Theme.light; tapped => { Device.light(false); } }
+            RadioRow { text: @tr("Light"); on: Theme.light; tapped => { Device.light(true); } }
+            if Theme.high-contrast: Note { text: @tr("High contrast is on, and is always dark."); }
+        }
+        if root.place == "lock": Scroll {
+            ToggleRow { text: @tr("Show how many wait on the lock screen"); on: Device.show-waiting; tapped => { Device.waiting(!Device.show-waiting); } }
+            Note { text: @tr("Only the app and the number show, never what a message says."); }
+        }
+        if root.place == "clock": Scroll {
+            if !Device.has-clock: Note { text: @tr("The time can't be changed on this phone yet."); }
+            if Device.has-clock: ToggleRow { text: @tr("Set the time automatically"); on: Device.auto-time; tapped => { Device.auto(!Device.auto-time); } }
+            if Device.has-clock: Row { icon: Pics.zone; name: @tr("Time zone"); about: Device.zone; tapped => { root.go("zones"); } }
+        }
+        if root.place == "zones": ZonesPage { done => { root.back(); } }
+        if root.place == "language": Scroll {
+            for l[i] in Device.languages: RadioRow { text: l; on: Device.language == i; tapped => { Device.speak(i); } }
+        }
+        if root.place == "text": Scroll {
+            Note { text: @tr("Text in the whole phone gets this size. Apps get it when they open."); ink: Theme.foreground; }
+            Heading { text: round(Theme.text-scale * 100) + "%"; }
+            Slide { label: @tr("Text size"); value: Device.scale / 5; step: 0.2; moved(to) => { Device.set-scale(round(to * 5)); } }
+        }
+        if root.place == "contrast": Scroll {
+            ToggleRow { text: @tr("High contrast"); on: Theme.high-contrast; tapped => { Device.contrast(!Theme.high-contrast); } }
+            Note { text: @tr("Black and white, with yellow for what is chosen."); }
+        }
+        if root.place == "motion": Scroll {
+            ToggleRow { text: @tr("Less motion"); on: Theme.reduced-motion; tapped => { Device.still(!Theme.reduced-motion); } }
+            Note { text: @tr("Things fade in their place, and tiles don't turn."); }
+        }
+        if root.place == "version": Scroll {
+            Fact { name: @tr("Version"); value: Device.version; }
+            Note { text: @tr("The phone can't look for updates by itself yet. A new version comes from a computer."); }
+        }
+        if root.place == "power": Scroll {
+            Buttons {
                 Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("restart"); tapped => { root.ask("reboot"); } }
                 Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("turn off"); tapped => { root.ask("poweroff"); } }
             }
-            HorizontalLayout { padding: Theme.margin; padding-top: 0; Text { text: root.version; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; } }
         }
     }
 }

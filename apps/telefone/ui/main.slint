@@ -153,7 +153,7 @@ export component MainWindow inherits AppWindow {
                 ListView {
                     content-y <=> root.log-at;
                     for r[i] in root.log: ListRow {
-                        index: i; title: r.title; subtitle: r.outcome; detail: r.at; subtitle-color: r.missed ? Theme.danger : Theme.subtle;
+                        index: i; person: true; title: r.title; subtitle: r.outcome; detail: r.at; subtitle-color: r.missed ? Theme.danger : Theme.subtle;
                         action: r.number == "" ? @image-url("") : Icons.phone; action-label: @tr("call {}", r.title);
                         tapped => { root.details(r.title, r.number); } acted => { root.dial(r.number); }
                     }
@@ -169,7 +169,7 @@ export component MainWindow inherits AppWindow {
                 ListView {
                     content-y <=> root.people-at;
                     for p[i] in root.people: ListRow {
-                        index: i; title: p.name; subtitle: p.number; action: Icons.phone; action-label: @tr("call {}", p.name);
+                        index: i; person: true; title: p.name; subtitle: p.number; action: Icons.phone; action-label: @tr("call {}", p.name);
                         tapped => { root.details(p.name, p.number); } acted => { root.dial(p.number); }
                     }
                 }

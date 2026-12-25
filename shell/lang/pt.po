@@ -39,9 +39,6 @@ msgstr "fechar"
 msgid "{0}, {1} new"
 msgstr "{0}, {1} por ver"
 
-msgid "{} new"
-msgstr "{} por ver"
-
 msgid "Battery {}%"
 msgstr "Bateria a {}%"
 
@@ -68,9 +65,6 @@ msgstr "Mudar o tamanho de {}"
 
 msgid "All apps"
 msgstr "Todas as apps"
-
-msgid "apps"
-msgstr "apps"
 
 msgid "Letters, {}"
 msgstr "Letras, {}"
@@ -123,12 +117,6 @@ msgstr "Não foi possível guardar os mosaicos"
 msgid "The setting couldn't be saved"
 msgstr "Não foi possível guardar a definição"
 
-msgid "notifications"
-msgstr "notificações"
-
-msgid "clear all"
-msgstr "limpar tudo"
-
 msgid "Nothing new"
 msgstr "Nada de novo"
 
@@ -137,15 +125,6 @@ msgstr "Brilho"
 
 msgid "Notifications and quick settings"
 msgstr "Notificações e definições rápidas"
-
-msgid "all settings"
-msgstr "todas as definições"
-
-msgid "mobile data"
-msgstr "dados móveis"
-
-msgid "dark"
-msgstr "escuro"
 
 msgid "System"
 msgstr "Sistema"
@@ -159,9 +138,6 @@ msgstr "O telemóvel não aceitou isso"
 msgid "Settings"
 msgstr "Definições"
 
-msgid "settings"
-msgstr "definições"
-
 msgid "Background"
 msgstr "Fundo"
 
@@ -170,9 +146,6 @@ msgstr "Escuro"
 
 msgid "Light"
 msgstr "Claro"
-
-msgid "Colour"
-msgstr "Cor"
 
 msgid "Larger tiles"
 msgstr "Mosaicos maiores"
@@ -188,9 +161,6 @@ msgstr "Desligado"
 
 msgid "Language"
 msgstr "Língua"
-
-msgid "Phone"
-msgstr "Telemóvel"
 
 msgid "restart"
 msgstr "reiniciar"
@@ -212,3 +182,324 @@ msgstr "cancelar"
 
 msgid "The app didn't open"
 msgstr "A app não abriu"
+
+msgid "About"
+msgstr "Acerca"
+
+msgid "Aeroplane mode"
+msgstr "Modo de avião"
+
+msgid "All settings"
+msgstr "Definições"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "Qualquer pessoa pode ligar-se a esta rede. Outros podem ver o que não vai cifrado."
+
+msgid "Battery"
+msgstr "Bateria"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "Preto e branco, com amarelo no que está escolhido."
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "O Bluetooth ainda não funciona neste telemóvel."
+
+msgid "Can't be joined here"
+msgstr "Não dá para ligar aqui"
+
+msgid "Charging"
+msgstr "A carregar"
+
+msgid "Clear all"
+msgstr "Limpar tudo"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Collapse"
+msgstr "Ver menos"
+
+msgid "Colours"
+msgstr "Cores"
+
+msgid "Connected"
+msgstr "Ligado"
+
+msgid "Date & time"
+msgstr "Data e hora"
+
+msgid "Date, time zone, language"
+msgstr "Data, fuso horário, idioma"
+
+msgid "Devices"
+msgstr "Dispositivos"
+
+msgid "Display"
+msgstr "Ecrã"
+
+msgid "Display, notifications, battery"
+msgstr "Ecrã, notificações, bateria"
+
+msgid "Ease of access"
+msgstr "Acessibilidade"
+
+msgid "Expand"
+msgstr "Ver mais"
+
+msgid "Find a city"
+msgstr "Procurar uma cidade"
+
+msgid "Find a setting"
+msgstr "Procurar uma definição"
+
+msgid "Free"
+msgstr "Livre"
+
+msgid "High contrast"
+msgstr "Alto contraste"
+
+msgid "High contrast is on, and is always dark."
+msgstr "O alto contraste está ligado e é sempre escuro."
+
+msgid "It didn't work. Check the password."
+msgstr "Não funcionou. Verifica a palavra-passe."
+
+msgid "Joining. This can take a minute."
+msgstr "A ligar. Pode demorar um minuto."
+
+msgid "Kernel"
+msgstr "Kernel"
+
+msgid "Level"
+msgstr "Nível"
+
+msgid "Lock screen"
+msgstr "Ecrã de bloqueio"
+
+msgid "Locked by a PIN. Turn the PIN off in another phone to use it here."
+msgstr "Bloqueado por um PIN. Desliga o PIN noutro telemóvel para o usares aqui."
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "Bloqueado. Só o PUK, que a operadora dá, o abre."
+
+msgid "Looking for a network"
+msgstr "À procura de rede"
+
+msgid "Mobile & SIM"
+msgstr "Rede móvel e SIM"
+
+msgid "Mobile data"
+msgstr "Dados móveis"
+
+msgid "Mobile signal, {} of 5"
+msgstr "Sinal da rede móvel, {} de 5"
+
+msgid "Model"
+msgstr "Modelo"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "Name, version, model"
+msgstr "Nome, versão, modelo"
+
+msgid "Network"
+msgstr "Rede"
+
+msgid "Network & wireless"
+msgstr "Rede e sem fios"
+
+msgid "No SIM"
+msgstr "Sem SIM"
+
+msgid "No networks found yet."
+msgstr "Ainda não há redes por perto."
+
+msgid "Not available"
+msgstr "Não disponível"
+
+msgid "Not charging"
+msgstr "Não está a carregar"
+
+msgid "Not connected"
+msgstr "Sem ligação"
+
+msgid "Not known yet"
+msgstr "Ainda não se sabe"
+
+msgid "Notifications"
+msgstr "Notificações"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "Só aparecem a app e o número, nunca o que diz uma mensagem."
+
+msgid "Open"
+msgstr "Aberta"
+
+msgid "Operator"
+msgstr "Operadora"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "Ainda não é possível emparelhar aqui um dispositivo novo."
+
+msgid "Password"
+msgstr "Palavra-passe"
+
+msgid "Personalisation"
+msgstr "Personalização"
+
+msgid "Phone update"
+msgstr "Atualização do telemóvel"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "Restart and turn off"
+msgstr "Reiniciar e desligar"
+
+msgid "SIM locked by a PIN"
+msgstr "SIM bloqueado por um PIN"
+
+msgid "SIM not accepted by this phone"
+msgstr "SIM não aceite por este telemóvel"
+
+msgid "Saved"
+msgstr "Guardada"
+
+msgid "Secured"
+msgstr "Protegida"
+
+msgid "Set the time automatically"
+msgstr "Acertar a hora automaticamente"
+
+msgid "Show how many wait on the lock screen"
+msgstr "Mostrar quantas há por ver no ecrã de bloqueio"
+
+msgid "Show new ones over Start"
+msgstr "Mostrar as novas por cima do Início"
+
+msgid "Signal"
+msgstr "Sinal"
+
+msgid "Start, colours, lock screen"
+msgstr "Início, cores, ecrã de bloqueio"
+
+msgid "Storage"
+msgstr "Armazenamento"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "O texto de todo o telemóvel fica com este tamanho. As apps mudam quando se abrem."
+
+msgid "Text size"
+msgstr "Tamanho do texto"
+
+msgid "Text size, contrast, motion"
+msgstr "Tamanho do texto, contraste, movimento"
+
+msgid "The SIM can't be read"
+msgstr "Não é possível ler o SIM"
+
+msgid "The accent of tiles and buttons"
+msgstr "A cor dos mosaicos e dos botões"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "A rede móvel ainda não funciona neste telemóvel."
+
+msgid "The mobile network may only come back after a restart."
+msgstr "A rede móvel pode só voltar depois de reiniciares o telemóvel."
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "O telemóvel ainda não procura atualizações sozinho. Uma versão nova instala-se a partir de um computador."
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "O telemóvel não conseguiu ligar-se a esta rede. Tenta outra vez mais perto."
+
+msgid "The phone couldn't join {}"
+msgstr "O telemóvel não conseguiu ligar-se a {}"
+
+msgid "The phone couldn't read how much is free."
+msgstr "O telemóvel não conseguiu ler quanto espaço está livre."
+
+msgid "The time can't be changed on this phone yet."
+msgstr "Ainda não é possível mudar a hora neste telemóvel."
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "As coisas aparecem no seu lugar e os mosaicos não viram."
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "Esta rede pede um nome de utilizador ou tem uma segurança antiga. O telemóvel ainda não se consegue ligar a ela."
+
+msgid "This phone"
+msgstr "Este telemóvel"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "Este telemóvel não diz a carga da bateria."
+
+msgid "This phone has no radio to turn off yet."
+msgstr "Este telemóvel ainda não tem um rádio para desligar."
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "O Wi-Fi deste telemóvel não está a funcionar."
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "Ainda não é possível mudar o brilho deste telemóvel."
+
+msgid "Tiles"
+msgstr "Mosaicos"
+
+msgid "Time & language"
+msgstr "Hora e idioma"
+
+msgid "Time zone"
+msgstr "Fuso horário"
+
+msgid "Turned off"
+msgstr "Desligada"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "Desliga o Wi-Fi, o Bluetooth e a rede móvel. Podes voltar a ligar só o Wi-Fi."
+
+msgid "Update & security"
+msgstr "Atualização e segurança"
+
+msgid "Used and free"
+msgstr "Usado e livre"
+
+msgid "Version"
+msgstr "Versão"
+
+msgid "Version, restart, turn off"
+msgstr "Versão, reiniciar, desligar"
+
+msgid "What shows before the PIN"
+msgstr "O que aparece antes do PIN"
+
+msgid "Where new ones show"
+msgstr "Onde aparecem as novas"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "Wi-Fi, rede móvel, modo de avião"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "Wi-Fi, {} de 4"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "Ainda não é possível juntar ou mudar perfis eSIM aqui."
+
+msgid "forget"
+msgstr "esquecer"
+
+msgid "join"
+msgstr "ligar"
+
+msgid "{0} used of {1}"
+msgstr "{0} usados de {1}"
+
+msgid "{} free"
+msgstr "{} livres"
+
+msgid "{} of 5"
+msgstr "{} de 5"
+
+msgid "{}, roaming"
+msgstr "{}, roaming"

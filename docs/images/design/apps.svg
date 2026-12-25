@@ -1,44 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="1040" viewBox="0 0 480 1040" font-family="sans-serif" role="img" aria-label="Wireframe of the app list">
 <rect width="480" height="1040" rx="36" fill="#000"/>
-<text x="24" y="30" font-size="14" fill="#fff">5G</text>
-<rect x="52" y="18" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
-<text x="456" y="30" font-size="14" fill="#fff" text-anchor="end">78%  14:42</text>
-<text x="16" y="112" font-size="48" fill="#fff" font-weight="300">apps</text>
-<rect x="17" y="145" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
-<text x="40" y="177" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">b</text>
-<rect x="16" y="208" width="48" height="48" fill="#0072CE"/>
-<path d="M28 244L40 220L52 244Z" fill="#fff"/>
-<text x="80" y="241" font-size="24" fill="#fff" font-weight="300">Browser</text>
-<rect x="17" y="273" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
-<text x="40" y="305" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">c</text>
-<rect x="16" y="336" width="48" height="48" fill="#0072CE"/>
-<path d="M28 372L40 348L52 372Z" fill="#fff"/>
-<text x="80" y="369" font-size="24" fill="#fff" font-weight="300">Calculator</text>
-<rect x="16" y="400" width="48" height="48" fill="#0072CE"/>
-<path d="M28 436L40 412L52 436Z" fill="#fff"/>
-<text x="80" y="433" font-size="24" fill="#fff" font-weight="300">Calendar</text>
-<rect x="16" y="464" width="48" height="48" fill="#0072CE"/>
-<path d="M28 500L40 476L52 500Z" fill="#fff"/>
-<text x="80" y="497" font-size="24" fill="#fff" font-weight="300">Camera</text>
-<rect x="17" y="529" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
-<text x="40" y="561" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">m</text>
-<rect x="16" y="592" width="48" height="48" fill="#0072CE"/>
-<path d="M28 628L40 604L52 628Z" fill="#fff"/>
-<text x="80" y="625" font-size="24" fill="#fff" font-weight="300">Maps</text>
-<rect x="16" y="656" width="48" height="48" fill="#0072CE"/>
-<path d="M28 692L40 668L52 692Z" fill="#fff"/>
-<text x="80" y="689" font-size="24" fill="#fff" font-weight="300">Messages</text>
-<rect x="16" y="720" width="48" height="48" fill="#0072CE"/>
-<path d="M28 756L40 732L52 756Z" fill="#fff"/>
-<text x="80" y="753" font-size="24" fill="#fff" font-weight="300">Music</text>
-<rect x="17" y="785" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
-<text x="40" y="817" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">n</text>
-<rect x="16" y="848" width="48" height="48" fill="#0072CE"/>
-<path d="M28 884L40 860L52 884Z" fill="#fff"/>
-<text x="80" y="881" font-size="24" fill="#fff" font-weight="300">Notes</text>
-<rect x="0" y="920" width="480" height="72" fill="#000"/>
-<rect x="16" y="932" width="448" height="48" fill="#CCC"/>
-<text x="28" y="962" font-size="17" fill="#505050">search apps</text>
+<rect x="24" y="27" width="2.5" height="3" fill="#fff"/>
+<rect x="28" y="24.5" width="2.5" height="5.5" fill="#fff"/>
+<rect x="32" y="22" width="2.5" height="8" fill="#fff"/>
+<rect x="36" y="19.5" width="2.5" height="10.5" fill="#fff"/>
+<rect x="40" y="17" width="2.5" height="13" fill="#fff" opacity="0.35"/>
+<text x="50" y="30" font-size="14" fill="#fff" font-weight="600">5G</text>
+<path d="M78 30V18A12 12 0 0 1 90 30Z" fill="#fff"/>
+<rect x="390" y="19" width="22" height="11" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="393" y="22" width="13" height="5" fill="#fff"/>
+<text x="456" y="30" font-size="15" fill="#fff" text-anchor="end">14:42</text>
+<rect x="16" y="58" width="448" height="48" fill="#ccc"/>
+<text x="28" y="88" font-size="17" fill="#505050">search apps</text>
+<circle cx="442" cy="78" r="7" fill="none" stroke="#505050" stroke-width="2"/>
+<path d="M437 83L430 90" stroke="#505050" stroke-width="2"/>
+<rect x="17" y="117" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
+<text x="40" y="149" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">b</text>
+<rect x="16" y="180" width="48" height="48" fill="#0072CE"/>
+<path d="M28 216L40 192L52 216Z" fill="#fff"/>
+<text x="80" y="213" font-size="24" fill="#fff" font-weight="300">Browser</text>
+<rect x="17" y="245" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
+<text x="40" y="277" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">c</text>
+<rect x="16" y="308" width="48" height="48" fill="#0072CE"/>
+<path d="M28 344L40 320L52 344Z" fill="#fff"/>
+<text x="80" y="341" font-size="24" fill="#fff" font-weight="300">Calculator</text>
+<rect x="16" y="372" width="48" height="48" fill="#0072CE"/>
+<path d="M28 408L40 384L52 408Z" fill="#fff"/>
+<text x="80" y="405" font-size="24" fill="#fff" font-weight="300">Calendar</text>
+<rect x="16" y="436" width="48" height="48" fill="#0072CE"/>
+<path d="M28 472L40 448L52 472Z" fill="#fff"/>
+<text x="80" y="469" font-size="24" fill="#fff" font-weight="300">Camera</text>
+<rect x="17" y="501" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
+<text x="40" y="533" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">m</text>
+<rect x="16" y="564" width="48" height="48" fill="#0072CE"/>
+<path d="M28 600L40 576L52 600Z" fill="#fff"/>
+<text x="80" y="597" font-size="24" fill="#fff" font-weight="300">Maps</text>
+<rect x="16" y="628" width="48" height="48" fill="#0072CE"/>
+<path d="M28 664L40 640L52 664Z" fill="#fff"/>
+<text x="80" y="661" font-size="24" fill="#fff" font-weight="300">Messages</text>
+<rect x="16" y="692" width="48" height="48" fill="#0072CE"/>
+<path d="M28 728L40 704L52 728Z" fill="#fff"/>
+<text x="80" y="725" font-size="24" fill="#fff" font-weight="300">Music</text>
+<rect x="17" y="757" width="46" height="46" fill="none" stroke="#59A3DF" stroke-width="2"/>
+<text x="40" y="789" font-size="24" fill="#59A3DF" font-weight="300" text-anchor="middle">n</text>
+<rect x="16" y="820" width="48" height="48" fill="#0072CE"/>
+<path d="M28 856L40 832L52 856Z" fill="#fff"/>
+<text x="80" y="853" font-size="24" fill="#fff" font-weight="300">Notes</text>
 <rect x="0" y="992" width="480" height="48" fill="#000"/>
 <path d="M90 1016H70M78 1008L70 1016L78 1024" fill="none" stroke="#fff" stroke-width="2"/>
 <rect x="230" y="1006" width="20" height="20" fill="none" stroke="#fff" stroke-width="2"/>

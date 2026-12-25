@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="1040" viewBox="0 0 480 1040" font-family="sans-serif" role="img" aria-label="Wireframe of the lock screen asking for the PIN">
 <rect width="480" height="1040" rx="36" fill="#000"/>
-<text x="24" y="30" font-size="14" fill="#fff">5G</text>
-<rect x="52" y="18" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
-<text x="456" y="30" font-size="14" fill="#fff" text-anchor="end">78%  14:42</text>
+<rect x="24" y="27" width="2.5" height="3" fill="#fff"/>
+<rect x="28" y="24.5" width="2.5" height="5.5" fill="#fff"/>
+<rect x="32" y="22" width="2.5" height="8" fill="#fff"/>
+<rect x="36" y="19.5" width="2.5" height="10.5" fill="#fff"/>
+<rect x="40" y="17" width="2.5" height="13" fill="#fff" opacity="0.35"/>
+<text x="50" y="30" font-size="14" fill="#fff" font-weight="600">5G</text>
+<path d="M78 30V18A12 12 0 0 1 90 30Z" fill="#fff"/>
+<rect x="428" y="19" width="22" height="11" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="431" y="22" width="13" height="5" fill="#fff"/>
 <text x="24" y="180" font-size="96" fill="#fff" font-weight="300">14:42</text>
 <text x="26" y="224" font-size="24" fill="#fff" font-weight="300">Friday, 25 December</text>
-<rect x="16" y="256" width="448" height="72" fill="#1F1F1F"/>
-<path d="M32 296L44 272L56 296Z" fill="#fff"/>
-<text x="72" y="288" font-size="17" fill="#fff" font-weight="600">Messages</text>
-<text x="72" y="312" font-size="15" fill="#A0A0A0">2 new</text>
 <text x="240" y="492" font-size="17" fill="#fff" text-anchor="middle">Enter your PIN</text>
 <circle cx="228" cy="524" r="7" fill="#fff"/>
 <circle cx="252" cy="524" r="7" fill="#fff"/>

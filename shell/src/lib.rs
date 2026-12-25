@@ -3,6 +3,7 @@
 
 #[cfg(target_os = "linux")]
 mod notices;
+mod settings;
 mod start;
 mod system;
 
@@ -15,6 +16,8 @@ use start::{Grid, Pinned, Size};
 slint::include_modules!();
 
 pub const ID: &str = "azulejo.start";
+/// The sizes of text, as the settings have them.
+const SCALES: [f32; 6] = [1., 1.15, 1.3, 1.5, 1.75, 2.];
 const LANGUAGES: [&str; 2] = ["en_US.UTF-8", "pt_PT.UTF-8"];
 
 fn language_file() -> PathBuf { paths::start_settings().with_file_name("language") }
@@ -34,7 +37,7 @@ pub fn tell(word: &str) -> io::Result<()> {
 #[cfg(not(unix))]
 pub fn tell(_: &str) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
 
-/// Does what `azulejo-shell home` and `azulejo-shell lock` ask.
+/// Does what `azulejo-shell home`, `lock` and `search` ask.
 #[cfg(unix)]
 pub fn hear(ui: &MainWindow) -> io::Result<()> {
     let _ = fs::remove_file(socket());
@@ -58,6 +61,9 @@ pub fn show(ui: &MainWindow, word: &str) {
         ui.set_wrong(false);
         ui.set_asking(false);
         ui.set_locked(true);
+    } else if word == "search" {
+        ui.invoke_arrive();
+        if !ui.get_locked() { ui.invoke_search_apps() }
     } else {
         ui.invoke_home();
     }
@@ -167,6 +173,9 @@ struct Shell {
     held: RefCell<Vec<Held>>,
     system: RefCell<system::State>,
     jobs: RefCell<Option<mpsc::Sender<system::Job>>>,
+    /// The Wi-Fi network that is being joined.
+    joining: RefCell<String>,
+    zones: RefCell<Vec<String>>,
     tries: Cell<u32>,
     #[cfg(target_os = "linux")]
     notices: RefCell<Option<notices::Notices>>,
@@ -190,9 +199,7 @@ impl Shell {
         let ui = self.ui();
         ui.set_time(chrono::Local::now().format("%H:%M").to_string().into());
         ui.set_date(date().into());
-        let (level, charging) = battery();
-        ui.set_battery(level);
-        ui.set_charging(charging);
+        ui.set_day(azulejo::day().into());
         let apps = shown(&mut self.icons.borrow_mut());
         if *self.apps.borrow() != apps { *self.apps.borrow_mut() = apps }
         self.list();
@@ -251,7 +258,7 @@ impl Shell {
         }
         let chosen = self.model.iter().find(|m| m.id == ui.get_chosen().id).unwrap_or_default();
         if ui.get_chosen() != chosen { ui.set_chosen(chosen) }
-        ui.set_clock(self.tiles.borrow().iter().any(|t| t.app == start::CLOCK));
+        ui.global::<Device>().set_clock_tile(self.tiles.borrow().iter().any(|t| t.app == start::CLOCK));
     }
 
     fn save(&self) {
@@ -326,7 +333,7 @@ impl Shell {
 
     fn open(&self, id: &str) {
         if id == start::CLOCK { return }
-        if id == start::SETTINGS { return self.ui().invoke_settings() }
+        if id == start::SETTINGS { return self.ui().invoke_settings("".into()) }
         self.ui().invoke_leave(); // moves while the app starts
         match launch(id, &mut self.running.borrow_mut()) {
             Ok(()) => {}
@@ -344,9 +351,16 @@ impl Shell {
         let app = |h: &Held| apps.iter().find(|a| a.id == h.app_id || a.name == h.app);
         let name = |h: &Held| app(h).map_or(if h.app.is_empty() { tr("System") } else { h.app.clone() }, |a| a.name.clone());
         let icon = |h: &Held| app(h).map(|a| a.icon.clone()).unwrap_or_default();
-        put(ui.get_notices(), held.iter().rev().map(|h| Notice {
-            id: h.id as i32, app: name(h).into(), icon: icon(h), title: h.title.as_str().into(), text: h.text.as_str().into(), at: h.at.as_str().into(),
-        }).collect(), |n| ui.set_notices(n));
+        // By app, the one with the newest first.
+        let mut notices: Vec<Notice> = Vec::new();
+        for h in held.iter().rev() {
+            let app: slint::SharedString = name(h).into();
+            let after = notices.iter().rposition(|n| n.app == app);
+            notices.insert(after.map_or(notices.len(), |i| i + 1), Notice {
+                id: h.id as i32, first: after.is_none(), app, icon: icon(h), title: h.title.as_str().into(), text: h.text.as_str().into(), at: h.at.as_str().into(),
+            });
+        }
+        put(ui.get_notices(), notices, |n| ui.set_notices(n));
         let mut waiting: Vec<_> = apps.iter().filter(|a| a.count > 0).map(|a| Waiting { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), count: a.count }).collect();
         for h in held.iter() {
             match waiting.iter_mut().find(|w| w.name == name(h).as_str()) {
@@ -355,18 +369,24 @@ impl Shell {
                 None => waiting.push(Waiting { id: app(h).map_or("", |a| &a.id).into(), name: name(h).into(), icon: icon(h), count: 1 }),
             }
         }
+        if !ui.global::<Device>().get_show_waiting() { waiting.clear() }
         put(ui.get_waiting(), waiting, |w| ui.set_waiting(w));
 
-        ui.set_wifi(s.network.is_some());
-        ui.set_bluetooth(s.bluetooth == Some(true));
+        let battery = battery();
+        let status = settings::status(&s, battery);
+        if ui.get_status() != status { ui.set_status(status) }
+        settings::show(&ui, &s, battery);
         ui.set_has_light(s.light.is_some());
         let pic = ui.global::<Pics>();
         let switch = |id: &str, name: String, icon, on| Switch { id: id.into(), name: name.into(), icon, on };
         let mut all = Vec::new();
-        if let Some(on) = s.wifi { all.push(switch("wifi", s.network.clone().filter(|_| on).unwrap_or("Wi-Fi".into()), pic.get_wifi(), on)) }
-        if let Some(on) = s.data { all.push(switch("data", tr("mobile data"), pic.get_data(), on)) }
+        if let Some(on) = s.wifi { all.push(switch("wifi", s.network().map_or("Wi-Fi".into(), |n| n.name.clone()), pic.get_wifi(), on)) }
         if let Some(on) = s.bluetooth { all.push(switch("bluetooth", "Bluetooth".into(), pic.get_bluetooth(), on)) }
-        all.push(switch("dark", tr("dark"), pic.get_dark(), !ui.global::<Theme>().get_light()));
+        if let Some(on) = s.data { all.push(switch("data", tr("Mobile data"), pic.get_data(), on)) }
+        if s.radios() { all.push(switch("plane", tr("Aeroplane mode"), pic.get_plane(), s.plane)) }
+        all.push(switch("dark", tr("Dark"), pic.get_dark(), !ui.global::<Theme>().get_light()));
+        // Among the first four, which always show.
+        all.insert(all.len().min(3), switch("settings", tr("All settings"), ui.global::<Icons>().get_settings(), false));
         put(ui.get_switches(), all, |a| ui.set_switches(a));
     }
 
@@ -381,6 +401,7 @@ impl Shell {
             "wifi" => system::Job::Wifi(flip(&mut s.wifi)),
             "data" => system::Job::Data(flip(&mut s.data)),
             "bluetooth" => system::Job::Bluetooth(flip(&mut s.bluetooth)),
+            "plane" => { s.plane = !s.plane; system::Job::Plane(s.plane) }
             _ => {
                 drop(s);
                 let light = !self.ui().global::<Theme>().get_light();
@@ -401,17 +422,21 @@ impl Shell {
         let mut held = self.held.borrow_mut();
         held.retain(|o| o.id != h.id);
         if held.len() >= MOST_HELD { held.remove(0); }
-        let line = format!("{}{}{}", h.title, if h.text.is_empty() { "" } else { ": " }, h.text.replace('\n', " "));
+        let id = h.id as i32;
         held.push(h);
         drop(held);
         self.panel();
         let ui = self.ui();
-        // Not over a message that can still be undone.
-        if !ui.get_locked() && !(ui.get_can_undo() && !ui.get_said().is_empty()) { self.say(&line.chars().take(120).collect::<String>(), false) }
+        if ui.get_locked() || ui.get_panel() || !ui.global::<Device>().get_show_banners() { return }
+        if let Some(mut n) = ui.get_notices().iter().find(|n| n.id == id) {
+            n.text = n.text.replace('\n', " ").into();
+            ui.set_banner(n)
+        }
     }
     fn dismiss(&self, id: Option<u32>, _by_user: bool) {
         let gone: Vec<u32> = self.held.borrow().iter().map(|h| h.id).filter(|i| id.is_none_or(|id| id == *i)).collect();
         self.held.borrow_mut().retain(|h| !gone.contains(&h.id));
+        if gone.contains(&(self.ui().get_banner().id as u32)) { self.ui().set_banner(Notice::default()) }
         #[cfg(target_os = "linux")]
         if let Some(n) = &*self.notices.borrow() { gone.iter().for_each(|i| n.closed(*i, _by_user)) }
         self.panel();
@@ -423,6 +448,75 @@ impl Shell {
         self.dismiss(Some(id), true);
         let app = self.apps.borrow().iter().find(|a| a.id == h.app_id || a.name == h.app).map(|a| a.id.clone());
         if let Some(app) = app { self.open(&app) }
+    }
+
+    /// Text of another size, and the tiles that go with it.
+    fn scale(&self, step: i32) {
+        let (ui, step) = (self.ui(), step.clamp(0, SCALES.len() as i32 - 1));
+        let to = SCALES[step as usize];
+        ui.global::<Device>().set_scale(step);
+        ui.global::<Theme>().set_text_scale(to);
+        self.setting("textScale", (to as f64).into());
+        self.large();
+    }
+    /// Large text always has large tiles.
+    fn large(&self) {
+        let ui = self.ui();
+        let theme = ui.global::<Theme>();
+        theme.set_large_tiles(start::setting("largeTiles") == true || theme.get_text_scale() >= 1.5);
+        self.place();
+    }
+
+    fn zones(&self, search: &str) {
+        let zones = self.zones.borrow();
+        if zones.is_empty() { self.ask(system::Job::Zones) }
+        let found = zones.iter().filter(|z| start::matches(&z.replace(['/', '_'], " "), search)).map(|z| z.as_str().into()).collect();
+        put(self.ui().global::<Device>().get_zones(), found, |z| self.ui().global::<Device>().set_zones(z));
+    }
+
+    fn join(&self, password: &str) {
+        let ui = self.ui();
+        let d = ui.global::<Device>();
+        let name = d.get_net().name.to_string();
+        let Some(security) = self.system.borrow().networks.iter().find(|n| n.name == name).map(|n| n.security) else {
+            d.set_refused(true);
+            return;
+        };
+        d.set_refused(false);
+        // A way in that is kept needs none; one that can't be right isn't tried.
+        if !(password.is_empty() && d.get_net().saved) && !security.accepts(password) { return d.set_refused(true) }
+        d.set_joining(true);
+        *self.joining.borrow_mut() = name.clone();
+        self.ask(system::Job::Join(system::wifi::Way { name, security, password: password.into() }));
+    }
+    fn joined(&self, on: bool) {
+        let ui = self.ui();
+        let d = ui.global::<Device>();
+        d.set_joining(false);
+        if !on {
+            if d.get_net().name == self.joining.borrow().as_str() { d.set_refused(true) }
+            else { self.say(&tr("The phone couldn't join {}").replace("{}", &self.joining.borrow()), false) }
+        }
+        self.ask(system::Job::Read);
+    }
+
+    /// What the thread beside the window has to say.
+    fn heard(&self, e: system::Event) {
+        match e {
+            system::Event::State(state) => {
+                let ui = self.ui();
+                if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
+                *self.system.borrow_mut() = state;
+                self.panel();
+            }
+            system::Event::Refused => self.say(&tr("The phone didn't accept that change"), false),
+            system::Event::Joined => self.joined(true),
+            system::Event::NotJoined => self.joined(false),
+            system::Event::Zones(zones) => {
+                *self.zones.borrow_mut() = zones;
+                if !self.zones.borrow().is_empty() { self.zones("") }
+            }
+        }
     }
 
     /// Five wrong ones, then a wait that doubles each time.
@@ -483,10 +577,12 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
     let theme = ui.global::<Theme>();
-    if let Some(large) = start::setting("largeTiles").as_bool() { theme.set_large_tiles(large) }
-    let release = fs::read_to_string("/usr/lib/os-release").unwrap_or_default();
-    ui.set_version(release.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("AzulejoOS").trim_matches('"').into());
-    ui.set_language(azulejo::lang::locale().starts_with("pt") as i32);
+    let device = ui.global::<Device>();
+    settings::show_phone(&ui);
+    device.set_language(azulejo::lang::locale().starts_with("pt") as i32);
+    device.set_scale(SCALES.iter().rposition(|s| *s <= theme.get_text_scale()).unwrap_or(0) as i32);
+    device.set_show_waiting(start::setting("showWaiting") != false);
+    device.set_show_banners(start::setting("showBanners") != false);
     ui.set_emergency_text(azulejo::phone::emergency_text().into());
 
     let apps = shown(&mut HashMap::new());
@@ -501,23 +597,19 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         held: Default::default(),
         system: Default::default(),
         jobs: Default::default(),
+        joining: Default::default(),
+        zones: Default::default(),
         tries: Cell::new(0),
         #[cfg(target_os = "linux")]
         notices: Default::default(),
     });
     SHELL.with(|h| *h.borrow_mut() = Some(s.clone()));
     ui.set_tiles(s.model.clone().into());
+    s.large();
     s.refresh();
 
     let weak = ui.as_weak();
-    *s.jobs.borrow_mut() = Some(system::start(move |state, done| {
-        let _ = weak.upgrade_in_event_loop(move |ui| with(&ui, |s| {
-            if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
-            *s.system.borrow_mut() = state;
-            s.panel();
-            if !done { s.say(&tr("The phone didn't accept that change"), false) }
-        }));
-    }));
+    *s.jobs.borrow_mut() = Some(system::start(move |e| { let _ = weak.upgrade_in_event_loop(move |ui| with(&ui, |s| s.heard(e))); }));
     #[cfg(target_os = "linux")]
     {
         let weak = ui.as_weak();
@@ -607,6 +699,30 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let _ = back.upgrade_in_event_loop(move |ui| with(&ui, |s| s.answered(right)));
         })
     });
+    on!(on_power, |s, what| {
+        let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into())).arg(what.as_str()).stdin(Stdio::null()).status();
+        if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
+    });
+    connect_settings(&ui, &s);
+    Ok(ui)
+}
+
+/// Each control of the settings.
+fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
+    let d = ui.global::<Device>();
+    macro_rules! on { ($event:ident, |$s:ident $(, $a:ident)*| $do:expr) => { d.$event({ let $s = s.clone(); move |$($a),*| { $do; } }) } }
+    d.on_matches(|text, search| start::matches(&text, &search));
+    on!(on_toggle, |s, id| s.switch(&id));
+    on!(on_opened, |s, page| if page == "wifi" { s.ask(system::Job::Scan) });
+    on!(on_join, |s, password| s.join(&password));
+    on!(on_forget, |s| s.ask(system::Job::Forget(s.ui().global::<Device>().get_net().name.into())));
+    on!(on_auto, |s, on| s.ask(system::Job::AutoTime(on)));
+    on!(on_find_zone, |s, text| s.zones(&text));
+    on!(on_pick_zone, |s, zone| s.ask(system::Job::Zone(zone.into())));
+    on!(on_set_scale, |s, step| s.scale(step));
+    on!(on_contrast, |s, on| { s.ui().global::<Theme>().set_high_contrast(on); s.setting("highContrast", on.into()) });
+    on!(on_still, |s, on| { s.ui().global::<Theme>().set_reduced_motion(on); s.setting("reducedMotion", on.into()) });
+    on!(on_light, |s, on| s.light(on));
     on!(on_colour, |s, i| {
         let ui = s.ui();
         let theme = ui.global::<Theme>();
@@ -615,12 +731,10 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             s.setting("accent", format!("#{:02X}{:02X}{:02X}", c.red(), c.green(), c.blue()).into())
         }
     });
-    on!(on_set_light, |s, on| s.light(on));
-    on!(on_set_still, |s, on| { s.ui().global::<Theme>().set_reduced_motion(on); s.setting("reducedMotion", on.into()) });
-    on!(on_set_large, |s, on| { s.ui().global::<Theme>().set_large_tiles(on); s.setting("largeTiles", on.into()); s.place() });
-    on!(on_set_clock, |s, on| {
-        if on { s.pin(start::CLOCK, Size::Wide) } else { s.unpin(start::CLOCK) }
-    });
+    on!(on_large, |s, on| { s.setting("largeTiles", on.into()); s.large() });
+    on!(on_clock, |s, on| if on { s.pin(start::CLOCK, Size::Wide) } else { s.unpin(start::CLOCK) });
+    on!(on_waiting, |s, on| { s.ui().global::<Device>().set_show_waiting(on); s.setting("showWaiting", on.into()); s.panel() });
+    on!(on_banners, |s, on| { s.ui().global::<Device>().set_show_banners(on); s.setting("showBanners", on.into()) });
     on!(on_speak, |s, i| {
         let (ui, l) = (s.ui(), LANGUAGES[(i as usize).min(LANGUAGES.len() - 1)]);
         if let Err(e) = paths::write_atomic(&language_file(), l) { eprintln!("azulejo-shell: {e}") }
@@ -628,12 +742,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         azulejo::lang::set(l);
         azulejo::prepare!(ui);
         ui.set_emergency_text(azulejo::phone::emergency_text().into());
-        ui.set_language(i);
+        ui.global::<Device>().set_language(i);
         s.refresh()
     });
-    on!(on_power, |s, what| {
-        let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into())).arg(what.as_str()).stdin(Stdio::null()).status();
-        if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
-    });
-    Ok(ui)
 }

@@ -72,9 +72,12 @@ pub fn when(ms: i64) -> String {
     if t.date_naive() == Local::now().date_naive() {
         t.format("%H:%M").to_string()
     } else {
-        format!("{} {}", t.format("%-d"), tr(&t.format("%b").to_string()))
+        short(&t)
     }
 }
+/// Today, as "25 Dec".
+pub fn day() -> String { short(&Local::now()) }
+fn short(t: &chrono::DateTime<Local>) -> String { format!("{} {}", t.format("%-d"), tr(&t.format("%b").to_string())) }
 
 /// Gives a window the system's language, colours and text size, and connects its
 /// Start and Search buttons. The window's Slint file must export `App` and `Theme` from "@azulejo".

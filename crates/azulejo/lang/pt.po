@@ -96,3 +96,6 @@ msgstr "Desligado"
 
 msgid "Clear"
 msgstr "Limpar"
+
+msgid "Show the password"
+msgstr "Mostrar a palavra-passe"

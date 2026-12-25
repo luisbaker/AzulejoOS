@@ -4,7 +4,7 @@ The rules for every screen of AzulejoOS: the system, its apps and apps made with
 
 All sizes are logical pixels (px). The first phone, the Pixel 7 Pro, has 1440 × 3120 pixels at scale 3, so **480 × 1040 px**, and 1 mm is 6.7 px. Colours, sizes and times come from the [tokens](#tokens), never from numbers in an app.
 
-1. [Principles](#principles) · 2. [Where it comes from](#where-it-comes-from) · 3. [Screen and grid](#screen-and-grid) · 4. [Type](#type) · 5. [Colour](#colour) · 6. [Tiles](#tiles) · 7. [Start and the app list](#start-and-the-app-list) · 8. [Lock screen](#lock-screen) · 9. [Status bar, notifications, quick settings](#status-bar-notifications-and-quick-settings) · 10. [Navigation and Back](#navigation) · 11. [Apps](#how-an-app-is-built) · 12. [Controls](#controls) · 13. [Touch](#touch) · 14. [Motion](#motion) · 15. [Keyboard](#keyboard) · 16. [Sound and vibration](#sound-and-vibration) · 17. [Words](#words) · 18. [Accessibility](#accessibility) · 19. [Landscape](#landscape) · 20. [Icons](#icons) · 21. [Tokens](#tokens) · 22. [Checklist](#checklist-for-a-new-screen)
+1. [Principles](#principles) · 2. [Where it comes from](#where-it-comes-from) · 3. [Screen and grid](#screen-and-grid) · 4. [Type](#type) · 5. [Colour](#colour) · 6. [Tiles](#tiles) · 7. [Start and the app list](#start-and-the-app-list) · 8. [Lock screen](#lock-screen) · 9. [Status bar, notifications, quick settings](#status-bar-notifications-and-quick-settings) · 10. [Navigation and Back](#navigation) · 11. [Apps](#how-an-app-is-built), [Settings](#settings) · 12. [Controls](#controls) · 13. [Touch](#touch) · 14. [Motion](#motion) · 15. [Keyboard](#keyboard) · 16. [Sound and vibration](#sound-and-vibration) · 17. [Words](#words) · 18. [Accessibility](#accessibility) · 19. [Landscape](#landscape) · 20. [Icons](#icons) · 21. [Tokens](#tokens) · 22. [Checklist](#checklist-for-a-new-screen)
 
 ## Principles
 
@@ -27,15 +27,16 @@ The inspiration is Windows Phone 8.1 and Windows 10 Mobile. AzulejoOS isn't made
 | Headers | Very large, light, lower case | Smaller, sentence case | 8.1 | Fills the part the thumb can't reach, and gives the system its face |
 | Layout unit | 12 px margins on a 480 px wide screen ([theme resources][theme]) | Multiples of 4 ([layout][layout]) | 10, with 16 px margins | Sharp at every scale; room for the curved edge |
 | Touch target | 9 mm; 7 mm is the least ([interactions][touch]) | Similar | 8.1 | It's a measured size, and we know the phone's |
-| Command bar | 72 px, up to 4 buttons, a menu behind the dots ([graphics][bars]) | At the bottom on phones; labels hidden until opened ([command bar][cmd]) | 8.1 height, labels always shown, no circles | An icon alone is a guess |
+| Command bar | 72 px, up to 4 buttons, a menu behind the dots ([graphics][bars]) | At the bottom on phones; labels hidden until opened ([command bar][cmd]) | 8.1: icons in circles, in the middle; labels when it is lifted | A quiet bar, and the names are one touch away |
 | Tiles | Three sizes ([tiles][tiles]) | Four, but not the large one on phones | 8.1 | Three are enough for 480 px |
 | Badge | Upper right in 8.1 | Lower right ([live tiles][live]) | 10 | Beside the name, clear of the live text |
 | Picture on Start | Seen through the tiles | Behind the tiles | 10 | Works with coloured tiles too |
-| Quick settings | At the top | At the top, can expand | Neither: at the bottom | The top of a 6.7 inch phone is out of reach |
+| Quick settings | At the top | At the top, can expand | 10 | They come under the finger that pulls the panel down |
 | Dialogs | At the top | Centre or top | Neither: at the bottom | Same |
 | Notifications | Accent bar on top, about 10 s | Dark card with actions and reply | 10 | You can answer without leaving the app |
 | Back | Button; closes pop-ups first, then goes back ([navigation][nav]) | Same ([back][back]) | Both | They agree |
-| Lock screen | Clock low, text over a picture ([lock][lock]) | Same | Clock high | Notifications and keypad need the reachable part |
+| Lock screen | Clock low, text over a picture ([lock][lock]) | Same | Both | It goes up when the keypad needs the room |
+| Settings | One long list | Search, then categories with an icon and a line of grey text | 10 | Nothing is more than three steps away |
 | Motion | Turnstile, slide, tilt; fast in, soft stop ([motion][motion]) | Shorter and flatter | 8.1's kinds, 10's lengths | Character without the wait |
 
 [theme]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/ff769552(v=vs.105)
@@ -144,7 +145,7 @@ Start is six columns wide. A small tile is one cell of **71**, the gap is **6**,
 
 **Larger tiles** is a setting: four columns, gap 8, tiles of 108, 224 and 456 × 224. It turns on by itself when the text size is 150 % or more.
 
-- The first tile is at y 60. Tiles fill the first free place, from left to right and down. Inside a tile: 12 from every side. The name is `text-secondary` at the bottom left, one line. The badge is `text-subheading` at the bottom right; on a small tile, `text-caption` at the top right. One flat colour, a white icon.
+- The first tile is at y 60. Tiles fill the first free place, from left to right and down. Inside a tile: 12 from every side. The name is `text-secondary` at the bottom left, one line. The badge is `text-body` in a circle of `dim` at the bottom right, 8 from the corner; on a small tile, `text-caption`, 4 from it. One flat colour, a white icon.
 - **Badge:** new things since the app was last opened, 1 to 99, then "99+". Zero shows nothing.
 - **Live content** is news for this person: who, what, when. No advertising, no "open me". It expires: an event that has passed goes away. On the lock screen and for apps set to private, only the number shows.
 - **Timing:** each tile shows a face for 6 to 10 s, a random time, so that they don't move together. One tile moves at a time. A flip takes 500 ms; a cycle through pictures (at most 5) slides up in 500 ms. Tiles move only while Start is on the screen, unlocked and still. They rest in battery saver and with reduced motion, showing the newest news.
@@ -169,19 +170,19 @@ The two buttons are drawn at 32 and touched at 48. A screen reader gets the same
 - Start scrolls up and down only. It opens at the top when the Start button is pressed on it; coming back from an app, it is where it was.
 - Under the last tile, on the right, a round arrow (40, touched at 48) opens the app list. So does a swipe to the left.
 - The board leaves 96 free at the end, so the last tiles can be scrolled to the thumb. **Reach:** hold the Start button to move any screen down by 400; a tap on the empty part, Back or 8 s bring it back.
-- **App list:** the title "apps", then rows of 64: icon tile 48 at x 16, name `text-heading` at x 80. A swipe to the right, Back or Start returns to the tiles.
+- **App list:** no title; the search, then rows of 64: icon tile 48 at x 16, name `text-heading` at x 80. A swipe to the right, Back or Start returns to the tiles.
 - Order: by name in the phone's language, ignoring accents and capitals ("Água" is under *a*). Names that start with a number go under `#`, other alphabets under a globe. Settings is an app like any other. Apps installed in the last three days have "new" under the name.
 - **Jump letters:** each letter is a row of 64 with a 48 square, border 2 and letter in `accent-text`. A tap opens a grid of all letters, four columns of 108 × 96, gap 8, above the navigation bar. Letters with apps are filled with the accent; the others are `chrome` with `subtle` letters and do nothing. A tap jumps there; Back closes the grid.
-- **Search apps** is a text box fixed at the bottom, y 932. The list filters while you type, from the start of any word; Enter opens the first.
+- **Search apps** is a text box fixed at the top, where the keyboard never covers it. The list filters while you type, from the start of any word; Enter opens the first.
 - Hold an app: *pin to start* (or *unpin*), *app info*, *uninstall*. System apps don't show *uninstall*.
 
 ## Lock screen
 
 ![Lock screen with PIN](images/design/lock.svg)
 
-- **At rest:** the time in `text-display` at x 24, the date in `text-heading` under it, then up to four notifications as cards of 72, then room for the fingerprint sensor. Behind it, black or the user's picture, dimmed as in [Colour](#colour).
+- **At rest:** the time in `text-display` at x 20 and y 560, the date in `text-heading` under it, then up to five apps with something new, each its icon and a number, then room for the fingerprint sensor. The status bar has no time, as it is below. It says how strong the networks are, not which they are. Behind it, black or the user's picture, dimmed as in [Colour](#colour).
 - By default, a notification shows the app and the number, not the text. Showing the text is a setting. A tap on one asks for the PIN, then opens it.
-- A swipe up of 60, or a tap on an empty place, asks for the PIN. The clock doesn't move, only the keypad comes up. Back, a swipe down, or 15 s without a touch returns.
+- A swipe up of 60, or a tap on an empty place, asks for the PIN. The clock goes up to y 72 as the keypad comes from below. Back, a swipe down, or 15 s without a touch returns.
 - **Keypad:** 3 × 4 keys of 144 × 80, gap 8, from y 560. Digits `text-key`, letters `text-caption`. Bottom left deletes **one** digit, all of them when held. Bottom right confirms.
 - Each digit is a dot. The dots don't tell how long the PIN is. Pressed keys don't light up if *hide keys* is on.
 - **Wrong PIN:** "That's not the PIN" in `danger`, the dots shake once (8 px, 200 ms) and one long vibration. After five in a row: "Try again in 30 seconds", with the seconds counting, doubling each time.
@@ -193,18 +194,28 @@ The two buttons are drawn at 32 and touched at 48. A screen reader gets the same
 
 ![Notifications and quick settings](images/design/quick.svg)
 
-**Status bar**, 48 high, `text-caption`, icons 16. Left from x 24: mobile signal and technology, Wi-Fi, Bluetooth, silent or alarm. Right to x 456: battery % and icon, time. The most to the left are three; the rest are in the panel. No background of its own; it takes the page's. A call, recording, hotspot or use of the location puts the bar in the accent with its name; a tap goes there. Microphone or camera in use always shows a dot beside the time.
+**Status bar**, 48 high, `text-caption`, icons 16. Left from x 24, in this order: aeroplane mode or the mobile signal with its technology, Wi-Fi, Bluetooth. Right to x 456: charging, battery, time. The % is in the panel. No background of its own; it takes the page's. A call, recording, hotspot or use of the location puts the bar in the accent with its name; a tap goes there. Microphone or camera in use always shows a dot beside the time.
 
-**The panel** opens with a swipe down from the status bar, or a swipe down anywhere on Start when it is at the top. It covers all but the two bars. A swipe up on an empty place, Back or Start closes it. From the top: heading and *clear all* (y 56), the notifications, brightness (y 712), quick settings (y 776), *all settings* and *more* (y 936).
+| Sign | When |
+| --- | --- |
+| Five steps, the missing ones at 35 % | On a mobile network. "2G" to "5G" is beside them, when known; 5G alone (SA) and added to 4G (NSA) are both "5G", and the mobile page says which |
+| Five faint steps | The SIM is ready and there is no network |
+| Card with a line through it; card with a lock | No SIM; a SIM that asks for its PIN, or that the phone can't use |
+| Wi-Fi fan, four strengths | On a Wi-Fi network |
+| Nothing | There is no news from the modem. **A signal is never guessed** |
 
-**Notifications** are cards with 12 margins, `chrome`, gap 8, newest first, grouped by app after the third.
+Each has a label for the screen reader, such as "Mobile signal, 3 of 5".
 
-- Icon 24, title `text-body` 600, up to two lines of text, app name in `subtle`, time at the right. Up to three actions as text in `accent-text`, 48 high. *reply* opens a text box in the card.
+**The panel** opens with a swipe down from the status bar, or a swipe down anywhere on Start when it is at the top. It covers all but the two bars. A swipe up on an empty place, Back or Start closes it. From the top: a line with the operator, the battery % and the date; quick settings; brightness; *Clear all* and *Expand*; the notifications; and a handle in the accent, which closes it.
+
+**Notifications** are under the name of their app, in `text-body` 600 over a thin line. The app with the newest is first.
+
+- A square of 40 in the accent with the icon, title `text-body`, up to two lines of text in `subtle`, time at the right. Up to three actions as text in `accent-text`, 48 high. *reply* opens a text box in the card.
 - Tap: opens the thing itself, not the app's first page. Swipe to the right: gone. Hold: *turn off for this app*, *settings*.
 - Four kinds: **urgent** (call, alarm: full screen, sound, passes *silent* only for alarms), **message** (banner, sound), **normal** (in the panel, no banner), **quiet** (in the panel, under the others). An app asks for a kind, the user decides. New apps get *normal*.
 - **Banner:** a card of at least 72 at y 48, for 6 s. Never two: the next waits. A swipe to the right sends it away, a swipe up leaves it in the panel. Nothing covers a call, the keypad of the lock screen or a full-screen video, except a call or an alarm.
 
-**Quick settings:** tiles of 108 × 72, gap 8, four per row, two rows, all with *more*. Icon 24 above, `text-caption` below, up to two lines. On is the accent, off is `chrome`; a screen reader says "on" or "off". A tap switches at once, and goes back with a message if it failed. Hold opens its page in settings. The user chooses the order.
+**Quick settings:** tiles 79 high, four per row (two from a text size of 150 %), gap `tile-gap`. One row, all of them after *Expand*; *All settings* is always in the first. Icon 20 at the top left, `text-caption` at the bottom left, up to two lines. On is the accent, off is `chrome`; a screen reader says "on" or "off". A tap switches at once, and goes back with a message if it failed. Hold opens its page in settings. The user chooses the order.
 
 ## Navigation
 
@@ -258,9 +269,9 @@ An app is at most three levels deep: a **Pivot** or list, a **detail** page, a *
 | Command bar | 872 | 72 high |
 
 - **Pivot:** same things seen in other ways, or the parts of an app. Tap a header or swipe. It stops at the first and last; it doesn't go round. It remembers its part and each part's scrolling. Nothing inside one is swiped sideways, except a row of pictures with its own edge.
-- **List:** rows of 72 with two lines, 56 with one, no lines between them. The tap opens. A tap that costs money, calls or deletes is never the row itself: it is an icon of 48 at the right. Pictures of people are 48 squares.
+- **List:** rows of 72 with two lines, 56 with one, no lines between them. The tap opens. A tap that costs money, calls or deletes is never the row itself: it is an icon of 48 at the right. People have a circle of 52 at the left (`person`), as they do in Phone and Messages.
 - **Detail page:** title, the thing itself, then actions as rows with verb and object ("Call mobile / 912 345 678"). The most used are in the command bar.
-- **Command bar:** `chrome`, up to 4 buttons of 108 × 72, from the left, the main first. Icon 24 at y 12, label `text-caption` at y 44, one word, always shown. Pressed is `pressed`. The dots, 48 wide at the right, or a swipe up on the bar, open the menu: rows of 48, at most 6, `text-body`, sentence order by use, destructive last. No button that is always disabled. It's for the page on the screen: on a Pivot it changes with the part.
+- **Command bar:** `chrome`, up to 4 buttons in the middle, the main first. Icon 24 in a circle of 44, border 2; pressed, the circle is filled. The dots, 48 wide at the right, or a swipe up on the bar, lift it: the labels show under the icons, `text-caption`, one word, and under them the menu, rows of 48, at most 5, `text-subheading`, in order of use, destructive last. No button that is always disabled. It's for the page on the screen: on a Pivot it changes with the part.
 - **Dialog:** only for a question that must be answered now. At the bottom, as wide as the screen, `chrome`, over the page dimmed to 40 %. Title `text-heading`: the question. Text: what happens. Two buttons at most, 48 high, in halves: the action on the left with its verb, *cancel* on the right, under the thumb. Not "yes/no", not "OK/Cancel". A tap outside is *cancel*, except with typed text.
 - **Undo before asking:** deleting one thing happens at once, with *undo*. Ask when it can't be undone: many at once, restart, turn off, reset, a payment. Those that erase the phone also need the PIN.
 - **Message** (`App.say`): what the app just did or couldn't. A bar in the accent, white `text-body`, at least 56, just above whatever is fixed at the bottom: command bar, box for writing, keyboard. 5 s, 8 s with an action, until touched with a screen reader. One action at most. Not for errors that must be fixed: those go beside the field.
@@ -268,7 +279,26 @@ An app is at most three levels deep: a **Pivot** or list, a **detail** page, a *
 - **Loading:** nothing for the first 300 ms. Then the moving dots at the top of the content. Show what is stored while the new comes. After 10 s say what it's waiting for, with *cancel*.
 - **Error:** what happened, and what to do, in the content's place: "Can't reach the server. Your messages are kept here." and *try again*. No codes; those go in *details*. What the user typed must never be lost.
 - **Permission:** asked when first needed, with the reason, and the app works without it.
+- **Conversation:** what others wrote is in `tile`, at the left, with a corner that points up; what you wrote is in `chrome`, at the right, with a corner that points down.
 - **Settings of an app:** one page from the menu, changes at once, no *save*. **Splash:** none; the first frame, with real or stored content, is drawn within 500 ms.
+
+## Settings
+
+The first page has the gear and SETTINGS in capitals, *Find a setting*, and the categories: an icon of 32 in `accent-text`, the name, and a line in `subtle` that says what is inside. A category opens its pages; Back goes up one level. The line under a page's name is its state when it has one: "Casa", "Off", "68%".
+
+| Category | Pages |
+| --- | --- |
+| System | Display, Notifications, Battery, Storage, About |
+| Devices | Bluetooth |
+| Network & wireless | Wi-Fi, Mobile & SIM (with eSIM), Aeroplane mode |
+| Personalisation | Start, Colours, Background, Lock screen |
+| Time & language | Date & time, Language |
+| Ease of access | Text size, High contrast, Less motion |
+| Update & security | Phone update, Restart and turn off |
+
+- **A control is there only when it works.** What the phone can't do yet is one plain line in the control's place: "Bluetooth isn't working on this phone yet." Never a switch that does nothing.
+- A new page goes in `Map` in `shell/ui/settings.slint`; the search finds it from there, by its name and by the line under it.
+- **Wi-Fi:** the network in use, then the others by strength, with a lock on those that want a password. It is typed on the network's page, and an eye shows it. A network that refused is not kept. No password goes on a command line or in a log.
 
 ## Controls
 
@@ -371,8 +401,8 @@ A phone number is grouped as its country does (912 345 678). The format follows 
 
 ## Accessibility
 
-- **Text size** 100, 115, 130, 150, 175 or 200 %, for the whole system. Text up to 24 grows in full; larger text up to 125 %, as it is already large. Heights in this document are the least: they grow with their text. At 150 % a row's time goes to its own line, and the command bar keeps two buttons, the rest in the menu. No text or control may be lost at 200 %.
-- **High contrast:** black background, white text and `subtle`, `accent-text` and focus `#FFFF00`, fills black with a border of 2, chosen things `#FFFF00` with black text. No picture on Start or behind the lock.
+- **Text size** 100, 115, 130, 150, 175 or 200 %, for the whole system. Text up to 24 grows in full; larger text up to 125 %, as it is already large. Heights in this document are the least: they grow with their text. At 150 % a row's time goes to its own line. No text or control may be lost at 200 %.
+- **High contrast:** black background, white text and `subtle`, `accent-text` and focus `#FFFF00`, tiles, bars and cards black with a border of 2, chosen things and the main button `#FFFF00` with black text. Components take these from `fill`, `on-fill`, `tile` and `edge`. No picture on Start or behind the lock.
 - **Screen reader:** every control has `accessible-role`, `accessible-label` and its action; on, chosen and off state too. The label is the word seen on it, then what is missing: "Messages, 2 new". A row is one element. Pictures have a description or are ignored. Decoration is silent. Order is top to bottom, left to right. Any time limit can be made longer. Messages and errors are said as they appear; live tiles aren't, until touched.
 - When a dialog or menu opens, focus goes in and stays in; when it closes, it returns to where it was.
 - **Right to left** comes later. Until then: say *start* and *end* in names, keep swipes in one place in the code, and don't put text in pictures. In those languages the page, the Pivot, Back and arrows are mirrored; clocks, numbers, media controls and pictures aren't.
@@ -387,10 +417,10 @@ A phone number is grouped as its country does (912 345 678). The format follows 
 
 ## Icons
 
-- [Material Icons](https://github.com/google/material-design-icons), filled, Apache 2.0, in `crates/azulejo/ui/icons`. One colour, `foreground`, or white on a fill. No other set, no emoji as icons.
+- [Material Icons](https://github.com/google/material-design-icons), filled, Apache 2.0, in `crates/azulejo/ui/icons`. One colour, `foreground`, or white on a fill. The icons of the status bar, the settings and the navigation bar are ours, in outlines of one weight (`shell/ui/icons`). No other set, no emoji as icons.
 - Drawn on a grid of **24**, with 2 free on each side: the shape is 20. Our own icons use strokes of 2, square ends and corners, no perspective, no gradient. An app's icon is one white shape on transparent, with no frame.
 - Sizes: 16 status bar, 24 bars, rows and buttons, 32 small tile, 48 medium and wide tile. Never between these.
-- An icon has a word next to it, except Back, Start, Search, the dots, clear, and media controls. Those have a label for the screen reader.
+- An icon has a word next to it, except Back, Start, Search, the dots, clear, media controls and the status bar. The words of the command bar show when it is lifted. Those have a label for the screen reader.
 - **Start** is a square with a smaller one turned inside it: a tile. Not a house, and not four panes.
 - Back is the arrow, *close* the cross, *delete* the bin, *remove from a list* the minus.
 
@@ -402,6 +432,8 @@ For `global Theme` in `crates/azulejo/ui/azulejo.slint`. Colours are dark / ligh
 | --- | --- | --- |
 | `accent` | `#0072CE` | changed (`#0078D7`, white on it is 4.499:1) |
 | `accent-text`, `on-accent` | `#59A3DF` / `#005BA5`, set with `accent`; `#FFFFFF` | new |
+| `fill`, `on-fill` | `accent`, `on-accent`; high contrast `#FFFF00`, `#000000` | present |
+| `tile`, `edge` | `accent`, 0px; high contrast `#000000`, 2px | present |
 | `background`, `foreground` | `#000000` / `#FFFFFF`, `#FFFFFF` / `#000000` | present in dark; light is new |
 | `subtle` | `#A0A0A0` / `#595959` | changed (`#999999`) |
 | `chrome` | `#1F1F1F` / `#F2F2F2` | present in dark; light is new |
@@ -420,6 +452,7 @@ For `global Theme` in `crates/azulejo/ui/azulejo.slint`. Colours are dark / ligh
 | `margin-start`, `gap`, `gap-group` | 12px, 8px, 24px | new |
 | `corner`, `hole-width` | 24px, 72px, from the device | new |
 | `status-height`, `nav-height`, `bar-height` | 48px, 48px, 72px | new (48 and 74 are fixed in the components) |
+| `bar-circle`, `settings-head`, `face` | 44px, 56px, 52px | present |
 | `row`, `row-single`, `row-setting` | 72px, 56px, 64px | new |
 | `control`, `touch-min`, `touch-large`, `border` | 48px, 44px, 60px, 2px | new (buttons and boxes are 50) |
 | `tile-small`, `tile-gap` | 71px, 6px; large 108px, 8px | new |

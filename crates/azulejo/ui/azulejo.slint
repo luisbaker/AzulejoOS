@@ -34,6 +34,12 @@ export global Theme {
     }
     out property <color> accent-text: root.high-contrast ? #FFFF00 : root.readable(root.accent, root.light);
     out property <color> on-accent: #FFFFFF;
+    // What is on, chosen or the page's main button. With high contrast it is
+    // yellow, and tiles and cards are black with an edge.
+    out property <color> fill: root.high-contrast ? #FFFF00 : root.accent;
+    out property <color> on-fill: root.high-contrast ? #000000 : root.on-accent;
+    out property <color> tile: root.high-contrast ? #000000 : root.accent;
+    out property <length> edge: root.high-contrast ? root.border : 0px;
     private property <bool> day: root.light && !root.high-contrast;
     out property <color> background: root.day ? #FFFFFF : #000000;
     out property <color> foreground: root.day ? #000000 : #FFFFFF;
@@ -74,7 +80,9 @@ export global Theme {
     in-out property <length> hole-width: 72px;   // the same
     out property <length> status-height: 48px;
     out property <length> nav-height: 48px;
-    out property <length> bar-height: max(72px, 28px + root.icon + root.text-caption * 1.36);
+    out property <length> bar-circle: max(44px, root.icon + 20px);
+    out property <length> bar-height: root.bar-circle + 28px;
+    out property <length> settings-head: 56px;
     out property <length> row: max(72px, 14px + (root.text-heading + root.text-secondary) * 1.4);
     out property <length> row-single: max(56px, 16px + root.text-heading * 1.4);
     out property <length> row-setting: max(64px, 24px + root.text-body * 1.4);
@@ -89,6 +97,7 @@ export global Theme {
     out property <length> icon: 24px * root.text-scale;
     out property <length> icon-tile-small: 32px;
     out property <length> icon-tile: 48px;
+    out property <length> face: 52px;            // a person in a list
 
     out property <duration> time-press: 80ms;
     out property <duration> time-release: 160ms;
@@ -184,11 +193,11 @@ export component MetroButton inherits Touchable {
     in property <bool> filled;
     in property <bool> danger;
     in property <bool> on;
-    in property <color> tint: root.danger ? Theme.danger-fill : Theme.accent;
+    in property <color> tint: root.danger ? Theme.danger-fill : Theme.fill;
     in property <length> text-size: Theme.text-body;
     private property <bool> solid: root.filled || root.danger;
     private property <bool> light: root.pressed || (root.on && !root.solid);
-    private property <color> ink: root.light ? Theme.background : root.solid ? Theme.on-accent : Theme.foreground;
+    private property <color> ink: root.light ? Theme.background : !root.solid ? Theme.foreground : root.tint == Theme.fill ? Theme.on-fill : Theme.on-accent;
     height: Theme.control;
     min-width: 96px;
     opacity: root.enabled ? 1 : 0.4;
@@ -224,7 +233,8 @@ component Message inherits Rectangle {
     in property <float> shown;
     opacity: Theme.reduced-motion ? root.shown : 1;
     height: max(56px, words.preferred-height + 32px);
-    background: Theme.accent;
+    background: Theme.tile;
+    border-width: Theme.edge; border-color: Theme.foreground;
     accessible-role: button;
     accessible-label: App.said;
     accessible-action-default => { App.saying = false; }
@@ -263,6 +273,7 @@ component Dialog inherits Rectangle {
         height: body.preferred-height;
         Rectangle {
             background: Theme.chrome;
+            border-width: Theme.edge; border-color: Theme.foreground;
             accessible-role: groupbox;
             accessible-label: App.question;
             TouchArea { }
@@ -422,54 +433,58 @@ export component Page inherits Rectangle {
     }
 }
 
-// The command bar: up to four AppBarButtons from the left, and a menu behind
-// the dots, or a swipe up. `chosen` gets the place in the menu.
+// The command bar: up to four AppBarButtons, icons in circles, in the middle.
+// The dots, or a swipe up, lift it: then the icons have their names, and
+// `menu` is under them. `chosen` gets the place in the menu.
 export component AppBar inherits Rectangle {
     in property <[string]> menu;
     callback chosen(int);
     // As big as the window, so it finds the bottom; only the bar is drawn.
-    private property <float> shown: App.menu-open && root.menu.length > 0 ? 1 : 0;
+    private property <float> shown: App.menu-open ? 1 : 0;
     animate shown { duration: Theme.reduced-motion ? 100ms : App.menu-open ? Theme.time-below : Theme.time-out; easing: Theme.ease-enter; }
+    private property <length> names: Theme.text-caption * 1.36 + 4px;
+    private property <length> under: root.names + (root.menu.length > 0 ? rows.preferred-height + Theme.gap : 0px);
     if root.shown > 0: Rectangle {
-        opacity: Theme.reduced-motion ? root.shown : 1;
-        Rectangle { background: Theme.dim; opacity: root.shown; }
+        background: Theme.dim; opacity: root.shown;
         TouchArea { enabled: App.menu-open; clicked => { App.menu-open = false; } }
-        Rectangle {
-            y: parent.height - Theme.bar-height - self.height * (Theme.reduced-motion ? 1 : root.shown);
-            height: rows.preferred-height;
-            background: Theme.chrome;
-            rows := VerticalLayout {
-                for item[i] in root.menu: Touchable {
-                    height: Theme.control;
-                    background: self.pressed ? Theme.pressed : transparent;
-                    accessible-role: button;
-                    accessible-label: item;
-                    accessible-action-default => { self.tapped(); }
-                    tapped => { if (App.menu-open) { App.menu-open = false; root.chosen(i); } }
-                    Text { x: Theme.margin; text: item; color: Theme.foreground; font-size: Theme.text-body; }
-                }
-            }
-        }
     }
+    clip: true;
     Rectangle {
-        y: parent.height - self.height;
-        height: Theme.bar-height;
+        y: parent.height - Theme.bar-height - root.under * root.shown;
+        height: Theme.bar-height + root.under;
         background: Theme.chrome;
+        border-width: Theme.edge; border-color: Theme.foreground;
+        TouchArea { }
         SwipeGestureHandler {
-            handle-swipe-up: root.menu.length > 0;
-            swiped => { App.menu-open = true; }
-            HorizontalLayout { alignment: start; @children }
-            if root.menu.length > 0: Touchable {
-                x: parent.width - self.width;
-                width: Theme.control; height: parent.height;
-                background: self.pressed ? Theme.pressed : transparent;
+            y: 0; height: Theme.bar-height + root.names * root.shown;
+            handle-swipe-up: !App.menu-open;
+            handle-swipe-down: App.menu-open;
+            swiped => { App.menu-open = !App.menu-open; }
+            HorizontalLayout { alignment: center; @children }
+            Touchable {
+                x: parent.width - self.width; y: 0;
+                width: Theme.control; height: Theme.bar-height;
                 accessible-role: button;
                 accessible-label: @tr("More");
                 accessible-expandable: true;
                 accessible-expanded: App.menu-open;
                 accessible-action-default => { self.tapped(); }
                 tapped => { App.menu-open = !App.menu-open; }
-                Glyph { source: Icons.more; }
+                Glyph { y: 4px; source: Icons.more; }
+            }
+        }
+        rows := VerticalLayout {
+            y: Theme.bar-height + root.names + Theme.gap;
+            for item[i] in root.menu: Touchable {
+                height: Theme.control;
+                // Below the screen until the bar is up.
+                visible: root.shown > 0;
+                background: self.pressed ? Theme.pressed : transparent;
+                accessible-role: button;
+                accessible-label: item;
+                accessible-action-default => { self.tapped(); }
+                tapped => { if (App.menu-open) { App.menu-open = false; root.chosen(i); } }
+                Text { x: Theme.margin; text: item; color: Theme.foreground; font-size: Theme.text-subheading; }
             }
         }
     }
@@ -478,13 +493,22 @@ export component AppBar inherits Rectangle {
 export component AppBarButton inherits Touchable {
     in property <image> glyph;
     in property <string> text;
-    width: 108px; height: Theme.bar-height;
-    background: self.pressed ? Theme.pressed : transparent;
+    width: max(80px, Theme.bar-circle + 24px); height: Theme.bar-height;
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => { root.tapped(); }
-    Glyph { y: 12px; source: root.glyph; }
-    Text { y: 20px + Theme.icon; width: parent.width - 8px; text: root.text; color: Theme.foreground; font-size: Theme.text-caption; horizontal-alignment: center; overflow: elide; }
+    Rectangle {
+        width: Theme.bar-circle; height: Theme.bar-circle; border-radius: self.width / 2;
+        border-width: Theme.border; border-color: Theme.foreground;
+        background: root.pressed ? Theme.foreground : transparent;
+        Glyph { source: root.glyph; colorize: root.pressed ? Theme.background : Theme.foreground; }
+    }
+    // Below the screen until the bar is up.
+    Text {
+        y: parent.height; width: parent.width - 4px;
+        text: root.text; color: Theme.foreground; font-size: Theme.text-caption; horizontal-alignment: center; overflow: elide;
+        accessible-role: none;
+    }
 }
 
 // An icon of 48 alone, for what must not happen by touching the row it is on.
@@ -521,13 +545,13 @@ export component Toggle inherits Touchable {
     box := Rectangle {
         x: parent.width - self.width - Theme.margin;
         width: 56px; height: 28px;
-        background: root.on ? Theme.accent : transparent;
+        background: root.on ? Theme.fill : transparent;
         border-width: root.on ? 0px : Theme.border;
         border-color: Theme.foreground;
         Rectangle {
             x: root.on ? parent.width - 22px : 6px;
             width: 16px; height: 16px;
-            background: root.on ? Theme.on-accent : Theme.foreground;
+            background: root.on ? Theme.on-fill : Theme.foreground;
             animate x { duration: Theme.reduced-motion ? 0ms : Theme.time-press; }
         }
     }
@@ -541,6 +565,7 @@ export component ListRow inherits Rectangle {
     in property <string> detail;
     in property <color> subtitle-color: Theme.subtle;
     in property <bool> strong;
+    in property <bool> person;          // with a face in front
     in property <image> action;
     in property <string> action-label;
     callback tapped();
@@ -549,6 +574,7 @@ export component ListRow inherits Rectangle {
     in property <int> index;
     private property <float> late: min(max((App.opened * 400 - min(root.index, 8) * 20) / 240, 0), 1);
     private property <float> come: Theme.reduced-motion ? 1 : 1 - (1 - root.late) * (1 - root.late) * (1 - root.late);
+    private property <length> left: root.person ? 2 * Theme.margin + Theme.face : Theme.margin;
     private property <length> right: root.action.width > 0 ? Theme.control + Theme.gap : 0px;
     // With large text the time gets a line of its own.
     private property <bool> tall: Theme.text-scale >= 1.5 && root.detail != "";
@@ -565,9 +591,14 @@ export component ListRow inherits Rectangle {
         Rectangle {
             x: Theme.reduced-motion ? 0px : 40px * (1 - root.come);
             opacity: root.come;
-            name := Text { x: Theme.margin; y: root.subtitle == "" ? (root.plain - self.height) / 2 : 7px; width: parent.width - (root.detail == "" || root.tall ? 2 : 3) * Theme.margin - (root.tall ? 0px : side.width); text: root.title; color: Theme.foreground; font-size: Theme.text-heading; font-weight: root.strong ? Theme.weight-strong : Theme.weight-light; overflow: elide; }
-            side := Text { x: root.tall ? Theme.margin : parent.width - self.width - Theme.margin; y: root.tall ? root.plain - 6px : name.y + (name.height - self.height) / 2; text: root.detail; color: Theme.subtle; font-size: Theme.text-caption; }
-            if root.subtitle != "": Text { x: Theme.margin; y: name.y + name.height + 1px; width: parent.width - 2 * Theme.margin; text: root.subtitle; color: root.subtitle-color; font-size: Theme.text-secondary; overflow: elide; }
+            if root.person: Rectangle {
+                x: Theme.margin; width: Theme.face; height: Theme.face; border-radius: Theme.face / 2;
+                background: Theme.pressed;
+                Glyph { source: Icons.person; }
+            }
+            name := Text { x: root.left; y: root.subtitle == "" ? (root.plain - self.height) / 2 : 7px; width: parent.width - root.left - (root.detail == "" || root.tall ? 1 : 2) * Theme.margin - (root.tall ? 0px : side.width); text: root.title; color: Theme.foreground; font-size: Theme.text-heading; font-weight: root.strong ? Theme.weight-strong : Theme.weight-light; overflow: elide; }
+            side := Text { x: root.tall ? root.left : parent.width - self.width - Theme.margin; y: root.tall ? root.plain - 6px : name.y + (name.height - self.height) / 2; text: root.detail; color: Theme.subtle; font-size: Theme.text-caption; }
+            if root.subtitle != "": Text { x: root.left; y: name.y + name.height + 1px; width: parent.width - root.left - Theme.margin; text: root.subtitle; color: root.subtitle-color; font-size: Theme.text-secondary; overflow: elide; }
         }
     }
     if root.action.width > 0: IconButton {
@@ -596,6 +627,8 @@ export component TextBox inherits Rectangle {
     in property <string> placeholder;
     in property <string> error;
     in property <bool> multiline;
+    in property <bool> secret;          // a password: dots, and an eye that shows it
+    in property <image> glyph;          // at the right of an empty box
     callback accepted();
     callback edited();
     forward-focus: input;
@@ -605,19 +638,20 @@ export component TextBox inherits Rectangle {
     accessible-role: text-input;
     accessible-label: root.label == "" ? root.placeholder : root.label;
     accessible-description: root.error;
-    accessible-value: root.text;
-    if root.label != "": Text { x: 0; y: 0; text: root.label; color: Theme.subtle; font-size: Theme.text-secondary; }
+    accessible-value: root.secret ? "" : root.text;
+    if root.label != "": Text { x: 0; y: 0; text: root.label; color: Theme.subtle; font-size: Theme.text-secondary; accessible-role: none; }
     box := Rectangle {
         y: root.above;
         height: parent.height - root.above - root.below;
         background: input.has-focus ? Theme.box-focus : Theme.box;
         border-width: Theme.border;
-        border-color: root.error != "" ? Theme.danger-fill : input.has-focus ? Theme.accent : transparent;
+        border-color: root.error != "" ? Theme.danger-fill : input.has-focus ? Theme.fill : transparent;
         clip: true;
-        private property <bool> clear: !root.multiline && input.has-focus && root.text != "";
+        private property <bool> clear: !root.multiline && !root.secret && input.has-focus && root.text != "";
+        private property <bool> seen;
         view := Flickable {
             x: 12px; y: root.multiline ? 10px : 0px;
-            width: parent.width - 24px - (box.clear ? 36px : 0px); height: parent.height - 2 * self.y;
+            width: parent.width - 24px - (box.clear || root.secret || root.glyph.width > 0 ? 36px : 0px); height: parent.height - 2 * self.y;
             content-width: self.width;
             content-height: max(self.height, input.preferred-height);
             input := TextInput {
@@ -625,10 +659,11 @@ export component TextBox inherits Rectangle {
                 height: view.content-height;
                 color: Theme.box-text; font-size: Theme.text-body;
                 accessible-role: none;   // the box around it speaks for it
-                selection-background-color: Theme.accent;
-                selection-foreground-color: Theme.on-accent;
+                selection-background-color: Theme.fill;
+                selection-foreground-color: Theme.on-fill;
                 text-cursor-width: 2px;
                 single-line: !root.multiline;
+                input-type: root.secret && !box.seen ? InputType.password : InputType.text;
                 wrap: root.multiline ? word-wrap : no-wrap;
                 vertical-alignment: root.multiline ? top : center;
                 accepted => { root.accepted(); }
@@ -640,6 +675,17 @@ export component TextBox inherits Rectangle {
             }
         }
         if root.text == "" && !input.has-focus: Text { x: 12px; y: root.multiline ? 10px : (parent.height - self.height) / 2; width: parent.width - 24px; text: root.placeholder; color: Theme.box-hint; font-size: Theme.text-body; overflow: elide; }
+        if root.glyph.width > 0 && !box.clear: Glyph { x: parent.width - self.width - 12px; source: root.glyph; colorize: Theme.box-hint; }
+        if root.secret: Rectangle {
+            x: parent.width - Theme.control; width: Theme.control;
+            accessible-role: button;
+            accessible-label: @tr("Show the password");
+            accessible-checkable: true;
+            accessible-checked: box.seen;
+            accessible-action-default => { box.seen = !box.seen; }
+            Glyph { source: Icons.eye; colorize: box.seen ? Theme.box-text : Theme.box-hint; }
+            TouchArea { clicked => { box.seen = !box.seen; } }
+        }
         if box.clear: Rectangle {
             x: parent.width - Theme.control; width: Theme.control;
             accessible-role: button;

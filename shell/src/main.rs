@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-//! `azulejo-shell` is the start screen; `azulejo-shell home` and
-//! `azulejo-shell lock` tell the running one what to show.
+//! `azulejo-shell` is the start screen; `azulejo-shell home`,
+//! `lock` and `search` tell the running one what to show.
 use slint::ComponentHandle;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(word) = std::env::args().nth(1) {
-        if !["home", "lock"].contains(&word.as_str()) {
-            return Err("usage: azulejo-shell [home|lock]".into());
+        if !["home", "lock", "search"].contains(&word.as_str()) {
+            return Err("usage: azulejo-shell [home|lock|search]".into());
         }
         return Ok(azulejo_shell::tell(&word)?);
     }

@@ -3,10 +3,8 @@
 // has the rules.
 import { Theme, Icons } from "@azulejo";
 
-// Material Icons (Apache-2.0), but for `start`, which is ours.
+// Material Icons (Apache-2.0).
 export global Pics {
-    out property <image> search: @image-url("icons/search.svg");
-    out property <image> wifi: @image-url("icons/wifi.svg");
     out property <image> bluetooth: @image-url("icons/bluetooth.svg");
     out property <image> brightness: @image-url("icons/brightness.svg");
     out property <image> dark: @image-url("icons/dark.svg");
@@ -14,7 +12,38 @@ export global Pics {
     out property <image> data: @image-url("icons/data.svg");
     out property <image> resize: @image-url("icons/resize.svg");
     out property <image> clock: @image-url("icons/clock.svg");
-    out property <image> start: @image-url("icons/start.svg");
+    // Ours: lines of one weight.
+    out property <image> wifi: @image-url("icons/wifi.svg");
+    out property <image> sim: @image-url("icons/sim.svg");
+    out property <image> sim-off: @image-url("icons/sim-off.svg");
+    out property <image> sim-lock: @image-url("icons/sim-lock.svg");
+    out property <image> plane: @image-url("icons/plane.svg");
+    out property <image> system: @image-url("icons/system.svg");
+    out property <image> devices: @image-url("icons/devices.svg");
+    out property <image> network: @image-url("icons/network.svg");
+    out property <image> personal: @image-url("icons/personal.svg");
+    out property <image> time: @image-url("icons/time.svg");
+    out property <image> ease: @image-url("icons/ease.svg");
+    out property <image> update: @image-url("icons/update.svg");
+    out property <image> display: @image-url("icons/display.svg");
+    out property <image> notices: @image-url("icons/notices.svg");
+    out property <image> battery: @image-url("icons/battery.svg");
+    out property <image> storage: @image-url("icons/storage.svg");
+    out property <image> about: @image-url("icons/about.svg");
+    out property <image> tiles: @image-url("icons/tiles.svg");
+    out property <image> colours: @image-url("icons/colours.svg");
+    out property <image> background: @image-url("icons/background.svg");
+    out property <image> lock: @image-url("icons/lock.svg");
+    out property <image> zone: @image-url("icons/zone.svg");
+    out property <image> language: @image-url("icons/language.svg");
+    out property <image> text: @image-url("icons/text.svg");
+    out property <image> contrast: @image-url("icons/contrast.svg");
+    out property <image> motion: @image-url("icons/motion.svg");
+    out property <image> power: @image-url("icons/power.svg");
+    out property <image> down: @image-url("icons/down.svg");
+    out property <image> up: @image-url("icons/up.svg");
+    // Wi-Fi by its strength, weak to strong.
+    out property <[image]> fans: [@image-url("icons/wifi-1.svg"), @image-url("icons/wifi-2.svg"), @image-url("icons/wifi-3.svg"), @image-url("icons/wifi-4.svg")];
 }
 
 // With less motion everything fades where it is, in a tenth of a second.
@@ -54,21 +83,24 @@ export component Press inherits TouchArea {
 export component Button inherits Rectangle {
     in property <string> text;
     in property <color> fill: transparent;
+    in property <bool> enabled: true;
     callback tapped();
     private property <bool> plain: root.fill == transparent;
-    private property <color> ink: touch.pressed ? Theme.background : root.plain ? Theme.foreground : Theme.on-accent;
+    private property <color> ink: touch.pressed ? Theme.background : root.plain ? Theme.foreground : root.fill == Theme.fill ? Theme.on-fill : Theme.on-accent;
+    opacity: root.enabled ? 1 : 0.4;
     height: max(Theme.control, words.preferred-height + 24px);
     background: touch.pressed ? Theme.foreground : root.fill;
     border-width: root.plain ? Theme.border : 0px;
     border-color: Theme.foreground;
     accessible-role: button;
     accessible-label: root.text;
-    accessible-action-default => { root.tapped(); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.tapped(); } }
     words := Text {
         x: 8px; width: parent.width - 16px; horizontal-alignment: center;
         text: root.text; color: root.ink; font-size: Theme.text-body; wrap: word-wrap;
     }
-    touch := TouchArea { clicked => { root.tapped(); } }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.tapped(); } }
 }
 
 // A round button of 32, touched at 48.
@@ -120,29 +152,66 @@ component Battery inherits Rectangle {
     Rectangle { x: parent.width - 3px; width: 2px; height: parent.height - 7px; background: root.ink; }
 }
 
-// Signal of the phone isn't here: nothing tells the shell yet.
+// Signal of the mobile network: five steps, the missing ones faint.
+component Steps inherits HorizontalLayout {
+    in property <int> bars;
+    in property <color> ink;
+    spacing: 1.5px * Theme.text-scale;
+    for i in 5: VerticalLayout {
+        alignment: end;
+        Rectangle { width: 2.5px * Theme.text-scale; height: (3px + i * 2.5px) * Theme.text-scale; background: root.ink; opacity: i < root.bars ? 1 : 0.35; }
+    }
+}
+
+// What the phone knows of its networks and battery. Nothing is shown of what
+// it doesn't know: `cell` is empty without news of the mobile network.
+export struct Status {
+    cell: string,       // "", "on", "none" (no network), "no-sim" or "locked"
+    bars: int,          // of 5
+    tech: string,       // "2G" to "5G"
+    cell-label: string,
+    operator: string,
+    wifi: int,          // 1 to 4; 0: not on a network
+    bluetooth: bool,
+    plane: bool,
+    battery: int,       // of 100; less than 0: none
+    charging: bool,
+}
+
+component StatusIcon inherits VerticalLayout {
+    in property <image> source;
+    in property <string> label;
+    in property <color> ink;
+    alignment: center;
+    Pic { width: Theme.icon-status; source: root.source; colorize: root.ink; accessible-role: image; accessible-label: root.label; }
+}
+
+// On both sides of the camera: networks at the left, battery and time at the right.
 export component StatusBar inherits Rectangle {
     in property <string> time;
-    in property <int> battery: -1;      // of 100; less than 0: none
-    in property <bool> percent;         // in numbers too
-    in property <bool> charging;
-    in property <bool> wifi;
-    in property <bool> bluetooth;
+    in property <Status> status;
     in property <color> ink: Theme.foreground;
     height: Theme.status-height;
     HorizontalLayout {
         x: Theme.corner; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
         alignment: start; spacing: 8px;
-        if root.wifi: VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: Pics.wifi; colorize: root.ink; accessible-role: image; accessible-label: "Wi-Fi"; } }
-        if root.bluetooth: VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: Pics.bluetooth; colorize: root.ink; accessible-role: image; accessible-label: "Bluetooth"; } }
+        if root.status.plane: StatusIcon { source: Pics.plane; ink: root.ink; label: @tr("Aeroplane mode"); }
+        if root.status.cell == "on" || root.status.cell == "none": VerticalLayout {
+            alignment: center;
+            Steps { bars: root.status.bars; ink: root.ink; accessible-role: image; accessible-label: root.status.cell-label; }
+        }
+        if root.status.cell == "no-sim": StatusIcon { source: Pics.sim-off; ink: root.ink; label: root.status.cell-label; }
+        if root.status.cell == "locked": StatusIcon { source: Pics.sim-lock; ink: root.ink; label: root.status.cell-label; }
+        if root.status.tech != "": Text { text: root.status.tech; color: root.ink; font-size: Theme.text-caption; font-weight: Theme.weight-strong; vertical-alignment: center; accessible-role: none; }
+        if root.status.wifi > 0: StatusIcon { source: Pics.fans[root.status.wifi - 1]; ink: root.ink; label: @tr("Wi-Fi, {} of 4", root.status.wifi); }
+        if root.status.bluetooth: StatusIcon { source: Pics.bluetooth; ink: root.ink; label: "Bluetooth"; }
     }
     HorizontalLayout {
         x: (parent.width + Theme.hole-width) / 2; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
         alignment: end; spacing: 8px;
-        if root.battery >= 0 && root.percent: Text { text: root.battery + "%"; color: root.ink; font-size: Theme.text-caption; vertical-alignment: center; }
-        if root.battery >= 0 && root.charging: VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: Pics.bolt; colorize: root.ink; } }
-        if root.battery >= 0: VerticalLayout { alignment: center; Battery { level: root.battery; charging: root.charging; ink: root.ink; } }
-        Text { text: root.time; color: root.ink; font-size: Theme.text-caption; vertical-alignment: center; }
+        if root.status.battery >= 0 && root.status.charging: StatusIcon { source: Pics.bolt; ink: root.ink; }
+        if root.status.battery >= 0: VerticalLayout { alignment: center; Battery { level: root.status.battery; charging: root.status.charging; ink: root.ink; } }
+        if root.time != "": Text { text: root.time; color: root.ink; font-size: Theme.text-secondary; vertical-alignment: center; }
     }
 }
 
@@ -152,7 +221,7 @@ export component Dialog inherits Rectangle {
     in property <string> text;
     in property <string> action;            // none: only the other button
     in property <string> cancel: @tr("cancel");
-    in property <color> fill: Theme.accent;
+    in property <color> fill: Theme.fill;
     // Closed, it goes down by itself, and touches go through it.
     in property <bool> open: true;
     callback done();
@@ -168,6 +237,7 @@ export component Dialog inherits Rectangle {
         opacity: Theme.reduced-motion ? root.up : 1;
         height: inside.preferred-height;
         background: Theme.chrome;
+        border-width: Theme.edge; border-color: Theme.foreground;
         TouchArea { enabled: root.open; }
         inside := VerticalLayout {
             padding: Theme.margin; padding-bottom: 24px; spacing: 12px;
@@ -211,11 +281,11 @@ export component ToggleRow inherits Rectangle {
     state := Text { x: parent.width - Theme.margin - 56px - 12px - self.width; text: root.on ? @tr("On") : @tr("Off"); color: Theme.subtle; font-size: Theme.text-secondary; }
     Rectangle {
         x: parent.width - Theme.margin - 56px; width: 56px; height: 28px;
-        background: root.on ? Theme.accent : transparent;
+        background: root.on ? Theme.fill : transparent;
         border-width: root.on ? 0px : Theme.border; border-color: Theme.foreground;
         Rectangle {
             x: root.on ? 34px : 6px; width: 16px; height: 16px;
-            background: root.on ? Theme.on-accent : Theme.foreground;
+            background: root.on ? Theme.on-fill : Theme.foreground;
             animate x { duration: Pace.below; easing: Theme.ease-enter; }
         }
     }
@@ -240,4 +310,48 @@ export component RadioRow inherits Rectangle {
     }
     words := Text { x: Theme.margin + 40px; width: parent.width - self.x - Theme.margin; text: root.text; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
     touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+// How much of something: a line as full as it is.
+export component Bar inherits HorizontalLayout {
+    in property <float> value;
+    in property <bool> low;
+    padding-left: Theme.margin; padding-right: Theme.margin; padding-top: 8px; padding-bottom: 8px;
+    Rectangle {
+        height: 8px; background: Theme.pressed;
+        border-width: Theme.high-contrast ? 1px : 0px; border-color: Theme.foreground;
+        Rectangle { x: 0; width: parent.width * clamp(root.value, 0, 1); background: root.low ? Theme.danger : Theme.accent-text; }
+    }
+}
+
+// A value from 0 to 1, under the finger. With a `step`, only its multiples.
+export component Slide inherits Rectangle {
+    in property <string> label;
+    in property <image> glyph;
+    in property <float> value;
+    in property <float> step;
+    callback moved(float);
+    private property <float> by: root.step > 0 ? root.step : 0.1;
+    private property <length> left: root.glyph.width > 0 ? Theme.margin + Theme.icon + Theme.margin : Theme.margin;
+    height: Theme.control;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: round(root.value * 100);
+    accessible-value-minimum: 0; accessible-value-maximum: 100; accessible-value-step: root.by * 100;
+    accessible-action-increment => { root.moved(min(1, root.value + root.by)); }
+    accessible-action-decrement => { root.moved(max(0, root.value - root.by)); }
+    if root.glyph.width > 0: Pic { x: Theme.margin; source: root.glyph; }
+    track := Rectangle {
+        x: root.left; width: parent.width - self.x - Theme.gap-group; height: 4px; background: Theme.line;
+        Rectangle { x: 0; width: parent.width * root.value; background: Theme.accent-text; }
+    }
+    Rectangle { x: track.x + track.width * root.value - 6px; width: 12px; height: 28px; background: Theme.foreground; }
+    TouchArea {
+        x: track.x - 12px; width: parent.width - self.x;
+        function at(p: length) {
+            root.moved(root.step > 0 ? round(clamp((p - 12px) / track.width, 0, 1) / root.step) * root.step : clamp((p - 12px) / track.width, 0, 1));
+        }
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { self.at(self.mouse-x); } }
+        moved => { self.at(self.mouse-x); }
+    }
 }

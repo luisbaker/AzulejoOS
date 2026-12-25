@@ -46,7 +46,7 @@ fn flow(d: &Driver, language: &str, theme: &str) {
     d.press(from.0, from.1);
     d.drag(from, middle);
     let x = d.place(&ui, people).0;
-    assert!((270. ..320.).contains(&x), "the next page follows the finger: {x}");
+    assert!((338. ..388.).contains(&x), "the next page follows the finger: {x}");
     if theme == "dark" { d.shot(&format!("motion-6-pivot-{language}")) }
     d.drag(middle, (380., 700.));
     d.release(380., 700.);
@@ -61,7 +61,9 @@ fn flow(d: &Driver, language: &str, theme: &str) {
     d.shot(&format!("telefone-{language}-{theme}-8"));
     d.back();
     assert_eq!(ui.get_tab(), 2, "Back returns to the same part");
-    d.tap(&ui, t("call Mum (example)", "ligar a Mãe (exemplo)"));
+    // Looked at soon: the example network answers after a second of real time.
+    d.tap_only(&ui, t("call Mum (example)", "ligar a Mãe (exemplo)"));
+    d.wait(40);
     assert!(d.shows(&ui, t("ringing", "a chamar")));
     d.wait(1300);
     assert!(ui.get_call().state.starts_with("0:0"), "{}", ui.get_call().state);

@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: MIT
 // The start screen: live tiles, all apps, the panel, settings, and the lock.
 import { Theme, App, Icons } from "@azulejo";
-import { Button, Dialog, MenuRow, NavButton, Pace, Pics, StatusBar } from "parts.slint";
+import { Button, Dialog, MenuRow, NavButton, Pace, Pics, Status, StatusBar } from "parts.slint";
 import { Lock, Waiting } from "lock.slint";
 import { Board, TileData } from "start.slint";
 import { AppList, AppRow, Letter, Letters } from "apps.slint";
-import { Notice, Panel, Switch } from "panel.slint";
-import { Settings } from "settings.slint";
-export { Theme, App, Pics }
+import { Banner, Notice, Panel, Switch } from "panel.slint";
+import { Device, Settings } from "settings.slint";
+export { Theme, App, Icons, Pics, Device }
 
 export component MainWindow inherits Window {
     in property <string> time;
     in property <string> date;
-    in property <int> battery: -1;
-    in property <bool> charging;
-    in property <bool> wifi;
-    in property <bool> bluetooth;
-    in property <string> version;
+    in property <string> day;           // "25 Dec"
+    in property <Status> status: { battery: -1 };
 
     // ---- the lock
     in-out property <bool> locked: true;
@@ -69,6 +66,7 @@ export component MainWindow inherits Window {
     in property <[Switch]> switches;
     in property <bool> has-light;
     in-out property <float> light;
+    in-out property <Notice> banner;    // a new one, at the top; id 0: none
     callback open-notice(int);
     callback dismiss(int);
     callback clear-notices();
@@ -76,16 +74,18 @@ export component MainWindow inherits Window {
     callback lighten(float);
 
     // ---- settings
-    in property <[string]> languages: ["English", "Português"];
-    in property <int> language;
-    in property <bool> clock;
-    callback colour(int);
-    callback set-light(bool);
-    callback set-still(bool);
-    callback set-large(bool);
-    callback set-clock(bool);
-    callback speak(int);
     callback power(string);
+    // The page of the settings; none: the first one. The two before it are for
+    // Back, and "-" is where the settings were opened from.
+    in-out property <string> place;
+    private property <string> place-before: "-";
+    private property <string> place-first: "-";
+    private property <string> found-setting;
+    public function go(place: string) { root.place-first = root.place-before; root.place-before = root.place; root.place = place; keys.focus(); }
+    public function settings-back() {
+        if (root.place-before == "-") { root.page = root.page-before; return; }
+        root.place = root.place-before; root.place-before = root.place-first; root.place-first = "-"; keys.focus();
+    }
 
     // 0 the tiles, 1 all apps, 2 the settings
     in-out property <int> page;
@@ -111,7 +111,7 @@ export component MainWindow inherits Window {
     function clear-search() { root.search = ""; root.searched(""); keys.focus(); }
     // All that is open over a page.
     public function close-all() {
-        root.reach = false; root.question = ""; root.menu-app = ""; root.letters-open = false; root.panel = false; root.said = "";
+        root.reach = false; root.question = ""; root.menu-app = ""; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
         if (root.search != "") { root.clear-search(); }
         if (root.editing) { root.finish(); }
         keys.focus();
@@ -125,7 +125,12 @@ export component MainWindow inherits Window {
         if (root.away) { root.read = root.slide; }  // nobody sees it move
         root.arrive();
     }
-    public function settings() { root.panel = false; if (root.page != 2) { root.page-before = root.page; } root.page = 2; }
+    public function settings(place: string) {
+        root.panel = false;
+        if (root.page != 2) { root.page-before = root.page; }
+        root.place = place; root.place-before = "-"; root.place-first = "-"; root.found-setting = "";
+        root.page = 2;
+    }
     // One step, as the table in docs/DESIGN.md has it.
     public function back() {
         if (root.locked) {
@@ -138,7 +143,7 @@ export component MainWindow inherits Window {
         else if (root.panel) { root.panel = false; }
         else if (root.editing) { root.finish(); }
         else if (root.page == 1 && root.search != "") { root.clear-search(); }
-        else if (root.page == 2) { root.page = root.page-before; }
+        else if (root.page == 2) { root.settings-back(); }
         else if (root.page == 1) { root.page = 0; }
         else { root.top-count += 1; }
     }
@@ -192,7 +197,7 @@ export component MainWindow inherits Window {
     // to it; only its look moves.
     private property <float> found: 1;
     animate found { duration: root.jump ? 0ms : Pace.page; easing: Theme.ease-enter; }
-    function search-apps() {
+    public function search-apps() {
         root.close-all();
         root.jump = true;
         root.found = 0; root.page = 1;
@@ -201,6 +206,7 @@ export component MainWindow inherits Window {
         root.found = 1;
         root.find-count += 1;
     }
+    changed panel => { if (root.panel) { root.banner = { id: 0 }; } }
     changed page => { if (root.page != 1) { keys.focus(); } }   // the search may have it
 
     forward-focus: keys;
@@ -298,8 +304,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     StatusBar {
-                        percent: root.panel;
-                        time: root.time; battery: root.battery; charging: root.charging; wifi: root.wifi; bluetooth: root.bluetooth;
+                        time: root.time; status: root.status;
                         accessible-role: button;
                         accessible-label: @tr("Notifications and quick settings");
                         accessible-action-default => { root.panel = !root.panel; }
@@ -309,13 +314,11 @@ export component MainWindow inherits Window {
                     x: (1 - root.settings-in) * 90px * Pace.way; opacity: root.settings-in;
                     y: Theme.status-height; width: root.width; height: parent.height - self.y;
                     visible: !root.panel || !body.covered;
-                    languages: root.languages; language: root.language; clock: root.clock; version: root.version;
-                    colour(i) => { root.colour(i); }
-                    set-light(on) => { root.set-light(on); }
-                    set-still(on) => { root.set-still(on); }
-                    set-large(on) => { root.set-large(on); }
-                    set-clock(on) => { root.set-clock(on); }
-                    speak(i) => { root.speak(i); }
+                    place: root.place; find <=> root.found-setting; brightness: root.light;
+                    go(id) => { root.go(id); }
+                    back => { root.settings-back(); }
+                    typed => { keys.focus(); }
+                    lighten(to) => { root.light = to; root.lighten(to); }
                     ask(what) => { root.question = what; }
                 }
                 if root.letters-open: Letters {
@@ -329,14 +332,14 @@ export component MainWindow inherits Window {
                     pull(y) => { root.pull(0px, y); }
                     let-go => { root.let-go(); }
                     y: Theme.status-height; height: parent.height - self.y;
-                    notices: root.notices; switches: root.switches; has-light: root.has-light; light <=> root.light;
+                    notices: root.notices; switches: root.switches; status: root.status; day: root.day; has-light: root.has-light; light: root.light;
                     close => { root.panel = false; }
                     open(id) => { root.panel = false; root.open-notice(id); }
                     dismiss(id) => { root.dismiss(id); }
                     clear => { root.clear-notices(); }
-                    toggle(id) => { root.toggle(id); }
+                    toggle(id) => { if (id == "settings") { root.settings(""); } else { root.toggle(id); } }
+                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "settings" ? "" : id); }
                     lighten(to) => { root.light = to; root.lighten(to); }
-                    settings => { root.settings(); }
                 }
                 if root.menu-app != "": Rectangle {
                     background: Theme.dim;
@@ -345,6 +348,7 @@ export component MainWindow inherits Window {
                         x: 80px; width: 320px; height: items.preferred-height;
                         y: clamp(root.menu-y - self.height - 16px, Theme.status-height + 8px, parent.height - self.height - 8px);
                         background: Theme.chrome;
+                        border-width: Theme.edge; border-color: Theme.foreground;
                         TouchArea { }
                         items := VerticalLayout {
                             MenuRow {
@@ -357,9 +361,10 @@ export component MainWindow inherits Window {
                 }
                 if root.said != "": Rectangle {
                     x: 0; width: 100%;
-                    y: parent.height - self.height - (root.page == 1 ? Theme.bar-height : 0px);
+                    y: parent.height - self.height;
                     height: max(56px, words.preferred-height + 24px);
-                    background: Theme.accent;
+                    background: Theme.tile;
+                    border-width: Theme.edge; border-color: Theme.foreground;
                     TouchArea { clicked => { root.said = ""; } }
                     words := Text {
                         x: Theme.margin; width: parent.width - 2 * Theme.margin - (root.can-undo ? 112px : 0px);
@@ -378,13 +383,18 @@ export component MainWindow inherits Window {
                     private property <string> now: root.said;
                     changed now => { gone.restart(); }
                 }
+                if root.banner.id != 0 && !root.panel: Banner {
+                    y: Theme.status-height; data: root.banner;
+                    open => { root.open-notice(root.banner.id); }
+                    gone => { root.banner = { id: 0 }; }
+                }
                 if root.question != "" || root.asked > 0: Dialog {
                     private property <string> what: root.question != "" ? root.question : root.last-question;
                     open: root.question != "";
                     title: self.what == "reboot" ? @tr("Restart the phone?") : self.what == "poweroff" ? @tr("Turn off the phone?") : @tr("Uninstall {}?", root.menu-name);
                     text: self.what == "uninstall" ? @tr("What it stored is kept.") : @tr("Text you haven't saved in an app may be lost.");
                     action: self.what == "reboot" ? @tr("restart") : self.what == "poweroff" ? @tr("turn off") : @tr("uninstall");
-                    fill: self.what == "uninstall" ? Theme.danger-fill : Theme.accent;
+                    fill: self.what == "uninstall" ? Theme.danger-fill : Theme.fill;
                     done => {
                         if (root.question == "uninstall") { root.uninstall(root.menu-app); } else { root.power(root.question); }
                         root.question = ""; root.menu-app = "";
@@ -398,7 +408,7 @@ export component MainWindow inherits Window {
             width: 100%; height: 100%;
             y: (root.lock-in - 1) * self.height * Pace.way; opacity: Theme.reduced-motion ? root.lock-in : 1;
             live: root.locked;
-            time: root.time; date: root.date; battery: root.battery; charging: root.charging; wifi: root.wifi; bluetooth: root.bluetooth;
+            time: root.time; date: root.date; status: root.status;
             waiting: root.waiting; emergency-text: root.emergency-text;
             asking <=> root.asking; pin <=> root.pin; emergency <=> root.emergency;
             wrong: root.wrong; checking: root.checking; seconds: root.seconds;
@@ -416,12 +426,12 @@ export component MainWindow inherits Window {
                 tapped => { root.back(); }
             }
             if !root.locked: NavButton {
-                x: parent.width / 3; width: parent.width / 3; glyph: Pics.start; label: @tr("Start");
+                x: parent.width / 3; width: parent.width / 3; glyph: Icons.start; label: @tr("Start");
                 tapped => { root.home(); }
                 hold => { root.reach = !root.reach; }
             }
             if !root.locked: NavButton {
-                x: parent.width * 2 / 3; width: parent.width / 3; glyph: Pics.search; label: @tr("Search");
+                x: parent.width * 2 / 3; width: parent.width / 3; glyph: Icons.search; label: @tr("Search");
                 tapped => { root.search-apps(); }
             }
         }

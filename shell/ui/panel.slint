@@ -1,123 +1,211 @@
 // SPDX-License-Identifier: MIT
-// Notifications, brightness and the switches. Only what this phone really has.
+// The panel from above: switches, brightness, then what is new, by app. Only
+// what this phone really has.
 import { Theme, Icons } from "@azulejo";
-import { Pace, Pic, Pics, Press } from "parts.slint";
+import { Pace, Pic, Pics, Press, Slide, Status } from "parts.slint";
 
-export struct Notice { id: int, app: string, icon: image, title: string, text: string, at: string }
+export struct Notice { id: int, app: string, first: bool, icon: image, title: string, text: string, at: string }
 export struct Switch { id: string, name: string, icon: image, on: bool }
 
 component TextButton inherits Rectangle {
     in property <string> text;
-    in property <color> ink: Theme.foreground;
+    in property <image> glyph;
     callback tapped();
     width: words.preferred-width + 2 * Theme.margin; height: Theme.control;
     background: touch.pressed ? Theme.pressed : transparent;
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => { root.tapped(); }
-    words := Text { text: root.text; color: root.ink; font-size: Theme.text-body; }
+    words := HorizontalLayout {
+        alignment: center; spacing: 4px;
+        Text { text: root.text; color: Theme.accent-text; font-size: Theme.text-body; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: root.glyph; colorize: Theme.accent-text; } }
+    }
     touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+component QuickTile inherits Rectangle {
+    in property <Switch> data;
+    callback tapped();
+    callback hold();
+    private property <color> ink: root.data.on ? Theme.on-fill : Theme.foreground;
+    background: touch.pressed ? Theme.pressed : root.data.on ? Theme.fill : Theme.chrome;
+    border-width: root.data.on ? 0px : Theme.edge; border-color: Theme.foreground;
+    accessible-role: button;
+    accessible-label: root.data.name;
+    accessible-checkable: root.data.id != "settings"; accessible-checked: root.data.on;
+    accessible-action-default => { root.tapped(); }
+    accessible-action-expand => { root.hold(); }
+    Pic { x: 8px; y: 8px; width: 20px * Theme.text-scale; source: root.data.icon; colorize: root.ink; }
+    Text { x: 8px; y: parent.height - self.height - 6px; width: parent.width - 12px; text: root.data.name; color: root.ink; font-size: Theme.text-caption; wrap: word-wrap; height: min(self.preferred-height, Theme.text-caption * 2.8); vertical-alignment: bottom; overflow: elide; accessible-role: none; }
+    touch := Press { tapped => { root.tapped(); } hold => { root.hold(); } }
+}
+
+component Card inherits Rectangle {
+    in property <Notice> data;
+    callback open();
+    callback dismiss();
+    height: inside.preferred-height;
+    // It says these as it moves: its app stays above.
+    if root.data.first: Text {
+        x: Theme.margin; y: 12px; text: root.data.app; color: Theme.foreground; font-size: Theme.text-body; font-weight: Theme.weight-strong; accessible-role: none;
+    }
+    if root.data.first: Rectangle { x: Theme.margin; y: heading.height - 1px; width: parent.width - 2 * Theme.margin; height: 1px; background: Theme.line; }
+    inside := VerticalLayout {
+        heading := Rectangle { height: root.data.first ? 24px + Theme.text-body * 1.4 : 0px; }
+        SwipeGestureHandler {
+            handle-swipe-right: true;
+            swiped => { root.dismiss(); }
+            height: words.preferred-height;
+            Rectangle {
+                x: max(0px, parent.swiping ? parent.current-position.x - parent.pressed-position.x : 0px);
+                background: touch.pressed ? Theme.pressed : transparent;
+                accessible-role: button;
+                accessible-label: root.data.title + ", " + root.data.text + ", " + root.data.app;
+                accessible-action-default => { root.open(); }
+                accessible-action-decrement => { root.dismiss(); }
+                Rectangle {
+                    x: Theme.margin; y: 12px; width: 40px; height: 40px;
+                    background: Theme.tile; border-width: Theme.edge; border-color: Theme.foreground;
+                    Pic { source: root.data.icon.width > 0 ? root.data.icon : Pics.notices; colorize: Theme.on-accent; }
+                }
+                words := HorizontalLayout {
+                    padding: 12px; padding-left: 72px; padding-right: Theme.margin; spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1; alignment: start; spacing: 2px;
+                        Text { text: root.data.title; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; max-height: Theme.text-body * 2.8; overflow: elide; }
+                        if root.data.text != "": Text { text: root.data.text; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; max-height: Theme.text-secondary * 2.8; overflow: elide; }
+                    }
+                    Text { text: root.data.at; color: Theme.subtle; font-size: Theme.text-caption; }
+                }
+                touch := TouchArea { clicked => { root.open(); } }
+            }
+        }
+    }
+}
+
+// A new notification, at the top for a while. A tap opens it; a swipe to the
+// right or up leaves it on the panel.
+export component Banner inherits Rectangle {
+    in property <Notice> data;
+    callback open();
+    callback gone();
+    private property <float> come;
+    init => { root.come = 1; }
+    animate come { duration: Pace.below; easing: Theme.ease-enter; }
+    height: words.preferred-height;
+    clip: true;
+    swipe := SwipeGestureHandler {
+        handle-swipe-right: true; handle-swipe-up: true;
+        swiped => { root.gone(); }
+        Rectangle {
+            x: max(0px, swipe.swiping ? swipe.current-position.x - swipe.pressed-position.x : 0px);
+            y: (root.come - 1) * parent.height * Pace.way; opacity: Pace.way == 0 ? root.come : 1;
+            background: Theme.chrome; border-width: Theme.edge; border-color: Theme.foreground;
+            accessible-role: button;
+            accessible-label: root.data.title + ", " + root.data.text + ", " + root.data.app;
+            accessible-action-default => { root.open(); }
+            Rectangle {
+                x: Theme.margin; y: 16px; width: 40px; height: 40px; background: Theme.tile; border-width: Theme.edge; border-color: Theme.foreground;
+                Pic { source: root.data.icon.width > 0 ? root.data.icon : Pics.notices; colorize: Theme.on-accent; }
+            }
+            words := VerticalLayout {
+                padding: 16px; padding-left: 72px; spacing: 2px;
+                Text { text: root.data.title; color: Theme.foreground; font-size: Theme.text-body; font-weight: Theme.weight-strong; overflow: elide; accessible-role: none; }
+                Text { text: root.data.text == "" ? root.data.app : root.data.text; color: Theme.subtle; font-size: Theme.text-secondary; overflow: elide; accessible-role: none; }
+            }
+            TouchArea { clicked => { root.open(); } }
+        }
+    }
+    show := Timer { interval: 6s; running: true; triggered => { root.gone(); } }
+    private property <int> which: root.data.id;
+    changed which => { show.restart(); }
 }
 
 export component Panel inherits Rectangle {
     in property <[Notice]> notices;
-    in property <[Switch]> switches;
+    in property <[Switch]> switches;    // the first four show, the others when asked
+    in property <Status> status;
+    in property <string> day;           // "25 Dec"
     in property <bool> has-light;
-    in-out property <float> light;      // brightness, 0 to 1
+    in property <float> light;          // brightness, 0 to 1
     callback close();
     callback open(int);
     callback dismiss(int);
     callback clear();
     callback toggle(string);
+    callback hold(string);
     callback lighten(float);
-    callback settings();
     in property <float> down: 1;        // how much of it has come
     in property <bool> held;            // by a finger
     callback pull(length);              // it takes the panel back up
     callback let-go();
     private property <bool> fades: Theme.reduced-motion && !root.held;
-    private property <int> lines: ceil(root.switches.length / 4);
-    private property <length> switches-y: root.height - 56px - root.lines * 80px;
-    private property <length> light-y: root.switches-y - (root.has-light ? 64px : 0px);
+    private property <bool> expanded;
+    private property <int> shown: root.expanded ? root.switches.length : min(4, root.switches.length);
+    private property <length> tile: 20px + 20px * Theme.text-scale + Theme.text-caption * 2.8;
+    private property <int> across: Theme.text-scale < 1.5 ? 4 : 2;
+    private property <length> tiles-y: Theme.text-caption * 1.4 + 12px;
+    private property <length> light-y: root.tiles-y + ceil(root.shown / root.across) * (root.tile + Theme.tile-gap);
+    private property <length> links-y: root.light-y + (root.has-light ? Theme.control : 0px);
+    private property <length> handle: 24px;
     clip: true;
-    body := Rectangle {
-        y: root.fades ? 0px : (root.down - 1) * parent.height; height: parent.height;
+    Rectangle {
+        // It opens downwards, like a blind: the switches are there at once.
+        y: 0; height: root.fades ? parent.height : root.down * parent.height;
+        clip: true;
         opacity: root.fades ? root.down : 1;
         background: Theme.background;
         SwipeGestureHandler {
+            y: 0; height: root.height;
             handle-swipe-up: true;
             moved => { if (self.swiping) { root.pull(self.current-position.y - self.pressed-position.y); } }
             swiped => { root.close(); root.let-go(); }
             cancelled => { root.let-go(); }
-            Text { x: Theme.margin; y: 12px; text: @tr("notifications"); color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; }
-            if root.notices.length > 0: TextButton { x: parent.width - self.width; y: 4px; text: @tr("clear all"); ink: Theme.accent-text; tapped => { root.clear(); } }
-            if root.notices.length == 0: Text { x: Theme.margin; y: 68px; text: @tr("Nothing new"); color: Theme.subtle; font-size: Theme.text-subheading; }
+            Text { x: Theme.corner; y: 0; width: parent.width / 2; text: root.status.operator + " " + root.status.tech; color: Theme.foreground; font-size: Theme.text-caption; overflow: elide; }
+            Text { x: parent.width / 2; y: 0; width: parent.width / 2 - Theme.corner; horizontal-alignment: right; text: (root.status.battery < 0 ? "" : root.status.battery + "%    ") + root.day; color: Theme.foreground; font-size: Theme.text-caption; }
+            for s[i] in root.switches: QuickTile {
+                visible: i < root.shown;
+                x: Theme.margin-start + mod(i, root.across) * (self.width + Theme.tile-gap);
+                y: root.tiles-y + (i < root.shown ? floor(i / root.across) : 0) * (root.tile + Theme.tile-gap);
+                width: (root.width - 2 * Theme.margin-start - (root.across - 1) * Theme.tile-gap) / root.across; height: root.tile;
+                data: s;
+                tapped => { root.toggle(s.id); }
+                hold => { root.hold(s.id); }
+            }
+            if root.has-light: Slide { y: root.light-y; label: @tr("Brightness"); glyph: Pics.brightness; value: root.light; moved(to) => { root.lighten(to); } }
+            if root.notices.length > 0: TextButton { x: 0; y: root.links-y; text: @tr("Clear all"); glyph: Icons.close; tapped => { root.clear(); } }
+            if root.switches.length > 4: TextButton { x: parent.width - self.width; y: root.links-y; text: root.expanded ? @tr("Collapse") : @tr("Expand"); glyph: root.expanded ? Pics.up : Pics.down; tapped => { root.expanded = !root.expanded; } }
+            if root.notices.length == 0: Text { x: Theme.margin; y: root.links-y + Theme.control + 16px; text: @tr("Nothing new"); color: Theme.subtle; font-size: Theme.text-subheading; }
         }
         Flickable {
-            y: 60px; height: max(0px, root.light-y - 72px);
+            y: root.links-y + Theme.control; height: max(0px, root.height - self.y - root.handle);
+            // Without them, a finger here is for the panel.
+            visible: root.notices.length > 0;
             content-width: self.width; content-height: cards.preferred-height;
             cards := VerticalLayout {
-                y: 0; width: root.width; padding-left: 12px; padding-right: 12px; spacing: Theme.gap; alignment: start;
-                for n in root.notices: SwipeGestureHandler {
-                    handle-swipe-right: true;
-                    swiped => { root.dismiss(n.id); }
-                    height: card.preferred-height;
-                    Rectangle {
-                        x: max(0px, parent.swiping ? parent.current-position.x - parent.pressed-position.x : 0px);
-                        background: card-touch.pressed ? Theme.pressed : Theme.chrome;
-                        accessible-role: button;
-                        accessible-label: n.title + ", " + n.text + ", " + n.app;
-                        accessible-action-default => { root.open(n.id); }
-                        accessible-action-decrement => { root.dismiss(n.id); }
-                        card := VerticalLayout {
-                            padding: 12px; padding-left: 48px; spacing: 2px;
-                            HorizontalLayout {
-                                spacing: 8px;
-                                Text { horizontal-stretch: 1; text: n.title; color: Theme.foreground; font-size: Theme.text-body; font-weight: Theme.weight-strong; overflow: elide; }
-                                Text { text: n.at; color: Theme.subtle; font-size: Theme.text-caption; }
-                            }
-                            if n.text != "": Text { text: n.text; color: Theme.foreground; font-size: Theme.text-secondary; wrap: word-wrap; max-height: Theme.text-secondary * 2.8; overflow: elide; }
-                            Text { text: n.app; color: Theme.subtle; font-size: Theme.text-secondary; overflow: elide; }
-                        }
-                        if n.icon.width > 0: Pic { x: 12px; y: 12px; source: n.icon; }
-                        card-touch := TouchArea { clicked => { root.open(n.id); } }
+                y: 0; width: root.width; alignment: start;
+                for n in root.notices: Card { data: n; open => { root.open(n.id); } dismiss => { root.dismiss(n.id); } }
+            }
+        }
+        Rectangle {
+            y: parent.height - self.height; height: root.handle;
+            background: Theme.tile; border-width: Theme.edge; border-color: Theme.foreground;
+            accessible-role: button;
+            accessible-label: @tr("Close");
+            accessible-action-default => { root.close(); }
+            Rectangle { y: 8px; width: 24px; height: 2px; background: Theme.on-accent; }
+            Rectangle { y: 13px; width: 24px; height: 2px; background: Theme.on-accent; }
+            TouchArea {
+                moved => { root.pull(min(0px, self.mouse-y - self.pressed-y)); }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        if (e.kind == PointerEventKind.up && self.mouse-y - self.pressed-y < -40px) { root.close(); }
+                        root.let-go();
                     }
                 }
+                clicked => { root.close(); }
             }
         }
-        if root.has-light: Rectangle {
-            y: root.light-y; height: 48px;
-            accessible-role: slider;
-            accessible-label: @tr("Brightness");
-            accessible-value: round(root.light * 100);
-            accessible-value-minimum: 0; accessible-value-maximum: 100; accessible-value-step: 10;
-            accessible-action-increment => { root.lighten(min(1, root.light + 0.1)); }
-            accessible-action-decrement => { root.lighten(max(0, root.light - 0.1)); }
-            Pic { x: 16px; source: Pics.brightness; }
-            track := Rectangle {
-                x: 56px; width: parent.width - 56px - 24px; height: 4px; background: Theme.line;
-                Rectangle { x: 0; width: parent.width * root.light; background: Theme.accent-text; }
-            }
-            Rectangle { x: track.x + track.width * root.light - 6px; width: 12px; height: 28px; background: Theme.foreground; }
-            TouchArea {
-                x: 44px; width: parent.width - 44px;
-                function at(p: length) { root.lighten(clamp((p - 12px) / track.width, 0, 1)); }
-                pointer-event(e) => { if (e.kind == PointerEventKind.down) { self.at(self.mouse-x); } }
-                moved => { self.at(self.mouse-x); }
-            }
-        }
-        for s[i] in root.switches: Rectangle {
-            x: 12px + mod(i, 4) * (self.width + 8px); y: root.switches-y + floor(i / 4) * 80px;
-            width: (root.width - 48px) / 4; height: 72px;
-            background: tile-touch.pressed ? Theme.pressed : s.on ? Theme.accent : Theme.chrome;
-            accessible-role: switch;
-            accessible-label: s.name;
-            accessible-checkable: true; accessible-checked: s.on;
-            accessible-action-default => { root.toggle(s.id); }
-            Pic { y: 12px; source: s.icon; colorize: s.on ? Theme.on-accent : Theme.foreground; }
-            Text { y: 42px; width: parent.width - 8px; horizontal-alignment: center; text: s.name; color: s.on ? Theme.on-accent : Theme.foreground; font-size: Theme.text-caption; overflow: elide; }
-            tile-touch := TouchArea { clicked => { root.toggle(s.id); } }
-        }
-        TextButton { x: 0; y: parent.height - 52px; text: @tr("all settings"); tapped => { root.settings(); } }
     }
 }
