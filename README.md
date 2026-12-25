@@ -60,7 +60,7 @@ The details of each one are in the [road map](docs/ROADMAP.md).
 
 | Folder | What it is |
 | --- | --- |
-| [`recovery/`](recovery) | The recovery: installs over USB, keeps two systems, needs no Android partitions of its own: [recovery/README.md](recovery/README.md) |
+| [`recovery/`](recovery) | The recovery: installs over USB, repairs, needs no Android partitions of its own: [recovery/README.md](recovery/README.md) |
 | [`system/`](system) | The recipe of the image, the session's files, and the test that starts it without a phone |
 | [`base/`](base) | What the system needs from Omamobile, with its licence: the Pixel's hardware support, kernel settings, graphics, modem, sound |
 | [`shell/`](shell) | The start screen with live tiles, all apps, settings and the lock |

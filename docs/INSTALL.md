@@ -6,7 +6,7 @@
 
 ## Before you start
 
-- **Everything on the phone is erased.** Android itself stays on slot A as the way back.
+- **Everything on the phone is erased.** To go back, install Android again with Google's own web tool.
 - **Emergency calls (112, 911) don't work.** Carry another phone.
 - **The phone's storage isn't encrypted.** Someone who finds it can read it.
 - The bootloader must be unlockable: *Settings > System > Developer options > OEM unlocking*. Phones sold by carriers often aren't.
