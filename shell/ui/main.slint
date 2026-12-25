@@ -1,270 +1,429 @@
 // SPDX-License-Identifier: MIT
-// The start screen: live tiles, all apps, settings, and the lock over them.
-import { Theme, App, Icons, Glyph, ListRow, MetroButton } from "@azulejo";
-export { Theme, App }
-
-export struct TileData {
-    id: string, name: string, icon: image,
-    count: int, title: string, body: string,
-}
-
-component Tile inherits Rectangle {
-    in property <TileData> data;
-    in property <bool> wide;
-    callback tapped();
-    background: Theme.accent;
-    clip: true;
-    accessible-role: button;
-    accessible-label: root.data.name;
-    accessible-action-default => { root.tapped(); }
-    transform-scale: touch.pressed ? 0.95 : 1;
-    animate transform-scale { duration: 90ms; }
-    private property <bool> news: root.data.title != "";
-    if !root.news || !root.wide: Image {
-        width: 56px; height: 56px; image-fit: contain;
-        source: root.data.icon; colorize: white;
-    }
-    if root.news && root.wide: Text {
-        x: 14px; y: 12px; width: parent.width - 28px;
-        text: root.data.title; color: white; font-size: 24px; font-weight: 300; overflow: elide;
-    }
-    if root.news && root.wide: Text {
-        x: 14px; y: 46px; width: parent.width - 28px; height: parent.height - 84px;
-        text: root.data.body; color: white; font-size: 16px; wrap: word-wrap; overflow: elide;
-    }
-    Text { x: 12px; y: parent.height - 30px; text: root.data.name; color: white; font-size: 15px; }
-    if root.data.count > 0: Text {
-        x: parent.width - self.width - 12px; y: parent.height - 42px;
-        text: root.data.count; color: white; font-size: 28px; font-weight: 300;
-    }
-    touch := TouchArea { clicked => { root.tapped(); } }
-}
-
-component Key inherits Rectangle {
-    in property <string> text;
-    in property <image> glyph;
-    in property <string> label: root.text;
-    callback tapped();
-    background: touch.pressed ? Theme.accent : #1f1f1f;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.tapped(); }
-    if root.glyph.width > 0: Glyph { source: root.glyph; }
-    Text { text: root.text; color: white; font-size: 32px; font-weight: 300; }
-    touch := TouchArea { clicked => { root.tapped(); } }
-}
-
-component Lock inherits Rectangle {
-    in property <string> time;
-    in property <string> date;
-    in property <string> status;
-    in-out property <bool> asking;
-    in-out property <string> pin;
-    in property <bool> wrong;
-    in property <bool> checking;
-    callback try(string);
-    background: black;
-    // Nothing under the lock is ever touched.
-    TouchArea {
-        moved => { if (self.pressed-y - self.mouse-y > 60px) { root.asking = true; } }
-        clicked => { root.asking = true; }
-    }
-    Rectangle {
-        width: 100%; height: 100%;
-        background: @linear-gradient(200deg, Theme.accent 0%, Theme.accent.darker(70%) 45%, black 80%);
-        opacity: 0.7;
-    }
-    Text { x: parent.width - self.width - Theme.margin; y: 10px; text: root.status; color: white; font-size: 15px; }
-    Text { x: 24px; y: root.asking ? 60px : parent.height - 270px; text: root.time; color: white; font-size: 96px; font-weight: 300; animate y { duration: 220ms; easing: ease-out; } }
-    Text { x: 28px; y: root.asking ? 176px : parent.height - 150px; text: root.date; color: white; font-size: 28px; font-weight: 300; animate y { duration: 220ms; easing: ease-out; } }
-    if root.asking: Rectangle {
-        y: parent.height - self.height;
-        height: 460px;
-        background: black;
-        Text {
-            y: 0px;
-            text: root.wrong ? @tr("That's not the PIN") : root.checking ? @tr("Checking") : @tr("Enter your PIN");
-            color: root.wrong ? Theme.danger : white; font-size: 18px;
-        }
-        HorizontalLayout {
-            y: 34px; height: 20px; alignment: center; spacing: 12px;
-            for i in root.pin.character-count: Rectangle { width: 14px; height: 14px; border-radius: 7px; background: white; }
-        }
-        for k[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9"]: Key {
-            x: 16px + mod(i, 3) * (parent.width - 24px) / 3;
-            y: 68px + floor(i / 3) * 94px;
-            width: (parent.width - 48px) / 3; height: 86px;
-            text: k;
-            tapped => { if (!root.checking) { root.pin += k; } }
-        }
-        Key {
-            x: 16px; y: 350px; width: (parent.width - 48px) / 3; height: 86px;
-            glyph: Icons.backspace; label: @tr("Delete all");
-            tapped => { root.pin = ""; }
-        }
-        Key {
-            x: 16px + (parent.width - 24px) / 3; y: 350px; width: (parent.width - 48px) / 3; height: 86px;
-            text: "0";
-            tapped => { if (!root.checking) { root.pin += "0"; } }
-        }
-        Key {
-            x: 16px + 2 * (parent.width - 24px) / 3; y: 350px; width: (parent.width - 48px) / 3; height: 86px;
-            glyph: Icons.check; label: @tr("Unlock");
-            tapped => { if (root.pin != "" && !root.checking) { root.try(root.pin); } }
-        }
-    }
-}
+// The start screen: live tiles, all apps, the panel, settings, and the lock.
+import { Theme, App, Icons } from "@azulejo";
+import { Button, Dialog, MenuRow, NavButton, Pace, Pics, StatusBar } from "parts.slint";
+import { Lock, Waiting } from "lock.slint";
+import { Board, TileData } from "start.slint";
+import { AppList, AppRow, Letter, Letters } from "apps.slint";
+import { Notice, Panel, Switch } from "panel.slint";
+import { Settings } from "settings.slint";
+export { Theme, App, Pics }
 
 export component MainWindow inherits Window {
-    in property <[TileData]> tiles;
     in property <string> time;
     in property <string> date;
-    in property <string> day;
-    in property <string> status;
+    in property <int> battery: -1;
+    in property <bool> charging;
+    in property <bool> wifi;
+    in property <bool> bluetooth;
     in property <string> version;
+
+    // ---- the lock
     in-out property <bool> locked: true;
     in-out property <bool> asking;
     in-out property <string> pin;
     in-out property <bool> wrong;
     in-out property <bool> checking;
-    // 0 the tiles, 1 all apps, 2 the settings
-    in-out property <int> page;
-    in property <[color]> colours: [#0078D7, #1BA1E2, #00ABA9, #339933, #A4C400, #F09609, #E51400, #D80073, #A200FF, #825A2C];
+    in-out property <int> seconds;
+    in-out property <bool> emergency;
+    in property <string> emergency-text;
+    in property <[Waiting]> waiting;
+    in-out property <string> after;     // the app to open once unlocked
+    callback try(string);
+    callback erase();
+
+    // ---- the tiles
+    in property <[TileData]> tiles;
+    in property <TileData> chosen;
+    in property <length> rows-end;
+    in-out property <bool> editing;
+    in-out property <bool> away;        // an app is over the tiles
+    callback launch(string);
+    callback choose(string);
+    callback drag(string, length, length);
+    callback drop();
+    callback resize();
+    callback unpin(string);
+    callback pin-tile(string);
+    callback undo();
+    callback shift(string, int);
+
+    // ---- the apps
+    in property <[AppRow]> rows;
+    in property <[Letter]> letters;
+    in-out property <string> search;
+    in-out property <bool> letters-open;
+    callback searched(string);
+    callback enter();
+    in-out property <string> menu-app;  // the app its menu is about
+    in-out property <string> menu-name;
+    in-out property <bool> menu-pinned;
+    in-out property <bool> menu-own;    // the user installed it
+    in-out property <length> menu-y;
+    callback open-menu(string);
+    callback uninstall(string);
+
+    // ---- the panel
+    in-out property <bool> panel;
+    in property <[Notice]> notices;
+    in property <[Switch]> switches;
+    in property <bool> has-light;
+    in-out property <float> light;
+    callback open-notice(int);
+    callback dismiss(int);
+    callback clear-notices();
+    callback toggle(string);
+    callback lighten(float);
+
+    // ---- settings
     in property <[string]> languages: ["English", "Português"];
     in property <int> language;
-    callback launch(string);
-    callback try(string);
-    callback colour(color);
+    in property <bool> clock;
+    callback colour(int);
+    callback set-light(bool);
+    callback set-still(bool);
+    callback set-large(bool);
+    callback set-clock(bool);
     callback speak(int);
     callback power(string);
+
+    // 0 the tiles, 1 all apps, 2 the settings
+    in-out property <int> page;
+    private property <int> page-before;
+    // Asked of the parts below, which aren't there under the lock.
+    private property <int> top-count;
+    private property <int> find-count;
+    private property <int> jump-count;
+    private property <int> jump-row;
+    in-out property <string> question;  // "reboot", "poweroff" or "uninstall"
+    in-out property <bool> reach;       // all moved down, to the thumb
+    in-out property <string> said;
+    in-out property <bool> can-undo;
 
     title: "AzulejoOS";
     preferred-width: 480px;
     preferred-height: 1040px;
-    background: black;
+    background: root.locked ? black : Theme.background;
     default-font-family: Theme.font;
-    default-font-size: 17px;
+    default-font-size: Theme.text-body;
 
-    private property <length> cell: (root.width - 2 * 12px - 8px) / 2;
+    public function finish() { root.editing = false; root.drop(); root.choose(""); }
+    function clear-search() { root.search = ""; root.searched(""); keys.focus(); }
+    // All that is open over a page.
+    public function close-all() {
+        root.reach = false; root.question = ""; root.menu-app = ""; root.letters-open = false; root.panel = false; root.said = "";
+        if (root.search != "") { root.clear-search(); }
+        if (root.editing) { root.finish(); }
+        keys.focus();
+    }
+    public function rest() { root.emergency = false; root.asking = false; root.pin = ""; root.after = ""; }
+    public function home() {
+        if (root.locked) { return; }
+        root.close-all();
+        if (root.page == 0) { root.top-count += 1; }
+        root.page = 0;
+        if (root.away) { root.read = root.slide; }  // nobody sees it move
+        root.arrive();
+    }
+    public function settings() { root.panel = false; if (root.page != 2) { root.page-before = root.page; } root.page = 2; }
+    // One step, as the table in docs/DESIGN.md has it.
+    public function back() {
+        if (root.locked) {
+            if (root.emergency) { root.emergency = false; } else { root.rest(); }
+        }
+        else if (root.reach) { root.reach = false; }
+        else if (root.question != "") { root.question = ""; }
+        else if (root.menu-app != "") { root.menu-app = ""; }
+        else if (root.letters-open) { root.letters-open = false; }
+        else if (root.panel) { root.panel = false; }
+        else if (root.editing) { root.finish(); }
+        else if (root.page == 1 && root.search != "") { root.clear-search(); }
+        else if (root.page == 2) { root.page = root.page-before; }
+        else if (root.page == 1) { root.page = 0; }
+        else { root.top-count += 1; }
+    }
+    changed locked => {
+        root.close-all();
+        if (root.locked) { root.rest(); root.page = 0; root.there = false; root.away = false; }
+    }
 
-    // ---- the status bar
-    if !root.locked: Text { x: Theme.margin; y: 8px; text: root.status; color: white; font-size: 14px; }
-    if !root.locked: Text { x: parent.width - self.width - Theme.margin; y: 8px; text: root.time; color: white; font-size: 14px; }
+    // ---- motion. What the user does counts at once; these only follow.
+    // Whether the page under everything is there. It turns away for an app
+    // and comes back after it, or after the lock.
+    out property <bool> there;
+    in-out property <bool> active: true;    // the window has the keyboard
+    public function leave() { root.away = true; root.there = false; root.panel = false; keys.focus(); }
+    public function arrive() { root.away = false; }
+    Timer { interval: 16ms; running: !root.locked && !root.away && !root.there; triggered => { root.there = true; } }
+    // The app didn't come: nothing took the keyboard from here.
+    Timer { interval: 3s; running: root.away && root.active; triggered => { root.arrive(); } }
 
-    if !root.locked: SwipeGestureHandler {
-        y: 34px; height: parent.height - self.y;
-        handle-swipe-left: root.page < 1;
-        handle-swipe-right: root.page > 0;
-        swiped => { root.page = self.current-position.x < self.pressed-position.x ? 1 : 0; }
+    // A finger that moves the pages (x) or the panel (y).
+    private property <length> pull-x;
+    private property <length> pull-y;
+    private property <bool> pulling-x;
+    private property <bool> pulling-y;
+    function pull(x: length, y: length) {
+        root.pull-x = x; root.pull-y = y;
+        if (!root.pulling-x && !root.pulling-y) {
+            if (abs(x / 1px) > abs(y / 1px)) { root.pulling-x = true; } else { root.pulling-y = true; }
+        }
+    }
+    function let-go() { root.pulling-x = false; root.pulling-y = false; }
+    private property <float> under: root.page == 2 ? root.page-before : root.page;    // the settings come over a page
+    private property <bool> jump;       // to be seen at once
+    private property <float> read;      // what is read while `jump` stays so
+    // 0 the tiles, 1 all apps.
+    private property <float> slide: root.pulling-x ? clamp(root.under - root.pull-x / root.width, 0, 1) : root.under;
+    animate slide { duration: root.pulling-x || root.jump || !root.there ? 0ms : Pace.settle; easing: Theme.ease-enter; }
+    private property <length> room: root.height - Theme.nav-height - Theme.status-height;
+    private property <float> panel-down: root.pulling-y ? clamp((root.panel ? 1 : 0) + root.pull-y / root.room, 0, 1) : root.panel ? 1 : 0;
+    animate panel-down { duration: root.pulling-y ? 0ms : root.panel ? Pace.page : Pace.out; easing: Theme.ease-enter; }
+    private property <float> settings-in: root.page == 2 ? 1 : 0;
+    animate settings-in { duration: root.page == 2 ? Pace.page : Pace.out; easing: root.page == 2 ? Theme.ease-enter : Theme.ease-leave; }
+    // The lock goes up when the PIN is right; it comes at once.
+    private property <float> lock-in: root.locked ? 1 : 0;
+    animate lock-in { duration: root.locked ? 0ms : Pace.page; easing: Theme.ease-enter; }
+    private property <float> asked: root.question != "" ? 1 : 0;
+    animate asked { duration: root.question != "" ? 0ms : Pace.out; }
+    private property <string> last-question;    // what a question that goes down still says
+    changed question => { if (root.question != "") { root.last-question = root.question; } }
+    // The search key puts the list in its place at once, as what is typed goes
+    // to it; only its look moves.
+    private property <float> found: 1;
+    animate found { duration: root.jump ? 0ms : Pace.page; easing: Theme.ease-enter; }
+    function search-apps() {
+        root.close-all();
+        root.jump = true;
+        root.found = 0; root.page = 1;
+        root.read = root.slide + root.found;
+        root.jump = false;
+        root.found = 1;
+        root.find-count += 1;
+    }
+    changed page => { if (root.page != 1) { keys.focus(); } }   // the search may have it
 
-        // ---- the tiles
-        board := Flickable {
-            x: root.page == 0 ? 0px : -root.width;
-            animate x { duration: 260ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
-            width: root.width; height: parent.height;
-            content-width: root.width;
-            content-height: max(self.height, 12px + (3 + ceil((root.tiles.length - 1) / 2)) * (root.cell + 8px) + 80px);
-            // The clock, as wide as the screen.
-            Rectangle {
-                x: 12px; y: 12px; width: 2 * root.cell + 8px; height: root.cell;
-                background: Theme.accent;
-                Text { x: 16px; y: 14px; text: root.time; color: white; font-size: 84px; font-weight: 300; }
-                Text { x: 18px; y: parent.height - 48px; text: root.date; color: white; font-size: 22px; font-weight: 300; }
-            }
-            for t[i] in root.tiles: Tile {
-                // The first is wide; the others go two by two.
-                x: 12px + (i == 0 ? 0px : mod(i - 1, 2) * (root.cell + 8px));
-                y: 12px + (i == 0 ? 1 : 2 + floor((i - 1) / 2)) * (root.cell + 8px);
-                width: i == 0 ? 2 * root.cell + 8px : root.cell;
-                height: root.cell;
-                wide: true;
-                data: t;
-                tapped => { root.launch(t.id); }
-            }
-            TouchArea {
-                x: root.width - 68px; y: board.content-height - 68px; width: 56px; height: 56px;
-                accessible-role: button;
-                accessible-label: @tr("All apps");
-                accessible-action-default => { root.page = 1; }
-                clicked => { root.page = 1; }
-                Rectangle { width: 42px; height: 42px; border-radius: 21px; border-width: 2px; border-color: white; Glyph { source: Icons.arrow; } }
+    forward-focus: keys;
+    keys := FocusScope {
+        focus-changed-event(why) => {
+            if (why == FocusReason.window-activation) {
+                root.active = self.has-focus;
+                if (self.has-focus && root.away) { root.arrive(); }
             }
         }
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Back) { root.back(); return accept; }
+            return reject;
+        }
 
-        // ---- all apps
-        Rectangle {
-            x: root.page == 1 ? 0px : root.page == 0 ? root.width : -root.width;
-            animate x { duration: 260ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
-            width: root.width; height: parent.height;
-            Text { x: Theme.margin; y: 6px; text: @tr("apps"); color: white; font-size: 48px; font-weight: 300; }
-            Flickable {
-                y: 84px; height: parent.height - self.y; width: parent.width;
-                content-width: self.width;
-                content-height: rows.preferred-height;
-                rows := VerticalLayout {
-                    width: parent.width;
-                    alignment: start;
-                    for t in root.tiles: Rectangle {
-                        height: 64px;
-                        accessible-role: button;
-                        accessible-label: t.name;
-                        accessible-action-default => { root.launch(t.id); }
-                        Rectangle { x: Theme.margin; width: 50px; height: 50px; background: Theme.accent; Image { width: 28px; height: 28px; image-fit: contain; source: t.icon; colorize: white; } }
-                        Text { x: 82px; text: t.name; color: white; font-size: 24px; font-weight: 300; }
-                        TouchArea { clicked => { root.launch(t.id); } }
+        body := Rectangle {
+            y: 0; height: parent.height - Theme.nav-height;
+            clip: true;
+            if !root.locked: TouchArea { clicked => { root.reach = false; } }
+            Timer { interval: 8s; running: root.reach; triggered => { root.reach = false; } }
+            // What is under the panel and the pages over this one: gone once
+            // they have come, for the screen reader too.
+            private property <bool> over: root.panel || root.letters-open || root.page == 2;
+            private property <bool> covered;
+            changed over => { if (!self.over) { self.covered = false; } }
+            Timer { interval: 300ms; running: body.over && !body.covered; triggered => { body.covered = true; } }
+
+            // Made only when the phone is open: nothing of it is there under the lock.
+            if !root.locked: Rectangle {
+                y: root.reach ? 400px : 0px;
+                animate y { duration: Pace.below; easing: Theme.ease-enter; }
+                height: parent.height;
+
+                pages := SwipeGestureHandler {
+                    y: Theme.status-height; height: parent.height - self.y;
+                    visible: !body.covered;
+                    enabled: !root.editing;
+                    handle-swipe-left: root.page == 0;
+                    handle-swipe-right: root.page == 1;
+                    handle-swipe-down: root.page == 0 && board.at-top;
+                    swiped => {
+                        if (root.pulling-y) { root.panel = true; }
+                        else { root.page = self.current-position.x < self.pressed-position.x ? 1 : 0; }
+                        root.let-go();
                     }
+                    moved => { if (self.swiping) { root.pull(self.current-position.x - self.pressed-position.x, self.current-position.y - self.pressed-position.y); } }
+                    cancelled => { root.let-go(); }
+                    board := Board {
+                        x: -root.width * root.slide; there: root.there;
+                        width: root.width; height: parent.height;
+                        visible: root.slide < 1;
+                        tiles: root.tiles; chosen: root.chosen; rows-end: root.rows-end;
+                        time: root.time; date: root.date;
+                        editing <=> root.editing;
+                        private property <int> go: root.top-count;
+                        changed go => { self.to-top(); }
+                        launch(id) => { root.launch(id); }
+                        choose(id) => { root.choose(id); }
+                        drag(id, x, y) => { root.drag(id, x, y); }
+                        drop => { root.drop(); }
+                        resize => { root.resize(); }
+                        unpin => { root.unpin(root.chosen.id); }
+                        shift(id, by) => { root.shift(id, by); }
+                        finish => { root.finish(); }
+                        all-apps => { root.page = 1; }
+                    }
+                    list := AppList {
+                        private property <float> seen: root.there ? 1 : 0;
+                        animate seen { duration: root.there ? Pace.page : Pace.out; easing: root.there ? Theme.ease-enter : Theme.ease-leave; }
+                        x: root.width * (1 - root.slide) + ((1 - self.seen) * 40px + (1 - root.found) * 90px) * Pace.way;
+                        opacity: self.seen * root.found;
+                        width: root.width; height: parent.height;
+                        visible: root.slide > 0;
+                        rows: root.rows; search <=> root.search; letters-open <=> root.letters-open;
+                        private property <int> go: root.find-count;
+                        changed go => { self.focus-search(); }
+                        private property <int> to: root.jump-count;
+                        changed to => { self.jump(root.jump-row); }
+                        launch(id) => { root.launch(id); }
+                        menu(id, y) => { root.menu-y = y; root.open-menu(id); }
+                        searched(t) => { list.to-top(); root.searched(t); }
+                        enter => { root.enter(); }
+                    }
+                }
+                // Not a swipe handler: a quick finger is out of the bar before
+                // that one has it.
+                TouchArea {
+                    y: 0; height: Theme.status-height;
+                    enabled: !root.panel;
+                    moved => { if (self.mouse-y - self.pressed-y > 8px || root.pulling-y) { root.pull(0px, self.mouse-y - self.pressed-y); } }
+                    pointer-event(e) => {
+                        if (root.pulling-y && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
+                            if (e.kind == PointerEventKind.up && self.mouse-y - self.pressed-y > 40px) { root.panel = true; }
+                            root.let-go();
+                        }
+                    }
+                    StatusBar {
+                        percent: root.panel;
+                        time: root.time; battery: root.battery; charging: root.charging; wifi: root.wifi; bluetooth: root.bluetooth;
+                        accessible-role: button;
+                        accessible-label: @tr("Notifications and quick settings");
+                        accessible-action-default => { root.panel = !root.panel; }
+                    }
+                }
+                if root.page == 2 || root.settings-in > 0: Settings {
+                    x: (1 - root.settings-in) * 90px * Pace.way; opacity: root.settings-in;
+                    y: Theme.status-height; width: root.width; height: parent.height - self.y;
+                    visible: !root.panel || !body.covered;
+                    languages: root.languages; language: root.language; clock: root.clock; version: root.version;
+                    colour(i) => { root.colour(i); }
+                    set-light(on) => { root.set-light(on); }
+                    set-still(on) => { root.set-still(on); }
+                    set-large(on) => { root.set-large(on); }
+                    set-clock(on) => { root.set-clock(on); }
+                    speak(i) => { root.speak(i); }
+                    ask(what) => { root.question = what; }
+                }
+                if root.letters-open: Letters {
+                    y: Theme.status-height; height: parent.height - self.y;
+                    letters: root.letters;
+                    jump(row) => { root.letters-open = false; root.jump-row = row; root.jump-count += 1; }
+                    cancelled => { root.letters-open = false; }
+                }
+                if root.panel || root.panel-down > 0: Panel {
+                    down: root.panel-down; held: root.pulling-y;
+                    pull(y) => { root.pull(0px, y); }
+                    let-go => { root.let-go(); }
+                    y: Theme.status-height; height: parent.height - self.y;
+                    notices: root.notices; switches: root.switches; has-light: root.has-light; light <=> root.light;
+                    close => { root.panel = false; }
+                    open(id) => { root.panel = false; root.open-notice(id); }
+                    dismiss(id) => { root.dismiss(id); }
+                    clear => { root.clear-notices(); }
+                    toggle(id) => { root.toggle(id); }
+                    lighten(to) => { root.light = to; root.lighten(to); }
+                    settings => { root.settings(); }
+                }
+                if root.menu-app != "": Rectangle {
+                    background: Theme.dim;
+                    TouchArea { clicked => { root.menu-app = ""; } }
                     Rectangle {
-                        height: 64px;
-                        accessible-role: button;
-                        accessible-label: @tr("Settings");
-                        accessible-action-default => { root.page = 2; }
-                        Rectangle { x: Theme.margin; width: 50px; height: 50px; background: Theme.accent; Glyph { source: Icons.settings; } }
-                        Text { x: 82px; text: @tr("Settings"); color: white; font-size: 24px; font-weight: 300; }
-                        TouchArea { clicked => { root.page = 2; } }
+                        x: 80px; width: 320px; height: items.preferred-height;
+                        y: clamp(root.menu-y - self.height - 16px, Theme.status-height + 8px, parent.height - self.height - 8px);
+                        background: Theme.chrome;
+                        TouchArea { }
+                        items := VerticalLayout {
+                            MenuRow {
+                                text: root.menu-pinned ? @tr("unpin from start") : @tr("pin to start");
+                                tapped => { if (root.menu-pinned) { root.unpin(root.menu-app); } else { root.pin-tile(root.menu-app); } root.menu-app = ""; }
+                            }
+                            if root.menu-own: MenuRow { text: @tr("uninstall"); tapped => { root.question = "uninstall"; } }
+                        }
                     }
+                }
+                if root.said != "": Rectangle {
+                    x: 0; width: 100%;
+                    y: parent.height - self.height - (root.page == 1 ? Theme.bar-height : 0px);
+                    height: max(56px, words.preferred-height + 24px);
+                    background: Theme.accent;
+                    TouchArea { clicked => { root.said = ""; } }
+                    words := Text {
+                        x: Theme.margin; width: parent.width - 2 * Theme.margin - (root.can-undo ? 112px : 0px);
+                        text: root.said; color: Theme.on-accent; font-size: Theme.text-body; wrap: word-wrap;
+                        accessible-role: text; accessible-label: root.said;
+                    }
+                    if root.can-undo: Rectangle {
+                        x: parent.width - 112px; width: 112px;
+                        accessible-role: button;
+                        accessible-label: @tr("undo");
+                        accessible-action-default => { root.said = ""; root.undo(); }
+                        Text { text: @tr("undo"); color: Theme.on-accent; font-size: Theme.text-body; font-weight: Theme.weight-strong; }
+                        TouchArea { clicked => { root.said = ""; root.undo(); } }
+                    }
+                    gone := Timer { interval: root.can-undo ? 8s : 5s; running: true; triggered => { root.said = ""; } }
+                    private property <string> now: root.said;
+                    changed now => { gone.restart(); }
+                }
+                if root.question != "" || root.asked > 0: Dialog {
+                    private property <string> what: root.question != "" ? root.question : root.last-question;
+                    open: root.question != "";
+                    title: self.what == "reboot" ? @tr("Restart the phone?") : self.what == "poweroff" ? @tr("Turn off the phone?") : @tr("Uninstall {}?", root.menu-name);
+                    text: self.what == "uninstall" ? @tr("What it stored is kept.") : @tr("Text you haven't saved in an app may be lost.");
+                    action: self.what == "reboot" ? @tr("restart") : self.what == "poweroff" ? @tr("turn off") : @tr("uninstall");
+                    fill: self.what == "uninstall" ? Theme.danger-fill : Theme.accent;
+                    done => {
+                        if (root.question == "uninstall") { root.uninstall(root.menu-app); } else { root.power(root.question); }
+                        root.question = ""; root.menu-app = "";
+                    }
+                    cancelled => { root.question = ""; root.menu-app = ""; }
                 }
             }
         }
 
-        // ---- settings
-        if root.page == 2: Rectangle {
-            width: root.width; height: parent.height;
-            background: black;
-            Text { x: Theme.margin; y: 6px; text: @tr("settings"); color: white; font-size: 48px; font-weight: 300; }
-            Text { x: Theme.margin; y: 92px; text: @tr("Colour"); color: Theme.subtle; }
-            for c[i] in root.colours: Rectangle {
-                x: Theme.margin + mod(i, 5) * 88px; y: 122px + floor(i / 5) * 88px;
-                width: 80px; height: 80px; background: c;
-                border-width: Theme.accent == c ? 3px : 0px; border-color: white;
-                accessible-role: button;
-                accessible-label: @tr("Colour {}", i + 1);
-                accessible-action-default => { root.colour(c); }
-                TouchArea { clicked => { root.colour(c); } }
-            }
-            Text { x: Theme.margin; y: 320px; text: @tr("Language"); color: Theme.subtle; }
-            for l[i] in root.languages: MetroButton {
-                x: Theme.margin + i * 176px; y: 350px; width: 168px;
-                text: l; on: root.language == i;
-                tapped => { root.speak(i); }
-            }
-            Text { x: Theme.margin; y: 430px; text: @tr("Phone"); color: Theme.subtle; }
-            MetroButton { x: Theme.margin; y: 460px; width: root.width - 2 * Theme.margin; text: @tr("Restart"); tapped => { root.power("reboot"); } }
-            MetroButton { x: Theme.margin; y: 520px; width: root.width - 2 * Theme.margin; text: @tr("Turn off"); tapped => { root.power("poweroff"); } }
-            Text { x: Theme.margin; y: 596px; width: root.width - 2 * Theme.margin; text: root.version; color: Theme.subtle; font-size: 14px; wrap: word-wrap; }
+        if root.locked || root.lock-in > 0: Lock {
+            width: 100%; height: 100%;
+            y: (root.lock-in - 1) * self.height * Pace.way; opacity: Theme.reduced-motion ? root.lock-in : 1;
+            live: root.locked;
+            time: root.time; date: root.date; battery: root.battery; charging: root.charging; wifi: root.wifi; bluetooth: root.bluetooth;
+            waiting: root.waiting; emergency-text: root.emergency-text;
+            asking <=> root.asking; pin <=> root.pin; emergency <=> root.emergency;
+            wrong: root.wrong; checking: root.checking; seconds: root.seconds;
+            try(p) => { root.try(p); }
+            erase => { root.erase(); }
+            pick(id) => { root.after = id; root.asking = true; }
         }
-    }
 
-    if App.saying: Rectangle {
-        y: 0px; height: 90px; background: Theme.accent;
-        Text { x: Theme.margin; width: parent.width - 2 * Theme.margin; text: App.said; color: white; wrap: word-wrap; }
-        Timer { interval: 5s; running: true; triggered => { App.saying = false; } }
-    }
-
-    if root.locked: Lock {
-        width: 100%; height: 100%;
-        time: root.time; date: root.date; status: root.status;
-        asking <=> root.asking; pin <=> root.pin;
-        wrong: root.wrong; checking: root.checking;
-        try(p) => { root.try(p); }
+        // ---- the phone's own bar, in every state
+        if !root.locked || root.asking: Rectangle {
+            y: parent.height - self.height; height: Theme.nav-height;
+            background: black;
+            NavButton {
+                x: 0; width: parent.width / 3; glyph: Icons.back; label: @tr("Back");
+                tapped => { root.back(); }
+            }
+            if !root.locked: NavButton {
+                x: parent.width / 3; width: parent.width / 3; glyph: Pics.start; label: @tr("Start");
+                tapped => { root.home(); }
+                hold => { root.reach = !root.reach; }
+            }
+            if !root.locked: NavButton {
+                x: parent.width * 2 / 3; width: parent.width / 3; glyph: Pics.search; label: @tr("Search");
+                tapped => { root.search-apps(); }
+            }
+        }
     }
 }

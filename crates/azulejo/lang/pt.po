@@ -78,3 +78,21 @@ msgstr "Voltar"
 
 msgid "Start"
 msgstr "Início"
+
+msgid "Search"
+msgstr "Procurar"
+
+msgid "More"
+msgstr "Mais"
+
+msgid "cancel"
+msgstr "cancelar"
+
+msgid "On"
+msgstr "Ligado"
+
+msgid "Off"
+msgstr "Desligado"
+
+msgid "Clear"
+msgstr "Limpar"

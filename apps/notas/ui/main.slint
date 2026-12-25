@@ -11,15 +11,21 @@ export component MainWindow inherits AppWindow {
     callback open(string);      // "" for a new one
     callback done();
     callback remove();
+    private property <length> scrolled;
     title: @tr("Notes");
-    back => { if (root.page == 0) { App.go-home(); } else { root.done(); } }
+    fixed-bottom: Theme.bar-height;
+    back => { if (root.page == 0) { App.leave(); } else { root.done(); } }
 
     if root.page == 0: Page {
         app-title: @tr("notes"); title: @tr("all"); bar: true;
-        ListView { for note in root.notes: ListRow { title: note.title; subtitle: note.body; detail: note.day; tapped => { root.open(note.id); } } }
+        ListView { content-y <=> root.scrolled; for note[i] in root.notes: ListRow { index: i; title: note.title; subtitle: note.body; detail: note.day; tapped => { root.open(note.id); } } }
         if root.notes.length == 0: Empty { text: @tr("No notes yet"); }
     }
-    if root.page == 0: AppBar { AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.open(""); } } }
+    if root.page == 0: AppBar {
+        menu: root.notes.length > 0 ? [@tr("delete all")] : [];
+        chosen => { App.ask(@tr("Delete all notes?"), @tr("They can't be brought back."), @tr("delete"), true); }
+        AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.open(""); } }
+    }
 
     if root.page == 1: note := Page {
         app-title: @tr("notes"); title: @tr("note"); bar: true;

@@ -33,5 +33,5 @@ Apart from the Pixel 7 Pro these are ports in progress in Omamobile: see [its de
 
 1. Get Omamobile running on it.
 2. Copy `cheetah/`, and change the codename, name and `compatible` (`tr '\0' '\n' < /proc/device-tree/compatible`).
-3. Reinstall, run `azulejo-shell enable`, and check that `azulejo-shell status` names your phone.
+3. Install AzulejoOS on it, and check every screen.
 4. Fill in its `README.md` and open a pull request. Never include an IMEI, serial number, phone number or backup.

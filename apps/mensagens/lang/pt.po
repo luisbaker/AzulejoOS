@@ -10,9 +10,6 @@ msgstr "mensagens"
 msgid "conversations"
 msgstr "conversas"
 
-msgid "No messages"
-msgstr "Sem mensagens"
-
 msgid "new"
 msgstr "nova"
 
@@ -27,9 +24,6 @@ msgstr "enviar resposta"
 
 msgid "number or name"
 msgstr "número ou nome"
-
-msgid "message"
-msgstr "mensagem"
 
 msgid "send"
 msgstr "enviar"
@@ -51,3 +45,12 @@ msgstr "Escreve um número ou escolhe uma pessoa"
 
 msgid "The message is empty"
 msgstr "A mensagem está vazia"
+
+msgid "No messages yet"
+msgstr "Ainda não há mensagens"
+
+msgid "To"
+msgstr "Para"
+
+msgid "Message"
+msgstr "Mensagem"

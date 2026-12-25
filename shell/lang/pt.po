@@ -2,6 +2,12 @@ msgid ""
 msgstr ""
 "Language: pt\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "Tenta outra vez daqui a {n} segundo"
+msgstr[1] "Tenta outra vez daqui a {n} segundos"
 
 msgid "That's not the PIN"
 msgstr "Esse não é o PIN"
@@ -12,11 +18,53 @@ msgstr "A verificar"
 msgid "Enter your PIN"
 msgstr "Escreve o teu PIN"
 
-msgid "Delete all"
-msgstr "Apagar tudo"
+msgid "Delete digit"
+msgstr "Apagar algarismo"
 
 msgid "Unlock"
 msgstr "Desbloquear"
+
+msgid "Unlock the phone"
+msgstr "Desbloquear o telemóvel"
+
+msgid "emergency call"
+msgstr "chamada de emergência"
+
+msgid "No emergency calls"
+msgstr "Sem chamadas de emergência"
+
+msgid "close"
+msgstr "fechar"
+
+msgid "{0}, {1} new"
+msgstr "{0}, {1} por ver"
+
+msgid "{} new"
+msgstr "{} por ver"
+
+msgid "Battery {}%"
+msgstr "Bateria a {}%"
+
+msgid "Battery {}%, charging"
+msgstr "Bateria a {}%, a carregar"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Start"
+msgstr "Início"
+
+msgid "Search"
+msgstr "Procurar"
+
+msgid "Clock"
+msgstr "Relógio"
+
+msgid "Unpin {}"
+msgstr "Desafixar {}"
+
+msgid "Change the size of {}"
+msgstr "Mudar o tamanho de {}"
 
 msgid "All apps"
 msgstr "Todas as apps"
@@ -24,17 +72,119 @@ msgstr "Todas as apps"
 msgid "apps"
 msgstr "apps"
 
+msgid "Letters, {}"
+msgstr "Letras, {}"
+
+msgid "Jump to {}"
+msgstr "Ir para {}"
+
+msgid "No app is called that"
+msgstr "Não há nenhuma app com esse nome"
+
+msgid "Search apps"
+msgstr "Procurar apps"
+
+msgid "search apps"
+msgstr "procurar apps"
+
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "pin to start"
+msgstr "afixar no início"
+
+msgid "unpin from start"
+msgstr "desafixar do início"
+
+msgid "uninstall"
+msgstr "desinstalar"
+
+msgid "Uninstall {}?"
+msgstr "Desinstalar {}?"
+
+msgid "What it stored is kept."
+msgstr "O que guardou não é apagado."
+
+msgid "The app couldn't be uninstalled"
+msgstr "Não foi possível desinstalar a app"
+
+msgid "{} is on Start"
+msgstr "{} está no início"
+
+msgid "{} is off Start"
+msgstr "{} saiu do início"
+
+msgid "undo"
+msgstr "anular"
+
+msgid "The tiles couldn't be saved"
+msgstr "Não foi possível guardar os mosaicos"
+
+msgid "The setting couldn't be saved"
+msgstr "Não foi possível guardar a definição"
+
+msgid "notifications"
+msgstr "notificações"
+
+msgid "clear all"
+msgstr "limpar tudo"
+
+msgid "Nothing new"
+msgstr "Nada de novo"
+
+msgid "Brightness"
+msgstr "Brilho"
+
+msgid "Notifications and quick settings"
+msgstr "Notificações e definições rápidas"
+
+msgid "all settings"
+msgstr "todas as definições"
+
+msgid "mobile data"
+msgstr "dados móveis"
+
+msgid "dark"
+msgstr "escuro"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "The phone didn't accept that change"
+msgstr "O telemóvel não aceitou essa mudança"
+
+msgid "The phone didn't accept that"
+msgstr "O telemóvel não aceitou isso"
+
 msgid "Settings"
 msgstr "Definições"
 
 msgid "settings"
 msgstr "definições"
 
+msgid "Background"
+msgstr "Fundo"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Light"
+msgstr "Claro"
+
 msgid "Colour"
 msgstr "Cor"
 
-msgid "Colour {}"
-msgstr "Cor {}"
+msgid "Larger tiles"
+msgstr "Mosaicos maiores"
+
+msgid "Less motion"
+msgstr "Menos movimento"
+
+msgid "On"
+msgstr "Ligado"
+
+msgid "Off"
+msgstr "Desligado"
 
 msgid "Language"
 msgstr "Língua"
@@ -42,14 +192,23 @@ msgstr "Língua"
 msgid "Phone"
 msgstr "Telemóvel"
 
-msgid "Restart"
-msgstr "Reiniciar"
+msgid "restart"
+msgstr "reiniciar"
 
-msgid "Turn off"
-msgstr "Desligar"
+msgid "turn off"
+msgstr "desligar"
+
+msgid "Restart the phone?"
+msgstr "Reiniciar o telemóvel?"
+
+msgid "Turn off the phone?"
+msgstr "Desligar o telemóvel?"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "O texto que não guardaste numa app pode perder-se."
+
+msgid "cancel"
+msgstr "cancelar"
 
 msgid "The app didn't open"
 msgstr "A app não abriu"
-
-msgid "Charging"
-msgstr "A carregar"

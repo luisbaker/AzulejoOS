@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+import { Theme } from "@azulejo";
+import { Button, Pace, RadioRow, ToggleRow } from "parts.slint";
+
+component Heading inherits Text {
+    x: Theme.margin; height: self.preferred-height + 28px; vertical-alignment: bottom;
+    color: Theme.subtle; font-size: Theme.text-secondary;
+}
+
+export component Settings inherits Rectangle {
+    in property <[string]> languages;
+    in property <int> language;
+    in property <bool> clock;           // the clock has a tile
+    in property <string> version;
+    callback colour(int);
+    callback set-light(bool);
+    callback set-still(bool);
+    callback set-large(bool);
+    callback set-clock(bool);
+    callback speak(int);
+    callback ask(string);
+    // Not colour names: they are the names of ours, the same in every language.
+    private property <[string]> names: ["Azul", "Tejo", "Água", "Pinhal", "Oliva", "Ocre", "Barro", "Cereja", "Rosa", "Uva", "Cortiça", "Ardósia"];
+    background: Theme.background;
+    TouchArea { }
+    Text { x: Theme.margin - 2px; y: 14px; width: parent.width - 2 * Theme.margin; text: @tr("settings"); color: Theme.foreground; font-size: Theme.text-title; font-weight: Theme.weight-light; overflow: elide; }
+    Flickable {
+        y: 88px; width: parent.width; height: parent.height - self.y;
+        content-width: self.width; content-height: all.preferred-height + 24px;
+        all := VerticalLayout {
+            y: 0; width: root.width; alignment: start;
+            Heading { text: @tr("Background"); }
+            RadioRow { text: @tr("Dark"); on: !Theme.light; tapped => { root.set-light(false); } }
+            RadioRow { text: @tr("Light"); on: Theme.light; tapped => { root.set-light(true); } }
+            Heading { text: @tr("Colour"); }
+            Rectangle {
+                private property <length> cell: (root.width - 2 * Theme.margin - 5 * 8px) / 6;
+                height: 2 * self.cell + 8px + 8px;
+                for c[i] in Theme.accents: Rectangle {
+                    x: Theme.margin + mod(i, 6) * (parent.cell + 8px); y: 8px + floor(i / 6) * (parent.cell + 8px);
+                    width: parent.cell; height: parent.cell; background: c;
+                    border-width: Theme.accent == c ? 4px : 0px; border-color: Theme.foreground;
+                    accessible-role: radio-button;
+                    accessible-label: root.names[i];
+                    accessible-checkable: true; accessible-checked: Theme.accent == c;
+                    accessible-action-default => { root.colour(i); }
+                    TouchArea { clicked => { root.colour(i); } }
+                }
+            }
+            Heading { text: @tr("Start"); }
+            ToggleRow { text: @tr("Clock"); on: root.clock; tapped => { root.set-clock(!root.clock); } }
+            ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { root.set-large(!Theme.large-tiles); } }
+            ToggleRow { text: @tr("Less motion"); on: Theme.reduced-motion; tapped => { root.set-still(!Theme.reduced-motion); } }
+            Heading { text: @tr("Language"); }
+            for l[i] in root.languages: RadioRow { text: l; on: root.language == i; tapped => { root.speak(i); } }
+            Heading { text: @tr("Phone"); }
+            HorizontalLayout {
+                padding: Theme.margin; padding-top: 8px; spacing: Theme.gap;
+                Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("restart"); tapped => { root.ask("reboot"); } }
+                Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("turn off"); tapped => { root.ask("poweroff"); } }
+            }
+            HorizontalLayout { padding: Theme.margin; padding-top: 0; Text { text: root.version; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; } }
+        }
+    }
+}

@@ -34,20 +34,21 @@ A package has a built program, so it is for one kind of processor. To make the p
 `ui/main.slint`:
 
 ```slint
-import { App, AppBar, AppBarButton, AppWindow, Icons, Page, Pivot, Theme } from "@azulejo";
+import { App, AppBar, AppBarButton, AppWindow, Icons, Page, Pivot, PivotPage, Theme } from "@azulejo";
 export { App, Theme }
 
 export component MainWindow inherits AppWindow {
     in-out property <int> tab;
     callback add();
     title: "My app";
+    fixed-bottom: Theme.bar-height;   // messages show above the command bar
     Page {
         app-title: "my app"; bar: true;
-        Pivot {
+        parts := Pivot {
             headers: ["one", "two"];
             current <=> root.tab;
-            if root.tab == 0: Text { x: Theme.margin; y: 0; text: "Hello"; color: white; }
-            if root.tab == 1: Text { x: Theme.margin; y: 0; text: "Swipe back"; color: white; }
+            PivotPage { index: 0; position: parts.position; Text { x: Theme.margin; y: 0; text: "Hello"; color: Theme.foreground; } }
+            PivotPage { index: 1; position: parts.position; Text { x: Theme.margin; y: 0; text: "Swipe back"; color: Theme.foreground; } }
         }
     }
     AppBar { AppBarButton { glyph: Icons.add; text: "new"; tapped => { root.add(); } } }
@@ -63,7 +64,7 @@ slint::include_modules!();
 fn main() -> Result<(), slint::PlatformError> {
     azulejo::set_app_id("org.example.myapp");   // the id in azulejo.json
     let ui = MainWindow::new()?;
-    azulejo::prepare!(ui);                      // language, accent colour, font, and Back to the start screen
+    azulejo::prepare!(ui);                      // language, colours, text size, Start and Search
     let (tile, weak) = (azulejo::Tile::new("org.example.myapp"), ui.as_weak());
     ui.on_add(move || {
         tile.update(1, "Hello", "From my app");
@@ -93,17 +94,25 @@ For now, translations made in Rust don't do plurals; `@tr("{n} note" | "{n} note
 
 ## Components
 
+The rules for how an app looks and behaves are in [DESIGN.md](DESIGN.md). In short: colours, sizes and times come from `Theme`, never from numbers of your own; then dark, light, high contrast and larger text need little or no work.
+
 | Component | What it is |
 | --- | --- |
-| `AppWindow` | The window. `page` is the page shown; Back calls `back()`, which goes to page 0, then home. The bar with Back and Start is part of it, and the content gets the height above |
-| `Page` | `app-title`, `title`, content. `bar: true` leaves room for an `AppBar`; `content-height` is what is left for the content |
-| `Pivot` | `headers` and `current`, for pages side by side: tap a header or swipe |
-| `AppBar`, `AppBarButton`, `MetroButton` | `glyph`, `text`, `tapped()`. `MetroButton` has also `filled`, `on`, `enabled` and `tint` |
-| `ListRow` | `title`, `subtitle`, `detail`, `tapped()`. Put them in a `ListView` from `std-widgets.slint` |
-| `TextBox` | `text`, `placeholder`, `multiline`, `accepted()`, `edited()` |
-| `Empty`, `Glyph` | What an empty list says; an icon |
-| `App` | `page`, `go-home()`, `say(text)` |
-| `Theme`, `Icons` | Colours, margin and font; icons by name (`crates/azulejo/ui/icons.slint`) |
+| `AppWindow` | The window. `page` is the page shown; Back closes a dialog or menu, or else calls `back()`, which goes to page 0, then home. The bar with Back, Start and Search is part of it, and the content gets the height above. `fixed-bottom` is the height of what is fixed at the bottom, so messages show above it |
+| `Page` | `app-title`, `title`, content. `bar: true` leaves room for an `AppBar`; `content-height` is what is left for the content, for what doesn't fill it by itself |
+| `Pivot`, `PivotPage` | `headers` and `current`, for pages side by side: tap a header or swipe. Each page is a `PivotPage` with its `index` and the Pivot's `position` |
+| `AppBar`, `AppBarButton` | The command bar: up to 4 buttons with `glyph`, `text` and `tapped()`. `menu` is a list of texts behind the dots; `chosen(i)` says which was tapped |
+| `MetroButton` | `glyph`, `text`, `tapped()`; `filled` for the page's main button, `danger`, `on`, `enabled` |
+| `IconButton` | An icon alone: `glyph`, `label` for screen readers, `tapped()` |
+| `Toggle` | `text`, `on`, `toggled(on)` |
+| `ListRow` | `title`, `subtitle`, `detail`, `tapped()`. What calls or costs goes in an icon at the right: `action`, `action-label`, `acted()`. With `index`, its place in the list, rows come in one after the other as the app opens. Put them in a `ListView` from `std-widgets.slint` |
+| `TextBox` | `text`, `label`, `placeholder`, `error`, `multiline`, `accepted()`, `edited()` |
+| `Empty`, `Glyph` | What an empty list says, with `hint` for how to begin; an icon |
+| `Touchable` | What the buttons are made of: `tapped()`, `pressed`, and an outline when chosen with a keyboard |
+| `App` | `page`; `leave()`, to Start; `say(text)`; `offer(text, action)`, whose action calls `acted()`, for undo; `ask(title, text, action, danger)`, a question whose answer calls `agreed()` |
+| `Theme`, `Icons` | Colours, sizes, times and font ([the list](DESIGN.md#tokens)); icons by name (`crates/azulejo/ui/icons.slint`) |
+
+Motion is part of the components: what is tapped gives way, pages slide and turn, dialogs, menus and messages come from below. With `Theme.reduced-motion` they fade. In your own, use the times and curves in `Theme`, move only position, scale and opacity, and never wait for a motion before taking a touch.
 
 ## In Rust
 

@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: MIT
+// What the start screen, the lock and the panel are made of. docs/DESIGN.md
+// has the rules.
+import { Theme, Icons } from "@azulejo";
+
+// Material Icons (Apache-2.0), but for `start`, which is ours.
+export global Pics {
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> wifi: @image-url("icons/wifi.svg");
+    out property <image> bluetooth: @image-url("icons/bluetooth.svg");
+    out property <image> brightness: @image-url("icons/brightness.svg");
+    out property <image> dark: @image-url("icons/dark.svg");
+    out property <image> bolt: @image-url("icons/bolt.svg");
+    out property <image> data: @image-url("icons/data.svg");
+    out property <image> resize: @image-url("icons/resize.svg");
+    out property <image> clock: @image-url("icons/clock.svg");
+    out property <image> start: @image-url("icons/start.svg");
+}
+
+// With less motion everything fades where it is, in a tenth of a second.
+export global Pace {
+    out property <float> way: Theme.reduced-motion ? 0 : 1;     // how far things travel
+    out property <duration> page: Theme.reduced-motion ? 100ms : Theme.time-page;
+    out property <duration> below: Theme.reduced-motion ? 100ms : Theme.time-below;
+    out property <duration> out: Theme.reduced-motion ? 100ms : Theme.time-out;
+    out property <duration> settle: Theme.reduced-motion ? 0ms : Theme.time-page;   // after a finger
+    out property <duration> stagger: Theme.reduced-motion ? 0ms : Theme.time-stagger;
+    out property <duration> flip: Theme.reduced-motion ? 0ms : Theme.time-flip;
+    out property <float> tilt: Theme.reduced-motion ? 1 : 0.97;
+}
+
+export component Pic inherits Image {
+    width: Theme.icon; height: self.width;
+    image-fit: contain;
+    colorize: Theme.foreground;
+}
+
+// A touch that is either a tap or, after half a second, a hold.
+export component Press inherits TouchArea {
+    callback tapped();
+    callback hold();
+    callback went-down();
+    callback went-up();
+    private property <bool> held;
+    // Set here only: a second handler would replace this one.
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.down) { self.held = false; self.went-down(); }
+        else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { self.went-up(); }
+    }
+    clicked => { if (!self.held) { self.tapped(); } }
+    Timer { interval: Theme.time-hold; running: root.pressed && !root.held; triggered => { root.held = true; root.hold(); } }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <color> fill: transparent;
+    callback tapped();
+    private property <bool> plain: root.fill == transparent;
+    private property <color> ink: touch.pressed ? Theme.background : root.plain ? Theme.foreground : Theme.on-accent;
+    height: max(Theme.control, words.preferred-height + 24px);
+    background: touch.pressed ? Theme.foreground : root.fill;
+    border-width: root.plain ? Theme.border : 0px;
+    border-color: Theme.foreground;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.tapped(); }
+    words := Text {
+        x: 8px; width: parent.width - 16px; horizontal-alignment: center;
+        text: root.text; color: root.ink; font-size: Theme.text-body; wrap: word-wrap;
+    }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+// A round button of 32, touched at 48.
+export component RoundButton inherits Rectangle {
+    in property <image> glyph;
+    in property <string> label;
+    callback tapped();
+    width: 48px; height: 48px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    Rectangle {
+        width: 32px; height: 32px; border-radius: 16px;
+        background: touch.pressed ? Theme.subtle : Theme.foreground;
+        border-width: Theme.border; border-color: Theme.background;
+        Pic { width: 18px; source: root.glyph; colorize: Theme.background; }
+    }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+export component NavButton inherits Rectangle {
+    in property <image> glyph;
+    in property <string> label;
+    callback tapped();
+    callback hold();
+    background: touch.pressed ? #333333 : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    Pic { source: root.glyph; colorize: white; }
+    touch := Press { tapped => { root.tapped(); } hold => { root.hold(); } }
+}
+
+// The battery, lying down, as full as it is; a bolt while it charges.
+component Battery inherits Rectangle {
+    in property <int> level;            // of 100
+    in property <bool> charging;
+    in property <color> ink;
+    width: 27px * Theme.text-scale; height: 13px * Theme.text-scale;
+    accessible-role: image;
+    accessible-label: root.charging ? @tr("Battery {}%, charging", root.level) : @tr("Battery {}%", root.level);
+    shell := Rectangle {
+        x: 0; width: parent.width - 3px; border-width: 1.5px; border-color: root.ink;
+        Rectangle {
+            x: 3px; y: 3px; width: max(1px, (parent.width - 6px) * clamp(root.level, 0, 100) / 100); height: parent.height - 6px;
+            background: root.level <= 10 && !root.charging ? Theme.danger : root.ink;
+        }
+    }
+    Rectangle { x: parent.width - 3px; width: 2px; height: parent.height - 7px; background: root.ink; }
+}
+
+// Signal of the phone isn't here: nothing tells the shell yet.
+export component StatusBar inherits Rectangle {
+    in property <string> time;
+    in property <int> battery: -1;      // of 100; less than 0: none
+    in property <bool> percent;         // in numbers too
+    in property <bool> charging;
+    in property <bool> wifi;
+    in property <bool> bluetooth;
+    in property <color> ink: Theme.foreground;
+    height: Theme.status-height;
+    HorizontalLayout {
+        x: Theme.corner; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
+        alignment: start; spacing: 8px;
+        if root.wifi: VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: Pics.wifi; colorize: root.ink; accessible-role: image; accessible-label: "Wi-Fi"; } }
+        if root.bluetooth: VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: Pics.bluetooth; colorize: root.ink; accessible-role: image; accessible-label: "Bluetooth"; } }
+    }
+    HorizontalLayout {
+        x: (parent.width + Theme.hole-width) / 2; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
+        alignment: end; spacing: 8px;
+        if root.battery >= 0 && root.percent: Text { text: root.battery + "%"; color: root.ink; font-size: Theme.text-caption; vertical-alignment: center; }
+        if root.battery >= 0 && root.charging: VerticalLayout { alignment: center; Pic { width: Theme.icon-status; source: Pics.bolt; colorize: root.ink; } }
+        if root.battery >= 0: VerticalLayout { alignment: center; Battery { level: root.battery; charging: root.charging; ink: root.ink; } }
+        Text { text: root.time; color: root.ink; font-size: Theme.text-caption; vertical-alignment: center; }
+    }
+}
+
+// A question or a notice at the bottom. A touch beside it is "cancel".
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <string> action;            // none: only the other button
+    in property <string> cancel: @tr("cancel");
+    in property <color> fill: Theme.accent;
+    // Closed, it goes down by itself, and touches go through it.
+    in property <bool> open: true;
+    callback done();
+    callback cancelled();
+    private property <bool> made;
+    private property <float> up: root.made && root.open ? 1 : 0;
+    animate up { duration: root.open ? Pace.below : Pace.out; easing: Theme.ease-enter; }
+    init => { root.made = root.up == 0; }   // read once, so that it moves from there
+    Rectangle { background: Theme.dim; opacity: root.up; }
+    TouchArea { enabled: root.open; clicked => { root.cancelled(); } }
+    box := Rectangle {
+        y: parent.height - self.height * (Theme.reduced-motion ? 1 : root.up);
+        opacity: Theme.reduced-motion ? root.up : 1;
+        height: inside.preferred-height;
+        background: Theme.chrome;
+        TouchArea { enabled: root.open; }
+        inside := VerticalLayout {
+            padding: Theme.margin; padding-bottom: 24px; spacing: 12px;
+            Text { text: root.title; color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; wrap: word-wrap; }
+            Text { text: root.text; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+            Rectangle { height: 12px; }
+            HorizontalLayout {
+                spacing: Theme.gap;
+                if root.action != "": Button { horizontal-stretch: 1; preferred-width: 0; text: root.action; fill: root.fill; tapped => { root.done(); } }
+                Button { horizontal-stretch: 1; preferred-width: 0; text: root.cancel; tapped => { root.cancelled(); } }
+            }
+        }
+    }
+}
+
+export component MenuRow inherits Rectangle {
+    in property <string> text;
+    callback tapped();
+    height: max(Theme.control, words.preferred-height + 16px);
+    background: touch.pressed ? Theme.pressed : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.tapped(); }
+    words := Text { x: Theme.margin; width: parent.width - 2 * Theme.margin; text: root.text; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+// A setting that is on or off; the whole row is touched.
+export component ToggleRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback tapped();
+    height: max(Theme.row-setting, words.preferred-height + 24px);
+    background: touch.pressed ? Theme.pressed : transparent;
+    accessible-role: switch;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.tapped(); }
+    words := Text { x: Theme.margin; width: parent.width - 3 * Theme.margin - 56px - state.preferred-width - 12px; text: root.text; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+    state := Text { x: parent.width - Theme.margin - 56px - 12px - self.width; text: root.on ? @tr("On") : @tr("Off"); color: Theme.subtle; font-size: Theme.text-secondary; }
+    Rectangle {
+        x: parent.width - Theme.margin - 56px; width: 56px; height: 28px;
+        background: root.on ? Theme.accent : transparent;
+        border-width: root.on ? 0px : Theme.border; border-color: Theme.foreground;
+        Rectangle {
+            x: root.on ? 34px : 6px; width: 16px; height: 16px;
+            background: root.on ? Theme.on-accent : Theme.foreground;
+            animate x { duration: Pace.below; easing: Theme.ease-enter; }
+        }
+    }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+export component RadioRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback tapped();
+    height: max(Theme.control, words.preferred-height + 16px);
+    background: touch.pressed ? Theme.pressed : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.tapped(); }
+    Rectangle {
+        x: Theme.margin; width: 24px; height: 24px; border-radius: 12px;
+        border-width: Theme.border; border-color: Theme.foreground;
+        if root.on: Rectangle { width: 12px; height: 12px; border-radius: 6px; background: Theme.foreground; }
+    }
+    words := Text { x: Theme.margin + 40px; width: parent.width - self.x - Theme.margin; text: root.text; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}

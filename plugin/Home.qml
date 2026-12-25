@@ -83,7 +83,7 @@ Item {
   function save() { lastWritten = Model.serialize(metro.accent, metro.getTiles()); store.setText(lastWritten) }
   Timer { id: saveTimer; interval: 300; onTriggered: root.save() }
 
-  // This phone's corrections: azulejo-shell copies device/<codename>/device.json here.
+  // This phone's corrections: a copy of device/<codename>/device.json.
   property var device: Model.deviceShell("")
   FileView {
     path: decodeURIComponent(String(Qt.resolvedUrl("device.json")).replace(/^file:\/\//, ""))

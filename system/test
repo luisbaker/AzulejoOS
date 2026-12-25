@@ -34,9 +34,9 @@ printf '0000\0' | unix_chkpwd ana nonull && { echo "a wrong PIN is taken"; exit 
 grim /shots/1-lock.png
 tap 240 300; sleep 1; grim /shots/2-pin.png
 # The keys 2 5 8 0 and the tick, as the lock draws them on 480x1040
-tap 240 690; tap 240 784; tap 240 878; tap 240 972; tap 392 972; sleep 2
+tap 240 600; tap 240 688; tap 240 776; tap 240 864; tap 392 864; sleep 2
 grim /shots/3-start.png
-tap 120 650; sleep 1
+tap 394 134; sleep 1   # the first app: the phone
 wlrctl toplevel list | tee /shots/windows.txt
 /usr/lib/azulejo/apps/notas/bin/azulejo-notas & sleep 5
 grim /shots/4-notes.png

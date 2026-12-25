@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: MIT
 //! The start screen, with the lock over it.
 
-use std::{cell::RefCell, collections::HashMap, fs, io::{self, Write}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, rc::Rc, thread, time::Duration};
+#[cfg(target_os = "linux")]
+mod notices;
+mod start;
+mod system;
+
+use std::{cell::{Cell, RefCell}, collections::HashMap, fs, io::{self, Write}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, rc::Rc, sync::mpsc, thread, time::Duration};
 
 use azulejo::{packages, paths, tr};
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+use start::{Grid, Pinned, Size};
 
 slint::include_modules!();
 
@@ -53,7 +59,7 @@ pub fn show(ui: &MainWindow, word: &str) {
         ui.set_asking(false);
         ui.set_locked(true);
     } else {
-        ui.set_page(0);
+        ui.invoke_home();
     }
     focus(ID);
 }
@@ -74,16 +80,14 @@ fn right_pin(pin: &str) -> bool {
     run().unwrap_or(false)
 }
 
-fn battery() -> String {
+/// The level, and whether it is charging.
+fn battery() -> (i32, bool) {
     let read = |d: &Path, f: &str| fs::read_to_string(d.join(f)).unwrap_or_default().trim().to_string();
-    for d in fs::read_dir("/sys/class/power_supply").into_iter().flatten().flatten().map(|d| d.path()) {
+    for d in fs::read_dir(std::env::var("AZULEJO_POWER").unwrap_or_else(|_| "/sys/class/power_supply".into())).into_iter().flatten().flatten().map(|d| d.path()) {
         let level = read(&d, "capacity");
-        if read(&d, "type") == "Battery" && !level.is_empty() {
-            let charging = if read(&d, "status") == "Charging" { format!("{}  ", tr("Charging")) } else { String::new() };
-            return format!("{charging}{level}%");
-        }
+        if let ("Battery", Ok(level)) = (read(&d, "type").as_str(), level.parse()) { return (level, read(&d, "status") == "Charging") }
     }
-    String::new()
+    (-1, false)
 }
 
 /// "Friday, 25 December", in the phone's language.
@@ -99,23 +103,345 @@ fn date() -> String {
     }
 }
 
-/// The apps as tiles, with what each one's live tile says.
-fn tiles(icons: &mut HashMap<PathBuf, slint::Image>) -> Vec<TileData> {
-    let order = ["azulejo.telefone", "azulejo.mensagens", "azulejo.notas"];
-    let mut apps: Vec<_> = packages::installed().into_iter().collect();
-    apps.sort_by_key(|(id, _)| (order.iter().position(|o| o == id).unwrap_or(order.len()), id.clone()));
-    apps.into_iter().map(|(id, (m, dir))| {
+/// An app of the list or the tiles, with what its live tile says.
+#[derive(Clone, PartialEq)]
+struct Shown { id: String, name: String, icon: slint::Image, own: bool, count: i32, title: String, body: String }
+
+fn picture(svg: &'static [u8]) -> slint::Image { slint::Image::load_from_svg_data(svg).unwrap_or_default() }
+
+fn shown(icons: &mut HashMap<PathBuf, slint::Image>) -> Vec<Shown> {
+    let mut apps: Vec<_> = packages::installed().into_iter().map(|(id, (m, dir))| {
         let live: serde_json::Value = fs::read_to_string(paths::tiles().join(format!("{id}.json"))).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-        let text = |k: &str| live[k].as_str().unwrap_or("").into();
+        let text = |k: &str| live[k].as_str().unwrap_or("").to_string();
         let icon = dir.join(&m.icon);
-        TileData {
+        Shown {
             name: m.local_name().into(),
             icon: icons.entry(icon.clone()).or_insert_with(|| slint::Image::load_from_path(&icon).unwrap_or_default()).clone(),
+            own: dir.starts_with(paths::apps()),
             count: live["count"].as_i64().unwrap_or(0).clamp(0, 999) as i32,
             title: text("title"), body: text("body"),
-            id: id.into(),
+            id,
         }
-    }).collect()
+    }).collect();
+    let part = |id: &str, name: String, svg| Shown {
+        id: id.into(), name, own: false, count: 0, title: String::new(), body: String::new(),
+        icon: icons.entry(id.into()).or_insert_with(|| picture(svg)).clone(),
+    };
+    let mut part = part;
+    apps.push(part(start::SETTINGS, tr("Settings"), include_bytes!("../../crates/azulejo/ui/icons/settings.svg")));
+    apps.push(part(start::CLOCK, tr("Clock"), include_bytes!("../ui/icons/clock.svg")));
+    apps.sort_by_cached_key(|a| start::sort_key(&a.name));
+    apps
+}
+
+/// The rows of the app list: each letter over its apps, or only the apps
+/// that a search finds.
+fn rows(apps: &[Shown], search: &str) -> Vec<AppRow> {
+    let (mut out, mut last) = (Vec::new(), None);
+    for a in apps.iter().filter(|a| a.id != start::CLOCK && start::matches(&a.name, search)) {
+        let letter = start::letter(&a.name);
+        if search.trim().is_empty() && last != Some(letter) {
+            out.push(AppRow { letter: letter.to_string().into(), ..Default::default() });
+            last = Some(letter);
+        }
+        out.push(AppRow { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), ..Default::default() });
+    }
+    out
+}
+
+/// A notification on the panel.
+#[derive(Clone, PartialEq)]
+pub struct Held { pub id: u32, pub app: String, pub app_id: String, pub title: String, pub text: String, pub at: String, pub tap: bool }
+const MOST_HELD: usize = 50;
+
+/// What the start screen holds, all on the window's own thread.
+struct Shell {
+    ui: slint::Weak<MainWindow>,
+    icons: RefCell<HashMap<PathBuf, slint::Image>>,
+    apps: RefCell<Vec<Shown>>,
+    tiles: RefCell<Vec<Pinned>>,
+    /// Before the last change, for "undo".
+    before: RefCell<Option<Vec<Pinned>>>,
+    model: Rc<VecModel<TileData>>,
+    running: RefCell<HashMap<String, Child>>,
+    held: RefCell<Vec<Held>>,
+    system: RefCell<system::State>,
+    jobs: RefCell<Option<mpsc::Sender<system::Job>>>,
+    tries: Cell<u32>,
+    #[cfg(target_os = "linux")]
+    notices: RefCell<Option<notices::Notices>>,
+}
+
+/// A model only when something in it changed, so nothing is drawn for nothing.
+fn put<T: Clone + PartialEq + 'static>(now: ModelRc<T>, new: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+    if !now.iter().eq(new.iter().cloned()) { set(azulejo::list(new)) }
+}
+
+impl Shell {
+    fn ui(&self) -> MainWindow { self.ui.unwrap() }
+    fn say(&self, text: &str, undo: bool) {
+        self.ui().set_can_undo(undo);
+        self.ui().set_said(text.into());
+    }
+    fn grid(&self) -> Grid { Grid::new(self.ui().global::<Theme>().get_large_tiles(), 480.) }
+
+    /// Reads what can change by itself.
+    fn refresh(&self) {
+        let ui = self.ui();
+        ui.set_time(chrono::Local::now().format("%H:%M").to_string().into());
+        ui.set_date(date().into());
+        let (level, charging) = battery();
+        ui.set_battery(level);
+        ui.set_charging(charging);
+        let apps = shown(&mut self.icons.borrow_mut());
+        if *self.apps.borrow() != apps { *self.apps.borrow_mut() = apps }
+        self.list();
+        self.place();
+        self.panel();
+    }
+
+    /// The app list and its letters.
+    fn list(&self) {
+        let (ui, apps) = (self.ui(), self.apps.borrow());
+        put(ui.get_rows(), rows(&apps, &ui.get_search()), |r| ui.set_rows(r));
+        let all = rows(&apps, "");
+        let letters = start::letters().map(|l| {
+            let l: slint::SharedString = l.to_string().into();
+            let row = all.iter().position(|r| r.letter == l).map_or(-1, |i| i as i32);
+            Letter { letter: l, row }
+        }).collect();
+        put(ui.get_letters(), letters, |l| ui.set_letters(l));
+    }
+
+    /// The pinned apps that are installed; one that isn't keeps its place in
+    /// the file, for when it is back.
+    fn there(&self) -> Vec<(Pinned, Shown)> {
+        let apps = self.apps.borrow();
+        self.tiles.borrow().iter().filter_map(|t| Some((t.clone(), apps.iter().find(|a| a.id == t.app)?.clone()))).collect()
+    }
+
+    /// Puts each tile in its place. A tile that is there is moved, not made
+    /// again, so it glides.
+    fn place(&self) {
+        let (ui, there) = (self.ui(), self.there());
+        let (at, end) = start::places(&there.iter().map(|t| t.0.size).collect::<Vec<_>>(), &self.grid());
+        ui.set_rows_end(end);
+        let new: Vec<_> = there.into_iter().zip(at).map(|((t, a), p)| {
+            let back = self.model.iter().any(|m| m.id == a.id.as_str() && m.back) && t.size == Size::Medium && !a.title.is_empty();
+            TileData {
+                id: a.id.into(), name: a.name.into(), icon: a.icon, count: a.count, title: a.title.into(), body: a.body.into(),
+                size: t.size as i32, x: p.x, y: p.y, w: p.w, h: p.h, back,
+            }
+        }).collect();
+        // While tiles are being changed they keep their rows; else the rows
+        // go by place, which is how a screen reader reads them.
+        if !ui.get_editing() && !self.model.iter().map(|m| m.id).eq(new.iter().map(|n| n.id.clone())) {
+            self.model.set_vec(new);
+        } else {
+            for i in (0..self.model.row_count()).rev() {
+                match new.iter().find(|n| n.id == self.model.row_data(i).unwrap().id) {
+                    Some(n) if *n != self.model.row_data(i).unwrap() => self.model.set_row_data(i, n.clone()),
+                    Some(_) => {}
+                    None => { self.model.remove(i); }
+                }
+            }
+            for n in new {
+                if !self.model.iter().any(|m| m.id == n.id) { self.model.push(n) }
+            }
+        }
+        let chosen = self.model.iter().find(|m| m.id == ui.get_chosen().id).unwrap_or_default();
+        if ui.get_chosen() != chosen { ui.set_chosen(chosen) }
+        ui.set_clock(self.tiles.borrow().iter().any(|t| t.app == start::CLOCK));
+    }
+
+    fn save(&self) {
+        if let Err(e) = start::save_tiles(&self.tiles.borrow()) {
+            eprintln!("azulejo-shell: {e}");
+            self.say(&tr("The tiles couldn't be saved"), false);
+        }
+    }
+    fn setting(&self, key: &str, value: serde_json::Value) {
+        if let Err(e) = start::save(key, value) {
+            eprintln!("azulejo-shell: {e}");
+            self.say(&tr("The setting couldn't be saved"), false);
+        }
+    }
+
+    fn pin(&self, id: &str, size: Size) {
+        if self.tiles.borrow().iter().any(|t| t.app == id) { return }
+        self.tiles.borrow_mut().push(Pinned { app: id.into(), size });
+        self.say("", false); // an older "undo" is of no use now
+        self.save();
+        self.place();
+    }
+    fn unpin(&self, id: &str) {
+        let Some(name) = self.apps.borrow().iter().find(|a| a.id == id).map(|a| a.name.clone()) else { return };
+        *self.before.borrow_mut() = Some(self.tiles.borrow().clone());
+        self.tiles.borrow_mut().retain(|t| t.app != id);
+        self.save();
+        self.place();
+        self.say(&tr("{} is off Start").replace("{}", &name), true);
+    }
+    /// Among the tiles that show, `by` places on.
+    fn shift(&self, id: &str, by: i32) {
+        let there = self.there();
+        let Some(i) = there.iter().position(|t| t.0.app == id) else { return };
+        let Some((other, _)) = i.checked_add_signed(by as isize).and_then(|i| there.get(i)) else { return };
+        let mut t = self.tiles.borrow_mut();
+        let find = |t: &[Pinned], id: &str| t.iter().position(|t| t.app == id).unwrap();
+        let (a, b) = (find(&t, id), find(&t, &other.app));
+        t.swap(a, b);
+        drop(t);
+        self.save();
+        self.place();
+    }
+    fn drag(&self, id: &str, x: f32, y: f32) {
+        let mut there: Vec<_> = self.there().into_iter().map(|t| t.0).collect();
+        let Some(i) = there.iter().position(|t| t.app == id) else { return };
+        let was = there.clone();
+        start::move_to(&mut there, i, x, y, &self.grid());
+        if there == was { return }
+        // Those that aren't installed go to the end.
+        let mut tiles = self.tiles.borrow_mut();
+        let absent: Vec<_> = tiles.iter().filter(|t| !there.contains(t)).cloned().collect();
+        *tiles = [there, absent].concat();
+        drop(tiles);
+        self.place();
+    }
+
+    /// Turns one tile over, when that is worth it.
+    fn turn(&self, tick: usize) {
+        let ui = self.ui();
+        if ui.get_locked() || ui.get_away() || ui.get_editing() || ui.get_page() != 0 || ui.get_panel() { return }
+        let still = ui.global::<Theme>().get_reduced_motion();
+        let live: Vec<_> = (0..self.model.row_count()).filter(|&i| self.model.row_data(i).is_some_and(|t| t.size == 1 && !t.title.is_empty())).collect();
+        // With less motion the news stays up.
+        for i in live.iter().copied().filter(|i| still || Some(i) == live.get(tick % live.len().max(1))) {
+            let mut t = self.model.row_data(i).unwrap();
+            if still && t.back { continue }
+            t.back = !t.back;
+            self.model.set_row_data(i, t);
+        }
+    }
+
+    fn open(&self, id: &str) {
+        if id == start::CLOCK { return }
+        if id == start::SETTINGS { return self.ui().invoke_settings() }
+        self.ui().invoke_leave(); // moves while the app starts
+        match launch(id, &mut self.running.borrow_mut()) {
+            Ok(()) => {}
+            Err(e) => {
+                self.ui().invoke_arrive();
+                eprintln!("azulejo-shell: {id}: {e}");
+                self.say(&tr("The app didn't open"), false);
+            }
+        }
+    }
+
+    /// The panel, and what waits on the lock: how many, never what.
+    fn panel(&self) {
+        let (ui, apps, held, s) = (self.ui(), self.apps.borrow(), self.held.borrow(), self.system.borrow());
+        let app = |h: &Held| apps.iter().find(|a| a.id == h.app_id || a.name == h.app);
+        let name = |h: &Held| app(h).map_or(if h.app.is_empty() { tr("System") } else { h.app.clone() }, |a| a.name.clone());
+        let icon = |h: &Held| app(h).map(|a| a.icon.clone()).unwrap_or_default();
+        put(ui.get_notices(), held.iter().rev().map(|h| Notice {
+            id: h.id as i32, app: name(h).into(), icon: icon(h), title: h.title.as_str().into(), text: h.text.as_str().into(), at: h.at.as_str().into(),
+        }).collect(), |n| ui.set_notices(n));
+        let mut waiting: Vec<_> = apps.iter().filter(|a| a.count > 0).map(|a| Waiting { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), count: a.count }).collect();
+        for h in held.iter() {
+            match waiting.iter_mut().find(|w| w.name == name(h).as_str()) {
+                Some(w) if app(h).is_some_and(|a| a.count > 0) => _ = w, // its own count has it
+                Some(w) => w.count += 1,
+                None => waiting.push(Waiting { id: app(h).map_or("", |a| &a.id).into(), name: name(h).into(), icon: icon(h), count: 1 }),
+            }
+        }
+        put(ui.get_waiting(), waiting, |w| ui.set_waiting(w));
+
+        ui.set_wifi(s.network.is_some());
+        ui.set_bluetooth(s.bluetooth == Some(true));
+        ui.set_has_light(s.light.is_some());
+        let pic = ui.global::<Pics>();
+        let switch = |id: &str, name: String, icon, on| Switch { id: id.into(), name: name.into(), icon, on };
+        let mut all = Vec::new();
+        if let Some(on) = s.wifi { all.push(switch("wifi", s.network.clone().filter(|_| on).unwrap_or("Wi-Fi".into()), pic.get_wifi(), on)) }
+        if let Some(on) = s.data { all.push(switch("data", tr("mobile data"), pic.get_data(), on)) }
+        if let Some(on) = s.bluetooth { all.push(switch("bluetooth", "Bluetooth".into(), pic.get_bluetooth(), on)) }
+        all.push(switch("dark", tr("dark"), pic.get_dark(), !ui.global::<Theme>().get_light()));
+        put(ui.get_switches(), all, |a| ui.set_switches(a));
+    }
+
+    fn ask(&self, job: system::Job) {
+        if let Some(j) = &*self.jobs.borrow() { let _ = j.send(job); }
+    }
+    fn switch(&self, id: &str) {
+        let mut s = self.system.borrow_mut();
+        // Shown at once; what the system says after it is what stays.
+        let flip = |v: &mut Option<bool>| { let on = !v.unwrap_or(false); *v = Some(on); on };
+        let job = match id {
+            "wifi" => system::Job::Wifi(flip(&mut s.wifi)),
+            "data" => system::Job::Data(flip(&mut s.data)),
+            "bluetooth" => system::Job::Bluetooth(flip(&mut s.bluetooth)),
+            _ => {
+                drop(s);
+                let light = !self.ui().global::<Theme>().get_light();
+                return self.light(light);
+            }
+        };
+        drop(s);
+        self.ask(job);
+        self.panel();
+    }
+    fn light(&self, on: bool) {
+        self.ui().global::<Theme>().set_light(on);
+        self.setting("light", on.into());
+        self.panel();
+    }
+
+    fn notice(&self, h: Held) {
+        let mut held = self.held.borrow_mut();
+        held.retain(|o| o.id != h.id);
+        if held.len() >= MOST_HELD { held.remove(0); }
+        let line = format!("{}{}{}", h.title, if h.text.is_empty() { "" } else { ": " }, h.text.replace('\n', " "));
+        held.push(h);
+        drop(held);
+        self.panel();
+        let ui = self.ui();
+        // Not over a message that can still be undone.
+        if !ui.get_locked() && !(ui.get_can_undo() && !ui.get_said().is_empty()) { self.say(&line.chars().take(120).collect::<String>(), false) }
+    }
+    fn dismiss(&self, id: Option<u32>, _by_user: bool) {
+        let gone: Vec<u32> = self.held.borrow().iter().map(|h| h.id).filter(|i| id.is_none_or(|id| id == *i)).collect();
+        self.held.borrow_mut().retain(|h| !gone.contains(&h.id));
+        #[cfg(target_os = "linux")]
+        if let Some(n) = &*self.notices.borrow() { gone.iter().for_each(|i| n.closed(*i, _by_user)) }
+        self.panel();
+    }
+    fn open_notice(&self, id: u32) {
+        let Some(h) = self.held.borrow().iter().find(|h| h.id == id).cloned() else { return };
+        #[cfg(target_os = "linux")]
+        if let (true, Some(n)) = (h.tap, &*self.notices.borrow()) { n.tapped(id) }
+        self.dismiss(Some(id), true);
+        let app = self.apps.borrow().iter().find(|a| a.id == h.app_id || a.name == h.app).map(|a| a.id.clone());
+        if let Some(app) = app { self.open(&app) }
+    }
+
+    /// Five wrong ones, then a wait that doubles each time.
+    fn answered(&self, right: bool) {
+        let ui = self.ui();
+        ui.set_checking(false);
+        ui.set_pin("".into());
+        ui.set_wrong(!right);
+        if right {
+            self.tries.set(0);
+            let after = ui.get_after();
+            ui.set_after("".into());
+            ui.set_locked(false);
+            if !after.is_empty() { self.open(&after) }
+            return;
+        }
+        self.tries.set(self.tries.get() + 1);
+        if self.tries.get() >= 5 { ui.set_seconds(30 << (self.tries.get() - 5).min(7)) }
+    }
 }
 
 /// Opens an app, or shows it again when it's still open.
@@ -133,88 +459,181 @@ fn launch(id: &str, open: &mut HashMap<String, Child>) -> io::Result<()> {
     Ok(())
 }
 
+/// Turns the live tiles over, one at a time: each shows a face for 6 to 10 s.
+fn flip(s: std::rc::Weak<Shell>, tick: usize) {
+    let Some(shell) = s.upgrade() else { return };
+    let live = shell.model.iter().filter(|t| t.size == 1 && !t.title.is_empty()).count().max(1) as u64;
+    let some = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.subsec_micros() as u64 % 4000);
+    Timer::single_shot(Duration::from_millis(((6000 + some) / live).max(1000)), move || {
+        if let Some(shell) = s.upgrade() { shell.turn(tick) }
+        flip(s, tick + 1)
+    });
+}
+
+/// Puts a notification on the panel, as the bus does.
+pub fn notify(ui: &MainWindow, h: Held) { with(ui, |s| s.notice(h)) }
+
+thread_local! { static SHELL: RefCell<Option<Rc<Shell>>> = const { RefCell::new(None) }; }
+/// For what comes from other threads: the shell belongs to the window's.
+fn with(_ui: &MainWindow, f: impl FnOnce(&Shell)) {
+    if let Some(s) = SHELL.with(|s| s.borrow().clone()) { f(&s) }
+}
+
 pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
+    let theme = ui.global::<Theme>();
+    if let Some(large) = start::setting("largeTiles").as_bool() { theme.set_large_tiles(large) }
     let release = fs::read_to_string("/usr/lib/os-release").unwrap_or_default();
     ui.set_version(release.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("AzulejoOS").trim_matches('"').into());
     ui.set_language(azulejo::lang::locale().starts_with("pt") as i32);
+    ui.set_emergency_text(azulejo::phone::emergency_text().into());
 
-    let refresh = {
-        let (weak, icons, last) = (ui.as_weak(), RefCell::new(HashMap::new()), RefCell::new(Vec::new()));
-        Rc::new(move || {
-            let Some(ui) = weak.upgrade() else { return };
-            ui.set_time(chrono::Local::now().format("%H:%M").to_string().into());
-            ui.set_date(date().into());
-            ui.set_status(battery().into());
-            let now = tiles(&mut icons.borrow_mut());
-            // Only when something changed, so the tiles aren't drawn again.
-            if *last.borrow() != now {
-                ui.set_tiles(azulejo::list(now.clone()));
-                *last.borrow_mut() = now;
-            }
-        })
-    };
-    refresh();
-    let timer = Timer::default();
-    timer.start(TimerMode::Repeated, Duration::from_secs(2), { let r = refresh.clone(); move || r() });
-
-    ui.on_launch({
-        let (weak, running) = (ui.as_weak(), RefCell::new(HashMap::new()));
-        move |id| {
-            let _keep = &timer; // the clock runs as long as the window
-            if let Err(e) = launch(&id, &mut running.borrow_mut()) {
-                eprintln!("azulejo-shell: {id}: {e}");
-                weak.unwrap().global::<App>().invoke_say(tr("The app didn't open").into());
-            }
-        }
+    let apps = shown(&mut HashMap::new());
+    let s = Rc::new(Shell {
+        ui: ui.as_weak(),
+        icons: Default::default(),
+        tiles: RefCell::new(start::load(&apps.iter().map(|a| a.id.clone()).filter(|a| a != start::CLOCK).collect::<Vec<_>>())),
+        apps: RefCell::new(apps),
+        before: Default::default(),
+        model: Default::default(),
+        running: Default::default(),
+        held: Default::default(),
+        system: Default::default(),
+        jobs: Default::default(),
+        tries: Cell::new(0),
+        #[cfg(target_os = "linux")]
+        notices: Default::default(),
     });
-    ui.on_try({
+    SHELL.with(|h| *h.borrow_mut() = Some(s.clone()));
+    ui.set_tiles(s.model.clone().into());
+    s.refresh();
+
+    let weak = ui.as_weak();
+    *s.jobs.borrow_mut() = Some(system::start(move |state, done| {
+        let _ = weak.upgrade_in_event_loop(move |ui| with(&ui, |s| {
+            if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
+            *s.system.borrow_mut() = state;
+            s.panel();
+            if !done { s.say(&tr("The phone didn't accept that change"), false) }
+        }));
+    }));
+    #[cfg(target_os = "linux")]
+    {
         let weak = ui.as_weak();
-        move |pin| {
-            let (ui, back) = (weak.unwrap(), weak.clone());
-            ui.set_checking(true);
-            ui.set_wrong(false);
-            let pin = pin.to_string();
-            thread::spawn(move || {
-                let right = right_pin(&pin);
-                if !right { thread::sleep(Duration::from_secs(1)) } // slows guessing
-                let _ = back.upgrade_in_event_loop(move |ui| {
-                    ui.set_checking(false);
-                    ui.set_pin("".into());
-                    ui.set_wrong(!right);
-                    if right {
-                        ui.set_asking(false);
-                        ui.set_locked(false);
-                    }
-                });
+        thread::spawn(move || {
+            let to = weak.clone();
+            let n = notices::Notices::start(move |e| {
+                let _ = to.upgrade_in_event_loop(move |ui| with(&ui, |s| match e {
+                    notices::Event::New { id, app, app_id, title, text, tap } => s.notice(Held { id, app, app_id, title, text, tap, at: chrono::Local::now().format("%H:%M").to_string() }),
+                    notices::Event::Gone(id) => s.dismiss(Some(id), false),
+                }));
             });
+            match n {
+                Ok(n) => { let _ = weak.upgrade_in_event_loop(move |ui| with(&ui, |s| *s.notices.borrow_mut() = Some(n))); }
+                Err(e) => eprintln!("azulejo-shell: no notifications: {e}"),
+            }
+        });
+    }
+
+    let every = |ms: u64, f: Box<dyn Fn(&Shell)>| {
+        let (timer, weak) = (Timer::default(), Rc::downgrade(&s));
+        timer.start(TimerMode::Repeated, Duration::from_millis(ms), move || if let Some(s) = weak.upgrade() { f(&s) });
+        timer
+    };
+    flip(Rc::downgrade(&s), 0);
+    let timers = [
+        every(2000, Box::new(|s| s.refresh())),
+        every(1000, Box::new(|s| {
+            let ui = s.ui();
+            if ui.get_seconds() > 0 { ui.set_seconds(ui.get_seconds() - 1); if ui.get_seconds() == 0 { ui.set_wrong(false) } }
+        })),
+    ];
+
+    // Each asks the shell for one thing.
+    macro_rules! on { ($event:ident, |$s:ident $(, $a:ident)*| $do:expr) => { ui.$event({ let $s = s.clone(); move |$($a),*| { $do; } }) } }
+    ui.on_launch({
+        let s = s.clone();
+        move |id| {
+            let _keep = &timers; // they run as long as the window
+            s.open(&id)
         }
     });
-    ui.on_colour({
-        let weak = ui.as_weak();
-        move |c| {
-            let file = paths::start_settings();
-            let mut v: serde_json::Value = fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).filter(serde_json::Value::is_object).unwrap_or_else(|| serde_json::json!({}));
-            v["accent"] = format!("#{:02X}{:02X}{:02X}", c.red(), c.green(), c.blue()).into();
-            if let Err(e) = paths::write_atomic(&file, &v.to_string()) { eprintln!("azulejo-shell: {e}") }
-            weak.unwrap().global::<Theme>().set_accent(c.into());
+    on!(on_choose, |s, id| { let t = s.model.iter().find(|m| m.id == id).unwrap_or_default(); s.ui().set_chosen(t) });
+    on!(on_drag, |s, id, x, y| s.drag(&id, x, y));
+    on!(on_drop, |s| { s.save(); s.place() });
+    on!(on_resize, |s| {
+        let id = s.ui().get_chosen().id;
+        if let Some(t) = s.tiles.borrow_mut().iter_mut().find(|t| t.app == id.as_str()) { t.size = t.size.next() }
+        s.save();
+        s.place()
+    });
+    on!(on_unpin, |s, id| s.unpin(&id));
+    on!(on_pin_tile, |s, id| { s.pin(&id, Size::Medium); let name = s.ui().get_menu_name(); s.say(&tr("{} is on Start").replace("{}", &name), false) });
+    on!(on_undo, |s| if let Some(t) = s.before.borrow_mut().take() { *s.tiles.borrow_mut() = t; s.save(); s.place() });
+    on!(on_shift, |s, id, by| s.shift(&id, by));
+    on!(on_searched, |s, _text| s.list());
+    on!(on_enter, |s| { let first = s.ui().get_rows().iter().find(|r| !r.id.is_empty()); if let Some(r) = first { s.open(&r.id) } });
+    on!(on_open_menu, |s, id| {
+        let ui = s.ui();
+        if let Some(a) = s.apps.borrow().iter().find(|a| a.id == id.as_str()) {
+            ui.set_menu_name(a.name.as_str().into());
+            ui.set_menu_own(a.own);
+            ui.set_menu_pinned(s.tiles.borrow().iter().any(|t| t.app == a.id));
+            ui.set_menu_app(id);
         }
     });
-    ui.on_speak({
-        let (weak, refresh) = (ui.as_weak(), refresh.clone());
-        move |i| {
-            let (ui, l) = (weak.unwrap(), LANGUAGES[(i as usize).min(LANGUAGES.len() - 1)]);
-            if let Err(e) = paths::write_atomic(&language_file(), l) { eprintln!("azulejo-shell: {e}") }
-            std::env::set_var("LANG", l); // for the apps opened from now on
-            azulejo::lang::set(l);
-            azulejo::prepare!(ui);
-            ui.set_language(i);
-            refresh();
+    on!(on_uninstall, |s, id| {
+        if let Err(e) = packages::remove(&id) {
+            eprintln!("azulejo-shell: {id}: {e}");
+            s.say(&tr("The app couldn't be uninstalled"), false);
+        }
+        s.refresh()
+    });
+    on!(on_open_notice, |s, id| s.open_notice(id as u32));
+    on!(on_dismiss, |s, id| s.dismiss(Some(id as u32), true));
+    on!(on_clear_notices, |s| s.dismiss(None, true));
+    on!(on_toggle, |s, id| s.switch(&id));
+    on!(on_lighten, |s, to| s.ask(system::Job::Light(to)));
+    on!(on_erase, |s| { let mut p = s.ui().get_pin().to_string(); p.pop(); s.ui().set_pin(p.into()) });
+    on!(on_try, |s, pin| {
+        let (ui, pin) = (s.ui(), pin.to_string());
+        ui.set_checking(true);
+        ui.set_wrong(false);
+        let back = ui.as_weak();
+        thread::spawn(move || {
+            let right = right_pin(&pin);
+            if !right { thread::sleep(Duration::from_secs(1)) } // slows guessing
+            let _ = back.upgrade_in_event_loop(move |ui| with(&ui, |s| s.answered(right)));
+        })
+    });
+    on!(on_colour, |s, i| {
+        let ui = s.ui();
+        let theme = ui.global::<Theme>();
+        if let Some(c) = theme.get_accents().row_data(i as usize) {
+            theme.set_accent(c);
+            s.setting("accent", format!("#{:02X}{:02X}{:02X}", c.red(), c.green(), c.blue()).into())
         }
     });
-    ui.on_power(|what| {
-        if let Err(e) = Command::new("systemctl").arg(what.as_str()).status() { eprintln!("azulejo-shell: {e}") }
+    on!(on_set_light, |s, on| s.light(on));
+    on!(on_set_still, |s, on| { s.ui().global::<Theme>().set_reduced_motion(on); s.setting("reducedMotion", on.into()) });
+    on!(on_set_large, |s, on| { s.ui().global::<Theme>().set_large_tiles(on); s.setting("largeTiles", on.into()); s.place() });
+    on!(on_set_clock, |s, on| {
+        if on { s.pin(start::CLOCK, Size::Wide) } else { s.unpin(start::CLOCK) }
+    });
+    on!(on_speak, |s, i| {
+        let (ui, l) = (s.ui(), LANGUAGES[(i as usize).min(LANGUAGES.len() - 1)]);
+        if let Err(e) = paths::write_atomic(&language_file(), l) { eprintln!("azulejo-shell: {e}") }
+        std::env::set_var("LANG", l); // for the apps opened from now on
+        azulejo::lang::set(l);
+        azulejo::prepare!(ui);
+        ui.set_emergency_text(azulejo::phone::emergency_text().into());
+        ui.set_language(i);
+        s.refresh()
+    });
+    on!(on_power, |s, what| {
+        let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into())).arg(what.as_str()).stdin(Stdio::null()).status();
+        if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
     });
     Ok(ui)
 }

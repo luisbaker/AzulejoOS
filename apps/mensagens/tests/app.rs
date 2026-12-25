@@ -7,10 +7,16 @@ use azulejo::{testing::Driver, Phone};
 fn messages() {
     let home = tempfile::tempdir().unwrap();
     let d = azulejo::testing::start(home.path());
-    for language in ["en", "pt"] { flow(&d, language) }
+    // The last one is text at twice the size: nothing may be out of reach.
+    for (theme, settings) in [("dark", "{}"), ("light", r#"{"light":true}"#), ("large", r#"{"textScale":2}"#)] {
+        for language in ["en", "pt"] {
+            d.settings(settings);
+            flow(&d, language, theme);
+        }
+    }
 }
 
-fn flow(d: &Driver, language: &str) {
+fn flow(d: &Driver, language: &str, theme: &str) {
     azulejo::lang::set(language);
     let t = |en: &'static str, pt: &'static str| if language == "pt" { pt } else { en };
     let warning = t("Emergency calls (112, 911) don't work on this phone yet. Use another phone.",
@@ -20,7 +26,7 @@ fn flow(d: &Driver, language: &str) {
     ui.show().unwrap();
     d.wait(400);
     assert!(d.shows(&ui, t("Ana (example)", "Ana (exemplo)")) && d.shows(&ui, t("Rui (example)", "Rui (exemplo)")));
-    d.shot(&format!("mensagens-{language}-1"));
+    d.shot(&format!("mensagens-{language}-{theme}-1"));
 
     d.tap(&ui, t("Ana (example)", "Ana (exemplo)"));
     assert_eq!(phone.conversations()[0].unread, 0, "opening it marks it read");
@@ -28,36 +34,46 @@ fn flow(d: &Driver, language: &str) {
     d.keys("Tem sim!");
     let at = azulejo::when(phone.thread(1)[1].at);
     let stamps: Vec<_> = d.all(&ui, &at).iter().map(|e| (e.absolute_position(), e.size())).collect();
-    assert!(!stamps.is_empty() && stamps.iter().all(|(p, _)| p.y < 300.), "each message says when: {at:?} {stamps:?}");
-    d.shot(&format!("mensagens-{language}-2"));
+    assert!(!stamps.is_empty() && stamps.iter().all(|(p, _)| p.y < if theme == "large" { 450. } else { 300. }), "each message says when: {at:?} {stamps:?}");
+    d.shot(&format!("mensagens-{language}-{theme}-2"));
     d.tap(&ui, t("send reply", "enviar resposta"));
     assert_eq!(phone.thread(1).last().unwrap().body, "Tem sim!");
     assert!(d.shows(&ui, "Tem sim!") && ui.get_draft().is_empty());
     d.back();
     assert_eq!(ui.global::<App>().get_page(), 0, "Back works from a text box");
 
+    let (to, message) = (t("To", "Para"), t("Message", "Mensagem"));
+    let empty = t("The message is empty", "A mensagem está vazia");
     d.tap(&ui, t("new", "nova"));
-    d.tap(&ui, t("number or name", "número ou nome"));
+    d.tap(&ui, to);
     d.keys("112");
-    d.tap(&ui, t("message", "mensagem"));
+    d.tap(&ui, t("send", "enviar"));
+    assert!(d.shows(&ui, empty), "the error is beside the field");
+    d.shot(&format!("mensagens-{language}-{theme}-3"));
+    d.tap(&ui, message);
     d.keys("Olá");
+    assert!(!d.shows(&ui, empty));
     d.tap(&ui, t("send", "enviar"));
     assert!(d.shows(&ui, warning) && phone.conversations().len() == 2);
     d.tap(&ui, warning);
-    assert!(d.shows(&ui, t("Start", "Início")));
+    assert!(d.shows(&ui, t("Start", "Início")) && d.shows(&ui, t("Search", "Procurar")));
     d.tap(&ui, t("Back", "Voltar"));
     assert_eq!(ui.global::<App>().get_page(), 0, "so does the bar's own Back");
+    drop(ui);
 
+    let ui = azulejo_mensagens::open(phone.clone()).unwrap();
+    ui.show().unwrap();
+    d.wait(300);
     d.tap(&ui, t("new", "nova"));
-    d.tap(&ui, t("number or name", "número ou nome"));
+    assert_eq!((ui.get_to().as_str(), ui.get_text().as_str()), ("112", "Olá"), "what was written is kept");
+    d.tap(&ui, to);
+    d.tap(&ui, t("Clear", "Limpar"));
     d.keys(t("mum", "mãe"));
-    d.shot(&format!("mensagens-{language}-3"));
+    d.shot(&format!("mensagens-{language}-{theme}-4"));
     d.tap(&ui, t("Mum (example)", "Mãe (exemplo)"));
-    d.tap(&ui, t("send", "enviar"));
-    assert!(d.shows(&ui, t("The message is empty", "A mensagem está vazia")));
-    d.tap(&ui, t("message", "mensagem"));
-    d.keys("Olá");
     d.tap(&ui, t("send", "enviar"));
     assert_eq!(ui.global::<App>().get_page(), 0);
     assert_eq!(phone.conversations()[0].name, t("Mum (example)", "Mãe (exemplo)"));
+    d.tap(&ui, t("new", "nova"));
+    assert!(ui.get_to().is_empty() && ui.get_text().is_empty(), "a sent message leaves no draft");
 }

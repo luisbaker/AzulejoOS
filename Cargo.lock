@@ -467,6 +467,7 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "azulejo-build",
+ "serde_json",
  "slint",
  "tempfile",
 ]
@@ -490,9 +491,12 @@ dependencies = [
  "azulejo",
  "azulejo-build",
  "chrono",
+ "i-slint-backend-testing",
+ "serde",
  "serde_json",
  "slint",
  "tempfile",
+ "zbus",
 ]
 
 [[package]]

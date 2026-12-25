@@ -33,3 +33,18 @@ msgstr "apagar"
 
 msgid "The note couldn't be saved"
 msgstr "Não foi possível guardar a nota"
+
+msgid "delete all"
+msgstr "apagar todas"
+
+msgid "Delete all notes?"
+msgstr "Apagar todas as notas?"
+
+msgid "They can't be brought back."
+msgstr "Não é possível recuperá-las."
+
+msgid "Note deleted"
+msgstr "Nota apagada"
+
+msgid "undo"
+msgstr "anular"

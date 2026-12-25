@@ -1,38 +1,53 @@
 // SPDX-License-Identifier: MIT
-import { App, AppWindow, Empty, Glyph, Icons, ListRow, MetroButton, Page, Pivot, Theme } from "@azulejo";
+import { App, AppWindow, Empty, Icons, IconButton, ListRow, MetroButton, Page, Pivot, PivotPage, Theme, Touchable } from "@azulejo";
 import { ListView } from "std-widgets.slint";
 export { App, Theme }
 
 export struct LogRow { title: string, number: string, outcome: string, missed: bool, at: string }
 export struct Person { name: string, number: string }
-export struct CallView { on: bool, ringing: bool, state: string, name: string, number: string }
+export struct CallView { on: bool, id: string, ringing: bool, state: string, name: string, number: string }
 
 component DialPad inherits Rectangle {
     in-out property <string> number;
     in property <string> known;
+    in property <string> warning;
     callback dial();
-    private property <length> key-height: min(96px, (self.height - 188px) / 4);
-    Text { x: Theme.margin; y: 6px; width: parent.width - 90px; text: root.number; color: white; font-size: 40px; font-weight: 300; overflow: elide; }
-    Text { x: Theme.margin; y: 60px; text: root.known; color: Theme.subtle; }
-    Rectangle {
-        x: parent.width - 62px; y: 8px; width: 54px; height: 50px;
-        accessible-role: button; accessible-label: @tr("delete digit");
-        Glyph { width: 34px; height: 34px; source: Icons.backspace; opacity: root.number == "" ? 0.3 : 1; }
-        TouchArea { clicked => { root.erase(); } }
-    }
     callback erase();
+    // The number may take two lines: it is never cut.
+    private property <length> top: 2 * Theme.text-key * 1.4 + max(Theme.text-secondary * 3, note.preferred-height) + Theme.gap;
+    private property <length> under: Theme.touch-large + 2 * Theme.margin;
+    private property <length> key-height: min(96px, (self.height - self.top - self.under) / 4 - Theme.gap);
+    typed := Text {
+        x: Theme.margin; y: 0; width: parent.width - 2 * Theme.margin - Theme.touch-large; height: 2 * Theme.text-key * 1.4;
+        text: root.number; color: Theme.foreground; font-size: Theme.text-key; font-weight: Theme.weight-light; wrap: char-wrap; vertical-alignment: bottom;
+    }
+    note := Text {
+        x: Theme.margin; y: typed.height; width: parent.width - 2 * Theme.margin;
+        text: root.warning != "" ? root.warning : root.known;
+        color: root.warning != "" ? Theme.danger : Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap;
+    }
+    IconButton {
+        x: parent.width - self.width - Theme.gap; y: typed.height - self.height;
+        glyph: Icons.backspace; label: @tr("delete digit"); enabled: root.number != "";
+        tapped => { root.erase(); }
+    }
     for key[i] in [
         { k: "1", l: "" }, { k: "2", l: "ABC" }, { k: "3", l: "DEF" }, { k: "4", l: "GHI" }, { k: "5", l: "JKL" }, { k: "6", l: "MNO" },
         { k: "7", l: "PQRS" }, { k: "8", l: "TUV" }, { k: "9", l: "WXYZ" }, { k: "*", l: "" }, { k: "0", l: "+" }, { k: "#", l: "" },
     ]: Rectangle {
-        width: (root.width - 28px) / 3; height: root.key-height;
-        x: 8px + mod(i, 3) * (self.width + 6px);
-        y: root.height - 78px - (4 - floor(i / 3)) * (root.key-height + 6px);
-        background: touch.pressed ? Theme.accent : Theme.chrome;
+        width: (root.width - 2 * Theme.margin - 2 * Theme.gap) / 3; height: root.key-height;
+        x: Theme.margin + mod(i, 3) * (self.width + Theme.gap);
+        y: root.top + floor(i / 3) * (root.key-height + Theme.gap);
+        background: touch.pressed ? Theme.pressed : Theme.chrome;
+        transform-scale: touch.pressed && !Theme.reduced-motion ? 0.97 : 1;
+        animate transform-scale { duration: touch.pressed ? Theme.time-press : Theme.time-release; easing: Theme.ease-enter; }
         accessible-role: button; accessible-label: @tr("key {}", key.k);
         accessible-action-default => { root.number += key.k; }
-        Text { y: parent.height / 2 - 32px; text: key.k; color: white; font-size: 34px; }
-        Text { y: parent.height - 24px; text: key.l; color: Theme.subtle; font-size: 13px; }
+        VerticalLayout {
+            alignment: center;
+            Text { text: key.k; color: Theme.foreground; font-size: Theme.text-key; font-weight: Theme.weight-light; horizontal-alignment: center; }
+            if key.l != "": Text { text: key.l; color: Theme.subtle; font-size: Theme.text-caption; horizontal-alignment: center; }
+        }
         touch := TouchArea {
             private property <bool> held;
             pointer-event(e) => {
@@ -40,11 +55,11 @@ component DialPad inherits Rectangle {
             }
             clicked => { if (!self.held) { root.number += key.k; } }
             // Holding 0 writes +.
-            Timer { interval: 500ms; running: touch.pressed && !touch.held && key.k == "0"; triggered => { touch.held = true; root.number += "+"; } }
+            Timer { interval: Theme.time-hold; running: touch.pressed && !touch.held && key.k == "0"; triggered => { touch.held = true; root.number += "+"; } }
         }
     }
     MetroButton {
-        x: 8px; y: parent.height - 70px; width: parent.width - 16px; height: 62px;
+        x: Theme.margin; y: parent.height - self.height - Theme.margin; width: parent.width - 2 * Theme.margin; height: Theme.touch-large;
         filled: true; glyph: Icons.phone; text: @tr("call"); enabled: root.number != "";
         tapped => { root.dial(); }
     }
@@ -55,49 +70,56 @@ component CallScreen inherits Rectangle {
     in property <bool> muted;
     in property <bool> speaker;
     private property <bool> pad;
+    // Three beside each other: with large text they lose the icon and grow less.
+    private property <length> words: min(Theme.text-body, 24px);
     callback answer();
     callback end();
     callback tone(string);
     callback mute(bool);
     callback loud(bool);
-    background: Theme.accent;
+    background: Theme.background;
     TouchArea { }   // nothing under this screen takes a touch
     VerticalLayout {
-        x: 24px; y: 90px; width: parent.width - 48px; spacing: 4px; alignment: start;
-        Text { text: root.call.state; color: white; font-size: 20px; }
-        Text { text: root.call.name; color: white; font-size: 52px; font-weight: 300; wrap: word-wrap; }
-        Text { text: root.call.number; color: white; font-size: 20px; }
+        x: Theme.gap-group; y: 60px; width: parent.width - 48px; spacing: 4px; alignment: start;
+        Text { text: root.call.state; color: Theme.accent-text; font-size: Theme.text-subheading; }
+        Text { text: root.call.name; color: Theme.foreground; font-size: Theme.text-title; font-weight: Theme.weight-light; wrap: word-wrap; }
+        Text { text: root.call.number; color: Theme.subtle; font-size: Theme.text-subheading; }
     }
     if root.pad && !root.call.ringing: Rectangle {
-        y: parent.height - 488px; height: 270px;
+        y: actions.y - self.height - Theme.gap-group; height: 4 * Theme.touch-large + 3 * Theme.gap;
         for k[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]: MetroButton {
-            width: (root.width - 44px) / 3; height: 60px;
-            x: 16px + mod(i, 3) * (self.width + 6px); y: floor(i / 3) * 66px;
-            text: k; text-size: 26px; label: @tr("tone {}", k); tapped => { root.tone(k); }
+            width: (root.width - 2 * Theme.margin - 2 * Theme.gap) / 3; height: Theme.touch-large;
+            x: Theme.margin + mod(i, 3) * (self.width + Theme.gap); y: floor(i / 3) * (self.height + Theme.gap);
+            text: k; text-size: Theme.text-heading; label: @tr("tone {}", k); tapped => { root.tone(k); }
         }
     }
-    if !root.call.ringing: HorizontalLayout {
-        x: 16px; y: parent.height - 178px; width: parent.width - 32px; height: 60px; spacing: 8px;
-        MetroButton { horizontal-stretch: 1; preferred-width: 0; height: 60px; glyph: Icons.mic; text: @tr("mute"); on: root.muted; tapped => { root.mute(!root.muted); } }
-        MetroButton { horizontal-stretch: 1; preferred-width: 0; height: 60px; glyph: Icons.speaker; text: @tr("speaker"); on: root.speaker; tapped => { root.loud(!root.speaker); } }
-        MetroButton { horizontal-stretch: 1; preferred-width: 0; height: 60px; text: @tr("keypad"); label: @tr("tone keypad"); on: root.pad; tapped => { root.pad = !root.pad; } }
+    actions := HorizontalLayout {
+        visible: !root.call.ringing;
+        x: Theme.margin; y: stop.y - self.height - Theme.gap-group; width: parent.width - 2 * Theme.margin; height: Theme.touch-large; spacing: Theme.gap;
+        if !root.call.ringing: MetroButton { horizontal-stretch: 1; preferred-width: 0; height: Theme.touch-large; glyph: Theme.text-scale < 1.5 ? Icons.mic : @image-url(""); text-size: root.words; text: @tr("mute"); on: root.muted; tapped => { root.mute(!root.muted); } }
+        if !root.call.ringing: MetroButton { horizontal-stretch: 1; preferred-width: 0; height: Theme.touch-large; glyph: Theme.text-scale < 1.5 ? Icons.speaker : @image-url(""); text-size: root.words; text: @tr("speaker"); on: root.speaker; tapped => { root.loud(!root.speaker); } }
+        if !root.call.ringing: MetroButton { horizontal-stretch: 1; preferred-width: 0; height: Theme.touch-large; text-size: root.words; text: @tr("keypad"); label: @tr("tone keypad"); on: root.pad; tapped => { root.pad = !root.pad; } }
     }
-    if root.call.ringing: MetroButton { x: 16px; y: parent.height - 184px; width: parent.width - 32px; height: 66px; filled: true; tint: #008a00; glyph: Icons.phone; text: @tr("answer"); tapped => { root.answer(); } }
-    MetroButton { x: 16px; y: parent.height - 106px; width: parent.width - 32px; height: 66px; filled: true; tint: #a20025; text: root.call.ringing ? @tr("decline") : @tr("hang up"); tapped => { root.end(); } }
+    if root.call.ringing: MetroButton { x: Theme.margin; y: stop.y - self.height - Theme.gap-group; width: parent.width - 2 * Theme.margin; height: Theme.touch-large; filled: true; tint: Theme.go-fill; glyph: Icons.phone; text: @tr("answer"); tapped => { root.answer(); } }
+    stop := MetroButton { x: Theme.margin; y: parent.height - self.height - Theme.margin; width: parent.width - 2 * Theme.margin; height: Theme.touch-large; danger: true; text: root.call.ringing ? @tr("decline") : @tr("hang up"); tapped => { root.end(); } }
 }
 
 export component MainWindow inherits AppWindow {
     in property <string> carrier;
     in property <[LogRow]> log;
     in property <[Person]> people;
+    in property <Person> person;        // page 1
+    in property <[LogRow]> theirs;
     in property <CallView> call;
     in property <bool> muted;
     in property <bool> speaker;
     in-out property <string> number;
     in-out property <int> tab;
     in property <string> known;
+    in property <string> warning;
     callback dial(string);
     callback dial-typed();
+    callback details(string, string);
     callback erase();
     callback answer();
     callback end();
@@ -105,22 +127,85 @@ export component MainWindow inherits AppWindow {
     callback mute(bool);
     callback loud(bool);
     callback look-up(string);
+    // The call left with Back: it goes on, and a strip leads to it.
+    private property <string> left;
+    private property <bool> calling: root.call.on && (root.call.ringing || root.call.id != root.left);
+    private property <length> strip: root.call.on && !root.calling ? Theme.row-single : 0px;
+    private property <length> log-at;
+    private property <length> people-at;
     title: @tr("Phone");
+    fixed-bottom: root.strip + (root.page == 0 && root.tab == 1 ? Theme.touch-large + Theme.margin + Theme.gap : 0px);
     changed number => { root.look-up(root.number); }
+    back => {
+        if (root.calling) { if (!root.call.ringing) { root.left = root.call.id; } }
+        else if (root.page == 0) { App.leave(); }
+        else { root.page = 0; }
+    }
 
-    Page {
+    if root.page == 0: Page {
+        y: 0; height: root.content-height - root.strip;
         app-title: @tr("phone") + " · " + root.carrier;
-        Pivot {
+        parts := Pivot {
             headers: [@tr("history"), @tr("keypad"), @tr("people")];
             current <=> root.tab;
-            if root.tab == 0: ListView { for r in root.log: ListRow { title: r.title; subtitle: r.outcome; detail: r.at; subtitle-color: r.missed ? Theme.danger : Theme.subtle; tapped => { root.dial(r.number); } } }
-            if root.tab == 0 && root.log.length == 0: Empty { text: @tr("No calls"); }
-            if root.tab == 1: DialPad { number <=> root.number; known: root.known; dial => { root.dial-typed(); } erase => { root.erase(); } }
-            if root.tab == 2: ListView { for p in root.people: ListRow { title: p.name; subtitle: p.number; tapped => { root.dial(p.number); } } }
-            if root.tab == 2 && root.people.length == 0: Empty { text: @tr("No contacts"); }
+            PivotPage {
+                index: 0; position: parts.position;
+                ListView {
+                    content-y <=> root.log-at;
+                    for r[i] in root.log: ListRow {
+                        index: i; title: r.title; subtitle: r.outcome; detail: r.at; subtitle-color: r.missed ? Theme.danger : Theme.subtle;
+                        action: r.number == "" ? @image-url("") : Icons.phone; action-label: @tr("call {}", r.title);
+                        tapped => { root.details(r.title, r.number); } acted => { root.dial(r.number); }
+                    }
+                }
+                if root.log.length == 0: Empty { text: @tr("No calls yet"); }
+            }
+            PivotPage {
+                index: 1; position: parts.position;
+                DialPad { number <=> root.number; known: root.known; warning: root.warning; dial => { root.dial-typed(); } erase => { root.erase(); } }
+            }
+            PivotPage {
+                index: 2; position: parts.position;
+                ListView {
+                    content-y <=> root.people-at;
+                    for p[i] in root.people: ListRow {
+                        index: i; title: p.name; subtitle: p.number; action: Icons.phone; action-label: @tr("call {}", p.name);
+                        tapped => { root.details(p.name, p.number); } acted => { root.dial(p.number); }
+                    }
+                }
+                if root.people.length == 0: Empty { text: @tr("No contacts yet"); }
+            }
         }
     }
-    if root.call.on: CallScreen {
+    if root.page == 1: Page {
+        y: 0; height: root.content-height - root.strip;
+        app-title: @tr("phone"); title: root.person.name;
+        VerticalLayout {
+            if root.person.number != "": ListRow { title: @tr("Call"); subtitle: root.person.number; tapped => { root.dial(root.person.number); } }
+            if root.theirs.length > 0: VerticalLayout {
+                padding-left: Theme.margin; padding-top: Theme.gap-group; padding-bottom: Theme.gap;
+                Text { text: @tr("History"); color: Theme.subtle; font-size: Theme.text-secondary; }
+            }
+            ListView {
+                vertical-stretch: 1;
+                for r in root.theirs: Rectangle {
+                    height: Theme.control;
+                    accessible-role: list-item; accessible-label: r.outcome; accessible-description: r.at;
+                    Text { x: Theme.margin; text: r.outcome; color: r.missed ? Theme.danger : Theme.foreground; font-size: Theme.text-body; }
+                    Text { x: parent.width - self.width - Theme.margin; text: r.at; color: Theme.subtle; font-size: Theme.text-caption; }
+                }
+            }
+        }
+    }
+    if root.strip > 0: back-to-call := Touchable {
+        y: root.content-height - self.height; height: root.strip;
+        background: self.pressed ? Theme.accent.darker(20%) : Theme.accent; outline: Theme.on-accent;
+        accessible-role: button; accessible-label: @tr("Return to the call");
+        accessible-action-default => { self.tapped(); }
+        tapped => { root.left = ""; }
+        Text { x: Theme.margin; width: parent.width - 2 * Theme.margin; text: root.call.name + " · " + root.call.state; color: Theme.on-accent; font-size: Theme.text-body; overflow: elide; }
+    }
+    if root.calling: CallScreen {
         call: root.call; muted: root.muted; speaker: root.speaker;
         answer => { root.answer(); } end => { root.end(); } tone(k) => { root.tone(k); }
         mute(on) => { root.mute(on); } loud(on) => { root.loud(on); }

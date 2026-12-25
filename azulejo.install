@@ -1,3 +1,0 @@
-post_install() {
-  echo "The apps are installed. Turn the Android phone's own shell off before you use AzulejoOS as a session."
-}

@@ -40,12 +40,6 @@ msgstr "histórico"
 msgid "people"
 msgstr "pessoas"
 
-msgid "No calls"
-msgstr "Sem chamadas"
-
-msgid "No contacts"
-msgstr "Sem contactos"
-
 msgid "no modem"
 msgstr "sem modem"
 
@@ -117,3 +111,24 @@ msgstr "tom {}"
 
 msgid "phone"
 msgstr "telefone"
+
+msgid "No calls yet"
+msgstr "Ainda não há chamadas"
+
+msgid "No contacts yet"
+msgstr "Ainda não há contactos"
+
+msgid "call {}"
+msgstr "ligar a {}"
+
+msgid "Call"
+msgstr "Ligar"
+
+msgid "History"
+msgstr "Histórico"
+
+msgid "Return to the call"
+msgstr "Voltar à chamada"
+
+msgid "{} (roaming)"
+msgstr "{} (roaming)"

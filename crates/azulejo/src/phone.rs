@@ -97,9 +97,10 @@ pub fn same_number(a: &str, b: &str) -> bool {
     a == b || (a.len() >= 9 && b.len() >= 9 && a[a.len() - 9..] == b[b.len() - 9..])
 }
 
+/// Whether this is an emergency number, which the base can't call.
 /// However it is written: "+112", "112#", with a prefix that hides the
 /// caller ("#31#112"), or with tones to send after it ("112,1").
-fn emergency(number: &str) -> bool {
+pub fn emergency(number: &str) -> bool {
     let n = digits(number.split([',', ';', 'p', 'P', 'w', 'W']).next().unwrap_or(""));
     let n = n.trim_end_matches(['*', '#']);
     EMERGENCY.contains(&n.rsplit(['*', '#']).next().unwrap_or("").trim_start_matches('+'))
@@ -463,7 +464,7 @@ struct Fake { people: Vec<Contact>, log: Vec<Logged>, threads: Vec<Thread>, next
 impl Fake {
     fn new() -> Self {
         let now = now_ms();
-        let person = |name: String, n: u8| Contact { name: name, number: format!("+351 900 000 00{n}") };
+        let person = |name: String, n: u8| Contact { name, number: format!("+351 900 000 00{n}") };
         let text = |id, outgoing, body: String, ago| Message { id, outgoing, body, at: now - ago, state: if outgoing { "sent" } else { "received" }.into() };
         let call = |n: u8, incoming, outcome: &str, ago| Logged { name: String::new(), number: format!("+35190000000{n}"), incoming, outcome: outcome.into(), at: now - ago };
         Fake {

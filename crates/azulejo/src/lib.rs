@@ -28,20 +28,40 @@ pub fn set_app_id(id: &str) {
     }
 }
 
-/// The accent colour chosen on the start screen.
-pub fn accent() -> slint::Color {
-    let chosen = || {
-        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(paths::start_settings()).ok()?).ok()?;
-        u32::from_str_radix(v["accent"].as_str()?.strip_prefix('#').filter(|h| h.len() == 6)?, 16).ok()
-    };
-    slint::Color::from_argb_encoded(0xff00_0000 | chosen().unwrap_or(0x0078D7))
+/// How the user wants every screen, from the start screen's settings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    pub accent: slint::Color,
+    pub light: bool,
+    pub high_contrast: bool,
+    pub reduced_motion: bool,
+    /// 1 to 2.
+    pub text_scale: f32,
 }
 
-pub fn font() -> &'static str { if cfg!(windows) { "Segoe UI" } else { "Open Sans" } }
+pub fn look() -> Look {
+    let v: serde_json::Value = std::fs::read_to_string(paths::start_settings()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let accent = v["accent"].as_str().and_then(|c| c.strip_prefix('#')).filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok());
+    let on = |key: &str| v[key].as_bool().unwrap_or(false);
+    Look {
+        accent: slint::Color::from_argb_encoded(0xff00_0000 | accent.unwrap_or(0x0072CE)),
+        light: on("light"),
+        high_contrast: on("highContrast"),
+        reduced_motion: on("reducedMotion"),
+        text_scale: v["textScale"].as_f64().unwrap_or(1.0).clamp(1.0, 2.0) as f32,
+    }
+}
+
+/// The accent colour chosen on the start screen.
+pub fn accent() -> slint::Color { look().accent }
 
 /// The start screen: the Start button, and Back on an app's first page.
-pub fn go_home() {
-    if let Ok(mut child) = std::process::Command::new("azulejo-shell").arg("home").spawn() {
+pub fn go_home() { shell("home") }
+/// The Search button: apps, people, settings and files of the whole phone.
+pub fn search() { shell("search") }
+
+fn shell(word: &str) {
+    if let Ok(mut child) = std::process::Command::new("azulejo-shell").arg(word).spawn() {
         std::thread::spawn(move || child.wait());
     }
 }
@@ -56,16 +76,21 @@ pub fn when(ms: i64) -> String {
     }
 }
 
-/// Gives a window the system's language, colour and font, and sends Back on the first
-/// page home. The window's Slint file must export `App` and `Theme` from "@azulejo".
+/// Gives a window the system's language, colours and text size, and connects its
+/// Start and Search buttons. The window's Slint file must export `App` and `Theme` from "@azulejo".
 #[macro_export]
 macro_rules! prepare {
     ($ui:expr) => {{
         $crate::lang::start(include!(concat!(env!("OUT_DIR"), "/azulejo-lang.rs")));
         let theme = $ui.global::<Theme>();
-        theme.set_accent($crate::accent().into());
-        theme.set_font($crate::font().into());
+        let look = $crate::look();
+        theme.set_accent(look.accent);
+        theme.set_light(look.light);
+        theme.set_high_contrast(look.high_contrast);
+        theme.set_reduced_motion(look.reduced_motion);
+        theme.set_text_scale(look.text_scale);
         $ui.global::<App>().on_go_home($crate::go_home);
+        $ui.global::<App>().on_search($crate::search);
     }};
 }
 

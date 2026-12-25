@@ -2,7 +2,7 @@
 //! Drives an app without a screen: real touches at real places, and pictures.
 //! One test function per test file: a process has one platform.
 
-use std::{cell::RefCell, collections::VecDeque, path::Path, rc::Rc, sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{cell::{Cell, RefCell}, collections::VecDeque, path::Path, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
 use i_slint_backend_testing::{ElementHandle, ElementQuery, ElementRoot};
 use slint::{
@@ -13,7 +13,7 @@ use slint::{
 type Job = Box<dyn FnOnce() + Send>;
 type Queue = Arc<Mutex<VecDeque<Job>>>;
 
-struct Headless { window: Rc<MinimalSoftwareWindow>, start: Instant, queue: Queue }
+struct Headless { window: Rc<MinimalSoftwareWindow>, time: Rc<Cell<Duration>>, queue: Queue }
 struct Proxy(Queue);
 impl EventLoopProxy for Proxy {
     fn quit_event_loop(&self) -> Result<(), EventLoopError> { Ok(()) }
@@ -24,30 +24,42 @@ impl EventLoopProxy for Proxy {
 }
 impl Platform for Headless {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> { Ok(self.window.clone()) }
-    fn duration_since_start(&self) -> Duration { self.start.elapsed() }
+    fn duration_since_start(&self) -> Duration { self.time.get() }
     fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> { Some(Box::new(Proxy(self.queue.clone()))) }
 }
 
-pub struct Driver { window: Rc<MinimalSoftwareWindow>, queue: Queue, pixels: RefCell<SharedPixelBuffer<Rgb8Pixel>> }
+pub struct Driver { time: Rc<Cell<Duration>>, window: Rc<MinimalSoftwareWindow>, queue: Queue, pixels: RefCell<SharedPixelBuffer<Rgb8Pixel>> }
 
 /// Call first, before the app's window is made. Keeps files in a new folder.
 pub fn start(home: &Path) -> Driver {
     for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] {
         std::env::set_var(var, home.join(var));
     }
-    let (w, h) = (480, 952);
+    let (w, h) = (480, 992);   // the screen without the status bar
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    let queue = Queue::default();
-    slint::platform::set_platform(Box::new(Headless { window: window.clone(), start: Instant::now(), queue: queue.clone() })).expect("one platform per process");
+    let (queue, time) = (Queue::default(), Rc::<Cell<Duration>>::default());
+    slint::platform::set_platform(Box::new(Headless { window: window.clone(), time: time.clone(), queue: queue.clone() })).expect("one platform per process");
     window.set_size(PhysicalSize::new(w, h));
-    Driver { window, queue, pixels: RefCell::new(SharedPixelBuffer::new(w, h)) }
+    Driver { time, window, queue, pixels: RefCell::new(SharedPixelBuffer::new(w, h)) }
 }
 
 impl Driver {
-    /// Lets time pass: timers, animations and events from other threads.
+    /// The user's settings for the next window, as `{"light":true}`.
+    pub fn settings(&self, json: &str) {
+        let file = crate::paths::start_settings();
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, json).unwrap();
+    }
+
+    /// Lets time pass: timers, animations and events from other threads. The
+    /// window's own clock goes in steps of 8 ms, however slow this computer is,
+    /// so what a motion shows after 40 ms is always the same.
     pub fn wait(&self, ms: u64) {
-        let end = Instant::now() + Duration::from_millis(ms);
-        loop {
+        for step in 0..=ms.div_ceil(8) {
+            if step > 0 {
+                std::thread::sleep(Duration::from_millis(8));
+                self.time.set(self.time.get() + Duration::from_millis(8));
+            }
             while let Some(job) = { let j = self.queue.lock().unwrap().pop_front(); j } { job() }
             slint::platform::update_timers_and_animations();
             self.window.draw_if_needed(|r| {
@@ -55,8 +67,6 @@ impl Driver {
                 let w = p.width() as usize;
                 r.render(p.make_mut_slice(), w);
             });
-            if Instant::now() >= end { break }
-            std::thread::sleep(Duration::from_millis(8));
         }
     }
 
@@ -64,37 +74,61 @@ impl Driver {
     pub fn all(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) -> Vec<ElementHandle> {
         ElementQuery::from_root(ui).match_descendants().match_accessible_label(label).find_all().into_iter().filter(|e| {
             let (p, s) = (e.absolute_position(), e.size());
-            s.width > 0. && s.height > 0. && p.x + s.width > 1. && p.x < 479. && p.y + s.height > 1. && p.y < 951.
+            s.width > 0. && s.height > 0. && p.x + s.width > 1. && p.x < 479. && p.y + s.height > 1. && p.y < 991.
         }).collect()
     }
     pub fn shows(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) -> bool { !self.all(ui, label).is_empty() }
 
-    /// Touches the middle of an element, as a finger would.
+    /// Where a text is now, from the left and the top: the innermost element, as
+    /// what it stands on may have the same label.
+    pub fn place(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) -> (f32, f32) {
+        let found = self.all(ui, label);
+        let p = found.last().unwrap_or_else(|| panic!("nothing on the screen is called {label:?}")).absolute_position();
+        (p.x, p.y)
+    }
+
+    /// Touches the middle of an element, as a finger would, and waits for what follows.
     pub fn tap(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) {
+        self.tap_only(ui, label);
+        self.wait(400);
+    }
+    /// The same without waiting, to see how a motion begins.
+    pub fn tap_only(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) {
         let found = self.all(ui, label);
         let e = found.first().unwrap_or_else(|| panic!("nothing on the screen is called {label:?}"));
         let (p, s) = (e.absolute_position(), e.size());
-        self.touch(p.x + s.width / 2., p.y + s.height / 2.);
+        let (x, y) = (p.x + s.width / 2., p.y + s.height / 2.);
+        self.press(x, y);
+        self.wait(30);
+        self.release(x, y);
     }
     pub fn touch(&self, x: f32, y: f32) {
+        self.press(x, y);
+        self.wait(30);
+        self.release(x, y);
+        self.wait(400);
+    }
+    pub fn press(&self, x: f32, y: f32) {
         let (position, button) = (LogicalPosition::new(x, y), PointerEventButton::Left);
         self.window.dispatch_event(WindowEvent::PointerMoved { position });
         self.window.dispatch_event(WindowEvent::PointerPressed { position, button });
-        self.wait(30);
-        self.window.dispatch_event(WindowEvent::PointerReleased { position, button });
-        self.window.dispatch_event(WindowEvent::PointerExited);
-        self.wait(400);
     }
-    pub fn swipe(&self, from: (f32, f32), to: (f32, f32)) {
-        let button = PointerEventButton::Left;
-        let at = |i: f32| LogicalPosition::new(from.0 + (to.0 - from.0) * i / 8., from.1 + (to.1 - from.1) * i / 8.);
-        self.window.dispatch_event(WindowEvent::PointerPressed { position: at(0.), button });
+    /// Moves the finger that is down.
+    pub fn drag(&self, from: (f32, f32), to: (f32, f32)) {
         for i in 1..=8 {
-            self.window.dispatch_event(WindowEvent::PointerMoved { position: at(i as f32) });
+            let i = i as f32 / 8.;
+            self.window.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(from.0 + (to.0 - from.0) * i, from.1 + (to.1 - from.1) * i) });
             self.wait(16);
         }
-        self.window.dispatch_event(WindowEvent::PointerReleased { position: at(8.), button });
+    }
+    pub fn release(&self, x: f32, y: f32) {
+        self.window.dispatch_event(WindowEvent::PointerReleased { position: LogicalPosition::new(x, y), button: PointerEventButton::Left });
         self.window.dispatch_event(WindowEvent::PointerExited);
+    }
+    pub fn swipe(&self, from: (f32, f32), to: (f32, f32)) {
+        self.press(from.0, from.1);
+        self.drag(from, to);
+        self.release(to.0, to.1);
         self.wait(400);
     }
     pub fn keys(&self, text: &str) {

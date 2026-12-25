@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use azulejo::{phone::{now_ms, same_number, Call, Logged}, tr, Event, Phone};
+use azulejo::{phone::{emergency, emergency_text, now_ms, same_number, Call, Logged}, tr, Event, Phone};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 slint::include_modules!();
@@ -19,7 +19,7 @@ fn carrier(phone: &Phone) -> String {
         "failed" => tr("modem error"),
         _ => {
             let on = if n.tech.is_empty() { tr("connected") } else { tr("{} network").replace("{}", &n.tech) };
-            if n.roaming { format!("{on} (roaming)") } else { on }
+            if n.roaming { tr("{} (roaming)").replace("{}", &on) } else { on }
         }
     }
 }
@@ -63,17 +63,29 @@ fn show_call(ui: &MainWindow, phone: &Phone) {
     ui.set_muted(phone.muted());
     ui.set_speaker(phone.speaker());
     ui.set_call(current(phone).map(|c| CallView {
-        on: true, ringing: c.ringing(), state: state(&c).into(),
+        on: true, id: (&c.id).into(), ringing: c.ringing(), state: state(&c).into(),
         name: or(or(&c.name, &c.number), &tr("Private number")).into(),
         number: if c.name.is_empty() { "" } else { &c.number }.into(),
     }).unwrap_or_default());
 }
 
-fn show_data(ui: &MainWindow, phone: &Phone) {
-    ui.set_log(azulejo::list(phone.log().iter().map(|r| LogRow {
+fn row(r: &Logged) -> LogRow {
+    LogRow {
         title: or(or(&r.name, &r.number), &tr("Private number")).into(), number: (&r.number).into(), outcome: outcome(r).into(),
         missed: r.incoming && r.outcome == "missed", at: azulejo::when(r.at).into(),
-    })));
+    }
+}
+
+/// The calls with the person of the detail page.
+fn show_theirs(ui: &MainWindow, phone: &Phone) {
+    let number = ui.get_person().number;
+    let same = |r: &&Logged| if number.is_empty() { r.number.is_empty() } else { same_number(&r.number, &number) };
+    ui.set_theirs(azulejo::list(phone.log().iter().filter(same).map(row)));
+}
+
+fn show_data(ui: &MainWindow, phone: &Phone) {
+    ui.set_log(azulejo::list(phone.log().iter().map(row)));
+    show_theirs(ui, phone);
     ui.set_people(azulejo::list(phone.contacts().iter().map(|c| Person { name: (&c.name).into(), number: (&c.number).into() })));
 }
 
@@ -108,6 +120,13 @@ pub fn open(phone: Phone) -> Result<MainWindow, slint::PlatformError> {
     let p = phone.clone();
     ui.on_dial(move |n| { p.dial(&n); });
     let (p, weak) = (phone.clone(), ui.as_weak());
+    ui.on_details(move |name, number| {
+        let ui = weak.unwrap();
+        ui.set_person(Person { name, number });
+        show_theirs(&ui, &p);
+        ui.global::<App>().set_page(1);
+    });
+    let (p, weak) = (phone.clone(), ui.as_weak());
     ui.on_dial_typed(move || {
         let ui = weak.unwrap();
         if p.dial(&ui.get_number()) { ui.set_number("".into()) }
@@ -122,7 +141,10 @@ pub fn open(phone: Phone) -> Result<MainWindow, slint::PlatformError> {
     let (p, weak) = (phone.clone(), ui.as_weak());
     ui.on_look_up(move |n| {
         let who = if n.len() < 9 { None } else { p.contacts().into_iter().find(|c| same_number(&c.number, &n)) };
-        weak.unwrap().set_known(who.map(|c| c.name).unwrap_or_default().into());
+        let ui = weak.unwrap();
+        ui.set_known(who.map(|c| c.name).unwrap_or_default().into());
+        // Said before the call is tried, and as long as the number is there.
+        ui.set_warning(if emergency(&n) { emergency_text() } else { String::new() }.into());
     });
     let p = phone.clone();
     ui.on_answer(move || if let Some(c) = current(&p) { p.answer(&c.id) });

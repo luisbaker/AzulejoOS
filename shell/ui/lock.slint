@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: MIT
+// The lock. It is black in both themes, and the window makes nothing else
+// while it is there: what isn't made can't be seen, touched or read out.
+import { Theme, Icons } from "@azulejo";
+import { Dialog, Pace, Pic, Press, StatusBar } from "parts.slint";
+
+export struct Waiting { id: string, name: string, icon: image, count: int }
+
+component Key inherits Rectangle {
+    in property <string> text;
+    in property <string> letters;
+    in property <image> glyph;
+    in property <string> label: root.text;
+    callback tapped();
+    callback hold();
+    background: touch.pressed ? Theme.accent : #1F1F1F;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    in property <bool> live: true;
+    if root.glyph.width > 0: Pic { width: 28px; source: root.glyph; colorize: white; }
+    VerticalLayout {
+        alignment: center;
+        if root.text != "": Text { horizontal-alignment: center; text: root.text; color: white; font-size: Theme.text-key; font-weight: Theme.weight-light; }
+        if root.letters != "": Text { horizontal-alignment: center; text: root.letters; color: touch.pressed ? white : #A0A0A0; font-size: Theme.text-caption; }
+    }
+    touch := Press { enabled: root.live; tapped => { root.tapped(); } hold => { root.hold(); } }
+}
+
+export component Lock inherits Rectangle {
+    in property <string> time;
+    in property <string> date;
+    in property <int> battery;
+    in property <bool> charging;
+    in property <bool> wifi;
+    in property <bool> bluetooth;
+    in property <[Waiting]> waiting;
+    in property <string> emergency-text;
+    in-out property <bool> asking;
+    in-out property <string> pin;
+    in property <bool> wrong;
+    in property <bool> checking;
+    in property <int> seconds;          // until the next try
+    in-out property <bool> emergency;
+    in property <bool> live: true;      // else it is on its way out, and touches go through
+    callback try(string);
+    callback erase();
+    callback pick(string);
+    private property <length> keys-y: root.height - Theme.nav-height - 432px;
+    private property <float> shake: root.wrong ? 1 : 0;
+    animate shake { duration: root.wrong && !Theme.reduced-motion ? 300ms : 0ms; }
+    private property <length> shaken: 8px * sin(root.shake * 1080deg) * (1 - root.shake);
+    private property <int> tried;       // digits of the PIN that was wrong: they shake too
+    // How far the keypad has come: with the finger, then by itself.
+    private property <length> panel-height: 524px;
+    private property <length> pull;
+    private property <bool> pulling;
+    private property <bool> dragged;
+    private property <float> up: root.pulling ? clamp((root.asking ? 1 : 0) + root.pull / root.panel-height, 0, 1) : root.asking ? 1 : 0;
+    animate up { duration: root.pulling ? 0ms : root.asking ? Pace.below : Pace.out; easing: Theme.ease-enter; }
+    private property <length> rise: -24px * root.up * Pace.way;
+    background: black;
+    // Nothing under the lock is ever touched.
+    TouchArea {
+        enabled: root.live;
+        moved => {
+            root.pull = self.pressed-y - self.mouse-y;
+            if (abs(root.pull / 1px) > 8) { root.pulling = true; root.dragged = true; }
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { root.dragged = false; root.pull = 0; }
+            else if (root.pulling && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
+                if (root.pull > 60px) { root.asking = true; }
+                else if (root.pull < -60px) { root.asking = false; root.pin = ""; }
+                root.pulling = false;
+            }
+        }
+        clicked => { if (!root.dragged) { root.asking = true; } }
+        accessible-role: button;
+        accessible-label: @tr("Unlock the phone");
+        accessible-action-default => { root.asking = true; }
+    }
+    StatusBar { y: 0; ink: white; time: root.time; battery: root.battery; charging: root.charging; wifi: root.wifi; bluetooth: root.bluetooth; }
+    Text { x: 20px; y: 72px + root.rise; text: root.time; color: white; font-size: Theme.text-display; font-weight: Theme.weight-light; }
+    Text { x: 24px; y: 196px + root.rise; width: parent.width - 48px; text: root.date; color: white; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; }
+    // How many, not what: that is for after the PIN.
+    for w[i] in root.waiting: Rectangle {
+        x: Theme.margin; y: 256px + i * 80px + root.rise; width: parent.width - 2 * Theme.margin; height: 72px;
+        visible: i < 4 && (!root.asking || self.y + self.height < root.keys-y - 96px);
+        background: #1F1F1F;
+        accessible-role: button;
+        accessible-label: @tr("{0}, {1} new", w.name, w.count);
+        accessible-action-default => { root.pick(w.id); }
+        Pic { x: 16px; source: w.icon; colorize: white; }
+        VerticalLayout {
+            x: 56px; width: parent.width - 72px; alignment: center;
+            Text { text: w.name; color: white; font-size: Theme.text-body; font-weight: Theme.weight-strong; overflow: elide; }
+            Text { text: @tr("{} new", w.count); color: #A0A0A0; font-size: Theme.text-secondary; }
+        }
+        TouchArea { enabled: root.live; clicked => { root.pick(w.id); } }
+    }
+    if root.asking || root.up > 0: Rectangle {
+        y: root.keys-y - 92px + (1 - root.up) * root.panel-height * Pace.way;
+        height: root.height - Theme.nav-height - root.keys-y + 92px;
+        opacity: Theme.reduced-motion ? root.up : 1;
+        background: black;
+        TouchArea { enabled: root.live && root.asking; }
+        // Nobody there: back to the clock.
+        idle := Timer { interval: 15s; running: root.live && root.asking && !root.checking && !root.emergency && root.seconds == 0; triggered => { root.asking = false; root.pin = ""; } }
+        private property <string> typed: root.pin;
+        changed typed => { idle.restart(); }
+        Text {
+            x: Theme.margin + root.shaken; y: 0px;
+            width: parent.width - 2 * Theme.margin; horizontal-alignment: center; wrap: word-wrap;
+            text: root.seconds > 0 ? @tr("Try again in {n} second" | "Try again in {n} seconds" % root.seconds) : root.wrong ? @tr("That's not the PIN") : root.checking ? @tr("Checking") : @tr("Enter your PIN");
+            color: root.wrong || root.seconds > 0 ? #FF6B5E : white; font-size: Theme.text-body;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+        HorizontalLayout {
+            x: root.shaken; y: 48px; width: parent.width; height: 16px; alignment: center; spacing: 10px;
+            for i in min(root.pin == "" && root.wrong && root.shake < 1 ? root.tried : root.pin.character-count, 16): dot := Rectangle {
+                width: 14px;
+                // Each comes up into its place.
+                private property <float> in: 0;
+                animate in { duration: Theme.reduced-motion ? 100ms : Theme.time-press; easing: Theme.ease-enter; }
+                init => { self.in = 1; }
+                Rectangle { y: 1px + (1 - dot.in) * 12px * Pace.way; width: 14px; height: 14px; border-radius: 7px; background: white; opacity: dot.in; }
+            }
+        }
+        for k[i] in [
+            { k: "1", l: "" }, { k: "2", l: "ABC" }, { k: "3", l: "DEF" }, { k: "4", l: "GHI" }, { k: "5", l: "JKL" }, { k: "6", l: "MNO" },
+            { k: "7", l: "PQRS" }, { k: "8", l: "TUV" }, { k: "9", l: "WXYZ" }, { k: "", l: "" }, { k: "0", l: "" }, { k: "", l: "" },
+        ]: Key {
+            x: Theme.margin + mod(i, 3) * (self.width + Theme.gap);
+            y: 92px + floor(i / 3) * 88px;
+            width: (parent.width - 2 * Theme.margin - 2 * Theme.gap) / 3; height: 80px;
+            live: root.live;
+            text: k.k; letters: k.l;
+            glyph: i == 9 ? Icons.backspace : i == 11 ? Icons.check : Icons.none;
+            label: i == 9 ? @tr("Delete digit") : i == 11 ? @tr("Unlock") : k.k;
+            tapped => {
+                if (root.checking || root.seconds > 0) { return; }
+                if (i == 9) { root.erase(); }
+                else if (i != 11) { root.pin += k.k; }
+                else if (root.pin != "") { root.tried = root.pin.character-count; root.try(root.pin); }
+            }
+            hold => { if (i == 9 && !root.checking) { root.pin = ""; } }
+        }
+        Rectangle {
+            x: Theme.margin; y: 92px + 360px; width: parent.width - 2 * Theme.margin; height: 56px;
+            background: sos.pressed ? white : black;
+            border-width: Theme.border; border-color: white;
+            accessible-role: button;
+            accessible-label: @tr("emergency call");
+            accessible-action-default => { root.emergency = true; }
+            Text { text: @tr("emergency call"); color: sos.pressed ? black : white; font-size: Theme.text-body; }
+            sos := TouchArea { enabled: root.live; clicked => { root.emergency = true; } }
+        }
+    }
+    if root.emergency: Dialog {
+        y: 0; height: parent.height - Theme.nav-height;
+        title: @tr("No emergency calls"); text: root.emergency-text; cancel: @tr("close");
+        cancelled => { root.emergency = false; }
+    }
+}

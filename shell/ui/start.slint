@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: MIT
+// The tiles. The program says where each one is (src/start.rs).
+import { Theme, Icons } from "@azulejo";
+import { Pace, Pic, Pics, Press, RoundButton } from "parts.slint";
+
+export struct TileData {
+    id: string, name: string, icon: image,
+    count: int, title: string, body: string,
+    size: int,          // 0 small, 1 medium, 2 wide
+    x: length, y: length, w: length, h: length,
+    back: bool,         // a medium tile that shows its news
+}
+
+component Face inherits Rectangle {
+    in property <TileData> data;
+    in property <string> time;
+    in property <string> date;
+    in property <bool> back;
+    private property <bool> clock: root.data.id == "live:clock";
+    private property <bool> news: root.data.title != "" && (root.data.size == 2 || root.back);
+    private property <length> pad: 12px;
+    background: Theme.accent;
+    clip: true;
+    // Its middle stays while the tile turns.
+    in property <length> tall: root.height;
+    Rectangle {
+        y: (root.height - root.tall) / 2; height: root.tall;
+        if root.clock: Text {
+            x: root.pad; y: root.data.size == 2 ? 4px : root.data.size == 1 ? 20px : (parent.height - self.height) / 2;
+            text: root.time; color: Theme.on-accent; font-weight: Theme.weight-light;
+            font-size: root.data.size == 2 ? Theme.text-hero : root.data.size == 1 ? 44px : 20px;
+        }
+        if !root.clock && !root.news: Pic {
+            y: (parent.height - self.height) / 2 - (root.data.size == 0 ? 0px : 8px);
+            width: root.data.size == 0 ? Theme.icon-tile-small : Theme.icon-tile;
+            source: root.data.icon; colorize: Theme.on-accent;
+        }
+        if root.news: Text {
+            x: root.pad; y: 8px; width: parent.width - 2 * root.pad;
+            text: root.data.title; color: Theme.on-accent; font-size: Theme.text-subheading; overflow: elide;
+        }
+        if root.news: Text {
+            x: root.pad; y: 8px + Theme.text-subheading * 1.4; width: parent.width - 2 * root.pad;
+            height: max(0px, parent.height - self.y - 36px);
+            text: root.data.body; color: Theme.on-accent; font-size: Theme.text-secondary; wrap: word-wrap; overflow: elide;
+        }
+        if root.data.size > 0: Text {
+            x: root.pad; y: parent.height - self.height - 8px;
+            width: parent.width - 2 * root.pad - (root.data.count > 0 ? 32px : 0px);
+            text: root.clock ? root.date : root.data.name; color: Theme.on-accent; font-size: Theme.text-secondary; overflow: elide;
+        }
+        if root.data.count > 0: Text {
+            x: parent.width - self.width - (root.data.size == 0 ? 6px : root.pad);
+            y: root.data.size == 0 ? 2px : parent.height - self.height - 6px;
+            text: root.data.count > 99 ? "99+" : root.data.count; color: Theme.on-accent;
+            font-size: root.data.size == 0 ? Theme.text-caption : Theme.text-subheading;
+        }
+    }
+}
+
+component Tile inherits Rectangle {
+    in property <TileData> data;
+    in property <string> time;
+    in property <string> date;
+    in property <bool> editing;
+    in property <bool> chosen;
+    in property <bool> lifted;      // the finger has it
+    in property <bool> there;       // else it has turned away, or is yet to come
+    in property <int> turn-no;      // its place among those that come
+    callback tapped();
+    callback hold();
+    callback pressed-at(length, length);
+    callback moved-to(length, length);
+    callback released();
+    callback earlier();
+    callback later();
+    // As a page that turns on the left edge of the screen: one after the other
+    // to come, together and faster to go.
+    private property <float> seen: root.there ? 1 : 0;
+    animate seen {
+        delay: root.there ? min(root.turn-no, 7) * Pace.stagger : 0ms;
+        duration: root.there ? Pace.page : Pace.out;
+        easing: root.there ? Theme.ease-enter : Theme.ease-leave;
+    }
+    private property <float> off: (1 - root.seen) * Pace.way;
+    private property <length> at-x: root.data.x;
+    private property <length> at-y: root.data.y;
+    private property <float> first;
+    init => { root.first = root.seen; }     // read once, so that it moves from there
+    x: root.at-x * (1 - 0.15 * root.off) + 40px * root.off; y: root.at-y; width: root.data.w; height: root.data.h;
+    animate at-x, at-y { duration: Theme.reduced-motion ? 0ms : Theme.time-below; easing: Theme.ease-enter; }
+    accessible-role: button;
+    accessible-label: root.data.count > 0 ? @tr("{0}, {1} new", root.data.name, root.data.count) : root.data.id == "live:clock" ? root.time + ", " + root.date : root.data.name;
+    accessible-description: root.data.title;
+    accessible-action-default => { root.tapped(); }
+    accessible-action-expand => { root.hold(); }
+    accessible-action-increment => { root.later(); }
+    accessible-action-decrement => { root.earlier(); }
+    opacity: root.seen * (root.lifted ? 0.25 : root.editing && !root.chosen ? 0.6 : 1);
+    // Turned by its height, as the plain renderer can't scale.
+    private property <float> turn: root.data.back ? 1 : 0;
+    animate turn { duration: Pace.flip; easing: ease-in-out; }
+    private property <float> tall: root.turn == 0 || root.turn == 1 ? 1 : abs(1 - 2 * root.turn);
+    private property <float> grown: root.editing ? (root.chosen ? 1 : 0.92) : touch.pressed ? Pace.tilt : 1;
+    animate grown { duration: touch.pressed ? Theme.time-press : Theme.time-release; easing: Theme.ease-enter; }
+    Face {
+        // 2 px towards the finger.
+        private property <length> lean: root.editing || !touch.pressed || Theme.reduced-motion ? 0px : 2px;
+        animate lean { duration: touch.pressed ? Theme.time-press : Theme.time-release; easing: Theme.ease-enter; }
+        x: (parent.width * (1 - 0.15 * root.off) - self.width) / 2 + (touch.pressed-x > parent.width / 2 ? self.lean : -self.lean);
+        y: (parent.height - self.height) / 2 + (touch.pressed-y > parent.height / 2 ? self.lean : -self.lean);
+        width: parent.width * root.grown * (1 - 0.15 * root.off);
+        tall: parent.height * root.grown;
+        height: parent.height * root.tall * root.grown;
+        data: root.data; back: root.turn > 0.5; time: root.time; date: root.date;
+    }
+    touch := Press {
+        tapped => { root.tapped(); }
+        hold => { root.hold(); root.pressed-at(self.mouse-x, self.mouse-y); }
+        went-down => { root.pressed-at(self.mouse-x, self.mouse-y); }
+        went-up => { root.released(); }
+        moved => { root.moved-to(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+    }
+}
+
+export component Board inherits Rectangle {
+    in property <[TileData]> tiles;
+    in property <TileData> chosen;      // the tile being changed; no id: none
+    in property <string> time;
+    in property <string> date;
+    in-out property <bool> editing;
+    in property <bool> there;
+    out property <bool> at-top: board.content-y >= -1px;
+    callback launch(string);
+    callback choose(string);
+    callback drag(string, length, length);      // its middle, on the board
+    callback drop();
+    callback resize();
+    callback unpin();
+    callback shift(string, int);
+    callback finish();
+    callback all-apps();
+    public function to-top() { board.content-y = 0; }
+
+    in property <length> rows-end;      // where the last tile ends
+    private property <string> held;     // the tile under the finger
+    private property <bool> dragging;
+    private property <length> grab-x;
+    private property <length> grab-y;
+    private property <length> finger-x;
+    private property <length> finger-y;
+    function follow() {
+        root.drag(root.held, root.finger-x - root.grab-x + root.chosen.w / 2, root.finger-y - root.grab-y + root.chosen.h / 2 - board.content-y);
+    }
+    clip: true;
+    board := Flickable {
+        interactive: root.held == "";
+        content-width: root.width;
+        content-height: max(self.height, root.rows-end + 48px + 96px);
+        // An empty place: done.
+        TouchArea {
+            width: root.width; height: board.content-height;
+            clicked => { if (root.editing) { root.finish(); } }
+        }
+        for t[i] in root.tiles: Tile {
+            there: root.there; turn-no: i;
+            data: t; time: root.time; date: root.date;
+            editing: root.editing; chosen: root.editing && root.chosen.id == t.id;
+            lifted: root.dragging && root.held == t.id;
+            tapped => { if (root.editing) { root.choose(t.id); } else { root.launch(t.id); } }
+            hold => { if (!root.editing) { root.editing = true; root.choose(t.id); } }
+            pressed-at(x, y) => {
+                if (root.editing) { root.choose(t.id); root.held = t.id; root.grab-x = x; root.grab-y = y; root.dragging = false; }
+            }
+            moved-to(x, y) => {
+                if (root.held == t.id) {
+                    root.finger-x = x - root.absolute-position.x; root.finger-y = y - root.absolute-position.y;
+                    if (abs((root.finger-x - root.grab-x - t.x) / 1px) + abs((root.finger-y - root.grab-y - board.content-y - t.y) / 1px) > 12) { root.dragging = true; }
+                    if (root.dragging) { root.follow(); }
+                }
+            }
+            released => { if (root.dragging) { root.drop(); } root.dragging = false; root.held = ""; }
+            earlier => { root.shift(t.id, -1); }
+            later => { root.shift(t.id, 1); }
+        }
+        if root.editing && !root.dragging && root.chosen.id != "": RoundButton {
+            x: root.chosen.x + root.chosen.w - 36px; y: root.chosen.y - 14px;
+            glyph: Icons.close; label: @tr("Unpin {}", root.chosen.name);
+            tapped => { root.unpin(); }
+        }
+        if root.editing && !root.dragging && root.chosen.id != "": RoundButton {
+            x: root.chosen.x + root.chosen.w - 36px; y: root.chosen.y + root.chosen.h - 34px;
+            glyph: Pics.resize; label: @tr("Change the size of {}", root.chosen.name);
+            tapped => { root.resize(); }
+        }
+        if !root.editing: Rectangle {
+            x: root.width - 60px; y: root.rows-end + 4px; width: 48px; height: 48px;
+            accessible-role: button;
+            accessible-label: @tr("All apps");
+            accessible-action-default => { root.all-apps(); }
+            Rectangle {
+                width: 40px; height: 40px; border-radius: 20px; border-width: Theme.border; border-color: Theme.foreground;
+                background: more.pressed ? Theme.pressed : transparent;
+                Pic { source: Icons.arrow; }
+            }
+            more := TouchArea { clicked => { root.all-apps(); } }
+        }
+    }
+    // The tile in the air, over the others.
+    if root.dragging: Face {
+        x: root.finger-x - root.grab-x; y: root.finger-y - root.grab-y;
+        width: root.chosen.w * 1.05; height: root.chosen.h * 1.05;
+        data: root.chosen; time: root.time; date: root.date;
+    }
+    // Near an end, the board goes on by itself.
+    Timer {
+        interval: 16ms;
+        running: root.dragging && ((root.finger-y < 80px && board.content-y < 0) || (root.finger-y > root.height - 80px && board.content-y > board.height - board.content-height));
+        triggered => {
+            board.content-y = clamp(board.content-y + (root.finger-y < 80px ? 6px : -6px), board.height - board.content-height, 0px);
+            root.follow();
+        }
+    }
+}
