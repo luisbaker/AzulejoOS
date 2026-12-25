@@ -14,7 +14,7 @@ if [[ ${1:-} != --inside ]]; then
   get wpa.tar.gz https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz 69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5
   get openssl.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
   get LGPL-2.1 https://raw.githubusercontent.com/thom311/libnl/libnl3_12_0/COPYING dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551
-  get musl https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.2.6 b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b
+  get musl https://raw.githubusercontent.com/kraj/musl/v1.2.6/COPYRIGHT b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b
   # Alpine 3.25, whose musl and libnl go into the program.
   docker run --rm -v "$src:/src:ro" -v "$work:/get:ro" -v "$out:/out" -e OWNER="$(id -u):$(id -g)" \
     alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e \

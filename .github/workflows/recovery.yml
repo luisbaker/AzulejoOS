@@ -55,7 +55,8 @@ jobs:
           sudo apt-get install -y hostapd wpasupplicant dnsmasq-base iw iproute2 kmod > /dev/null
           cargo build --example connect
           # With the recovery's own small wpa_supplicant, not Ubuntu's.
-          bash ../wifi/build wpa && wpa/wpa_supplicant -v | head -n 1
+          bash ../wifi/build wpa
+          wpa/wpa_supplicant -v | head -n 1
           test="env AZULEJO_WPA=$PWD/wpa/wpa_supplicant bash $PWD/tests/hwsim.sh $PWD/target/debug/examples/connect"
           sudo apt-get install -y "linux-modules-extra-$(uname -r)" > /dev/null 2>&1 || true
           if modinfo mac80211_hwsim > /dev/null 2>&1; then sudo $test; exit; fi
