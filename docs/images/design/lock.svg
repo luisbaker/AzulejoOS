@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1040" viewBox="0 0 480 1040" font-family="sans-serif" role="img" aria-label="Wireframe of the lock screen asking for the PIN">
+<rect width="480" height="1040" rx="36" fill="#000"/>
+<text x="24" y="30" font-size="14" fill="#fff">5G</text>
+<rect x="52" y="18" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="456" y="30" font-size="14" fill="#fff" text-anchor="end">78%  14:42</text>
+<text x="24" y="180" font-size="96" fill="#fff" font-weight="300">14:42</text>
+<text x="26" y="224" font-size="24" fill="#fff" font-weight="300">Friday, 25 December</text>
+<rect x="16" y="256" width="448" height="72" fill="#1F1F1F"/>
+<path d="M32 296L44 272L56 296Z" fill="#fff"/>
+<text x="72" y="288" font-size="17" fill="#fff" font-weight="600">Messages</text>
+<text x="72" y="312" font-size="15" fill="#A0A0A0">2 new</text>
+<text x="240" y="492" font-size="17" fill="#fff" text-anchor="middle">Enter your PIN</text>
+<circle cx="228" cy="524" r="7" fill="#fff"/>
+<circle cx="252" cy="524" r="7" fill="#fff"/>
+<rect x="16" y="560" width="144" height="80" fill="#1F1F1F"/>
+<text x="88" y="612" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">1</text>
+<rect x="168" y="560" width="144" height="80" fill="#1F1F1F"/>
+<text x="240" y="602" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">2</text>
+<text x="240" y="626" font-size="14" fill="#A0A0A0" text-anchor="middle">ABC</text>
+<rect x="320" y="560" width="144" height="80" fill="#1F1F1F"/>
+<text x="392" y="602" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">3</text>
+<text x="392" y="626" font-size="14" fill="#A0A0A0" text-anchor="middle">DEF</text>
+<rect x="16" y="648" width="144" height="80" fill="#1F1F1F"/>
+<text x="88" y="690" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">4</text>
+<text x="88" y="714" font-size="14" fill="#A0A0A0" text-anchor="middle">GHI</text>
+<rect x="168" y="648" width="144" height="80" fill="#1F1F1F"/>
+<text x="240" y="690" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">5</text>
+<text x="240" y="714" font-size="14" fill="#A0A0A0" text-anchor="middle">JKL</text>
+<rect x="320" y="648" width="144" height="80" fill="#1F1F1F"/>
+<text x="392" y="690" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">6</text>
+<text x="392" y="714" font-size="14" fill="#A0A0A0" text-anchor="middle">MNO</text>
+<rect x="16" y="736" width="144" height="80" fill="#1F1F1F"/>
+<text x="88" y="778" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">7</text>
+<text x="88" y="802" font-size="14" fill="#A0A0A0" text-anchor="middle">PQRS</text>
+<rect x="168" y="736" width="144" height="80" fill="#1F1F1F"/>
+<text x="240" y="778" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">8</text>
+<text x="240" y="802" font-size="14" fill="#A0A0A0" text-anchor="middle">TUV</text>
+<rect x="320" y="736" width="144" height="80" fill="#1F1F1F"/>
+<text x="392" y="778" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">9</text>
+<text x="392" y="802" font-size="14" fill="#A0A0A0" text-anchor="middle">WXYZ</text>
+<rect x="16" y="824" width="144" height="80" fill="#1F1F1F"/>
+<rect x="168" y="824" width="144" height="80" fill="#1F1F1F"/>
+<text x="240" y="876" font-size="32" fill="#fff" font-weight="300" text-anchor="middle">0</text>
+<rect x="320" y="824" width="144" height="80" fill="#1F1F1F"/>
+<path d="M80 864L90 853H108V875H90ZM95 859L103 869M103 859L95 869" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M382 864L389 871L403 857" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="17" y="921" width="446" height="54" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="240" y="954" font-size="17" fill="#fff" text-anchor="middle">emergency call</text>
+<rect x="0" y="992" width="480" height="48" fill="#000"/>
+<path d="M90 1016H70M78 1008L70 1016L78 1024" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="240" cy="24" r="14" fill="#000" stroke="#333" stroke-width="2"/>
+</svg>

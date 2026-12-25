@@ -1,0 +1,120 @@
+name: kernel
+# Builds the phone's kernel, its package and the boot images that start it.
+# Nothing here has started on a phone: system/kernel/README.md.
+on:
+  push:
+    paths:
+      - "system/kernel/**"
+      - "!system/kernel/README.md"
+      - "system/builder"
+      - "base/bin/**"
+      - "base/tools/**"
+      - "base/omamobile.conf"
+      - "base/kernel/**"
+      - "base/initramfs/**"
+      - "base/packages/linux-omamobile/**"
+      - "base/packages/omamobile-device-cheetah/src/**"
+      - "base/device/cheetah/device.conf"
+      - "base/device/cheetah/*.dts"
+      - "base/device/cheetah/overlays/**"
+      - ".github/workflows/kernel.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    env:
+      WORK: /home/runner/kernel
+      CCACHE_DIR: /home/runner/kernel/ccache
+      CCACHE_MAXSIZE: 2500M
+    steps:
+      - uses: actions/checkout@v4
+      - name: Programs and room
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache cpio curl flex git kmod \
+            libdw-dev libelf-dev libssl-dev lz4 openssl python3 rsync xxd zlib1g-dev zstd > /dev/null
+          df -h /
+          # Nothing of these is used here.
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache
+          df -h /
+          mkdir -p "$WORK"
+      - uses: actions/cache/restore@v4
+        id: tools
+        with:
+          path: /home/runner/kernel/toolchain
+          key: kernel-tools-${{ hashFiles('system/kernel/source', 'base/tools/toolchain.lock') }}
+      - name: The compiler, checked
+        timeout-minutes: 30
+        run: bash system/kernel/toolchain "$WORK/toolchain"
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: /home/runner/kernel/toolchain
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+      # "done" holds a whole build; "part" what a stopped one had compiled.
+      - uses: actions/cache/restore@v4
+        id: ccache
+        with:
+          path: /home/runner/kernel/ccache
+          key: kernel-ccache-${{ hashFiles('system/kernel/source', 'base/kernel/**') }}-done
+          restore-keys: |
+            kernel-ccache-${{ hashFiles('system/kernel/source', 'base/kernel/**') }}-
+            kernel-ccache-
+      - name: Build
+        id: build
+        timeout-minutes: 300
+        run: bash system/kernel/build "$WORK" "$WORK/out"
+      # Kept at once, also when the build stopped, so the next one goes on from it.
+      - uses: actions/cache/save@v4
+        if: always() && steps.ccache.outputs.cache-hit != 'true' && steps.build.outcome != 'skipped'
+        with:
+          path: /home/runner/kernel/ccache
+          key: kernel-ccache-${{ hashFiles('system/kernel/source', 'base/kernel/**') }}-${{ steps.build.outcome == 'success' && 'done' || format('part-{0}-{1}', github.run_id, github.run_attempt) }}
+      # In a tar, as artifacts refuse some names and drop permissions.
+      - run: cp base/device/cheetah/device.conf "$WORK/out/" && tar -C "$WORK/out" -cf kernel-build.tar .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-build
+          compression-level: 1
+          retention-days: 7
+          path: kernel-build.tar
+
+  package:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y systemd-container kmod lz4 zstd > /dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: kernel-build
+      - name: The package
+        run: |
+          mkdir kernel && tar -xf kernel-build.tar -C kernel
+          mv kernel/prebuilt prebuilt
+          sudo bash system/kernel/package prebuilt made
+          sudo chown -R "$USER" made && mv made/*.pkg.tar.zst kernel/
+      - name: The package and the boot images are one kernel
+        run: bash system/kernel/check kernel
+      - name: What differs from Omamobile's
+        run: |
+          bash system/kernel/compare kernel > differences.md
+          tee -a "$GITHUB_STEP_SUMMARY" < differences.md
+      - name: Sums
+        run: |
+          mv differences.md kernel/
+          cd kernel && find . -type f ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum > ../SHA256SUMS
+          mv ../SHA256SUMS . && cat SHA256SUMS
+          tar -C .. -cf ../kernel.tar kernel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel
+          compression-level: 1
+          path: kernel.tar

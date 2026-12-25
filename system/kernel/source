@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# What system/kernel builds from, and what it is compared with. Shell variables.
+remote=https://github.com/omamobile/linux-omamobile.git
+tag=kernel-2026.11.24
+commit=00860bdedea46569f43602dd24fd1ca00ecb8e96
+release=7.3.0-rc6-omamobile-g00860bdedea4
+# Android's clang r596125 for ARM computers (build 15682573). Omamobile's is
+# the same version for x86 ones (build 15071444). SHA-256 as fetch-toolchain's --digest.
+clang=clang-r596125-arm64
+clang_sum=f382104ac36dd547185830583f40e98fe5ef44f1d183375e75a3d57cae1e35be
+clang_url=https://android.googlesource.com/platform/prebuilts/clang/host/linux-arm64/+archive/2b223b50c912a6411b1f67821d206800a6dfa8a3/clang-r596125.tar.gz
+# The originals. The release's list of checksums is pinned.
+original=https://pkgs.omamobile.org/releases/cheetah/2026.11.24
+original_sums=ffbef68167efea549454e721224f0997e665ed6fafb33edc2480f776cd81e350
+original_package=https://pkgs.omamobile.org/stable/aarch64/linux-omamobile-7.3.0rc6.r906.g00860bdedea4-1-aarch64.pkg.tar.zst
+original_package_sum=b6bd624d1bbe6db0d692a7d6159dd12cdeb2fbc7fbfc8ee3ab5fc34b3102ca5e

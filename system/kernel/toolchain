@@ -1,0 +1,19 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Puts the pinned compiler and Android's image tools into DIR, or checks the
+# ones that are there. Needs an ARM computer with curl and python3.
+#   system/kernel/toolchain DIR
+set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+base=$here/../../base
+. "$here/source"
+lock=$(mktemp); trap 'rm -f "$lock"' EXIT
+# The base's list, with the compiler for ARM in place of the x86 one.
+grep -E '^(b64|file) ' "$base/tools/toolchain.lock" > "$lock"
+echo "tree $clang $clang_sum $clang_url" >> "$lock"
+bash "$base/tools/fetch-toolchain" --dir "$1" --lock "$lock" --verify
+"$1/$clang/bin/clang" --version
+# The kernel's build makes programs for this computer too.
+t=$(mktemp -d); trap 'rm -rf "$lock" "$t"' EXIT
+echo 'int main(void) { return 0; }' > "$t/a.c"
+"$1/$clang/bin/clang" -fuse-ld=lld -o "$t/a" "$t/a.c" && "$t/a"

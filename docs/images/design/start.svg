@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1040" viewBox="0 0 480 1040" font-family="sans-serif" role="img" aria-label="Wireframe of Start">
+<rect width="480" height="1040" rx="36" fill="#000"/>
+<text x="24" y="30" font-size="14" fill="#fff">5G</text>
+<rect x="52" y="18" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="456" y="30" font-size="14" fill="#fff" text-anchor="end">78%  14:42</text>
+<rect x="12" y="60" width="148" height="148" fill="#0072CE"/>
+<path d="M62 150L86 102L110 150Z" fill="#fff"/>
+<text x="24" y="196" font-size="15" fill="#fff">Phone</text>
+<text x="148" y="196" font-size="20" fill="#fff" text-anchor="end">1</text>
+<rect x="166" y="60" width="148" height="148" fill="#0072CE"/>
+<path d="M216 150L240 102L264 150Z" fill="#fff"/>
+<text x="178" y="196" font-size="15" fill="#fff">People</text>
+<rect x="320" y="60" width="148" height="148" fill="#0072CE"/>
+<path d="M370 150L394 102L418 150Z" fill="#fff"/>
+<text x="332" y="196" font-size="15" fill="#fff">Camera</text>
+<rect x="12" y="214" width="302" height="148" fill="#0072CE"/>
+<text x="24" y="292" font-size="64" fill="#fff" font-weight="300">14:42</text>
+<text x="24" y="350" font-size="15" fill="#fff">Friday, 25 December</text>
+<rect x="320" y="214" width="148" height="148" fill="#0072CE"/>
+<path d="M370 304L394 256L418 304Z" fill="#fff"/>
+<text x="332" y="350" font-size="15" fill="#fff">Weather</text>
+<rect x="12" y="368" width="71" height="71" fill="#0072CE"/>
+<path d="M31.5 419.5L47.5 387.5L63.5 419.5Z" fill="#fff"/>
+<rect x="89" y="368" width="71" height="71" fill="#0072CE"/>
+<path d="M108.5 419.5L124.5 387.5L140.5 419.5Z" fill="#fff"/>
+<rect x="12" y="445" width="71" height="71" fill="#0072CE"/>
+<path d="M31.5 496.5L47.5 464.5L63.5 496.5Z" fill="#fff"/>
+<rect x="89" y="445" width="71" height="71" fill="#0072CE"/>
+<path d="M108.5 496.5L124.5 464.5L140.5 496.5Z" fill="#fff"/>
+<rect x="166" y="368" width="302" height="148" fill="#0072CE"/>
+<text x="178" y="402" font-size="20" fill="#fff">Ana</text>
+<text x="178" y="426" font-size="15" fill="#fff">Have you tried the new</text>
+<text x="178" y="448" font-size="15" fill="#fff">tiles? They move.</text>
+<text x="178" y="504" font-size="15" fill="#fff">Messages</text>
+<text x="456" y="504" font-size="20" fill="#fff" text-anchor="end">2</text>
+<rect x="12" y="522" width="148" height="148" fill="#0072CE"/>
+<path d="M62 612L86 564L110 612Z" fill="#fff"/>
+<text x="24" y="658" font-size="15" fill="#fff">Internet</text>
+<rect x="166" y="522" width="148" height="148" fill="#0072CE"/>
+<path d="M216 612L240 564L264 612Z" fill="#fff"/>
+<text x="178" y="658" font-size="15" fill="#fff">Notes</text>
+<text x="302" y="658" font-size="20" fill="#fff" text-anchor="end">2</text>
+<rect x="320" y="522" width="148" height="148" fill="#0072CE"/>
+<path d="M370 612L394 564L418 612Z" fill="#fff"/>
+<text x="332" y="658" font-size="15" fill="#fff">Music</text>
+<rect x="12" y="676" width="148" height="148" fill="#0072CE"/>
+<path d="M62 766L86 718L110 766Z" fill="#fff"/>
+<text x="24" y="812" font-size="15" fill="#fff">Maps</text>
+<rect x="166" y="676" width="302" height="148" fill="#0072CE"/>
+<text x="178" y="710" font-size="20" fill="#fff">Dentist</text>
+<text x="178" y="734" font-size="15" fill="#fff">Mon 28 Dec, 10:30</text>
+<text x="178" y="756" font-size="15" fill="#fff">Rua das Flores</text>
+<text x="178" y="812" font-size="15" fill="#fff">Calendar</text>
+<circle cx="444" cy="860" r="20" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M436 860H452M445 853L452 860L445 867" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="432" y="884" font-size="14" fill="#fff"></text>
+<rect x="0" y="992" width="480" height="48" fill="#000"/>
+<path d="M90 1016H70M78 1008L70 1016L78 1024" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="230" y="1006" width="20" height="20" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M240 1006L250 1016L240 1026L230 1016Z" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="398" cy="1014" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M403 1019L410 1026" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="240" cy="24" r="14" fill="#000" stroke="#333" stroke-width="2"/>
+</svg>

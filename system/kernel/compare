@@ -1,0 +1,21 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Prints what differs between our kernel files and Omamobile's, as Markdown.
+# Needs curl, lz4 and zstd. Differences are only told; they don't fail.
+#   system/kernel/compare DIR
+set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+. "$here/source"
+ours=$(realpath "$1")
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+mkdir -p "$t/original/images" && cd "$t/original"
+gone() { echo "::warning::not compared: $1 can't be downloaded any more" >&2; exit 0; }
+curl -sSfO --retry 3 "$original/SHA256SUMS" || gone "$original/SHA256SUMS"
+echo "$original_sums  SHA256SUMS" | sha256sum -c --quiet
+for i in boot init_boot vendor_boot vendor_kernel_boot dtbo; do
+  curl -sSf --retry 3 -o "images/$i.img" "$original/images/$i.img" || gone "$i.img"
+done
+sha256sum -c --quiet --ignore-missing SHA256SUMS
+curl -sSf --retry 3 -o linux-omamobile-original.pkg.tar.zst "$original_package" || gone "the package"
+echo "$original_package_sum  linux-omamobile-original.pkg.tar.zst" | sha256sum -c --quiet
+python3 -I "$here/compare.py" "$ours" "$t/original"

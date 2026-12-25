@@ -1,0 +1,79 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Builds the phone's kernel, its modules, device trees and boot images, with
+# the steps of base/bin/omamobile. No root. Needs what .github/workflows/kernel.yml installs.
+#   system/kernel/build WORK OUT
+# WORK/toolchain comes from system/kernel/toolchain. OUT gets prebuilt/ (what
+# base's PKGBUILD packs), images/, config and boot-memory.sha256.
+set -euo pipefail
+src=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+work=$(realpath -m "$1") out=$(realpath -m "$2")
+base=$src/base tree=$work/linux obj=$work/obj tools=$work/toolchain
+. "$src/system/kernel/source"
+die() { echo "::error::$*"; exit 1; }
+step() { echo "::group::$*"; }
+done_() { df -h "$work" | tail -n 1; echo "::endgroup::"; }
+mkdir -p "$tree" "$obj" "$out/images"
+
+step "The source: $tag"
+[[ -d $tree/.git ]] || git init -q "$tree"
+git -C "$tree" fetch -q --no-tags "$remote" "+refs/tags/$tag:refs/tags/$tag"
+# Git's own sums cover every file, so the commit's name is the check.
+[[ $(git -C "$tree" rev-parse "$tag^{commit}") == "$commit" ]] || die "$tag isn't $commit any more"
+git -C "$tree" -c advice.detachedHead=false checkout -q --force "$commit"
+git -C "$tree" log -1 --format='%H %cd %s'
+done_
+
+# The same source and tools must give the same bytes: no clock, no host names.
+# bin/clang only starts the real one, so ccache goes by the whole compiler's sum.
+# The builder's name tells this kernel from Omamobile's; the release is the same.
+SOURCE_DATE_EPOCH=$(git -C "$tree" log -1 --format=%ct)
+KBUILD_BUILD_TIMESTAMP=$(LC_ALL=C date -u -d "@$SOURCE_DATE_EPOCH")
+export SOURCE_DATE_EPOCH KBUILD_BUILD_TIMESTAMP KBUILD_BUILD_USER=azulejoos KBUILD_BUILD_HOST=github \
+  KBUILD_BUILD_VERSION=1 PYTHONHASHSEED=0 LC_ALL=C.UTF-8 CCACHE_COMPILERCHECK="string:$clang_sum"
+export PATH="$tools/$clang/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+unset LOCALVERSION KCFLAGS
+# The original was built with neither Rust nor pahole around.
+mk() { make -C "$tree" ARCH=arm64 LLVM=1 O="$obj" CC="ccache clang" HOSTCC="ccache clang" RUSTC=no-rustc PAHOLE=no-pahole "$@"; }
+
+step "The settings"
+mk defconfig
+(cd "$tree" && scripts/kconfig/merge_config.sh -m -O "$obj" "$obj/.config" "$base/kernel/configs/omamobile.config"
+  scripts/config --file "$obj/.config" --set-str LOCALVERSION -omamobile --enable LOCALVERSION_AUTO)
+mk olddefconfig
+[[ $(mk -s kernelrelease | tail -n 1) == "$release" ]] || die "this would not be $release"
+cp "$obj/.config" "$out/config"
+done_
+
+step "The kernel, modules and device trees"
+ccache -z
+start=$SECONDS
+mk -j"$(nproc)" Image dtbs modules
+echo "$(((SECONDS - start) / 60)) minutes"
+ccache -s
+[[ $(cat "$obj/include/config/kernel.release") == "$release" ]] || die "it isn't $release"
+done_
+
+step "The modules, without debug data"
+m=$obj/modules-staging
+rm -rf "$m"
+mk INSTALL_MOD_PATH="$m" INSTALL_MOD_STRIP=1 modules_install > /dev/null
+rm -f "$m/lib/modules/$release/build" "$m/lib/modules/$release/source"
+tar -C "$m/lib/modules" --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner -cf - "$release" \
+  | zstd -q -19 -T0 -f -o "$obj/modules-$release.tar.zst"
+echo "$(find "$m" -name '*.ko' | wc -l) modules"
+KERNEL_DIR=$tree bash "$base/packages/linux-omamobile/stage" "$obj" "$out/prebuilt"
+done_
+
+step "The boot images"
+{ echo "clang: $(clang --version | sed -n 1p)"; echo "clang source: pinned (system/kernel/source), $clang"; } > "$obj/toolchain.txt"
+for what in "initramfs --release" images; do
+  # shellcheck disable=SC2086
+  env -u SPLASH_BGRA_GZ -u OMAMOBILE_NFSROOT DEVICE=cheetah WORK="$work" KERNEL_BASE="$work" KERNEL_DIR="$tree" KERNEL_OUT="$obj" \
+    OMAMOBILE_TOOLCHAIN="$tools" CLANG_DIR="$tools/$clang" bash "$base/bin/omamobile" $what
+done
+for i in boot init_boot vendor_boot vendor_kernel_boot dtbo; do cp "$obj/images/$i.img" "$out/images/"; done
+cp "$obj/images/TOOLCHAIN" "$out/images/"
+# Alpine's packages come from the day's list, checked only by size: say which.
+(cd "$work/downloads/alpine" && find . -maxdepth 2 -type f \( -name '*.apk' -o -name '*.tar.gz' \) | sort | xargs sha256sum) | tee "$out/boot-memory.sha256"
+done_

@@ -36,7 +36,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 - [ ] **Phone, Messages and Notes** in Rust, in English and Portuguese. They build and pass their touch tests on a PC
 - [ ] **Building the base ourselves** from [`base/`](base): hardware support, graphics driver and tools
 - [ ] **One system partition** instead of two, which leaves 16 GB more for your things
-- [ ] **Wi-Fi in the recovery** (WPA2, and WPA3 where the chip allows it): it downloads AzulejoOS and installs it, with no cable or computer
+- [ ] **Wi-Fi in the recovery** (WPA2, and WPA3 where the chip allows it). The chip starts and finds networks on a real Pixel 7 Pro; still to come: it downloads AzulejoOS and installs it, with no cable or computer
 
 **Missing**
 
@@ -54,7 +54,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 | Base | Building the kernel here, with the boot files that start it |
 | Phones | Any other than the Pixel 7 Pro |
 
-The details of each one are in the [road map](docs/ROADMAP.md).
+The details of each one are in the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md).
 
 ## What is here
 

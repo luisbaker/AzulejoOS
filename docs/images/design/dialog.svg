@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1040" viewBox="0 0 480 1040" font-family="sans-serif" role="img" aria-label="Wireframe of a dialog at the bottom of the screen">
+<rect width="480" height="1040" rx="36" fill="#000"/>
+<text x="24" y="30" font-size="14" fill="#fff">5G</text>
+<rect x="52" y="18" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="456" y="30" font-size="14" fill="#fff" text-anchor="end">78%  14:42</text>
+<text x="16" y="72" font-size="14" fill="#fff" font-weight="600">NOTES</text>
+<text x="16" y="130" font-size="48" fill="#fff" font-weight="300">all</text>
+<text x="16" y="186" font-size="24" fill="#fff" font-weight="300">Shopping</text>
+<text x="16" y="210" font-size="15" fill="#A0A0A0">First line of the note</text>
+<text x="16" y="258" font-size="24" fill="#fff" font-weight="300">Tiles to paint</text>
+<text x="16" y="282" font-size="15" fill="#A0A0A0">First line of the note</text>
+<text x="16" y="330" font-size="24" fill="#fff" font-weight="300">Phone numbers</text>
+<text x="16" y="354" font-size="15" fill="#A0A0A0">First line of the note</text>
+<rect x="0" y="48" width="480" height="944" fill="#000" opacity=".6"/>
+<rect x="0" y="772" width="480" height="220" fill="#1F1F1F"/>
+<text x="16" y="816" font-size="24" fill="#fff" font-weight="300">Delete 3 notes?</text>
+<text x="16" y="852" font-size="17" fill="#fff">They are deleted from this phone for good.</text>
+<rect x="16" y="920" width="220" height="48" fill="#D3202F"/>
+<text x="126" y="950" font-size="17" fill="#fff" text-anchor="middle">delete</text>
+<rect x="245" y="921" width="218" height="46" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="354" y="950" font-size="17" fill="#fff" text-anchor="middle">cancel</text>
+<rect x="0" y="992" width="480" height="48" fill="#000"/>
+<path d="M90 1016H70M78 1008L70 1016L78 1024" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="230" y="1006" width="20" height="20" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M240 1006L250 1016L240 1026L230 1016Z" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="398" cy="1014" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M403 1019L410 1026" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="240" cy="24" r="14" fill="#000" stroke="#333" stroke-width="2"/>
+</svg>

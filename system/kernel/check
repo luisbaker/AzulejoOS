@@ -1,0 +1,38 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Checks that the package and the boot images belong together. Needs lz4, zstd and kmod.
+#   system/kernel/check DIR     (DIR holds linux-omamobile-*.pkg.tar.zst, images/ and device.conf)
+set -euo pipefail
+. "$(dirname -- "$0")/source"
+cd "$1"
+die() { echo "::error::$*"; exit 1; }
+t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+packages=(linux-omamobile-*.pkg.tar.zst)
+[[ ${#packages[@]} == 1 && -f ${packages[0]} ]] || die "not one package: ${packages[*]}"
+tar --zstd -xf "${packages[0]}" -C "$t"
+m=$t/usr/lib/modules
+[[ $(ls "$m") == "$release" ]] || die "the modules are for $(ls "$m"), not $release"
+[[ $(cat "$t/usr/share/omamobile/linux/kernel.release") == "$release" ]] || die "the package names another release"
+grep -q '^packager = AzulejoOS <' "$t/.PKGINFO" || die "the package isn't our own build"
+
+# The kernel in boot.img: its size is at byte 8, and it starts at 4096.
+[[ $(dd if=images/boot.img bs=8 count=1 status=none) == 'ANDROID!' ]] || die "boot.img isn't a boot image"
+size=$(od -An -tu4 -j8 -N4 images/boot.img | tr -d ' ')
+dd if=images/boot.img of="$t/kernel.lz4" iflag=skip_bytes,count_bytes skip=4096 count="$size" bs=1M status=none
+lz4 -dcq "$t/kernel.lz4" > "$t/kernel"
+cmp "$t/kernel" "$m/$release/vmlinuz" || die "boot.img and the package hold different kernels"
+line=$(grep -aoE 'Linux version [[:print:]]+' "$t/kernel" | sed -n 1p)
+echo "$line"
+[[ $line == "Linux version $release (azulejoos@github) "* ]] || die "boot.img doesn't start our $release"
+
+# Every module says the kernel it was made for.
+find "$m/$release" -name '*.ko' -print0 | xargs -0 modinfo -F vermagic | awk '{print $1}' | sort | uniq -c | tee "$t/for"
+[[ $(awk '{print $2}' "$t/for") == "$release" ]] || die "some modules are for another kernel"
+
+# As large as the partitions in device.conf, where the phone reads the end of them.
+for e in $(sed -n 's/^AVB_FOOTERS="\(.*\)"$/\1/p' device.conf); do
+  [[ $(stat -c %s "images/${e%%:*}.img") == $((${e#*:})) ]] || die "${e%%:*}.img isn't as large as its partition"
+done
+[[ $(dd if=images/vendor_boot.img bs=8 count=1 status=none) == VNDRBOOT ]] || die "vendor_boot.img isn't one"
+[[ $(dd if=images/vendor_kernel_boot.img bs=8 count=1 status=none) == VNDRBOOT ]] || die "vendor_kernel_boot.img isn't one"
+echo "the package and the boot images hold the same kernel, $release"

@@ -1,0 +1,29 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Makes the package linux-omamobile with base's PKGBUILD, as system/package
+# does for the others. Needs root, systemd-nspawn and gpg.
+#   system/kernel/package PREBUILT OUT
+# It isn't system/package itself: the kernel must be handed in, and the package
+# asks for omamobile-boot-update, which only Omamobile's repository has.
+set -euo pipefail
+if [[ ${1:-} != --inside ]]; then
+  src=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+  pre=$(realpath "$1") out=$(realpath -m "$2") root=/var/tmp/azulejo-kernel/builder
+  mkdir -p "$out" "${root%/*}"
+  bash "$src/system/builder" "$root"
+  exec systemd-nspawn -q -D "$root" --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$pre:/prebuilt" \
+    /bin/bash /src/system/kernel/package --inside
+fi
+sed -i 's/^#\?DownloadUser.*//; s/^\[options\]/[options]\nDisableSandbox/; s/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+sed -i "s/^#\?PACKAGER=.*/PACKAGER='AzulejoOS <azulejoos@localhost.invalid>'/" /etc/makepkg.conf
+pacman-key --init && pacman-key --populate archlinuxarm
+pacman -Rdd --noconfirm linux-aarch64   # the builder's own kernel, never started
+pacman -Syu --noconfirm --needed base-devel git zstd kmod
+useradd -m maker
+cp -r /src/base/packages/linux-omamobile /home/maker/ && chown -R maker: /home/maker/linux-omamobile
+cd /home/maker/linux-omamobile
+# The PKGBUILD's own tests run too.
+runuser -u maker -- env HOME=/home/maker LINUX_OMAMOBILE_PREBUILT=/prebuilt PKGEXT=.pkg.tar.zst PKGDEST=/home/maker/made \
+  makepkg --nodeps --noconfirm --skippgpcheck
+cp /home/maker/made/linux-omamobile-*.pkg.tar.zst /out/
+ls -l /out

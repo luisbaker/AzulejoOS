@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1040" viewBox="0 0 480 1040" font-family="sans-serif" role="img" aria-label="Wireframe of notifications with the quick settings under them">
+<rect width="480" height="1040" rx="36" fill="#000"/>
+<text x="24" y="30" font-size="14" fill="#fff">5G</text>
+<rect x="52" y="18" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="456" y="30" font-size="14" fill="#fff" text-anchor="end">78%  14:42</text>
+<text x="16" y="86" font-size="24" fill="#fff" font-weight="300">notifications</text>
+<text x="464" y="84" font-size="17" fill="#59A3DF" text-anchor="end">clear all</text>
+<rect x="12" y="112" width="456" height="144" fill="#1F1F1F"/>
+<path d="M24 152L36 128L48 152Z" fill="#fff"/>
+<text x="60" y="142" font-size="17" fill="#fff" font-weight="600">Ana</text>
+<text x="456" y="142" font-size="14" fill="#A0A0A0" text-anchor="end">14:40</text>
+<text x="60" y="166" font-size="15" fill="#fff">Have you tried the new tiles? They move.</text>
+<text x="60" y="188" font-size="15" fill="#A0A0A0">Messages</text>
+<text x="60" y="236" font-size="17" fill="#59A3DF">reply</text>
+<text x="210" y="236" font-size="17" fill="#59A3DF">mark as read</text>
+<rect x="12" y="264" width="456" height="96" fill="#1F1F1F"/>
+<path d="M24 304L36 280L48 304Z" fill="#fff"/>
+<text x="60" y="294" font-size="17" fill="#fff" font-weight="600">Missed call</text>
+<text x="456" y="294" font-size="14" fill="#A0A0A0" text-anchor="end">12:05</text>
+<text x="60" y="318" font-size="15" fill="#fff">João Silva</text>
+<text x="60" y="340" font-size="15" fill="#A0A0A0">Phone</text>
+<rect x="12" y="368" width="456" height="96" fill="#1F1F1F"/>
+<path d="M24 408L36 384L48 408Z" fill="#fff"/>
+<text x="60" y="398" font-size="17" fill="#fff" font-weight="600">Update ready</text>
+<text x="456" y="398" font-size="14" fill="#A0A0A0" text-anchor="end">Yesterday</text>
+<text x="60" y="422" font-size="15" fill="#fff">Restart when it suits you</text>
+<text x="60" y="444" font-size="15" fill="#A0A0A0">System</text>
+<path d="M12 700H468" fill="none" stroke="#333" stroke-width="2"/>
+<circle cx="32" cy="740" r="8" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="64" y="738" width="392" height="4" fill="#767676"/>
+<rect x="64" y="738" width="240" height="4" fill="#59A3DF"/>
+<rect x="298" y="726" width="12" height="28" fill="#fff"/>
+<rect x="12" y="776" width="108" height="72" fill="#0072CE"/>
+<path d="M54 814L66 790L78 814Z" fill="#fff"/>
+<text x="66" y="836" font-size="14" fill="#fff" text-anchor="middle">Wi-Fi</text>
+<rect x="128" y="776" width="108" height="72" fill="#0072CE"/>
+<path d="M170 814L182 790L194 814Z" fill="#fff"/>
+<text x="182" y="836" font-size="14" fill="#fff" text-anchor="middle">mobile data</text>
+<rect x="244" y="776" width="108" height="72" fill="#1F1F1F"/>
+<path d="M286 814L298 790L310 814Z" fill="#fff"/>
+<text x="298" y="836" font-size="14" fill="#fff" text-anchor="middle">Bluetooth</text>
+<rect x="360" y="776" width="108" height="72" fill="#1F1F1F"/>
+<path d="M402 814L414 790L426 814Z" fill="#fff"/>
+<text x="414" y="836" font-size="14" fill="#fff" text-anchor="middle">torch</text>
+<rect x="12" y="856" width="108" height="72" fill="#1F1F1F"/>
+<path d="M54 894L66 870L78 894Z" fill="#fff"/>
+<text x="66" y="916" font-size="14" fill="#fff" text-anchor="middle">aeroplane</text>
+<rect x="128" y="856" width="108" height="72" fill="#0072CE"/>
+<path d="M170 894L182 870L194 894Z" fill="#fff"/>
+<text x="182" y="916" font-size="14" fill="#fff" text-anchor="middle">rotation</text>
+<rect x="244" y="856" width="108" height="72" fill="#1F1F1F"/>
+<path d="M286 894L298 870L310 894Z" fill="#fff"/>
+<text x="298" y="916" font-size="14" fill="#fff" text-anchor="middle">silent</text>
+<rect x="360" y="856" width="108" height="72" fill="#1F1F1F"/>
+<path d="M402 894L414 870L426 894Z" fill="#fff"/>
+<text x="414" y="916" font-size="14" fill="#fff" text-anchor="middle">battery saver</text>
+<text x="16" y="970" font-size="17" fill="#fff">all settings</text>
+<text x="464" y="970" font-size="17" fill="#fff" text-anchor="end">more</text>
+<rect x="0" y="992" width="480" height="48" fill="#000"/>
+<path d="M90 1016H70M78 1008L70 1016L78 1024" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="230" y="1006" width="20" height="20" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M240 1006L250 1016L240 1026L230 1016Z" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="398" cy="1014" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M403 1019L410 1026" fill="none" stroke="#fff" stroke-width="2"/>
+<circle cx="240" cy="24" r="14" fill="#000" stroke="#333" stroke-width="2"/>
+</svg>
