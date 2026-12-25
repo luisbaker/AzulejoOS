@@ -84,7 +84,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
       - run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev systemd-container lz4 zstd > /dev/null
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: apps
         with:
           path: |
             ~/.cargo/registry
@@ -92,6 +93,14 @@ jobs:
           key: apps-arm-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: apps-arm-
       - run: cargo build --release --workspace
+      # At once, so that a later step's failure doesn't lose it.
+      - uses: actions/cache/save@v4
+        if: steps.apps.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.apps.outputs.cache-primary-key }}
       - uses: actions/download-artifact@v4
         with:
           pattern: packages-*
@@ -109,7 +118,7 @@ jobs:
           path: out/shots
       - name: Pack it
         run: |
-          sudo chown -R "$USER" out/AzulejoOS-cheetah.img out/packages.txt
+          sudo chown "$USER" out out/AzulejoOS-cheetah.img out/packages.txt
           cd out && zstd -T0 -12 -q AzulejoOS-cheetah.img
           sha256sum AzulejoOS-cheetah.img.zst | tee AzulejoOS-cheetah.img.zst.sha256
           ls -lh AzulejoOS-cheetah.img*
