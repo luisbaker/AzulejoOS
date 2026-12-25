@@ -106,3 +106,61 @@ pub fn edit_tables(img: &mut [u8], change: impl Fn(&mut [u8])) {
         sum(h, 12);
     }
 }
+
+/// A made-up ELF file that needs these libraries, with some text in it.
+pub fn elf(libraries: &[&str], text: &str) -> Vec<u8> {
+    let mut names = vec![0];
+    let mut dynamic = Vec::new();
+    for l in libraries {
+        dynamic.extend([1, names.len() as u64]);
+        names.extend(l.as_bytes());
+        names.push(0);
+    }
+    // Loaded at 0x10000 more than where it is in the file.
+    let table = 64 + 2 * 56;
+    let at = table + (dynamic.len() + 4) * 8;
+    dynamic.extend([5, 0x10000 + at as u64, 0, 0]);
+    let len = (at + names.len()) as u64;
+    let mut b = vec![0; 64];
+    put(&mut b, 0, b"\x7fELF\x02\x01\x01");
+    put(&mut b, 32, &64u64.to_le_bytes());
+    put(&mut b, 54, &56u16.to_le_bytes());
+    put(&mut b, 56, &2u16.to_le_bytes());
+    for (kind, offset, len) in [(1u32, 0, len), (2, table as u64, dynamic.len() as u64 * 8)] {
+        let mut h = [0; 56];
+        put(&mut h, 0, &kind.to_le_bytes());
+        put(&mut h, 8, &offset.to_le_bytes());
+        put(&mut h, 16, &(offset + 0x10000).to_le_bytes());
+        put(&mut h, 32, &len.to_le_bytes());
+        b.extend(h);
+    }
+    b.extend(dynamic.iter().flat_map(|v| v.to_le_bytes()));
+    b.extend(names);
+    b.extend(text.as_bytes());
+    b
+}
+
+/// An APEX: a zip whose one file isn't compressed, and begins at 4096.
+pub fn make_apex(image: &[u8], method: u16) -> Vec<u8> {
+    let name = b"apex_payload.img";
+    let len = (image.len() as u32).to_le_bytes();
+    let mut l = vec![0; 4096];
+    put(&mut l, 0, b"PK\x03\x04");
+    put(&mut l, 26, &(name.len() as u16).to_le_bytes());
+    put(&mut l, 28, &((4096 - 30 - name.len()) as u16).to_le_bytes());
+    put(&mut l, 30, name);
+    l.extend(image);
+    let list = (l.len() as u32).to_le_bytes();
+    let mut c = vec![0; 46];
+    put(&mut c, 0, b"PK\x01\x02");
+    put(&mut c, 10, &method.to_le_bytes());
+    put(&mut c, 20, &len);
+    put(&mut c, 24, &len);
+    put(&mut c, 28, &(name.len() as u16).to_le_bytes());
+    c.extend(name);
+    let mut e = vec![0; 22];
+    put(&mut e, 0, b"PK\x05\x06");
+    put(&mut e, 10, &1u16.to_le_bytes());
+    put(&mut e, 16, &list);
+    [l, c, e].concat()
+}

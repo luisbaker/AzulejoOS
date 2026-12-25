@@ -1,0 +1,39 @@
+name: driver
+# The Wi-Fi driver with WPA3, for the recovery and the system.
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env: { WORK: /home/runner/kernel }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: driver
+        with:
+          path: driver
+          key: wifi-driver-${{ hashFiles('system/kernel/source', 'system/kernel/build', 'system/kernel/patches/**', 'base/kernel/configs/**') }}
+      - uses: actions/cache/restore@v4
+        if: steps.driver.outputs.cache-hit != 'true'
+        with:
+          path: /home/runner/kernel/toolchain
+          key: kernel-tools-${{ hashFiles('system/kernel/source', 'base/tools/toolchain.lock') }}
+      - name: The Wi-Fi driver, with WPA3
+        if: steps.driver.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache flex git kmod libdw-dev libelf-dev libssl-dev > /dev/null
+          bash system/kernel/toolchain "$WORK/toolchain"
+          bash system/kernel/build "$WORK" driver wifi
+      - uses: actions/cache/save@v4
+        if: steps.driver.outputs.cache-hit != 'true'
+        with:
+          path: driver
+          key: ${{ steps.driver.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driver
+          path: driver

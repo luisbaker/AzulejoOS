@@ -3,7 +3,7 @@ name: system
 on:
   push:
     branches: ["**"]
-    paths: ["system/**", "base/**", "shell/**", "apps/**", "crates/**", "Cargo.*", ".github/workflows/system.yml"]
+    paths: ["system/**", "base/**", "shell/**", "apps/**", "crates/**", "recovery/vendor/**", "Cargo.*", ".github/workflows/system.yml", ".github/workflows/driver.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,13 +45,14 @@ jobs:
         include:
           - {name: hardware, packages: omamobile-keyring omamobile-device-cheetah wlrctl}
           - {name: graphics, packages: mesa}
+          - {name: modem, packages: omamobile-modem omamobile-modem-sit lpac}
     steps:
       - uses: actions/checkout@v4
       # Git's own sums of the folders these packages come from.
       - id: from
         run: |
           for p in ${{ matrix.packages }}; do git rev-parse "HEAD:base/packages/$p"; done > sums
-          git rev-parse HEAD:system/package HEAD:system/builder >> sums
+          git rev-parse HEAD:system/package HEAD:system/builder HEAD:base/tools/sit-sim >> sums
           echo "sum=$(sha256sum < sums | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: built
@@ -77,8 +78,27 @@ jobs:
           compression-level: 0
           path: packages-${{ matrix.name }}.tar
 
+  driver:
+    uses: ./.github/workflows/driver.yml
+
+  # What Android's programs expect around them, for their own C library.
+  shim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p packages
+          make -C base/packages/omamobile-gnss/bionic NDK="$ANDROID_NDK_LATEST_HOME" OUT="$PWD/packages" "$PWD/packages/omamobile-fp-shim.so"
+          file packages/omamobile-fp-shim.so | grep "ARM aarch64"
+          tar -cf packages-shim.tar packages/omamobile-fp-shim.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-shim
+          path: packages-shim.tar
+
   image:
-    needs: packages
+    needs: [packages, driver, shim]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -108,7 +128,11 @@ jobs:
           pattern: packages-*
           merge-multiple: true
           path: packed
-      - run: for t in packed/*.tar; do tar -xf "$t"; done; ls packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: driver
+          path: packages/driver
+      - run: for t in packed/*.tar; do tar -xf "$t"; done; ls packages packages/driver
       - name: The image
         run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out
       - name: It starts

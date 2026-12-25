@@ -53,7 +53,7 @@ fn check(r: libc::c_int) -> io::Result<libc::c_int> {
     if r < 0 { Err(Error::last_os_error()) } else { Ok(r) }
 }
 
-fn context(what: &str, e: Error) -> Error {
+pub(crate) fn context(what: &str, e: Error) -> Error {
     Error::new(e.kind(), format!("{what}: {e}"))
 }
 
@@ -129,7 +129,7 @@ impl Drop for Folder {
 }
 
 /// Dropped in this order: unmounted, folder removed, loop detached.
-struct Mount {
+pub(crate) struct Mount {
     target: CString,
     mounted: bool,
     folder: Folder,
@@ -137,7 +137,7 @@ struct Mount {
 }
 
 impl Mount {
-    fn new(back: &File, region: &Region) -> io::Result<Mount> {
+    pub(crate) fn new(back: &File, region: &Region) -> io::Result<Mount> {
         let dev = Loop::attach(back, region).map_err(|e| context("loop device", e))?;
         let folder = Folder::new().map_err(|e| context("folder for the mount", e))?;
         let source = CString::new(dev.path.as_os_str().as_bytes())?;
@@ -149,6 +149,10 @@ impl Mount {
         })
         .map_err(|e| context("mount", e))?;
         Ok(Mount { target, mounted: true, folder, _loop: dev })
+    }
+
+    pub(crate) fn root(&self) -> &Path {
+        &self.folder.0
     }
 
     fn unmount(&mut self, flags: libc::c_int) -> io::Result<()> {
@@ -193,7 +197,7 @@ fn from_region(back: &File, region: &Region) -> io::Result<Vec<(Found, Vec<u8>)>
     let mut mount = Mount::new(back, region)?;
     let mut all = Vec::new();
     for f in &FIRMWARE {
-        match read(&mount.folder.0, f.source) {
+        match read(mount.root(), f.source) {
             Ok(data) => {
                 let sha256 = sha256_hex(&data);
                 let check = Check::of(&sha256, f.known);

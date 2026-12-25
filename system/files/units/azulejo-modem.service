@@ -1,0 +1,12 @@
+[Unit]
+Description=AzulejoOS: the modem's files of this phone
+After=local-fs.target
+Before=omamobile-modem-inhibit.service omamobile-modem.service omamobile-sitd.service omamobile-sit-data.service
+ConditionPathExists=|!/usr/lib/omamobile-vendor/modem/root
+ConditionPathExists=|!/etc/omamobile/modem-nv.sha256
+ConditionPathExists=|!/var/lib/omamobile-vendor/modem/props.conf
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/azulejo-modem
+[Install]
+WantedBy=multi-user.target

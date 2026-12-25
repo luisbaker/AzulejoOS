@@ -4,7 +4,7 @@ name: recovery
 on:
   push:
     branches: ["**"]
-    paths: ["recovery/**", "system/kernel/patches/**", "system/kernel/build", ".github/workflows/recovery.yml"]
+    paths: ["recovery/**", "system/kernel/patches/**", "system/kernel/build", ".github/workflows/recovery.yml", ".github/workflows/driver.yml"]
   pull_request:
     paths: ["recovery/**"]
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
         working-directory: recovery/vendor
         run: |
           sudo env "PATH=$PATH" "HOME=$HOME" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" \
-            AZULEJO_NEED_ROOT=1 cargo test --test collect
+            AZULEJO_NEED_ROOT=1 cargo test --test collect --test modem
           sudo chown -R "$USER" target
       - name: Wi-Fi, with made-up radios
         if: matrix.part == 'net'
@@ -111,37 +111,7 @@ jobs:
           path: recovery/app/target/aarch64-unknown-linux-musl/release/azulejo-recovery
 
   driver:
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 45
-    env: { WORK: /home/runner/kernel }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        id: driver
-        with:
-          path: driver
-          key: wifi-driver-${{ hashFiles('system/kernel/source', 'system/kernel/build', 'system/kernel/patches/**', 'base/kernel/configs/**') }}
-      - uses: actions/cache/restore@v4
-        if: steps.driver.outputs.cache-hit != 'true'
-        with:
-          path: /home/runner/kernel/toolchain
-          key: kernel-tools-${{ hashFiles('system/kernel/source', 'base/tools/toolchain.lock') }}
-      - name: The Wi-Fi driver, with WPA3
-        if: steps.driver.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache flex git kmod libdw-dev libelf-dev libssl-dev > /dev/null
-          bash system/kernel/toolchain "$WORK/toolchain"
-          bash system/kernel/build "$WORK" driver wifi
-      - uses: actions/cache/save@v4
-        if: steps.driver.outputs.cache-hit != 'true'
-        with:
-          path: driver
-          key: ${{ steps.driver.outputs.cache-primary-key }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: driver
-          path: driver
+    uses: ./.github/workflows/driver.yml
 
   wifi:
     needs: driver

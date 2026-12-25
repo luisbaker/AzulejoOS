@@ -1,0 +1,40 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Prepares the modem once, from this phone's own partitions, which are only
+# read: Android's two modem programs, the board's number, and checksums of the
+# radio's data. The modem works on copies in memory, and doesn't start if the
+# data is no longer what these checksums say.
+set -euo pipefail
+part() {
+  local u
+  for u in /sys/class/block/*/uevent; do
+    grep -qx "PARTNAME=$1" "$u" && { echo "/dev/$(basename "$(dirname "$u")")"; return; }
+  done
+  echo "this phone has no partition $1" >&2; return 1
+}
+umask 077
+root=/usr/lib/omamobile-vendor/modem/root
+sums=/etc/omamobile/modem-nv.sha256
+props=/var/lib/omamobile-vendor/modem/props.conf
+
+if [[ ! -d $root ]]; then
+  (umask 022; mkdir -p "${root%/*}"; /usr/lib/azulejo/vendor --modem "$(part super)" "$root")
+fi
+if [[ ! -s $props ]]; then
+  board=$(sed -n 's/^androidboot\.cdt_hwid *= *"\(0x[0-9A-Fa-f]*\)"$/\1/p' /proc/bootconfig)
+  [[ -n $board ]] || { echo "the phone doesn't say its board's number"; exit 1; }
+  mkdir -p "${props%/*}"
+  printf 'ro.boot.cdt_hwid=%s\npersist.vendor.modem.cdt_hwid=%s\n' "$board" "$board" > "$props.part"
+  mv "$props.part" "$props"
+fi
+if [[ ! -s $sums ]]; then
+  : > "$sums.part"
+  for p in modem_a modem_b efs efs_backup modem_userdata persist; do
+    d=$(part "$p")
+    ! grep -q "^$d " /proc/mounts || { echo "$p is in use"; exit 1; }
+    s=$(sha256sum < "$d")
+    echo "${s%% *}  $p.img" >> "$sums.part"
+  done
+  mv "$sums.part" "$sums"
+fi
+sync
