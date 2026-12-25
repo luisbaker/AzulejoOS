@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MIT
+import "Ubuntu-Light.ttf";
+
+export struct Row { title: string, note: string }
+
+// One screen for everything: a title, words, a list, a progress bar. The
+// volume keys move the choice and Power takes it, for phones without touch.
+export component Screen inherits Window {
+    in property <string> heading;
+    in property <string> text;
+    in property <bool> small;       // logs
+    in property <bool> warning;
+    in property <[Row]> rows;
+    in property <float> progress: -1;
+    in-out property <int> chosen;
+    callback pick(int);
+    background: root.warning ? #a20025 : black;
+    default-font-family: "Ubuntu";
+    default-font-size: 19px;
+
+    private property <length> list-height: root.rows.length * 78px;
+    Text { x: 20px; y: 52px; text: "AZULEJOOS RECOVERY"; color: white; font-size: 14px; }
+    Text { x: 18px; y: 72px; width: parent.width - 36px; text: root.heading; color: white; font-size: 46px; overflow: elide; }
+    Flickable {
+        x: 20px; y: 146px;
+        width: parent.width - 40px;
+        height: max(0px, parent.height - self.y - root.list-height - 48px - (root.progress >= 0 ? 60px : 0px));
+        content-width: self.width;
+        content-height: max(self.height, words.preferred-height);
+        words := Text { width: parent.width; text: root.text; color: white; wrap: word-wrap; font-size: root.small ? 12px : 19px; }
+    }
+    if root.progress >= 0: Rectangle {
+        x: 20px; y: parent.height - root.list-height - 84px; width: parent.width - 40px; height: 14px;
+        background: #333333;
+        Rectangle { x: 0; width: parent.width * clamp(root.progress, 0, 1); background: #0078d7; }
+    }
+    for row[i] in root.rows: Rectangle {
+        x: 20px; y: parent.height - root.list-height - 28px + i * 78px;
+        width: parent.width - 40px; height: 70px;
+        background: root.chosen == i ? (root.warning ? black : #0078d7) : (root.warning ? #6d0019 : #1f1f1f);
+        accessible-role: button;
+        accessible-label: row.title;
+        accessible-action-default => { root.pick(i); }
+        Text { x: 16px; y: row.note == "" ? 22px : 10px; text: row.title; color: white; font-size: 23px; }
+        Text { x: 16px; y: 41px; width: parent.width - 32px; text: row.note; color: #dddddd; font-size: 14px; overflow: elide; }
+        TouchArea { clicked => { root.chosen = i; root.pick(i); } }
+    }
+}

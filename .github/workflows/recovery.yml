@@ -1,0 +1,112 @@
+name: recovery
+# Builds the recovery and its image for the Pixel 7 Pro. Nothing here has been
+# proven on a phone: see recovery/README.md.
+on:
+  push:
+    paths: ["recovery/**", ".github/workflows/recovery.yml"]
+  pull_request:
+    paths: ["recovery/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [app, image]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            recovery/${{ matrix.part }}/target
+          key: test-${{ matrix.part }}-${{ hashFiles(format('recovery/{0}/Cargo.lock', matrix.part)) }}
+      - run: cargo test
+        working-directory: recovery/${{ matrix.part }}
+        env:
+          AZULEJO_SHOTS: ${{ github.workspace }}/shots
+      - name: Pictures of the screens
+        if: always() && matrix.part == 'app'
+        run: |
+          sudo apt-get install -y netpbm > /dev/null
+          for f in shots/*.ppm; do [ -e "$f" ] && pnmtopng "$f" > "${f%.ppm}.png"; done
+          rm -f shots/*.ppm
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.part == 'app'
+        with:
+          name: screens
+          path: shots
+
+  program:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable && rustup target add aarch64-unknown-linux-musl
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            recovery/app/target
+          key: program-${{ hashFiles('recovery/app/Cargo.lock') }}
+      - run: cargo build --release --target aarch64-unknown-linux-musl
+        working-directory: recovery/app
+      - name: The program is static and starts
+        run: |
+          p=recovery/app/target/aarch64-unknown-linux-musl/release/azulejo-recovery
+          ls -l "$p"
+          file "$p" | grep -E "static(ally|-pie) linked"
+          mkdir /tmp/empty && cp "$p" /tmp/empty/recovery
+          status=0; sudo chroot /tmp/empty /recovery map || status=$?
+          test "$status" = 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: program
+          path: recovery/app/target/aarch64-unknown-linux-musl/release/azulejo-recovery
+
+  image:
+    needs: [test, program]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BASE: https://pkgs.omamobile.org/releases/cheetah/2026.11.24
+      # The base's list of checksums, pinned; every file is checked against it.
+      SUMS: ffbef68167efea549454e721224f0997e665ed6fafb33edc2480f776cd81e350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: program
+          path: program
+      - name: The base's boot files, checked
+        run: |
+          mkdir -p base/images && cd base
+          curl -sSfO "$BASE/SHA256SUMS"
+          echo "$SUMS  SHA256SUMS" | sha256sum -c
+          curl -sSf -o images/vendor_kernel_boot.img "$BASE/images/vendor_kernel_boot.img"
+          curl -sSfO "$BASE/device.conf"
+          sha256sum -c --ignore-missing SHA256SUMS | tee checked
+          test "$(grep -cE '(vendor_kernel_boot.img|device.conf): OK' checked)" = 2
+      - name: The image
+        run: |
+          chmod +x program/azulejo-recovery
+          cd recovery/image
+          cargo run --release -- make --ramdisk-from ../../base/images/vendor_kernel_boot.img \
+            --device-conf ../../base/device.conf \
+            --recovery ../../program/azulejo-recovery --out azulejo-recovery-cheetah.img
+          cargo run --release -- info azulejo-recovery-cheetah.img
+          sha256sum azulejo-recovery-cheetah.img | tee azulejo-recovery-cheetah.img.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azulejo-recovery-cheetah
+          path: |
+            recovery/image/azulejo-recovery-cheetah.img
+            recovery/image/azulejo-recovery-cheetah.img.sha256

@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>AzulejoOS recovery</title>
+<style>body{background:#000;color:#fff;font:18px "Segoe UI Light","Segoe UI","Open Sans",sans-serif;max-width:640px;margin:40px auto;padding:0 20px}h1{font-weight:300;font-size:48px;margin:0 0 20px}h2{font-weight:300;margin-top:40px}label{display:block;margin:14px 0}input{display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px;border:2px solid #fff;background:#ccc;color:#000}input:focus{background:#fff;outline:2px solid #0078d7}button{font:inherit;color:#fff;background:#0078d7;border:2px solid #fff;padding:10px 24px;margin:8px 8px 8px 0}button:disabled{opacity:.4}progress{width:100%;height:16px}#say{min-height:2em;white-space:pre-wrap}small{color:#aaa}</style>
+<h1>AzulejoOS</h1>
+<label>Código que o telemóvel mostra em "instalar"<input id="code" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+<h2>Instalar o sistema</h2>
+<label>Imagem do sistema (.img ou .img.zst)<input id="file" type="file"></label>
+<label>Soma SHA-256 desse ficheiro<input id="sum" autocomplete="off" spellcheck="false"><small>Vem ao lado do ficheiro, num .sha256. Copia-a do sítio oficial.</small></label>
+<label>O teu nome de utilizador<input id="user" autocomplete="off" placeholder="ana"></label>
+<label>PIN ou palavra-passe para o ecrã de bloqueio<input id="pass" type="password" autocomplete="new-password"></label>
+<button id="go">instalar</button><progress id="bar" max="1" value="0" hidden></progress><p id="say" role="status"></p>
+<h2>Cópia de segurança do rádio</h2><p>Guarda estes ficheiros antes de instalar. Têm o IMEI e a calibração do teu telemóvel: não os partilhes.</p><button id="list">ver ficheiros</button><div id="parts"></div>
+<h2>Registos</h2><button id="logs">guardar registos</button>
+<script>
+const $=i=>document.getElementById(i),say=t=>$("say").textContent=t,head=()=>({"X-Code":$("code").value.trim()});
+const ask=async(p,o={})=>{const r=await fetch(p,{...o,headers:head()});if(!r.ok)throw Error(await r.text());return r};
+const save=async(p,n)=>{const a=document.createElement("a");a.href=URL.createObjectURL(await(await ask(p)).blob());a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+const guard=f=>async()=>{try{await f()}catch(e){say(e.message)}};
+$("logs").onclick=guard(()=>save("/api/logs","azulejo-registos.txt"));
+$("list").onclick=guard(async()=>{$("parts").replaceChildren(...(await(await ask("/api/radio")).json()).map(p=>{const b=document.createElement("button");b.textContent=`${p.name} (${Math.ceil(p.bytes/1048576)} MB)`;b.onclick=guard(()=>save("/api/radio/"+p.name,p.name+".img"));return b}))});
+$("go").onclick=guard(async()=>{const f=$("file").files[0],s=($("sum").value.match(/[0-9a-f]{64}/i)||[])[0];if(!f)throw Error("Escolhe a imagem do sistema");if(!s)throw Error("Falta a soma SHA-256 (64 letras e números)");
+await ask("/api/owner",{method:"POST",body:JSON.stringify({user:$("user").value.trim(),password:$("pass").value,zone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"})});
+$("go").disabled=true;$("bar").hidden=false;say("Agora confirma no telemóvel.");
+const x=new XMLHttpRequest;x.open("PUT","/api/install");x.setRequestHeader("X-Code",$("code").value.trim());x.setRequestHeader("X-Sha256",s);
+x.upload.onprogress=e=>{$("bar").value=e.loaded/e.total;if(e.loaded>9e6)say("A instalar. Não desligues o cabo.")};
+x.onloadend=()=>{$("go").disabled=false;say(x.status==200?"Instalado. Podes arrancar no telemóvel.":x.responseText||"A ligação ao telemóvel caiu. Vê o que ele mostra.")};x.send(f)});
+</script></html>
