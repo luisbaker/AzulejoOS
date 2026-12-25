@@ -1,0 +1,11 @@
+{
+  "codename": "lynx",
+  "name": "Pixel 7a",
+  "compatible": "google,gs201-lynx",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}

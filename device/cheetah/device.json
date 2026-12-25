@@ -1,0 +1,11 @@
+{
+  "codename": "cheetah",
+  "name": "Pixel 7 Pro",
+  "compatible": "google,gs201-cheetah",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}

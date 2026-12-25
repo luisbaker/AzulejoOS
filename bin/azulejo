@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# The SDK's command, installed (/usr/lib/azulejo) or from a checkout.
+here=$(dirname -- "$(readlink -f -- "$0")")
+if [ -d "$here/../sdk/azulejo" ]; then lib=$here/../sdk; else lib=/usr/lib/azulejo/sdk; fi
+PYTHONPATH=$lib${PYTHONPATH:+:$PYTHONPATH} exec python3 -m azulejo "$@"

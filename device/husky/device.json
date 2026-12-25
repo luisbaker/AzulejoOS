@@ -1,0 +1,11 @@
+{
+  "codename": "husky",
+  "name": "Pixel 8 Pro",
+  "compatible": "google,zuma-husky",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}

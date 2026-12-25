@@ -1,0 +1,6 @@
+post_install() {
+  echo "Turn it on as the phone's user: azulejo-shell enable"
+}
+post_upgrade() {
+  echo "Put the new version on the screen, as the phone's user: azulejo-shell enable"
+}

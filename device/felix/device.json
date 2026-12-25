@@ -1,0 +1,11 @@
+{
+  "codename": "felix",
+  "name": "Pixel Fold",
+  "compatible": "google,gs201-felix",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}

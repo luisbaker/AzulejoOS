@@ -1,0 +1,11 @@
+{
+  "codename": "panther",
+  "name": "Pixel 7",
+  "compatible": "google,gs201-panther",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}

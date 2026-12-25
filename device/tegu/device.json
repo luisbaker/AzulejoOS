@@ -1,0 +1,11 @@
+{
+  "codename": "tegu",
+  "name": "Pixel 9a",
+  "compatible": "google,zumapro-tegu",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}

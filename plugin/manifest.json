@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "omamobile.home",
+  "name": "AzulejoOS",
+  "version": "0.1.0",
+  "author": "AzulejoOS",
+  "license": "MIT",
+  "description": "A start screen of live tiles and an alphabetical app list, in place of Omamobile's home screens.",
+  "kinds": ["panel"],
+  "keepLoaded": true,
+  "entryPoints": { "panel": "Home.qml" }
+}

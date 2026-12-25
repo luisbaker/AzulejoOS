@@ -1,0 +1,28 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Stage AzulejoOS into DESTDIR. Turns nothing on.   ./install DESTDIR
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+dest=${1:?Usage: ./install DESTDIR}
+[[ $dest == /* && $dest != / ]] || { echo "Use an absolute staging directory" >&2; exit 1; }
+install -Dm755 -t "$dest/usr/bin" bin/azulejo bin/azulejo-shell
+install -Dm644 LICENSE "$dest/usr/share/licenses/azulejo/LICENSE"
+install -Dm644 NOTICE "$dest/usr/share/licenses/azulejo/NOTICE"
+copy() {  # FROM TO
+  while IFS= read -r -d '' f; do install -Dm644 "$1/$f" "$2/$f"; done \
+    < <(cd "$1" && find . -type f ! -path '*/__pycache__/*' ! -name '*.azl' -print0)
+}
+copy plugin "$dest/usr/share/azulejo/plugin"
+copy device "$dest/usr/share/azulejo/device"
+copy sdk "$dest/usr/lib/azulejo/sdk"
+copy apps "$dest/usr/lib/azulejo/apps"
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=sdk python3 - "$dest/usr/share/applications" <<'PY'
+import sys
+from pathlib import Path
+from azulejo import packages
+out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+for app in sorted(Path("apps").iterdir()):
+    m = packages.manifest(app)
+    with open(out / f"{m['id']}.desktop", "w", encoding="utf-8", newline="\n") as f:
+        f.write(packages.desktop_entry(m, Path("/usr/lib/azulejo/apps") / app.name))
+PY

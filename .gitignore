@@ -1,0 +1,5 @@
+__pycache__/
+*.azl
+/pkg/
+/src/
+*.pkg.tar.*

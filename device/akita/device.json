@@ -1,0 +1,11 @@
+{
+  "codename": "akita",
+  "name": "Pixel 8a",
+  "compatible": "google,zuma-akita",
+  "status": "untested",
+  "shell": {
+    "columns": 6,
+    "sideMargin": 10,
+    "topMargin": 10
+  }
+}
