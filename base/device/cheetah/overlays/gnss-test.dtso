@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MIT
+/*
+ * Bring-up only (GNSS-PLAN.md, stages G2-G5): turn on PERIC0 USI5 in SPI mode
+ * and its SPI controller, so the BCM4775x GNSS node binds (bcm4775x-gnss,
+ * blacklisted from autoload: load it by hand or through
+ * omamobile-gnss-start). Needs gnss-pmic-test too: the node's supplies are
+ * the S2MPG13 LDO9S-LDO11S. The driver keeps the chip in standby and its
+ * rails off until /dev/ttyBCM is opened. Applied with fdtoverlay; paths, not
+ * labels.
+ */
+/dts-v1/;
+/plugin/;
+
+&{/soc@0/usi@109400c0} {
+	status = "okay";
+};
+
+&{/soc@0/usi@109400c0/spi@10940000} {
+	status = "okay";
+};

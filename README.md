@@ -33,6 +33,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 | --- | --- |
 | [`recovery/`](recovery) | The recovery: installs over USB, keeps two systems, needs no Android partitions of its own: [recovery/README.md](recovery/README.md) |
 | [`system/`](system) | The recipe of the image, the session's files, and the test that starts it without a phone |
+| [`base/`](base) | What the system needs from Omamobile, with its licence: the Pixel's hardware support, kernel settings, graphics, modem, sound |
 | [`shell/`](shell) | The start screen with live tiles, all apps, settings and the lock |
 | [`apps/`](apps) | Phone, Messages and Notes |
 | [`crates/`](crates) | The app SDK: components, live tiles, calls and texts, languages, and the `azulejo` command: [docs/SDK.md](docs/SDK.md) |

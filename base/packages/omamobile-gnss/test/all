@@ -1,0 +1,247 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Static checks for omamobile-gnss: syntax, the staged layout, the units, and
+# that the prebuilt bionic libraries are the aarch64 ELF files they claim to be.
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+fail() { echo "FAIL: $*" >&2; exit 1; }
+for f in bin/omamobile-gnss lib/omamobile-vendor-chroot lib/omamobile-gnss-start lib/omamobile-gnss-lto \
+         lib/omamobile-gnss-conf install profiles/gnss.conf omamobile-gnss.install; do
+  bash -n "$f" || fail "syntax: $f"
+done
+python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' lib/omamobile-gnss-nmea || fail "python: omamobile-gnss-nmea"
+bash test/hosts.sh || fail "vendor chroot host lookups"
+bash test/install-hook.sh || fail "the upgrade hook and the Location switch"
+# The Pixel 9a's path: gnss-slsi from the start script, its FIFO in the bridge and the units.
+grep -c 'gnss-slsi start' lib/omamobile-gnss-start >/dev/null || fail "the 9a starts gnss-slsi"
+# The 9a writes the hang marker before its session and clears it after a clean stop.
+s=lib/omamobile-gnss-start
+[[ $(grep -n 'date -Is > "\$MARK"' $s | sed -n 1p | cut -d: -f1) -lt $(grep -n 'gnss-slsi start' $s | sed -n 1p | cut -d: -f1) ]] || fail "the 9a's marker goes down before gnss-slsi start"
+grep -c 'OMAMOBILE_DT:-/proc/device-tree' $s >/dev/null || fail "the compatible is read through an overridable path"
+# both branches, with a fake device tree and a stub chroot: the 9a path writes
+# the marker and runs gnss-slsi, the 7 Pro path neither (no SPI5 node here)
+tmp=$(mktemp -d); mkdir -p "$tmp/dt" "$tmp/bin" "$tmp/lib/omamobile-vendor" "$tmp/var/lib/omamobile"
+printf 'google,zumapro-tegu\0google,zumapro\0' > "$tmp/dt/compatible"
+cat > "$tmp/stub" <<'EOF'
+#!/bin/sh
+echo "chroot $*" >> "${STUB_LOG}"
+[ "${STUB_FAIL:-0}" != 1 ] || [ "$2" != stop ]
+EOF
+chmod +x "$tmp/stub"
+run_start() { # $1 dt dir, $2 fake unix table
+  STUB_LOG="$tmp/log" OMAMOBILE_DT="$1" OMAMOBILE_GNSS_CLIENT="${TEST_CLIENT-$tmp/stub}" INVOCATION_ID="${TEST_INVOCATION_ID-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}" \
+    SERVICE_RESULT="${TEST_SERVICE_RESULT:-success}" MAINPID="${TEST_MAINPID-123}" STUB_FAIL="${TEST_STUB_FAIL:-0}" bash -c '
+    MARKDIR='"$tmp"'/var/lib/omamobile
+    sed -e "s|/var/lib/omamobile/gnss-bringup-started|'"$tmp"'/var/lib/omamobile/gnss-bringup-started|" \
+        -e "s|/proc/net/unix|'"$2"'|" \
+        -e "s|/run/omamobile-gnss/session|'"$tmp"'/run/omamobile-gnss/session|" \
+        -e "s|/run/omamobile-gnss/stop-request|'"$tmp"'/run/omamobile-gnss/stop-request|" \
+        -e "s|/sys/firmware/devicetree/base/soc@0/usi@109400c0/spi@10940000/status|'"$tmp"'/no-spi5|" \
+        -e "s|/usr/lib/omamobile-vendor/omamobile-vendor-chroot|'"$tmp"'/stub|" lib/omamobile-gnss-start > '"$tmp"'/start
+    bash '"$tmp"'/start "$@"' _ "${3:-}" 2>/dev/null
+}
+: > "$tmp/log"; printf '@GNSSND\n' > "$tmp/unix"
+run_start "$tmp/dt" "$tmp/unix"
+grep -c 'chroot gnss-slsi start' "$tmp/log" >/dev/null || fail "9a branch: gnss-slsi start ran"
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "9a branch: the marker was written before the session"
+run_start "$tmp/dt" "$tmp/unix"
+grep -c 'never finished; skipping' <(STUB_LOG="$tmp/log" OMAMOBILE_DT="$tmp/dt" bash "$tmp/start" 2>&1) >/dev/null || fail "9a branch: a leftover marker skips the next start"
+# after a reset: the marker is left over and /run is empty. The start skips,
+# systemd runs ExecStop anyway, and the marker must still be there afterwards
+rm -rf "$tmp/run"
+run_start "$tmp/dt" "$tmp/unix" --stop
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "a stop after a skipped start cleared the leftover marker"
+grep -c 'chroot gnss-slsi stop' "$tmp/log" >/dev/null || fail "9a branch: --stop stops gnss-slsi"
+# A clean stop keeps the marker until the processes have actually stopped.
+run_start "$tmp/dt" "$tmp/unix" --retry
+[[ -e "$tmp/run/omamobile-gnss/session" ]] || fail "9a branch: the session file is written with the marker"
+run_start "$tmp/dt" "$tmp/unix" --stop
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "--stop cleared the marker before service exit"
+run_start "$tmp/dt" "$tmp/unix" --stopped
+[[ ! -e "$tmp/var/lib/omamobile/gnss-bringup-started" && ! -e "$tmp/run/omamobile-gnss/session" ]] || fail "clean stop did not clear the marker"
+# A timeout or an unexpected exit leaves the marker, including on the next start.
+run_start "$tmp/dt" "$tmp/unix"
+run_start "$tmp/dt" "$tmp/unix" --stop
+TEST_SERVICE_RESULT=timeout run_start "$tmp/dt" "$tmp/unix" --stopped
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "timed-out stop cleared the marker"
+TEST_INVOCATION_ID=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb run_start "$tmp/dt" "$tmp/unix"
+TEST_INVOCATION_ID=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb run_start "$tmp/dt" "$tmp/unix" --stop
+TEST_INVOCATION_ID=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb run_start "$tmp/dt" "$tmp/unix" --stopped
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "a later skipped start cleared the marker"
+run_start "$tmp/dt" "$tmp/unix" --retry
+TEST_MAINPID= run_start "$tmp/dt" "$tmp/unix" --stop
+run_start "$tmp/dt" "$tmp/unix" --stopped
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "an unexpected exit cleared the marker"
+run_start "$tmp/dt" "$tmp/unix" --retry
+if TEST_STUB_FAIL=1 run_start "$tmp/dt" "$tmp/unix" --stop; then fail "failed profile stop succeeded"; fi
+TEST_SERVICE_RESULT=exit-code run_start "$tmp/dt" "$tmp/unix" --stopped
+[[ -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "a failed profile stop cleared the marker"
+# The 10a takes the same branch (its GNSS is the S5400's Kepler core too)
+mkdir -p "$tmp/dt10"; printf 'google,zumapro-stallion\0google,zumapro\0' > "$tmp/dt10/compatible"
+rm -f "$tmp/var/lib/omamobile/gnss-bringup-started" "$tmp/run/omamobile-gnss/session"; : > "$tmp/log"
+run_start "$tmp/dt10" "$tmp/unix"
+grep -c 'chroot gnss-slsi start' "$tmp/log" >/dev/null || fail "10a branch: gnss-slsi start ran"
+run_start "$tmp/dt10" "$tmp/unix" --stop; run_start "$tmp/dt10" "$tmp/unix" --stopped
+# --retry by hand on the 9a (no invocation ID) only clears the marker; the
+# next location request starts GNSS in its unit, so nothing starts here.
+: > "$tmp/log"
+TEST_INVOCATION_ID= run_start "$tmp/dt" "$tmp/unix" --retry || fail "9a branch: --retry by hand failed"
+[[ ! -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "9a branch: --retry by hand left the marker"
+grep -c 'gnss-slsi start' "$tmp/log" >/dev/null && fail "9a branch: --retry by hand started GNSS outside its unit"
+rm -f "$tmp/var/lib/omamobile/gnss-bringup-started"
+# A package built without the 9a's HAL client: the start fails before the
+# marker, so nothing is left to clear and the next request says the same.
+: > "$tmp/log"
+TEST_CLIENT="$tmp/no-client" run_start "$tmp/dt" "$tmp/unix" && fail "9a branch: a start without the HAL client succeeded"
+[[ ! -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "9a branch: a start without the HAL client left the marker"
+grep -c 'gnss-slsi start' "$tmp/log" >/dev/null && fail "9a branch: a start without the HAL client ran gnss-slsi"
+: > "$tmp/log"; printf 'google,gs201-cheetah\0google,gs201\0' > "$tmp/dt/compatible"
+run_start "$tmp/dt" "$tmp/unix"
+grep -c 'gnss-slsi' "$tmp/log" >/dev/null && fail "7 Pro branch: must not touch gnss-slsi"
+[[ ! -e "$tmp/var/lib/omamobile/gnss-bringup-started" ]] || fail "7 Pro branch: no SPI5 node here, so no marker"
+rm -rf "$tmp"
+echo "ok - the 9a's marker survives failed stops and clears only after a clean stop"
+grep -c 'OMAMOBILE_GNSS_NMEA_OUT=fifo' lib/omamobile-gnss-start >/dev/null || fail "the 9a's NMEA goes to the FIFO"
+grep -c 'gnss-slsi/data/vendor/gps/nmea_out' lib/omamobile-gnss-nmea >/dev/null || fail "the bridge reads the 9a's FIFO"
+grep -c '^ConditionPathExists=|/usr/lib/omamobile-vendor/gnss-slsi/root$' vendor/systemd/system/omamobile-gnss.service >/dev/null || fail "the service runs with the 9a's image"
+grep -c '^ExecStop=/usr/lib/omamobile-vendor/omamobile-gnss-start --stop$' vendor/systemd/system/omamobile-gnss.service >/dev/null || fail "stop picks the profile"
+grep -qx '^ExecStopPost=/usr/lib/omamobile-vendor/omamobile-gnss-start --stopped$' vendor/systemd/system/omamobile-gnss.service || fail "post-stop checks the marker"
+grep -c 'gnss-slsi/data/vendor/gps' vendor/systemd/system/omamobile-gnss-nmea.service >/dev/null || fail "the bridge may open the 9a's FIFO"
+# --stop comes before the hang marker, so a leftover marker never skips a stop
+[[ $(grep -n -- '--stop' lib/omamobile-gnss-start | sed -n 1p | cut -d: -f1) -lt $(grep -n 'elif \[\[ -e \$MARK' lib/omamobile-gnss-start | cut -d: -f1) ]] || fail "--stop before the marker"
+# A running stack keeps the phone awake (SUSPEND-PLAN 6.1).
+grep -qx 'ExecStart=/usr/bin/systemd-inhibit --what=sleep --mode=block "--who=Omamobile GNSS" "--why=A location session is running" /usr/lib/omamobile-vendor/omamobile-gnss-start' \
+  vendor/systemd/system/omamobile-gnss.service || fail "the stack holds a sleep inhibitor while it runs"
+# One GeoClue agent, ours (2026-11-02): geoclue's XDG autostart of its demo
+# agent ran at login, our unit exited as a second instance and stayed
+# inactive. The mask must carry the generator's escaped name, and our unit
+# must stop an autostart agent a running session already has.
+mask='app-geoclue\x2ddemo\x2dagent@autostart.service'
+gen=/usr/lib/systemd/user-generators/systemd-xdg-autostart-generator
+if [[ -x $gen ]]; then
+  g=$(mktemp -d)
+  mkdir -p "$g/xdg/autostart" "$g/out"
+  printf '[Desktop Entry]\nName=Geoclue Demo agent\nExec=/bin/sh\nType=Application\n' > "$g/xdg/autostart/geoclue-demo-agent.desktop"
+  XDG_CONFIG_HOME=$g/home XDG_CONFIG_DIRS=$g/xdg "$gen" "$g/out" "$g/out" "$g/out" 2>/dev/null
+  [[ -f $g/out/$mask ]] || { ls "$g/out" >&2; rm -rf "$g"; fail "the autostart generator names the agent's unit differently"; }
+  rm -rf "$g"
+fi
+grep -qF "ln -sfn /dev/null \"\$d/usr/lib/systemd/user/$mask\"" install || fail "the autostart agent's unit must be masked"
+grep -qxF "ExecStartPre=-/usr/bin/systemctl --user stop ${mask//\\/\\\\}" vendor/systemd/user/omamobile-geoclue-agent.service ||
+  fail "the agent unit must stop an autostart agent first (escaped once more for systemd's C escapes)"
+
+# The bionic prebuilts are built on the computer with the Android toolchain
+# and never committed; a checkout without them (CI) checks the rest only.
+if [[ ! -f bionic/prebuilt/omamobile-fp-shim.so ]]; then
+  echo "ok - the rest # SKIP no bionic prebuilts in this checkout (built on the computer)"
+  exit 0
+fi
+# the 9a's HAL client is optional (built since 0.2.3): checked when present
+c=bionic/prebuilt/omamobile-gnss-client; [[ -f $c ]] || c=
+for f in bionic/prebuilt/omamobile-fp-shim.so $c \
+         bionic/prebuilt/stubs/libomamobile-sitril-gps.so \
+         bionic/prebuilt/stubs/libcom.android.tethering.connectivity_native.so; do
+  [[ -f $f ]] || fail "$f missing: build it on the computer first (make -C bionic, see bionic/Makefile)"
+  [[ $(head -c 20 "$f" | od -An -tx1 | tr -d ' \n') == 7f454c46020101* ]] || fail "$f is not a 64-bit ELF"
+  [[ $(od -An -tx1 -j18 -N2 "$f" | tr -d ' \n') == b700 ]] || fail "$f is not aarch64"
+done
+stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
+./install "$stage"
+for f in usr/bin/omamobile-gnss usr/lib/omamobile-vendor/omamobile-vendor-chroot \
+         usr/lib/omamobile-vendor/omamobile-gnss-start usr/lib/omamobile-vendor/omamobile-gnss-nmea \
+         usr/lib/omamobile-vendor/profiles/gnss.conf usr/lib/omamobile-vendor/gnss/props.conf \
+         usr/lib/omamobile-vendor/omamobile-fp-shim.so \
+         usr/lib/omamobile-vendor/stubs/libomamobile-sitril-gps.so \
+         usr/lib/omamobile-vendor/stubs/libcom.android.tethering.connectivity_native.so \
+         usr/lib/systemd/system/omamobile-gnss.service usr/lib/systemd/system/omamobile-gnss-nmea.socket \
+         usr/lib/systemd/system/omamobile-gnss-nmea.service usr/lib/systemd/system/omamobile-gnss-force.service \
+         usr/lib/systemd/system/omamobile-gnss-location@.service usr/lib/modprobe.d/omamobile-gnss.conf \
+         usr/share/polkit-1/rules.d/50-omamobile-gnss.rules etc/geoclue/conf.d/90-omamobile-gnss.conf \
+         usr/lib/systemd/user/omamobile-geoclue-agent.service \
+         usr/lib/omamobile-vendor/omamobile-gnss-lto usr/lib/omamobile-vendor/omamobile-gnss-conf \
+         usr/lib/systemd/system/omamobile-gnss-lto.service usr/lib/systemd/system/omamobile-gnss-lto.timer \
+         etc/omamobile/gnss.conf; do
+  [[ -e $stage/$f ]] || fail "not staged: $f"
+done
+[[ $(readlink "$stage/usr/lib/systemd/user/$mask") == /dev/null ]] || fail "the autostart agent's mask not staged"
+# Default-off: nothing is enabled by a wants link, and the stack itself has no [Install].
+[[ -z $(find "$stage" -path '*.wants/*') ]] || fail "something is enabled by default"
+grep -q '^\[Install\]' vendor/systemd/system/omamobile-gnss.service && fail "omamobile-gnss.service must not be installable"
+grep -q '^StopWhenUnneeded=yes' vendor/systemd/system/omamobile-gnss.service || fail "stack must stop when unneeded"
+# GeoClue's demo where-am-i identifies itself as geoclue-where-am-i.
+grep -q '^\[geoclue-where-am-i\]' etc/geoclue/conf.d/90-omamobile-gnss.conf || fail "where-am-i desktop id"
+# status must not print "nono" (forced suffix only when forced)
+grep -q 'forced/yes' bin/omamobile-gnss && fail "status forced suffix"
+grep -q 'blacklist bcm4775x_gnss' vendor/modprobe.d/omamobile-gnss.conf || fail "driver must stay blacklisted from autoload"
+# ExecStop runs before the stop signal, and the start script's --stop ends in
+# the profile's own stop (gnss on the 7 Pro, gnss-slsi on the 9a), so gpsd's
+# request is withdrawn before the chroot is killed.
+grep -c '^ExecStop=/usr/lib/omamobile-vendor/omamobile-gnss-start --stop$' vendor/systemd/system/omamobile-gnss.service >/dev/null ||
+  fail "the stack must stop the profile before the stop signal"
+grep -c 'exec /usr/lib/omamobile-vendor/omamobile-vendor-chroot "\$profile" stop' lib/omamobile-gnss-start >/dev/null ||
+  fail "--stop must end in the profile's stop"
+grep -q 'omamobile-gnss-lto.timer\|LTO_TIMER' bin/omamobile-gnss || fail "the Location switch must handle the LTO timer"
+grep -q 'etc/omamobile/gnss.conf' PKGBUILD || fail "gnss.conf must be a backup file"
+
+# Settings: defaults, the file, the environment, and bad values refused.
+conf() { # FILE-CONTENT [VAR=VALUE...] -> prints the GNSS_CONF_* values
+  local c=$1; shift
+  printf '%s\n' "$c" > "$stage/gnss.conf"
+  env -i PATH="$PATH" OMAMOBILE_GNSS_CONF="$stage/gnss.conf" "$@" bash -c \
+    'source lib/omamobile-gnss-conf; for v in ${!GNSS_CONF_@}; do echo "$v=${!v}"; done' 2>&1
+}
+out=$(conf "")
+for want in GNSS_CONF_ASSISTANCE=1 GNSS_CONF_SUPL=0 GNSS_CONF_INJECT_TIME=1 GNSS_CONF_REF_POSITION= \
+            GNSS_CONF_LTO_URL=http://gllto2.glpals.com/4day/v5/latest/lto2.dat; do
+  grep -qx "$want" <<< "$out" || fail "default $want: $out"
+done
+# the shipped file must match the defaults: SUPL off, assistance on
+out=$(env -i PATH="$PATH" OMAMOBILE_GNSS_CONF=etc/omamobile/gnss.conf bash -c \
+  'source lib/omamobile-gnss-conf 2>&1; echo "S=$GNSS_CONF_SUPL A=$GNSS_CONF_ASSISTANCE P=$GNSS_CONF_REF_POSITION"')
+[[ $out == "S=0 A=1 P=" ]] || fail "shipped gnss.conf: $out"
+out=$(conf $'SUPL=1  # on\nREF_POSITION="52.52,13.40,30000"\nASSISTANCE=yes\nLTO_URL=http://x/\$(id)\nBOGUS=1')
+grep -qx GNSS_CONF_SUPL=1 <<< "$out" || fail "SUPL=1 with a comment: $out"
+grep -qx GNSS_CONF_REF_POSITION=52.52,13.40,30000 <<< "$out" || fail "quoted REF_POSITION: $out"
+grep -qx GNSS_CONF_ASSISTANCE=1 <<< "$out" || fail "invalid ASSISTANCE must keep the default: $out"
+grep -q 'ignoring LTO_URL' <<< "$out" || fail "LTO_URL with shell syntax must be refused: $out"
+grep -q 'unknown setting BOGUS' <<< "$out" || fail "unknown keys must be reported: $out"
+out=$(conf "SUPL=1" OMAMOBILE_GNSS_SUPL=0)
+grep -qx GNSS_CONF_SUPL=0 <<< "$out" || fail "the environment must override the file: $out"
+
+# The generated gps.xml, from the stock one when an extract is at hand
+# (never committed: the user's own image).
+image=
+for i in "${OMAMOBILE_GNSS_IMAGE:-}" /usr/lib/omamobile-vendor/gnss/root "$HOME/android/vendor-chroot-work/gnss/root"; do
+  [[ -n $i && -f $i/vendor/etc/gnss/gps.xml ]] && { image=$i; break; }
+done
+if [[ -n $image ]]; then
+  gen() { # VAR=VALUE... -> generated config in $stage/gen
+    rm -rf "$stage/gen"
+    env -i PATH="$PATH" OMAMOBILE_GNSS_CONF=/dev/null "$@" bash -c '
+      set -euo pipefail
+      say() { echo "$*" >&2; }; die() { echo "die: $*" >&2; exit 1; }
+      LIB=$PWD/lib; source profiles/gnss.conf; IMAGE=$1; gnss_config "$2"' _ "$image" "$stage/gen"
+  }
+  gen || fail "gnss_config failed with the defaults"
+  x=$stage/gen/gps.xml
+  grep -q 'SuplEnable="false"' "$x" || fail "default gps.xml must have SUPL off"
+  grep -q 'RtoEnable="true"' "$x" || fail "default gps.xml must keep RTO"
+  for k in EnableGlonass EnableGalileo EnableBeidou; do
+    sed -n '/<gll_features/,/\/>/p' "$x" | grep -c "$k=\"true\"" >/dev/null || fail "$k not in <gll_features>"
+  done
+  grep -q 'MultiCarrRFMode="GL_MULTI_CARR_RF_MODE_L1_L5"' "$x" || fail "stock L1+L5 mode changed"
+  if command -v xmllint >/dev/null; then xmllint --noout "$x" || fail "gps.xml not well-formed"; fi
+  gen OMAMOBILE_GNSS_SUPL=1 OMAMOBILE_GNSS_SUPL_SERVER=supl.example.org:7276 OMAMOBILE_GNSS_ASSISTANCE=0 ||
+    fail "gnss_config failed with SUPL on"
+  grep -q 'SuplEnable="true"' "$x" && grep -q 'acSuplServer="supl.example.org"' "$x" &&
+    grep -q 'SuplPort="7276"' "$x" || fail "SUPL=1 must keep SUPL on with the configured server"
+  grep -q 'RtoEnable="false"' "$x" && grep -q 'RtiEnable="false"' "$x" || fail "ASSISTANCE=0 must turn RTO/RTI off"
+else
+  echo "omamobile-gnss: no vendor extract here; gps.xml generation not checked" >&2
+fi
+if command -v systemd-analyze >/dev/null; then
+  SYSTEMD_LOG_LEVEL=err systemd-analyze verify --root="$stage" \
+    "$stage"/usr/lib/systemd/system/omamobile-gnss*.service "$stage"/usr/lib/systemd/system/omamobile-gnss*.socket 2>&1 |
+    grep -v -E 'Command .* is not executable|not found|ConditionPathExists' || true
+fi
+echo "omamobile-gnss: all checks passed"
