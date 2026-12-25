@@ -2,7 +2,9 @@
 
 Um sistema de telemóvel ao estilo Windows Phone para o Pixel 7 Pro, com as funções que se esperam de um telemóvel. Este ficheiro é o mapa: o que existe, quem o fornece e o que falta.
 
-Atualizado a 25/12/2026. Os estados do hardware vêm da documentação do Omamobile (versão 2026.11.24). **Nada disto foi ainda testado por nós num Pixel 7 Pro.**
+Atualizado a 25/12/2026. Os estados do hardware vêm da documentação do Omamobile (versão 2026.11.24). Num Pixel 7 Pro verdadeiro já testámos o recovery e o arranque da nossa imagem, com ecrã e toque. O estado mais recente está no [README](../README.md), em inglês.
+
+O projeto é para **vários telemóveis**. Como [testar no teu](TESTING.md), como [juntar outro](PORTING.md) e como [deixamos de depender do Omamobile](OURS.md), em inglês.
 
 ## Como está montado
 

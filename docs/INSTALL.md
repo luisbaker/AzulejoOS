@@ -1,41 +1,69 @@
 # Installing on a Pixel 7 Pro
 
-> The way to install is now the [recovery](../recovery/README.md). What follows is for the first version, on top of Omamobile.
+**For the Pixel 7 Pro (`cheetah`) only.** Another model needs [its own port](PORTING.md) first.
 
-**Nobody has done this yet.** The steps come from Omamobile's guide and this repository's code. Report what happens in an issue.
+> [!WARNING]
+> Everything on the phone is erased. Emergency calls (112, 911) don't work, and your files aren't encrypted. Read [TESTING.md](TESTING.md) first.
 
-## Before you start
+## What you need
 
-- **Everything on the phone is erased.** To go back, install the phone's original system again with Google's own web tool.
-- **Emergency calls (112, 911) don't work.** Carry another phone.
-- **The phone's storage isn't encrypted.** Someone who finds it can read it.
-- The bootloader must be unlockable: *Settings > System > Developer options > OEM unlocking*. Phones sold by carriers often aren't.
-- Turn off the SIM's PIN lock on another phone first: there is no way to type it.
-- You need a computer running Linux and about 35 GB free. Omamobile's installer doesn't run on Windows.
+- A Pixel 7 Pro with *Settings > System > Developer options > OEM unlocking* available. Phones sold by carriers often don't have it.
+- A computer with a browser, a USB cable, and Google's [platform tools](https://developer.android.com/tools/releases/platform-tools) for `fastboot`.
+- About 2 GB free.
+- The SIM's PIN lock turned off, on another phone: there's no way to type it yet.
 
-## 1. Install Omamobile
+## 1. Unlock
 
-Follow [Omamobile's own guide](https://github.com/omamobile/omamobile/blob/main/docs/INSTALL.md) for your release, to the end, including its backup of the radio partitions. Check that Wi-Fi, touch and sound work before going on.
-
-## 2. Install AzulejoOS
-
-In a terminal on the phone, over Wi-Fi:
+This erases the phone. With it in fastboot mode (hold **volume down** and **power**):
 
 ```sh
-sudo pacman -S --needed git base-devel
-git clone https://github.com/luisbaker/AzulejoOS
-cd AzulejoOS
-makepkg -si
-azulejo-shell enable
+fastboot flashing unlock
 ```
 
-`azulejo-shell status` shows whether it is on, and which phone it recognised.
+Choose *Unlock* on the phone.
+
+## 2. Get the files
+
+| File | From |
+| --- | --- |
+| `azulejo-recovery-cheetah.img` | The last good run of the [recovery workflow](https://github.com/luisbaker/AzulejoOS/actions/workflows/recovery.yml), under *Artifacts*. GitHub asks you to sign in |
+| `AzulejoOS-cheetah.img.zst` and its `.sha256` | The [latest release](https://github.com/luisbaker/AzulejoOS/releases) |
+| `boot.img`, `vendor_boot.img`, `vendor_kernel_boot.img`, `dtbo.img` | [Omamobile's release 2026.11.24](https://github.com/omamobile/omamobile/releases) for `cheetah`. Only until [our own kernel](OURS.md) takes their place |
+
+They have to be of these versions: the system only starts with the kernel it was made for.
+
+## 3. Write the recovery
+
+In fastboot mode. This uses the phone's second side and leaves the first as it was:
+
+```sh
+fastboot flash boot_b boot.img
+fastboot flash vendor_boot_b vendor_boot.img
+fastboot flash vendor_kernel_boot_b vendor_kernel_boot.img
+fastboot flash dtbo_b dtbo.img
+fastboot flash init_boot_b azulejo-recovery-cheetah.img
+fastboot --set-active=b
+fastboot reboot
+```
+
+**Never write** `bootloader`, `radio`, `vbmeta`, `persist`, `efs`, `modem` or `devinfo`.
+
+If the phone goes back to fastboot instead of starting, write down what it says and open an issue. `fastboot --set-active=a` starts the original system again; it asks for a factory reset.
+
+## 4. Install the system
+
+1. The recovery opens. Leave the cable in.
+2. Open `http://172.16.42.1` on the computer and type the code on the phone's screen.
+3. **Save the radio's partitions.** They hold the phone's IMEI and calibration, and can't be made again. Keep them private.
+4. Choose `AzulejoOS-cheetah.img.zst`, paste its SHA-256, and say yes on the phone.
+5. When it's done, touch **start AzulejoOS**.
+
+The first start takes longer: the phone takes the firmware for Wi-Fi and the modem from its own partitions.
+
+## Updating
+
+Hold **volume up** while the phone starts, and repeat step 4. Your files stay.
 
 ## Going back
 
-```sh
-azulejo-shell disable         # Omamobile's home screen again
-sudo pacman -R azulejo        # and the package
-```
-
-If the screen stays black, connect over USB from the computer (`tools/phone-ssh` in Omamobile's bundle) and run `azulejo-shell disable` as the phone's user. To return to the phone's original system, see Omamobile's guide.
+Install the phone's original system with Google's [web tool](https://flash.android.com). It erases everything again.

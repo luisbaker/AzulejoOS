@@ -2,7 +2,7 @@
   "codename": "cheetah",
   "name": "Pixel 7 Pro",
   "compatible": "google,gs201-cheetah",
-  "status": "untested",
+  "status": "boots",
   "shell": {
     "columns": 6,
     "sideMargin": 10,

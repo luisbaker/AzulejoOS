@@ -2,7 +2,7 @@
 
 **A mobile operating system with live tiles, for everyday phones.** The goal is everything people expect from a phone, with a clean, tile-based interface, its own apps and its own app SDK. The first phone is the Pixel 7 Pro.
 
-AzulejoOS is its own system, built on Linux. Hardware support comes from [Omamobile](https://github.com/omamobile/omamobile): Arch Linux ARM with a mainline kernel. *Azulejo* is Portuguese for a decorated tile.
+AzulejoOS is its own system, built on Linux and made for **many phones**. It began on top of [Omamobile](https://github.com/omamobile/omamobile), and [piece by piece](docs/OURS.md) every part taken from there is being replaced with our own. *Azulejo* is Portuguese for a decorated tile.
 
 <p>
   <img src="docs/images/start.png" width="19%" alt="Start screen with live tiles">
@@ -15,7 +15,7 @@ AzulejoOS is its own system, built on Linux. Hardware support comes from [Omamob
 *The first version, in a PC simulator with made-up data. Pictures of the new one come with the image.*
 
 > [!WARNING]
-> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Wi-Fi, Bluetooth, sound and calls don't work in the AzulejoOS image yet.
+> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Bluetooth, sound, mobile network and calls don't work in the AzulejoOS image yet.
 
 ## Where it stands
 
@@ -23,36 +23,37 @@ AzulejoOS is its own system, built on Linux. Hardware support comes from [Omamob
 
 **Works, on a real Pixel 7 Pro**
 
-- [x] The recovery starts, with screen and touch
-- [x] Its own partitions, in its own format
+- [x] The recovery, with screen and touch, in its own partitions and format
+- [x] Wi-Fi in the recovery
 - [x] Installing a system over USB from the browser, with its checksum verified
-- [x] Starting the installed system (tested with Omamobile's image)
+- [x] AzulejoOS's own small image starts: start screen and touch
+- [x] Taking the Wi-Fi and modem firmware from the phone's own partitions
+- [x] The modem starts, and our own service reads the eSIM. **It doesn't get on a network yet**
 - [x] Saving the radio's partitions (IMEI and calibration) on the computer
 
-**Being worked on now**
+**Written and tested on a computer, next on the phone**
 
-- [ ] **AzulejoOS's own small image**, built by GitHub: only the kernel, drivers and hardware support underneath, and our interface on top. It hasn't started on a phone yet
-- [ ] **Start screen, lock with PIN, all apps and settings**, in Rust and Slint
-- [ ] **Phone, Messages and Notes** in Rust, in English and Portuguese. They build and pass their touch tests on a PC
-- [ ] **Building the base ourselves** from [`base/`](base): hardware support, graphics driver and tools
-- [ ] **One system partition** instead of two, which leaves 16 GB more for your things
-- [ ] **Wi-Fi in the recovery** (WPA2, and WPA3 where the chip allows it). The chip starts and finds networks on a real Pixel 7 Pro; still to come: it downloads AzulejoOS and installs it, with no cable or computer
+- [ ] The new look: status bar, lock, quick settings, notifications and a full Settings
+- [ ] Our own start-up animation
+- [ ] Our own modem service: internet, texts and calls over 4G
+- [ ] The kernel and its boot images, built by GitHub
+- [ ] Installing over Wi-Fi, with no cable or computer
 
 **Missing**
 
 | Area | What |
 | --- | --- |
 | First start | Language, Wi-Fi, name and PIN on the phone itself |
-| Connections | Wi-Fi, Bluetooth, mobile data, hotspot, airplane mode, NFC |
+| Connections | Bluetooth, mobile data on a real network, hotspot, NFC |
 | Phone | Real calls and texts in our image; SIM PIN; eSIM; networks outside the US; **emergency calls** |
 | Sound and camera | Speakers, microphone, volume keys, notification sounds, camera and gallery |
-| Interface | Moving and resizing tiles, status bar with signal, quick settings, notifications, task switcher, gestures, rotation, brightness |
+| Interface | Task switcher, gestures, rotation, a picture on Start and the lock |
 | Apps | Clock with alarms, calculator, calendar, contacts, browser, files, music, email, maps, an app store |
 | Updates | Downloaded on the phone and installed by the recovery |
 | Security | Encrypted storage, a lock that no app can cover, permissions per app, signed images, backups |
 | APK apps | Through Waydroid |
-| Base | Building the kernel here, with the boot files that start it |
-| Phones | Any other than the Pixel 7 Pro |
+| Base | Starting with our own kernel, and [everything else that isn't ours yet](docs/OURS.md) |
+| Phones | Any other than the Pixel 7 Pro: [how to add one](docs/PORTING.md) |
 
 The details of each one are in the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the modem and the mobile network work: [docs/MODEM.md](docs/MODEM.md), and [docs/ESIM.md](docs/ESIM.md) for the eSIM.
 
@@ -70,7 +71,7 @@ The details of each one are in the [road map](docs/ROADMAP.md). How everything s
 | [`docs/`](docs) | The [road map](docs/ROADMAP.md) ([em português](docs/SISTEMA.pt.md)) |
 | `plugin/`, `sdk/`, `preview/`, `bin/` | The first version, in QML and Python. To be removed when the Rust one covers it |
 
-From Omamobile the image takes only the kernel, the graphics driver and the Pixel's hardware support. All but the kernel are built here, from `base/`. There is no custom bootloader: the phone's own one, unlocked, starts the recovery, and the recovery starts the system.
+From Omamobile the image takes only the kernel, the graphics driver and the Pixel's hardware support. All but the kernel are built here, from `base/`. What is next to be replaced: [docs/OURS.md](docs/OURS.md). There is no custom bootloader: the phone's own one, unlocked, starts the recovery, and the recovery starts the system.
 
 ## Build it
 
@@ -90,7 +91,11 @@ cd sdk
 
 ## Helping
 
-Pick something from "Missing" above, or try the recovery on a Pixel 7 Pro and write down what happens in [`device/cheetah/README.md`](device/cheetah/README.md). For another phone, start with [device/README.md](device/README.md).
+| You have | Start here |
+| --- | --- |
+| A Pixel 7 Pro | [Install it](docs/INSTALL.md), then [test it and say what happened](docs/TESTING.md) |
+| Another phone | [Adding a phone](docs/PORTING.md) |
+| Only a computer | "Missing" above, or [a piece to make our own](docs/OURS.md) |
 
 ## Tests
 

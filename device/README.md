@@ -4,7 +4,7 @@ One folder per phone, by codename. Each has a `device.json`, with the correction
 
 | Phone | Folder | AzulejoOS |
 | --- | --- | --- |
-| Pixel 7 Pro | [cheetah](cheetah) | untested, the first target |
+| Pixel 7 Pro | [cheetah](cheetah) | starts: screen and touch |
 | Pixel 7 | [panther](panther) | untested |
 | Pixel 7a | [lynx](lynx) | untested |
 | Pixel Fold | [felix](felix) | untested |
@@ -12,12 +12,13 @@ One folder per phone, by codename. Each has a `device.json`, with the correction
 | Pixel 8a, 8 Pro | [akita](akita), [husky](husky) | untested |
 | Pixel 9a | [tegu](tegu) | untested |
 
-Apart from the Pixel 7 Pro these are ports in progress in Omamobile: see [its device list](https://github.com/omamobile/omamobile/blob/main/docs/DEVICES.md) before installing on one.
+**The image is only for the Pixel 7 Pro today.** Don't install it on another one. The other folders only say how the tiles fit; those phones need [the steps in PORTING.md](../docs/PORTING.md) first.
 
 ## What goes where
 
-- **Here:** corrections to the interface, such as a screen with a notch, rounded corners or another width.
-- **In Omamobile:** the kernel, drivers, modem, sound and cameras. Fix those there, so every interface gains from it, and link the pull request in the phone's `README.md`.
+- **Here:** what is particular to one phone, its corrections, and what was tested on it.
+- **In the system:** everything that phones have in common. A driver is chosen by what the phone has, never by its name.
+- **Still in `base/`:** the Pixel 7 Pro's device tree and hardware support. They [move here](../docs/OURS.md) piece by piece.
 
 ## `device.json`
 
@@ -31,7 +32,4 @@ Apart from the Pixel 7 Pro these are ports in progress in Omamobile: see [its de
 
 ## Adding a phone
 
-1. Get Omamobile running on it.
-2. Copy `cheetah/`, and change the codename, name and `compatible` (`tr '\0' '\n' < /proc/device-tree/compatible`).
-3. Install AzulejoOS on it, and check every screen.
-4. Fill in its `README.md` and open a pull request. Never include an IMEI, serial number, phone number or backup.
+Follow [PORTING.md](../docs/PORTING.md). For the folder: copy `cheetah/`, change the codename, name and `compatible` (`tr '\0' '\n' < /proc/device-tree/compatible`), clear the results in its `README.md`, and fill them in as you test. Never include an IMEI, serial number, phone number or backup.
