@@ -150,6 +150,10 @@ jobs:
           file wpa/wpa_supplicant | grep -E "static(ally|-pie) linked"
           mkdir empty && cp wpa/wpa_supplicant empty/
           sudo chroot empty /wpa_supplicant -v | grep "wpa_supplicant v2"
+          # Our small program must know every setting that the recovery gives it.
+          cp recovery/net/src/wpa.conf empty/ && mkdir -p empty/run
+          sudo timeout 20 chroot empty /wpa_supplicant -Dnl80211 -inone0 -c /wpa.conf > said.txt 2>&1 || true
+          cat said.txt; grep -q "Successfully initialized" said.txt && ! grep -qE "Failed to read|Line [0-9]" said.txt
       - name: The start script, in the phone's kind of shell
         run: |
           sudo apt-get install -y busybox-static > /dev/null

@@ -229,8 +229,7 @@ mod linux {
             let (config, folder) = (PathBuf::from(format!("/run/azulejo-wpa-{interface}.conf")), "/run/azulejo-wpa");
             let _ = fs::remove_file(&config);
             let _ = fs::remove_file(Path::new(folder).join(interface)); // from one that crashed
-            // sae_pwe=2: both ways of WPA3. Passwords are never written here.
-            OpenOptions::new().write(true).create_new(true).mode(0o600).open(&config)?.write_all(format!("ctrl_interface={folder}\nupdate_config=0\nsae_pwe=2\n").as_bytes())?;
+            OpenOptions::new().write(true).create_new(true).mode(0o600).open(&config)?.write_all(include_bytes!("wpa.conf"))?;
             let child = Command::new(program).arg("-Dnl80211").arg(format!("-i{interface}")).arg("-c").arg(&config).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
             let child = match child { Ok(c) => c, Err(e) => { let _ = fs::remove_file(&config); return Err(io::Error::new(e.kind(), format!("Wi-Fi couldn't be started: {e}"))) } };
             let (mut running, end) = (Running { child, config }, Instant::now() + Duration::from_secs(10));
