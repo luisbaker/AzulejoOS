@@ -12,6 +12,24 @@ What we know, where it comes from, and how to add another modem. Our service is 
 6. **Data:** the modem opens a connection and gives an address, which goes on a network interface.
 7. **IMS:** calls and SMS over 4G and 5G are SIP messages through a connection of their own. Emergency calls normally go this way too.
 
+## Generations
+
+| Network | Data | Calls and SMS | Our service today |
+| --- | --- | --- | --- |
+| 2G (GSM, GPRS, EDGE) | Very slow | By the network itself (CS) | Recognised; no calls or SMS there |
+| 3G (UMTS, HSPA) | Slow | By the network itself (CS) | Recognised; no calls or SMS there |
+| 4G (LTE) | Fast | **VoLTE**, through IMS. Without it, the phone drops to 2G or 3G for the call (CSFB) | The main one: network and data written, not yet proven on a real network |
+| 5G NSA | 5G speed added to a 4G connection (EN-DC). The phone is registered on **4G** | VoLTE, as on 4G | Off |
+| 5G SA | 5G alone, with a 5G core | **VoNR**, or a drop to 4G for the call (EPS fallback) | Off |
+
+- **NSA isn't a network of its own.** The modem still says "LTE", and tells of the 5G part separately. The phone shows "5G" from that.
+- **SA is another way to register** ([TS 24.501](https://www.3gpp.org/dynareport/24501.htm)) and needs a SIM and a plan that allow it.
+- **2G and 3G are being switched off** in many countries. A phone without VoLTE then has no calls at all, so VoLTE comes before CS calls here.
+- **5G is off on purpose:** in the base's tests the phone registered on it, but nothing went through. The order to turn it on: NSA first, then SA, then VoNR.
+- **Emergency calls** differ on each: CS on 2G and 3G, IMS on 4G and 5G, or a drop to an older network. All of them have to work before we say that 112 does.
+
+On this modem, `070a` sets which generations are allowed, `0748` the 5G mode (0 is off), `073d` EN-DC (for NSA) and `0754` SA. The values of the last two aren't known yet.
+
 ## Kinds of modem
 
 | Kind | Phones | How to talk to it | Open source to learn from |
