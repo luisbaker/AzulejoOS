@@ -62,9 +62,11 @@ if [[ ${3:-} == wifi ]]; then
   ! grep -qE '^CONFIG_(MODVERSIONS|MODULE_SIG_FORCE)=y' "$obj/.config" || die "a driver built alone wouldn't load"
   mk -j"$(nproc)" modules_prepare > /dev/null
   # The names it takes from the rest of the kernel aren't known here.
-  mk -j"$(nproc)" M="$d" KBUILD_MODPOST_WARN=1 modules 2>&1 | grep -v 'undefined!$'
+  mk -j"$(nproc)" M="$d" KBUILD_MODPOST_WARN=1 modules > "$work/wifi.log" 2>&1 || { cat "$work/wifi.log"; exit 1; }
+  grep -v 'undefined!$' "$work/wifi.log"
+  ! grep -E '"_*brcm.*undefined!$' "$work/wifi.log" || die "the driver's parts don't fit together"
   for k in brcmfmac brcmfmac-wcc; do
-    f=$(find "$tree/$d" "$obj/$d" -name "$k.ko" 2>/dev/null | head -n 1)
+    f=$(find "$tree/$d" -name "$k.ko")
     [[ -n $f ]] || die "no $k.ko"
     llvm-strip --strip-debug -o "$out/$k.ko" "$f"
     [[ $(modinfo -F vermagic "$out/$k.ko") == "$release "* ]] || die "$k is for another kernel"
