@@ -17,11 +17,11 @@ AzulejoOS is its own system, built on Linux and made for **many phones**. It beg
 *The current version, drawn by its tests with example data.*
 
 > [!WARNING]
-> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Sound, Bluetooth, mobile network and calls don't work on the phone yet.
+> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Sound, Bluetooth, texts and calls don't work on the phone yet; mobile internet does. Apps aren't kept apart from each other or from your data.
 
 ## Where it stands
 
-*Updated on 25 December 2026.*
+*Updated on 26 December 2026.*
 
 **Works, on a real Pixel 7 Pro**
 
@@ -44,7 +44,7 @@ AzulejoOS is its own system, built on Linux and made for **many phones**. It beg
 
 ## The complete system
 
-This is what AzulejoOS has to become: everything a phone does today, and what made Windows Phone special. All of it is still to do.
+This is what AzulejoOS has to become: everything a phone does today, and what made Windows Phone special. A little of it exists; most is still to do.
 
 | Stage | What is missing |
 | --- | --- |
@@ -52,6 +52,11 @@ This is what AzulejoOS has to become: everything a phone does today, and what ma
 | **2. Every day** | Files, Photos and the camera, browser, clock, calculator, calendar, contacts, email, music, weather; copy and paste, switching between apps, Bluetooth, choosing the network by hand, eSIM management, updates, an app store with permissions |
 | **3. The Windows Phone soul** | People in one place, a picture on the lock and behind the tiles, tile folders, quiet hours, typing by sliding, a clock while the screen is off, kid's corner, the phone on a monitor |
 | **4. The rest of a modern phone** | 5G, VoNR and Wi-Fi calling, fingerprint, maps, hotspot, VPN, NFC, backups, screen reader, APK apps |
+| **Services inside** | One system service between apps and the phone, permissions, app life and background work, alarms, push messages, accounts and passwords, shared contacts, calendar, photos and files, sharing between apps |
+| **For developers** | An SDK interface for each of those, a sandbox for each app, signed packages, a simulator of the whole phone, logs and speed tools, a full reference, a store |
+| **Security** | Encrypted storage, verified start, a system that can't be written to, security updates with a date, a review from outside |
+| **Upkeep** | Updates over the air that go back by themselves, moving data between versions, crash reports by choice, battery and heat, tests on real phones |
+| **The law** | Emergency calls with position, public warnings, accessibility, licences, privacy |
 | **Underneath** | Our own kernel in the image, [everything else that isn't ours yet](docs/OURS.md), and [more phones](docs/PORTING.md) |
 
 Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the modem and the mobile network work: [docs/MODEM.md](docs/MODEM.md), and [docs/ESIM.md](docs/ESIM.md) for the eSIM.
