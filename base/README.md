@@ -16,4 +16,4 @@ The parts of [Omamobile](https://github.com/omamobile/omamobile) that AzulejoOS 
 
 **Not here:** the kernel's own source, about 270 MB, is at [omamobile/linux-omamobile](https://github.com/omamobile/linux-omamobile). Google's firmware can't be handed out.
 
-**For now the image installs these parts as Omamobile's signed, built packages** (`system/packages`). Building them from this folder comes next.
+GitHub builds the Pixel's hardware support, the graphics driver, `wlrctl` and the keyring from this folder (`system/package`). The kernel still comes built and signed by Omamobile; it's next, together with the boot files that start it.

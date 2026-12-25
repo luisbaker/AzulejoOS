@@ -41,7 +41,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 | [`docs/`](docs) | The [road map](docs/ROADMAP.md) ([em português](docs/SISTEMA.pt.md)) |
 | `plugin/`, `sdk/`, `preview/`, `bin/` | The first version, in QML and Python. To be removed when the Rust one covers it |
 
-From Omamobile the image takes only the kernel, the drivers and the Pixel's hardware support, as its signed packages. There is no custom bootloader: the phone's own one, unlocked, starts the recovery, and the recovery starts the system.
+From Omamobile the image takes only the kernel, the graphics driver and the Pixel's hardware support. All but the kernel are built here, from `base/`. There is no custom bootloader: the phone's own one, unlocked, starts the recovery, and the recovery starts the system.
 
 ## Build it
 

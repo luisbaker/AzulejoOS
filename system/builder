@@ -1,0 +1,12 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Puts a fresh Arch Linux ARM into the folder DEST, to build in. Needs root and gpg.
+set -euo pipefail
+mkdir -p "$1" && cd "$1/.."
+key=68B3537F39A313B3E574D06777193F152BDBE6A6   # its build system's
+tarball=ArchLinuxARM-aarch64-latest.tar.gz
+for f in "$tarball" "$tarball.sig"; do curl -sSfL --retry 3 -o "$f" "http://os.archlinuxarm.org/os/$f"; done
+export GNUPGHOME=$PWD/gnupg; mkdir -p -m 700 "$GNUPGHOME"
+curl -sSf --retry 3 "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$key" | gpg --batch --import
+gpg --batch --status-fd 1 --verify "$tarball.sig" "$tarball" | grep -E "VALIDSIG .*$key"
+tar -xpf "$tarball" -C "$1"

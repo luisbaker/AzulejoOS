@@ -35,7 +35,34 @@ jobs:
           name: app-screens
           path: shots
 
+  packages:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: hardware, packages: omamobile-keyring omamobile-device-cheetah wlrctl}
+          - {name: graphics, packages: mesa}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: built
+        with:
+          path: packages
+          key: packages-${{ matrix.name }}-${{ hashFiles('system/package', matrix.name == 'graphics' && 'base/packages/mesa/**' || 'base/packages/[ow]*/**') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y systemd-container > /dev/null
+          sudo bash system/package packages ${{ matrix.packages }}
+          sudo chown -R "$USER" packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.name }}
+          path: packages
+
   image:
+    needs: packages
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -50,8 +77,13 @@ jobs:
           key: apps-arm-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: apps-arm-
       - run: cargo build --release --workspace
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: packages
       - name: The image
-        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release out
+        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out
       - name: It starts
         run: sudo bash system/test out
       - uses: actions/upload-artifact@v4

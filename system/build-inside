@@ -11,7 +11,9 @@ sed -i 's/^#\?DownloadUser.*//; s/^\[options\]/[options]\nDisableSandbox/; s/^Ch
 pacman-key --init && pacman-key --populate archlinuxarm
 pacman-key --add /src/base/packages/omamobile-keyring/omamobile.gpg
 for k in 6C84FE3D240709E70E27CC94B301F5EA62B249FE 20567593566EEEE2DD8864608632C8075EB94673; do pacman-key --lsign-key "$k"; done
-sed -i '0,/^\[core\]/s||[omamobile]\nSigLevel = Required DatabaseOptional\nServer = https://pkgs.omamobile.org/stable/$arch\n\n[core]|' /etc/pacman.conf
+# Our own builds first; from Omamobile's repository only what isn't among them.
+repo-add -q /packages/azulejo.db.tar.gz $(ls /packages/*.pkg.tar.* | grep -v "\.sig$")
+sed -i '0,/^\[core\]/s||[azulejo]\nSigLevel = Optional TrustAll\nServer = file:///packages\n\n[omamobile]\nSigLevel = Required DatabaseOptional\nServer = https://pkgs.omamobile.org/stable/$arch\n\n[core]|' /etc/pacman.conf
 pacman -Syu --noconfirm --needed arch-install-scripts e2fsprogs zstd grim
 done_
 
@@ -19,6 +21,9 @@ step "The packages"
 mapfile -t packages < <(sed 's/#.*//' /src/system/packages | tr -s ' ' '\n' | grep .)
 # Boot files are the recovery's, so the base's writer of them isn't needed.
 pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" --assume-installed omamobile-boot-update=1
+for p in omamobile-device-cheetah omamobile-keyring mesa wlrctl; do
+  grep -qx AzulejoOS < <(pacman -r "$T" -Qi "$p" | sed -n 's/^Packager *: //p') || { echo "::error::$p isn't our own build"; exit 1; }
+done
 got=$(cat "$T/usr/share/omamobile/linux/kernel.release")
 [[ $got == "$RELEASE" ]] || { echo "::error::the drivers are for $got and the phone starts $RELEASE"; exit 1; }
 depmod -b "$T" -a "$RELEASE"

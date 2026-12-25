@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: MIT
 # Builds AzulejoOS's system image. Needs an ARM computer with root,
 # systemd-nspawn, gpg, lz4 and zstd: GitHub's do (.github/workflows/system.yml).
-#   system/build PROGRAMS OUT    PROGRAMS: the built Rust programs
+#   system/build PROGRAMS PACKAGES OUT
+# PROGRAMS: the built Rust programs. PACKAGES: what system/package built.
 set -euo pipefail
 src=$(cd -- "$(dirname -- "$0")/.." && pwd)
-programs=$(realpath "$1") out=$(realpath -m "$2")
+programs=$(realpath "$1") packages=$(realpath "$2") out=$(realpath -m "$3")
 mkdir -p "$out/work" && cd "$out/work"
 # The recovery's boot files start this kernel; the drivers must be its own.
 base=https://pkgs.omamobile.org/releases/cheetah/2026.11.24
@@ -19,13 +20,6 @@ tail -c +4097 images/boot.img | head -c "$size" > kernel.lz4
 lz4 -dcq kernel.lz4 > kernel || true   # the padding after it is no lz4
 release=$(grep -aoE -m1 'Linux version [^ ]+' kernel | head -n 1 | cut -d' ' -f3)
 echo "the phone's kernel: ${release:?not found in boot.img}"
-# Arch Linux ARM, signed by its build system's key.
-key=68B3537F39A313B3E574D06777193F152BDBE6A6
-tarball=ArchLinuxARM-aarch64-latest.tar.gz
-for f in "$tarball" "$tarball.sig"; do curl -sSfL --retry 3 -o "$f" "http://os.archlinuxarm.org/os/$f"; done
-export GNUPGHOME=$PWD/gnupg; mkdir -p -m 700 "$GNUPGHOME"
-curl -sSf --retry 3 "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$key" | gpg --batch --import
-gpg --batch --status-fd 1 --verify "$tarball.sig" "$tarball" | grep -E "VALIDSIG .*$key"
-mkdir -p builder target && tar -xpf "$tarball" -C builder
-systemd-nspawn -q -D builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$programs:/programs" \
+mkdir -p target && bash "$src/system/builder" "$PWD/builder"
+systemd-nspawn -q -D builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$programs:/programs" --bind="$packages:/packages" \
   --setenv=RELEASE="$release" --setenv=COMMIT="${GITHUB_SHA:-local}" /bin/bash /src/system/build-inside

@@ -1,0 +1,32 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Builds packages from base/packages. Same needs as system/build.
+#   system/package OUT NAME...
+set -euo pipefail
+if [[ ${1:-} != --inside ]]; then
+  src=$(cd -- "$(dirname -- "$0")/.." && pwd)
+  out=$(realpath -m "$1"); shift
+  mkdir -p "$out" /var/tmp/azulejo-package
+  bash "$src/system/builder" /var/tmp/azulejo-package/builder
+  exec systemd-nspawn -q -D /var/tmp/azulejo-package/builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" \
+    /bin/bash /src/system/package --inside "$@"
+fi
+shift
+sed -i 's/^#\?DownloadUser.*//; s/^\[options\]/[options]\nDisableSandbox/; s/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+sed -i "s/^#\?MAKEFLAGS=.*/MAKEFLAGS=-j$(nproc)/; s/^#\?PACKAGER=.*/PACKAGER='AzulejoOS'/; s/^OPTIONS=.*/OPTIONS=(strip !docs !libtool !staticlibs emptydirs zipman purge !debug lto)/" /etc/makepkg.conf
+pacman-key --init && pacman-key --populate archlinuxarm
+pacman -Syu --noconfirm --needed base-devel git python
+useradd -m maker && echo 'maker ALL=(ALL) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/maker
+for name; do
+  echo "::group::$name"
+  cp -r "/src/base/packages/$name" /home/maker/ && chown -R maker: "/home/maker/$name"
+  # Every download is checked against the SHA-256 in the PKGBUILD. Packages
+  # that need another one of these take it from the ones built before.
+  # No boot files: those are the recovery's.
+  (cd "/home/maker/$name" && runuser -u maker -- env HOME=/home/maker OMAMOBILE_BOOT_FILES=none PKGDEST="/home/maker/$name" \
+    makepkg --syncdeps --noconfirm --skippgpcheck)
+  cp "/home/maker/$name"/*.pkg.tar.* /out/
+  [[ $name != omamobile-keyring ]] || pacman -U --noconfirm "/home/maker/$name"/*.pkg.tar.*
+  echo "::endgroup::"
+done
+ls -l /out
