@@ -56,7 +56,7 @@ mod app {
         const SIZE: (usize, usize) = (1440, 3120);
         let (window, _) = window(SIZE.0, SIZE.1)?;
         let ui = Screen::new()?;
-        let _menu = Menu::new(ui.clone_strong(), phone, Shared::new(new_code()?));
+        let _menu = Menu::new(ui.clone_strong(), phone, Shared::new(new_code()?), None);
         ui.show()?;
         let mut picture = vec![Rgb8Pixel::default(); SIZE.0 * SIZE.1];
         slint::platform::update_timers_and_animations();
@@ -85,7 +85,7 @@ mod app {
         });
 
         let ui = Screen::new()?;
-        let menu = Menu::new(ui.clone_strong(), phone, shared);
+        let menu = Menu::new(ui.clone_strong(), phone, shared, None);
         ui.show()?;
         let input = linux::input();
         let mut picture = vec![Rgb8Pixel::default(); screen.width * screen.height];

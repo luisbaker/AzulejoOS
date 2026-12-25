@@ -7,7 +7,7 @@ use std::{fs::File, io::{self, Read}, sync::{atomic::{AtomicU32, Ordering}, Arc,
 
 use tiny_http::{Header, Method, Request, Response, Server};
 
-use crate::{system::{first_start, Incoming, Phone}, Shared, Stage};
+use crate::{system::{first_start, Incoming, Phone}, Shared};
 
 const MAX_WRONG: u32 = 10;
 
@@ -88,17 +88,7 @@ impl Page {
         let Some(owner) = self.owner.lock().unwrap().take() else { return stop("The name and PIN are missing") };
         if self.shared.busy() { return stop("An install is already running") }
         let image = Incoming::open(r.as_reader())?;
-        if !self.shared.ask(self.phone.erases_all(), self.ask) { return stop("It wasn't confirmed on the phone") }
-        let total = image.bytes;
-        let mut last = 0;
-        let done = self.phone.install(image, &sum, |done, _| if done - last > 8 << 20 {
-            last = done;
-            self.shared.set(Stage::Writing { done, total });
-        }).and_then(|()| self.phone.finish(&owner)).and_then(|()| self.phone.ready());
-        match done {
-            Ok(()) => { self.shared.set(Stage::Done); Ok(()) }
-            Err(e) => { self.shared.set(Stage::Failed(e.to_string())); Err(e) }
-        }
+        crate::install(&self.phone, &self.shared, image, &sum, &owner, self.ask)
     }
 }
 

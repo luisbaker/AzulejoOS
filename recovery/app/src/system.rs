@@ -267,15 +267,24 @@ impl Phone {
     }
 }
 
-/// `/etc/omamobile/firstboot.conf`: the base makes the owner's account from it.
-pub fn first_start(user: &str, password: &str, zone: &str) -> Result<String, String> {
+pub fn good_name(user: &str) -> Result<(), String> {
     let name = |s: &str| s.starts_with(|c: char| c.is_ascii_lowercase()) && s.len() <= 32 && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c));
     if !name(user) || ["root", "alarm", "admin", "omamobile", "omarchy", "sddm", "builder", "bin", "mail", "http", "git"].contains(&user) {
         return Err("Name: lower-case letters, numbers, - and _, starting with a letter".into());
     }
+    Ok(())
+}
+pub fn good_password(password: &str) -> Result<(), String> {
     if password.chars().count() < 4 || password.chars().any(char::is_control) {
         return Err("The PIN or password needs at least 4 characters".into());
     }
+    Ok(())
+}
+
+/// `/etc/omamobile/firstboot.conf`: the base makes the owner's account from it.
+pub fn first_start(user: &str, password: &str, zone: &str) -> Result<String, String> {
+    good_name(user)?;
+    good_password(password)?;
     if zone.is_empty() || !zone.chars().all(|c| c.is_ascii_alphanumeric() || "/_+-".contains(c)) {
         return Err("The time zone isn't valid".into());
     }

@@ -6,6 +6,7 @@ pub mod gpt;
 #[cfg(target_os = "linux")]
 pub mod linux;
 pub mod menu;
+pub mod online;
 pub mod server;
 pub mod system;
 
@@ -13,10 +14,15 @@ use std::sync::{Arc, Condvar, Mutex};
 
 slint::include_modules!();
 
-/// Where an install over USB stands.
+/// Where an install stands.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stage {
     Idle,
+    /// Over Wi-Fi only, up to `Ask`.
+    Working(String),
+    Networks(Vec<online::Network>),
+    WrongPassword(online::Network),
+    Joined,
     /// Waits for the owner's answer on the phone itself.
     Ask { erases_all: bool },
     Writing { done: u64, total: u64 },
@@ -35,7 +41,7 @@ impl Shared {
     pub fn new(code: String) -> Arc<Self> { Arc::new(Shared { code, stage: Mutex::new((Stage::Idle, None)), answered: Condvar::new() }) }
     pub fn stage(&self) -> Stage { self.stage.lock().unwrap().0.clone() }
     pub fn set(&self, s: Stage) { *self.stage.lock().unwrap() = (s, None) }
-    pub fn busy(&self) -> bool { matches!(self.stage(), Stage::Ask { .. } | Stage::Writing { .. }) }
+    pub fn busy(&self) -> bool { matches!(self.stage(), Stage::Working(_) | Stage::Ask { .. } | Stage::Writing { .. }) }
     /// Starts an install, unless one is on already.
     fn ask(&self, erases_all: bool, wait: std::time::Duration) -> bool {
         let mut s = self.stage.lock().unwrap();
@@ -49,6 +55,18 @@ impl Shared {
         self.stage.lock().unwrap().1 = Some(yes);
         self.answered.notify_all();
     }
+}
+
+/// Asks the owner on the phone, writes the system and makes it the one that starts.
+fn install<R: std::io::Read>(phone: &system::Phone, shared: &Shared, image: system::Incoming<R>, sha256: &str, owner: &str, wait: std::time::Duration) -> std::io::Result<()> {
+    if !shared.ask(phone.erases_all(), wait) { return Err(std::io::Error::other("It wasn't confirmed on the phone")) }
+    let (total, mut last) = (image.bytes, 0);
+    let done = phone.install(image, sha256, |done, _| if done - last > 8 << 20 {
+        last = done;
+        shared.set(Stage::Writing { done, total });
+    }).and_then(|()| phone.finish(owner)).and_then(|()| phone.ready());
+    shared.set(match &done { Ok(()) => Stage::Done, Err(e) => Stage::Failed(e.to_string()) });
+    done
 }
 
 fn random_bytes<const N: usize>() -> std::io::Result<[u8; N]> {

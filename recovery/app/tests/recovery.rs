@@ -3,7 +3,7 @@
 //! One test: a process has one screen.
 use std::{cell::RefCell, fs, io::{Cursor, Read, Seek, SeekFrom, Write}, net::TcpStream, path::Path, rc::Rc, time::{Duration, Instant}};
 
-use azulejo_recovery::{gpt::Table, menu::{End, Menu}, server, system::{Incoming, Phone}, Screen, Shared, Stage};
+use azulejo_recovery::{gpt::Table, menu::{End, Menu}, online::{Image, Net, Network, Refused}, server, system::{Incoming, Phone}, Screen, Shared, Stage};
 use i_slint_backend_testing::ElementHandle;
 use sha2::{Digest, Sha256};
 use slint::{platform::{software_renderer::{MinimalSoftwareWindow, RepaintBufferType}, Platform, PointerEventButton, WindowAdapter, WindowEvent}, ComponentHandle, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel};
@@ -40,6 +40,24 @@ fn http(port: u16, method: &str, path: &str, headers: &str, body: &[u8]) -> (u16
     let _ = s.read_to_end(&mut r);
     let r = String::from_utf8_lossy(&r).into_owned();
     (r.split(' ').nth(1).and_then(|c| c.parse().ok()).unwrap_or(0), r.split_once("\r\n\r\n").map(|x| x.1.to_string()).unwrap_or_default())
+}
+
+/// A made-up Wi-Fi network.
+struct Home { image: Vec<u8>, tries: usize }
+impl Net for Home {
+    fn networks(&mut self) -> std::io::Result<Vec<Network>> {
+        let n = |name: &str, note: &str, password, usable| Network { name: name.into(), note: note.into(), password, usable };
+        Ok(vec![n("casa", "WPA2/WPA3, strong", true, true), n("escola", "company sign-in", true, false), n("cafe", "open", false, true)])
+    }
+    fn join(&mut self, n: &Network, password: &str) -> Result<(), Refused> {
+        self.tries += 1;
+        assert_eq!(n.name, "casa");
+        if password == "Azul 12!" { Ok(()) } else { Err(Refused::WrongPassword) }
+    }
+    fn image(&mut self) -> std::io::Result<Image> {
+        assert_eq!(self.tries, 2);
+        Ok(Image { sha256: sum(&self.image), body: Box::new(Cursor::new(self.image.clone())) })
+    }
 }
 
 #[test]
@@ -81,7 +99,7 @@ fn recovery() {
     window.set_size(PhysicalSize::new(480, 1040));
     let shared = Shared::new("123456".into());
     let ui = Screen::new().unwrap();
-    let menu = Menu::new(ui.clone_strong(), phone.clone(), shared.clone());
+    let menu = Menu::new(ui.clone_strong(), phone.clone(), shared.clone(), Some(Box::new(Home { image: image(0xC3, 7), tries: 0 })));
     ui.show().unwrap();
     let picture = RefCell::new(vec![Rgb8Pixel::default(); 480 * 1040]);
     let wait = |ms: u64| {
@@ -115,7 +133,7 @@ fn recovery() {
     wait(50);
     shot("1-home");
     assert!(ElementHandle::find_by_accessible_label(&ui, "start AzulejoOS").next().is_none(), "nothing to start yet");
-    tap("install the system");
+    tap("install over USB");
     assert!(ui.get_text().contains("123456") && ui.get_text().contains("erases everything"));
     shot("2-install");
     tap("back"); tap("more"); shot("3-more"); tap("information"); shot("4-info"); tap("back");
@@ -177,6 +195,35 @@ fn recovery() {
     phone.ready().unwrap();
     assert!(phone.installed() && read("system", new.len()) == new && &read("data", 9) == b"my photos");
     assert_eq!(fs::read(root.join("dev/sda5")).unwrap(), vec![7; 4096], "the radio's parts are untouched");
+
+    // ---- over Wi-Fi, typed on the screen
+    let write = |words: &str| for c in words.chars() {
+        let key = |label: &str| ElementHandle::find_by_accessible_label(&ui, label).next().is_some();
+        if c == ' ' { tap("space"); continue }
+        if !key(&c.to_string()) { tap(if c.is_ascii_uppercase() { "ABC" } else if c.is_ascii_lowercase() { "abc" } else { "#+=" }) }
+        tap(&c.to_string());
+    };
+    let until = |heading: &str| { for _ in 0..200 { if ui.get_heading() == heading { return } wait(20) } panic!("{heading:?} didn't come, but {:?}: {}", ui.get_heading(), ui.get_text()) };
+    menu.refresh();
+    if ElementHandle::find_by_accessible_label(&ui, "back").next().is_some() { tap("back") }
+    tap("install over Wi-Fi");
+    for _ in 0..200 { if ElementHandle::find_by_accessible_label(&ui, "casa").next().is_some() { break } wait(20) }
+    shot("9-networks");
+    tap("escola"); assert!(ui.get_text().contains("sign-in")); tap("networks");
+    for _ in 0..200 { if ElementHandle::find_by_accessible_label(&ui, "casa").next().is_some() { break } wait(20) }
+    tap("casa"); write("short"); tap("done"); assert!(ui.get_text().contains("at least 8"));
+    write("wrongone"); assert_eq!(ui.get_typed(), "********"); tap("show"); assert_eq!(ui.get_typed(), "wrongone"); shot("10-keyboard");
+    tap("done");
+    for _ in 0..200 { if ui.get_text().contains("wasn't accepted") { break } wait(20) }
+    write("Azul 12!"); tap("done"); until("your name");
+    write("anaa"); tap("delete"); menu.step(3); menu.press(); until("your PIN"); // from "delete" to "done", by the buttons
+    write("2580"); tap("done"); write("2581"); tap("done"); assert!(ui.get_text().contains("weren't the same"));
+    write("2580"); tap("done"); write("2580"); tap("done"); until("time"); shot("11-time");
+    tap("Europe/Lisbon"); until("install?"); shot("12-replace"); assert!(ui.get_text().contains("Your things stay"));
+    tap("yes, install"); until("installed");
+    assert!(phone.installed() && read("system", 7 << 20) == image(0xC3, 7) && &read("data", 9) == b"my photos");
+    let conf = fs::read_to_string(root.join("run/azulejo-system/etc/omamobile/firstboot.conf")).unwrap();
+    assert!(conf.contains("USERNAME=ana\n") && conf.contains("TIMEZONE=Europe/Lisbon"), "{conf}");
 
     // ---- too big, protected, and starting
     let mut big = image(1, 1); big[1028..1032].copy_from_slice(&(5u32 << 20).to_le_bytes());
