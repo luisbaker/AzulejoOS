@@ -12,6 +12,7 @@ if [[ ${1:-} != --inside ]]; then
     /bin/bash /src/system/package --inside "$@"
 fi
 shift
+unset NOTIFY_SOCKET   # systemd-nspawn's own, which the modem's tests must not use
 sed -i 's/^#\?DownloadUser.*//; s/^\[options\]/[options]\nDisableSandbox/; s/^CheckSpace/#CheckSpace/' /etc/pacman.conf
 sed -i "s/^#\?MAKEFLAGS=.*/MAKEFLAGS=-j$(nproc)/; s/^#\?PACKAGER=.*/PACKAGER='AzulejoOS <azulejoos@localhost.invalid>'/; s/^OPTIONS=.*/OPTIONS=(strip !docs !libtool !staticlibs emptydirs zipman purge !debug lto)/" /etc/makepkg.conf
 pacman-key --init && pacman-key --populate archlinuxarm
