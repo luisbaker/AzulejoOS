@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use super::isim;
+use super::{isim, profile};
 
 pub const CALLS: u16 = 0x0000;
 pub const TEXT_STORED: u16 = 0x0102;
@@ -13,6 +13,7 @@ pub const TEXT_CENTRE: u16 = 0x0108;
 pub const TEXT_IN: u16 = 0x010c;
 pub const TEXT_REPORT: u16 = 0x010d;
 pub const SIM_STATUS: u16 = 0x0200;
+pub const SIM_PIN: u16 = 0x0201;
 pub const SIM_FILE: u16 = 0x0208;
 pub const SIM_CHANGED: u16 = 0x0210;
 pub const IMSI: u16 = 0x0400;
@@ -52,15 +53,17 @@ pub const IMS_TEXT_IN: u16 = 0x0d1e;
 pub const IMS_TEXT_REPORT: u16 = 0x0d20;
 pub const IMS_LEAVE: u16 = 0x0d38;
 pub const IMS_START: u16 = 0x0d39;
+pub const PROFILE: u16 = 0x4600;
+pub const PROFILE_DONE: u16 = 0x4601;
 
 /// The only requests that ever leave this service. None of them changes the
-/// phone's identity, its calibration, a lock or a SIM; of a SIM's files only
-/// one may be read (`isim`).
-const ALLOWED: [u16; 32] = [
-    CALLS, TEXT_STORED, TEXT_CENTRE, SIM_STATUS, SIM_FILE, IMSI, DATA_START, DATA_END, DATA_LIST, ATTACH_APN,
+/// phone's identity, its calibration, a lock or a SIM; a SIM's PIN goes only
+/// when the owner types it, and of its files only one may be read (`isim`).
+const ALLOWED: [u16; 34] = [
+    CALLS, TEXT_STORED, TEXT_CENTRE, SIM_STATUS, SIM_PIN, SIM_FILE, IMSI, DATA_START, DATA_END, DATA_LIST, ATTACH_APN,
     DATA_PROFILE, DATA_ALLOWED, VOICE_STATE, PACKET_STATE, OPERATOR, PACKET_SERVICE, DATA_STACK, NR_MODE, POWER,
     POWER_STATE, STACKS, CLOCK, IMS_DIAL, IMS_ANSWER, IMS_HANG_UP, IMS_MENU, IMS_JOIN, IMS_TONE, IMS_TEXT,
-    IMS_TEXT_STORED, IMS_LEAVE, IMS_START,
+    IMS_TEXT_STORED, IMS_LEAVE, IMS_START, PROFILE,
 ];
 
 /// Its content may identify the owner, so `Debug` leaves it out.
@@ -83,6 +86,7 @@ impl fmt::Debug for Message {
 pub fn request(id: u16, token: u32, data: &[u8]) -> Option<Vec<u8>> {
     let length = u16::try_from(12 + data.len()).ok().filter(|_| ALLOWED.contains(&id))?;
     if id == SIM_FILE && !isim::may_read(data) { return None }
+    if id == PROFILE && !profile::may_send(data) { return None }
     let mut out = vec![0, 0];
     out.extend(id.to_le_bytes());
     out.extend(length.to_le_bytes());
@@ -127,10 +131,11 @@ mod tests {
     #[test]
     fn only_harmless_requests() {
         // Identity, calibration, locks, factory settings, a SIM's power.
-        for id in [0x0401, 0x0947, 0x0948, 0x0907, 0x0205, 0x0206, 0x020a, 0x024c, 0x0760, 0x4600, 0x0e00, 0x1300] {
+        for id in [0x0401, 0x0947, 0x0948, 0x0907, 0x0205, 0x0206, 0x020a, 0x024c, 0x0760, 0x0e00, 0x1300] {
             assert_eq!(request(id, 1, &[]), None, "{id:04x}");
         }
         assert_eq!(request(SIM_FILE, 1, &[0xb0; 560]), None, "any other file of a SIM");
+        assert_eq!(request(PROFILE, 1, &[0; 520]), None, "anything but one of the phone's profiles");
         assert_eq!(request(DATA_START, 1, &[0; 70000]), None);
     }
 

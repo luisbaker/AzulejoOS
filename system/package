@@ -30,10 +30,10 @@ for name; do
     # They need the phone's own packages, which only the image has. Their
     # tests need these, and talk to a pretend modem.
     deps=--nodeps
-    pacman -S --noconfirm --needed python iproute2 iputils alsa-utils polkit mobile-broadband-provider-info > /dev/null
+    pacman -S --noconfirm --needed python iproute2 iputils alsa-utils polkit > /dev/null
   fi
   (cd "/home/maker/$name" && runuser -u maker -- env HOME=/home/maker OMAMOBILE_BOOT_FILES=none PKGDEST="/home/maker/$name" \
-    SIT_SIM=/src/base/tools/sit-sim makepkg $deps --noconfirm --skippgpcheck)
+    makepkg $deps --noconfirm --skippgpcheck)
   cp "/home/maker/$name"/*.pkg.tar.* /out/
   [[ $name != omamobile-keyring ]] || pacman -U --noconfirm "/home/maker/$name"/*.pkg.tar.*
   echo "::endgroup::"

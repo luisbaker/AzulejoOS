@@ -3,7 +3,7 @@
 //! lock, tiles, app list, panel and settings, in English and Portuguese.
 //! AZULEJO_SHOTS names a folder for pictures.
 
-use std::{cell::{Cell, RefCell}, collections::VecDeque, env, fs, io::{Read, Write}, path::{Path, PathBuf}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
+use std::{cell::{Cell, RefCell}, collections::VecDeque, env, fs, io::{BufRead, BufReader, Read, Write}, path::{Path, PathBuf}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
 use azulejo_shell::{Device, Held, MainWindow, Theme};
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
@@ -259,10 +259,6 @@ fn stand_in(args: &[String]) -> Option<i32> {
         set("ntp", line.ends_with("yes"));
     } else if line.contains("--output=size,avail") {
         println!("   1B-blocks        Avail\n115000000000  98000000000");
-    } else if line.contains("is-active") {
-        if !has("data") { return Some(3) }
-    } else if args.len() == 3 && args[1] == "data" {
-        set("data", args[2] == "on");
     } else {
         return Some(2);
     }
@@ -285,7 +281,7 @@ fn main() {
     for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] { env::set_var(var, home.path().join(var)) }
     env::set_var("AZULEJO_TEST_HOME", home.path());
     let me = env::current_exe().unwrap();
-    for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF", "AZULEJO_SIT_TOOL"] { env::set_var(var, &me) }
+    for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF"] { env::set_var(var, &me) }
     env::set_var("USER", "ana");
     env::set_var("AZULEJO_SYSTEM_APPS", concat!(env!("CARGO_MANIFEST_DIR"), "/../apps"));
     let lamp = home.path().join("backlight/panel");
@@ -904,8 +900,26 @@ fn mobile(p: &Phone, home: &Path) {
     let ui = p.ui();
     assert_eq!((ui.get_status().cell.as_str(), ui.get_status().tech.as_str()), ("", ""), "no signal is made up");
     let file = home.join("sit/state.json");
+    let data = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let service = std::os::unix::net::UnixListener::bind(home.join("sit/socket")).unwrap();
+    std::thread::spawn({
+        let (data, file) = (data.clone(), file.clone());
+        move || for mut client in service.incoming().flatten() {
+            let mut asked = String::new();
+            BufReader::new(&client).read_line(&mut asked).unwrap();
+            let asked: serde_json::Value = serde_json::from_str(&asked).unwrap();
+            if asked["action"] == "data" {
+                data.store(asked["on"] == true, std::sync::atomic::Ordering::SeqCst);
+                let mut state: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+                state["data"]["on"] = asked["on"].clone();
+                azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+            }
+            writeln!(client, r#"{{"ok":true,"result":{{}}}}"#).unwrap();
+        }
+    });
+    let on = data.clone();
     let say = |registration: &str, tech: &str, signal: i32, sim: &str| {
-        let state = serde_json::json!({ "modem": { "present": true, "registration": registration, "tech": tech, "signal": signal, "radio": "on", "operator_name": "Rede Azul", "sim": { "state": sim } } });
+        let state = serde_json::json!({ "data": { "on": data.load(std::sync::atomic::Ordering::SeqCst) }, "modem": { "present": true, "registration": registration, "tech": tech, "signal": signal, "radio": "on", "operator_name": "Rede Azul", "sim": { "state": sim } } });
         azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
     };
     say("home", "LTE-CA", 75, "ready");
@@ -915,7 +929,7 @@ fn mobile(p: &Phone, home: &Path) {
     p.tap("Mobile & SIM");
     assert!(p.shows("Operator, Rede Azul") && p.shows("Network, 4G") && p.shows("SIM, Ready"));
     p.tap("Mobile data");
-    p.until("data on", || home.join("data").exists() && ui.global::<Device>().get_data());
+    p.until("data on", || on.load(std::sync::atomic::Ordering::SeqCst) && ui.global::<Device>().get_data());
     p.shot("en-71-mobile");
     p.tap("Start");
     p.shot("en-72-status-4g");

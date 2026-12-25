@@ -2,7 +2,7 @@
 
 The goal: everything people expect from a phone, with this interface.
 
-*Updated on 25 December 2026.* The states are about **AzulejoOS's own image**, not about what its base can do:
+*Updated on 26 December 2026.* The states are about **AzulejoOS's own image**, not about what its base can do:
 
 **phone**: seen working on a real Pixel 7 Pro. **written**: made and tested on a computer, not yet proven on the phone. **to do**. **no**: outside our control.
 
@@ -17,6 +17,10 @@ The goal: everything people expect from a phone, with this interface.
 7. **Security**: encryption, permissions per app, backups.
 8. **APK apps** through Waydroid, and **a store**.
 
+This list has two halves. Stages 1 to 4 are what a person sees. The rest is what an operating system needs underneath, and what makes it possible for others to write apps:
+
+[Services](#underneath-the-services-every-app-stands-on) · [SDK](#for-developers-the-sdk) · [Security](#security-and-privacy) · [Upkeep](#keeping-it-alive) · [Law](#what-a-phone-must-have-by-law-or-by-contract)
+
 ## Stage 1: a phone you can carry
 
 Without these it isn't a phone.
@@ -24,15 +28,16 @@ Without these it isn't a phone.
 | Feature | State | Notes |
 | --- | --- | --- |
 | Start screen and touch | phone | |
-| SIM on a network | to do | The eSIM is read, but doesn't register yet |
-| Mobile data, texts | written | Our modem service; the apps still have to be linked to it |
+| SIM on a network | phone | 4G, a physical SIM and an eSIM |
+| Mobile data | phone | 4G. An IPv4 address written by hand doesn't open on networks with only IPv6 |
+| Texts | written | Our modem service; the app still has to be linked to it |
 | Calls over 4G | written | No sound yet, and the Phone app isn't linked |
 | Calls on 2G and 3G | to do | |
 | **Emergency calls** | to do | **Don't work.** They come before any daily use |
 | Speakers, microphone, earpiece, ringing | to do | |
 | Volume keys, vibration, silent mode | to do | |
 | Wi-Fi | written | Works in the recovery; still to be proven in the system |
-| SIM PIN | to do | |
+| SIM PIN | written | In the service; no screen for it yet |
 | Lock with PIN | written | |
 | Clock with alarms, timer, stopwatch | to do | An alarm must wake the phone |
 | A battery that lasts the day | to do | Sleep, and waking up for calls |
@@ -84,7 +89,7 @@ Without these it isn't a phone.
 
 | Feature | State | Notes |
 | --- | --- | --- |
-| 5G, VoNR, Wi-Fi calling | to do | [MODEM.md](MODEM.md) |
+| 5G, VoNR, Wi-Fi calling | to do | The modem joins 5G, but nothing comes back yet. [MODEM.md](MODEM.md) |
 | Fingerprint | to do | |
 | Position and maps, with directions | to do | |
 | Hotspot, VPN, NFC tags | to do | |
@@ -96,5 +101,111 @@ Without these it isn't a phone.
 | Verified start | to do | |
 | Contactless payments | no | Need certification by banks and wallet makers |
 | Google Play, and apps that ask Google whether the phone is unchanged | no | Many banking apps refuse an unlocked bootloader |
+
+## Underneath: the services every app stands on
+
+What nobody sees, and most of what separates an operating system from a set of apps. Our own apps must use exactly these, with no private way in.
+
+| Service | State | What it must do |
+| --- | --- | --- |
+| **One system service**, in Rust | to do | The only door between apps and the phone; knows which app is asking, and refuses what it may not have |
+| **Permissions** | to do | Asks the owner the first time, remembers, shows what each app used and when, and takes it back in Settings |
+| **App life** | to do | Starting, pausing in the background, saving what was open, closing when memory runs out |
+| Work in the background | to do | Set times, "when there is Wi-Fi", "when charging", with a limit for each app |
+| Alarms and wake-ups | to do | Wake a sleeping phone at the right second |
+| Notifications | written | Groups, buttons and replies in them, priority, and keeping them after a restart are missing |
+| Push messages | to do | One connection for all apps instead of one each; an open protocol, such as UnifiedPush |
+| Accounts and passwords | to do | One place to sign in, a safe store for secrets, filling in passwords, passkeys |
+| Contacts, calendar, messages and call history | to do | One shared, private store for each, with import and sync (CardDAV, CalDAV) |
+| Files and photos | to do | A picker, so that an app gets the one file chosen and not all of them |
+| Sharing between apps | to do | "Share with…", opening links and files with the right app, default apps |
+| Sound | to do | Who may play, what is lowered or paused for a call, headphones, volume for each kind |
+| Camera and microphone | to do | Shared fairly, with a light in the status bar while in use |
+| Position | to do | Satellites, Wi-Fi and cells; exact or rough, once or always |
+| Sensors and vibration | to do | Movement, light, proximity, compass, steps |
+| Network | to do | For each app: Wi-Fi only, data used, no internet at all |
+| Settings store | written | One format that is carried over from one version to the next |
+| Search | to do | Apps can add their own results |
+| Printing, casting, Bluetooth devices | to do | |
+| Languages and formats | written | English and Portuguese; dates, numbers, plurals, right-to-left writing, all keyboards |
+
+## For developers: the SDK
+
+[SDK.md](SDK.md) says what works today.
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Components, theme, live tiles, languages | written | Lists that load as you scroll, forms, dates, charts, video and maps are missing |
+| Calls and texts | written | Still speaks to the old service; must go through ours, with permission |
+| **An interface for each service above** | to do | Contacts, calendar, photos, files, camera, position, sensors, sound, alarms, background work, sharing, accounts |
+| **A sandbox for each app** | to do | Its own user, its own folder, only what it was allowed. Today an app can do everything you can |
+| What an app asks for, written in `azulejo.json` | to do | Checked by `azulejo check`, shown before installing |
+| Versions of the SDK | to do | What is promised to stay the same, and how something old is retired |
+| **Signed packages** | to do | A key for each developer; an update must have the same one |
+| `azulejo` command | written | `new`, `run`, `check`, `package`, `install`; running on a phone by cable and live preview are missing |
+| Simulator of the whole phone | to do | Start screen, calls, texts, no network, low battery, permissions |
+| Finding faults | to do | Logs of one app, speed, memory, battery used, crash reports |
+| Tests for apps | written | Pictures compared; pretend services are missing |
+| Reference for every function, guides and examples | to do | Written from the code itself |
+| Other languages than Rust | to do | A stable interface that others can be built on |
+| **Store** | to do | Sending an app, checking it, updates, reports, a list anyone can host |
+
+## Security and privacy
+
+| Feature | State | Notes |
+| --- | --- | --- |
+| **Encrypted storage**, unlocked by the PIN | to do | With the key held in the phone's security chip. Until then, who finds the phone reads it all |
+| Waiting longer after each wrong PIN | written | Forgotten at a restart; must be held by the security chip |
+| Verified start with our own keys | to do | Where the phone lets the owner add them |
+| System that can't be written to | to do | Changes only through a signed update |
+| Services with only the rights they need | to do | Many still run with all of them |
+| Security updates, with a date | to do | Kernel, modem, libraries; and a list of what is known and not yet fixed |
+| No reading of the phone's data by cable while locked | to do | The test images leave a way in for development. **It must not be in a normal release** |
+| Changing Wi-Fi address, private DNS | to do | |
+| Hiding what is written in notifications on the lock | to do | |
+| Apps behind a PIN or finger, hidden photos | to do | |
+| Erasing the phone, from the phone or from afar | to do | |
+| A review by someone from outside | to do | Before anybody is told to rely on it |
+
+## Keeping it alive
+
+| Part | State | Notes |
+| --- | --- | --- |
+| **Updates over the air** | to do | Signed, small, and back to the old one by itself when the new one doesn't start |
+| Carrying data from one version to the next | to do | With a test for each version |
+| Recovery | phone | Installs, repairs and shows the logs. A reset that keeps your files is missing |
+| Starting safely after repeated crashes | to do | |
+| Crash reports | to do | Only if the owner agrees, with nothing personal |
+| Battery: health, limit at 80 %, what used it | to do | |
+| Heat | to do | Slowing down, and saying so, before it is too hot |
+| Low memory and full storage | to do | |
+| Time, time zone, summer time | written | From the internet; from the mobile network is missing |
+| Starting in seconds, 60 to 120 pictures a second | to do | Measured on every build |
+| Tests on a real phone for each change | to do | Today: on GitHub, without a phone |
+| Diagnosis: screen, touch, sound, sensors, radio | to do | A hidden page to test a phone |
+| Moving from another phone | to do | Contacts, texts, photos |
+
+## What a phone must have by law or by contract
+
+Not code, but nobody can sell or recommend a phone without it.
+
+| Matter | State | Notes |
+| --- | --- | --- |
+| **Emergency calls**, also with no SIM and with the phone locked | to do | Tested in a laboratory or with the network's agreement, never by calling the real number |
+| Position sent to the emergency services | to do | Required in the European Union |
+| Public warnings on the screen (EU-Alert) | to do | |
+| Accessibility | to do | Screen reader, live text in calls, captions, hearing aids |
+| SAR and radio rules | no | The phone's own approval covers the radio as sold; we never change its calibration |
+| Licences of everything in the image | to do | A page in Settings, and the source of each part |
+| Privacy policy | to do | Everything that leaves the phone, and why |
+
+## Order for all of this
+
+1. The system service with permissions, and Phone and Messages going through it.
+2. A sandbox for each app, and signed packages.
+3. Alarms, app life and sound, which the clock, calls and music need.
+4. Contacts, calendar, photos and files, each with its store and its SDK interface.
+5. Encrypted storage and updates over the air, **before the first release for daily use**.
+6. Push, accounts, simulator and store, for developers from outside.
 
 What the base can already do with this phone's hardware, such as sound and cameras, is a starting point for each of these: see [OURS.md](OURS.md).

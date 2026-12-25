@@ -18,7 +18,7 @@ mod phone {
     use std::{
         collections::HashMap, env, fs::{self, File}, io::{self, BufRead, BufReader, Read, Write}, mem, net::{Ipv6Addr, SocketAddr, ToSocketAddrs},
         os::{fd::{AsRawFd, FromRawFd, OwnedFd, RawFd}, unix::{ffi::OsStrExt, fs::{FileTypeExt, OpenOptionsExt, PermissionsExt}, net::{UnixListener, UnixStream}}},
-        path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc}, time::{Duration, Instant},
+        path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc}, time::{Duration, Instant},
     };
 
     use azulejo_modem::{modem::{self, Kind, Start}, net::Net, service::{Answer, Service}, store::replace};
@@ -27,6 +27,7 @@ mod phone {
     const LISTENERS: usize = 8;
     /// For the calls to end before the service does.
     const LAST_WAIT: Duration = Duration::from_secs(5);
+    const BLOCK_WAIT: Duration = Duration::from_millis(40);
     static STOP: AtomicBool = AtomicBool::new(false);
     extern "C" fn stop(_: i32) { STOP.store(true, Ordering::Relaxed) }
 
@@ -151,6 +152,34 @@ mod phone {
         (name, 0).to_socket_addrs().map(|found| found.filter_map(|a| match a { SocketAddr::V6(a) => Some(*a.ip()), _ => None }).collect()).unwrap_or_default()
     }
 
+    /// Says what the modem gets to see, and nothing of which files: their
+    /// names tell the SIM's network.
+    fn give_files(path: &Path, answer: fn(&[u8]) -> (Vec<Vec<u8>>, bool), given: &AtomicBool, note: &Path) {
+        let mut buffer = vec![0; 1 << 18];
+        let mut channel = loop {
+            match fs::OpenOptions::new().read(true).write(true).custom_flags(libc::O_CLOEXEC).open(path) {
+                Ok(file) => break file,
+                Err(_) => std::thread::sleep(Duration::from_millis(500)),
+            }
+        };
+        loop {
+            let mut ready = libc::pollfd { fd: channel.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+            unsafe { libc::poll(&mut ready, 1, -1) };
+            // Without the modem a read says nothing, and would go round and round.
+            if ready.revents & libc::POLLIN == 0 { std::thread::sleep(Duration::from_secs(1)); continue }
+            let Ok(n @ 1..) = channel.read(&mut buffer) else { std::thread::sleep(Duration::from_millis(100)); continue };
+            let (blocks, whole) = answer(&buffer[..n]);
+            if blocks.is_empty() { continue }
+            // Its queue holds one block.
+            let sent = blocks.iter().all(|b| { std::thread::sleep(BLOCK_WAIT); channel.write(b).is_ok_and(|n| n == b.len()) });
+            println!("the modem asked for one of its files: {}", if !sent { "cut short" } else if whole { "given" } else { "there is none" });
+            if sent && whole {
+                given.store(true, Ordering::Relaxed);
+                let _ = fs::write(note, "");
+            }
+        }
+    }
+
     pub fn run() -> io::Result<()> {
         for signal in [libc::SIGTERM, libc::SIGINT] { unsafe { libc::signal(signal, stop as *const () as libc::sighandler_t); } }
         let folder = at("AZULEJO_MODEM_RUN", "/run/azulejo-modem");
@@ -165,6 +194,12 @@ mod phone {
         let lines = env::var("AZULEJO_MODEM_LINES").ok();
         let kind = if lines.is_some() { modem::KINDS.first() } else { modem::choose(modem::KINDS, |path| Path::new(path).exists()) }
             .ok_or_else(|| io::Error::other("no modem that this service knows"))?;
+        let given = Arc::new(AtomicBool::new(folder.join("files-given").exists()));
+        // Before the modem is up: it asks once a start.
+        if let Some((path, answer)) = kind.files.filter(|_| lines.is_none()) {
+            let (given, note) = (given.clone(), folder.join("files-given"));
+            std::thread::spawn(move || give_files(Path::new(path), answer, &given, &note));
+        }
         online(kind)?;
         println!("modem: {}", kind.name);
         let paths: Vec<&str> = lines.as_deref().map_or_else(|| kind.channels.to_vec(), |l| l.split(',').collect());
@@ -172,7 +207,7 @@ mod phone {
 
         let start = Instant::now();
         let seed = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.subsec_nanos());
-        let mut service = Service::new(saved.clone(), saved.with_file_name("texts"), |radio| (kind.start)(Start { channels: channels.len(), clock: clock(), seed, radio }))?;
+        let mut service = Service::new(saved.clone(), saved.with_file_name("texts"), |radio| (kind.start)(Start { channels: channels.len(), clock: clock(), seed, radio, files_given: given }))?;
 
         let socket = folder.join("socket");
         let _ = fs::remove_file(&socket);

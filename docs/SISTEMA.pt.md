@@ -1,166 +1,132 @@
 # AzulejoOS: o sistema completo
 
-Um sistema de telemóvel ao estilo Windows Phone para o Pixel 7 Pro, com as funções que se esperam de um telemóvel. Este ficheiro é o mapa: o que existe, quem o fornece e o que falta.
+O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. Atualizado a 26/12/2026. A lista ao pormenor, sempre a mais atual, está no [road map](ROADMAP.md), em inglês.
 
-Atualizado a 25/12/2026. Os estados do hardware vêm da documentação do Omamobile (versão 2026.11.24). Num Pixel 7 Pro verdadeiro já testámos o recovery e o arranque da nossa imagem, com ecrã e toque. O estado mais recente está no [README](../README.md), em inglês.
+- **telemóvel**: visto a funcionar num Pixel 7 Pro verdadeiro
+- **escrito**: feito e testado no computador, por provar no telemóvel
+- **falta**: por fazer
+- **não**: não depende de nós
 
-O projeto é para **vários telemóveis**. Como [testar no teu](TESTING.md), como [juntar outro](PORTING.md) e como [deixamos de depender do Omamobile](OURS.md), em inglês.
+> [!WARNING]
+> As **chamadas de emergência (112) não funcionam** e os dados não estão encriptados. Anda sempre com outro telemóvel.
 
-## Como está montado
-
-| Camada | O que é | Quem faz |
-| --- | --- | --- |
-| Apps | Telefone, Mensagens, Notas e as que fizeres | **AzulejoOS** |
-| SDK | Pivot, barra de aplicação, live tiles, chamadas e SMS, pacotes `.azl` | **AzulejoOS** |
-| Interface | Ecrã inicial, lista de apps | **AzulejoOS** |
-| Interface | Barra de estado, definições rápidas, bloqueio, teclado, multitarefa | Omamobile (por redesenhar) |
-| Serviços | Modem, SIM, Wi-Fi, som, câmara, GPS, impressão digital | Omamobile |
-| Sistema | Arch Linux ARM, Hyprland, kernel 7.3 | Omamobile |
-| Arranque | Bootloader da Google, desbloqueado | Google |
-
-Não fazemos um bootloader. O da Google é assinado e não se substitui; desbloqueado, arranca o nosso sistema.
-
-## Legenda
-
-- ✅ funciona na base (Omamobile)
-- 🟦 feito no AzulejoOS, testado só no PC
-- 🟨 parcial: funciona com limites
-- ⬜ falta fazer
-- ⛔ não depende de nós
-
-## 1. Telefone e SIM
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| Fazer e receber chamadas | 🟨 | Só testado numa rede (Verizon, EUA). **Redes europeias por testar** |
-| **Chamadas de emergência (112, 911)** | ⬜ | **Não funcionam. Anda sempre com outro telemóvel** |
-| App Telefone: teclado, histórico, contactos | 🟦 | Usa o serviço de chamadas do Omamobile |
-| Ecrã de chamada: silenciar, altifalante, tons | 🟦 | O altifalante em chamada ainda está em aberto na base |
-| Chamadas por auricular Bluetooth | ⬜ | Falta na base |
-| SMS | 🟨 | Mesma limitação de rede |
-| App Mensagens: conversas | 🟦 | |
-| MMS e grupos | 🟨 | Existe na app da base; falta na nossa |
-| Ícone de rede, tecnologia (4G/5G) e estado do SIM | ✅ | Na barra de estado |
-| Dados móveis | 🟨 | Mesma limitação de rede; APN ajustável |
-| PIN do SIM | ⬜ | Desativar o PIN noutro telemóvel antes de usar |
-| Bloquear números, chamadas não atendidas | ✅ | |
-| Chamada em espera, conferência, voicemail visual | ⬜ | |
-| eSIM | ⬜ | A ferramenta `lpac` está incluída; falta validar e criar o ecrã |
-| Editar contactos, sincronizar (CardDAV) | 🟨 | Editar na app da base; sincronizar falta |
-
-## 2. Ecrã inicial e interface
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| Tiles: três tamanhos, mover, fixar, remover | 🟦 | |
-| Live tiles: relógio, bateria, tempo, música, SMS, chamadas | 🟦 | |
-| Live tiles de qualquer app | 🟦 | Pelo SDK |
-| 12 cores de destaque | 🟦 | |
-| Lista de apps com salto por letra | 🟦 | |
-| Pastas de tiles, imagem de fundo nos tiles | ⬜ | |
-| Tema claro | ⬜ | |
-| Barra de estado e centro de ações ao estilo WP | ⬜ | Os da base funcionam, com outro aspeto |
-| Ecrã de bloqueio ao estilo WP | ⬜ | O da base tem PIN e impressão digital |
-| Multitarefa, gestos, voltar | ✅ | |
-| Rotação automática | ✅ | Falta afinar o ecrã inicial deitado |
-| Notificações com resposta rápida | ✅ | |
-| Pesquisa | ✅ | Na doca |
-
-## 3. Ligações
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| Wi-Fi | ✅ | |
-| Bluetooth: emparelhar, música | ✅ | |
-| Hotspot, modo de avião | 🟨 | Existem; a base pede mais testes |
-| NFC: ler e escrever etiquetas | ✅ | |
-| Pagamentos por NFC | ⛔ | Exigem Google/Apple e certificação bancária |
-| VPN | 🟨 | NetworkManager suporta; falta o ecrã |
-| USB: ligar pens e acessórios | ⬜ | A base só funciona como dispositivo USB |
-| Espelhar o ecrã para o PC | ✅ | Por cabo USB |
-| Transmitir para a TV | ⬜ | Em plano na base |
-| Partilha próxima | ⬜ | Candidato: LocalSend |
-
-## 4. Câmara, som e média
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| Câmaras (principal, grande angular, tele, frontal) | 🟨 | Qualidade abaixo da Google; a tele não foca |
-| Vídeo, noite, HDR | 🟨 | Na app Omacam |
-| Galeria | ✅ | Loupe |
-| Altifalantes e microfones | 🟨 | Volume mais baixo que no sistema original |
-| App de Música | ⬜ | O tile já controla o que estiver a tocar |
-| Rádio FM | ⛔ | Sem suporte no Pixel |
-
-## 5. Apps do dia a dia
-
-| Função | Estado | Plano |
-| --- | --- | --- |
-| Notas | 🟦 | App de exemplo do SDK |
-| Internet | ✅ | Chromium |
-| Mapas e GPS | 🟨 | GNOME Maps; navegação por voz falta |
-| Ficheiros | ✅ | Nautilus |
-| Calculadora, Relógio com alarmes, Calendário | ⬜ | Próximas apps SDK. Alarmes têm de acordar o telemóvel |
-| Email | ⬜ | |
-| Meteorologia | 🟨 | Tile feito; app falta |
-| Gravador, lanterna | 🟨 | Lanterna já existe; gravador falta |
-| Definições ao estilo WP | ⬜ | As da base funcionam |
-| Loja de apps | ⬜ | Um catálogo de `.azl` assinados |
-| Assistente e ditado | 🟨 | O ditado por voz existe na base |
-
-## 6. Apps APK
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| Instalar APK | 🟨 | Pelo Waydroid. No Pixel 7 Pro a base só confirmou o arranque |
-| Câmara dentro das apps APK | ⬜ | Bloqueada de propósito |
-| Google Play, notificações push da Google | ⛔ | Não incluídos; microG é a alternativa |
-| Bancos e apps com Play Integrity | ⛔ | Muitas recusam bootloader desbloqueado |
-| Apps antigas do Windows Phone (`.xap`) | ⛔ | Precisam do sistema da Microsoft. Reescrevem-se no SDK |
-
-## 7. Segurança e manutenção
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| PIN, palavra-passe, impressão digital | ✅ | |
-| Desbloqueio facial | ⬜ | |
-| **Dados encriptados** | ⬜ | **Se perderes o telemóvel, os dados podem ser lidos** |
-| Arranque verificado | ⬜ | Em plano na base |
-| Isolar apps e pedir permissões | ⬜ | Hoje uma app `.azl` corre com os teus acessos |
-| Atualizações do sistema | ✅ | Por Wi-Fi, a partir do Omamobile |
-| Atualizações do AzulejoOS | ⬜ | Hoje reinstala-se o pacote |
-| Cópia de segurança, encontrar o telemóvel | ⬜ | |
-| Controlo parental, vários utilizadores | ⬜ | |
-
-## 8. Energia
-
-| Função | Estado | Notas |
-| --- | --- | --- |
-| Carregar com controlo de temperatura | ✅ | |
-| Poupança de bateria | ✅ | |
-| Autonomia em repouso | 🟨 | Cerca de 21 h (medida com o modem desligado) |
-
-## 9. Acessibilidade
+## 1. Um telemóvel que se pode trazer no bolso
 
 | Função | Estado |
 | --- | --- |
-| Tamanho do texto, alto contraste | ⬜ |
-| Leitor de ecrã por toque | ⬜ |
+| Ecrã inicial, toque, arranque da nossa imagem, recovery | telemóvel |
+| SIM e eSIM na rede, internet em 4G, com o nosso serviço | telemóvel |
+| PIN do SIM | escrito, ainda sem ecrã |
+| SMS, chamadas em 4G | escrito, por provar com um SIM de voz |
+| **Chamadas de emergência** | falta |
+| Som, microfone, toque, vibração, teclas de volume | falta |
+| Bloqueio com PIN | escrito |
+| Alarmes que acordam o telemóvel | falta |
+| Bateria para o dia todo (suspensão) | falta |
+| Primeira configuração: língua, Wi-Fi, PIN | falta |
+
+## 2. O dia a dia
+
+| Função | Estado |
+| --- | --- |
+| Definições, painel rápido, notificações, barra de estado | escrito |
+| Copiar e colar, trocar de app, rotação, captura de ecrã | falta |
+| Câmara, fotos, ficheiros, música, vídeo | falta |
+| Internet, email, calendário, contactos, relógio, calculadora, meteorologia | falta |
+| Bluetooth, hotspot, VPN, NFC | falta |
+| Teclado que corrige e sugere, com emojis | falta |
+| Gestão do eSIM | falta |
+
+## 3. O que tornava o Windows Phone especial
+
+| Função | Estado |
+| --- | --- |
+| Tiles em três tamanhos, live tiles, cores, tema claro e escuro | escrito |
+| Pessoas num só sítio, pastas de tiles, imagem de fundo | falta |
+| Escrever a deslizar, horas de silêncio, relógio com o ecrã apagado | falta |
+| Canto das crianças, modo de condução, ligar a um monitor | falta |
+
+## 4. Os serviços por baixo das apps (APIs internas)
+
+É aqui que falta mais. As nossas apps têm de usar exatamente as mesmas portas que as dos outros.
+
+| Serviço | Estado | O que faz |
+| --- | --- | --- |
+| **Um serviço do sistema, em Rust** | falta | A única porta entre as apps e o telemóvel |
+| **Permissões** | falta | Pergunta ao dono, lembra-se, mostra o que cada app usou |
+| **Vida das apps** | falta | Abrir, pausar, guardar o estado, fechar quando falta memória |
+| Trabalho em segundo plano, alarmes | falta | Com limites para cada app |
+| Notificações | escrito | Faltam grupos, botões e respostas |
+| Mensagens push | falta | Uma só ligação para todas as apps |
+| Contas e palavras-passe | falta | Cofre, preenchimento, passkeys |
+| Contactos, calendário, mensagens, chamadas | falta | Um só sítio privado para cada, com sincronização |
+| Fotos e ficheiros | falta | A app recebe só o que escolheres |
+| Partilhar entre apps, apps predefinidas | falta | |
+| Som, câmara, microfone, localização, sensores | falta | Com sinal no ecrã quando estão a ser usados |
+| Rede por app | falta | Só Wi-Fi, dados gastos, sem internet |
+| Línguas e formatos | escrito | Inglês e português |
+
+## 5. O SDK, para quem faz apps
+
+| Parte | Estado |
+| --- | --- |
+| Componentes, tema, live tiles, línguas, comando `azulejo` | escrito |
+| Chamadas e SMS | escrito, ainda pelo serviço antigo |
+| **Uma API para cada serviço acima** | falta |
+| **Cada app isolada das outras** | falta |
+| **Pacotes assinados** | falta |
+| Simulador do telemóvel inteiro | falta |
+| Registos, velocidade, memória e bateria de uma app | falta |
+| Versões do SDK, com o que se promete não mudar | falta |
+| Referência completa, guias e exemplos | falta |
+| Outras linguagens além de Rust | falta |
+| **Loja** | falta |
+
+## 6. Segurança e privacidade
+
+| Função | Estado |
+| --- | --- |
+| **Dados encriptados**, abertos pelo PIN | falta |
+| Arranque verificado com chaves nossas | falta |
+| Sistema em que nada se escreve, só por atualização assinada | falta |
+| Serviços só com os direitos de que precisam | falta |
+| Atualizações de segurança com data | falta |
+| Tirar a entrada de testes por cabo da versão normal | falta |
+| Impressão digital, apps com PIN, apagar à distância | falta |
+| Revisão por alguém de fora | falta |
+
+## 7. Manter o sistema vivo
+
+| Função | Estado |
+| --- | --- |
+| **Atualizações pela internet**, que voltam atrás sozinhas se falharem | falta |
+| Passar os dados de uma versão para a outra | falta |
+| Relatórios de falhas, só com autorização | falta |
+| Saúde da bateria, calor, pouca memória, disco cheio | falta |
+| Testes num telemóvel verdadeiro a cada mudança | falta |
+| Cópia de segurança e mudança de outro telemóvel | falta |
+| Kernel nosso na imagem, [tudo o que ainda não é nosso](OURS.md) | falta |
+| [Mais telemóveis](PORTING.md) | falta |
+
+## 8. O que a lei e as redes exigem
+
+| Matéria | Estado |
+| --- | --- |
+| Emergência sem SIM e com o telemóvel bloqueado, com localização | falta |
+| Avisos à população (EU-Alert) | falta |
+| Acessibilidade: leitor de ecrã, legendas, aparelhos auditivos | falta |
+| Licenças e política de privacidade | falta |
+
+## 9. O que não depende de nós
+
+Pagamentos por NFC, Google Play e as apps que recusam um bootloader desbloqueado, como muitas de bancos.
 
 ## Ordem de trabalho
 
-1. **Arrancar no teu Pixel.** Instalar o Omamobile, confirmar Wi-Fi, toque e som, e instalar o AzulejoOS.
-2. **Validar o teu SIM.** Registo na rede, chamada, SMS e dados. É o maior risco: se a tua operadora não funcionar, isto não serve de telemóvel.
-3. **Imagem AzulejoOS.** Um só ficheiro com a base, a interface e as apps, com nome próprio no arranque e atualizações próprias.
-4. **Interface completa.** Barra de estado, centro de ações, bloqueio e definições ao estilo WP.
-5. **Apps essenciais.** Relógio com alarmes, Calculadora, Calendário, Música, Email.
-6. **APK.** Waydroid com os APK a aparecer como tiles.
-7. **Segurança.** Encriptação, permissões por app, cópias de segurança.
-8. **Loja** e atualizações do AzulejoOS.
-
-## O que preciso de ti
-
-- Um Pixel 7 Pro com **OEM unlocking** ativável (os vendidos por operadoras podem não deixar).
-- Um PC com Linux para instalar. O instalador não corre em Windows.
-- Um segundo telemóvel, por causa das emergências.
-- A tua operadora, para ver as definições da rede.
+1. 5G, som e chamadas provadas; ecrã do PIN; suspensão.
+2. O serviço do sistema com permissões, com o Telefone e as Mensagens a passar por ele.
+3. Apps isoladas e pacotes assinados.
+4. Alarmes, vida das apps e som.
+5. Contactos, calendário, fotos e ficheiros, cada um com a sua API no SDK.
+6. Encriptação e atualizações pela internet, **antes da primeira versão para o dia a dia**.
+7. Push, contas, simulador e loja, para programadores de fora.

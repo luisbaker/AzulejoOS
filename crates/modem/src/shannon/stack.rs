@@ -3,9 +3,9 @@
 //! comes back. The modem says when something changes: nothing is asked in a
 //! loop.
 
-use std::{collections::VecDeque, net::{Ipv4Addr, Ipv6Addr}, time::Duration};
+use std::{collections::VecDeque, net::{IpAddr, Ipv4Addr, Ipv6Addr}, sync::{atomic::{AtomicBool, Ordering}, Arc}, time::Duration};
 
-use super::{ims, isim, sit::{self, u16_at, u32_at, Message}};
+use super::{ims, isim, profile, sit::{self, u16_at, u32_at, Message}};
 use crate::{apn::{self, Access, Apn}, modem::{Ask, CallWay, Connection, Heard, Ims, Line, Network, Place, Reach, Sent, Sim, Wanted}};
 
 const APP: usize = 63;
@@ -13,6 +13,11 @@ const APP: usize = 63;
 const SIM_WAIT: Duration = Duration::from_secs(3);
 const SIM_AGAIN: Duration = Duration::from_secs(10);
 const POWER_AGAIN: Duration = Duration::from_secs(10);
+/// The modem took 13 s to use a profile.
+const PROFILE_WAIT: Duration = Duration::from_secs(25);
+/// 5G alone, and added to 4G.
+const NR_ON: u8 = 3;
+const NR_OFF: u8 = 0;
 const INTERNET: u8 = 1;
 /// Of the file that says where the calls server is.
 const RECORDS: u8 = 8;
@@ -35,8 +40,8 @@ struct Pending { id: u16, asked: Vec<u8>, token: u32, until: Duration }
 
 /// How long an answer may take; the slow ones wait for the network, and
 /// nothing else waits for them.
-fn limit(id: u16) -> Duration { Duration::from_secs(match id { sit::IMS_TEXT => 90, sit::DATA_START => 45, _ => 10 }) }
-fn slow(id: u16) -> bool { matches!(id, sit::IMS_TEXT | sit::DATA_START) }
+fn limit(id: u16) -> Duration { Duration::from_secs(match id { sit::IMS_TEXT => 90, sit::DATA_START => 45, sit::NR_MODE => 30, _ => 10 }) }
+fn slow(id: u16) -> bool { matches!(id, sit::IMS_TEXT | sit::DATA_START | sit::NR_MODE) }
 
 pub struct Stack {
     wanted: Wanted,
@@ -48,6 +53,11 @@ pub struct Stack {
     power_again: Option<Duration>,
     sim_asked: Duration,
     access: Option<Access>,
+    /// Which of the internet's access points is next.
+    turn: usize,
+    profiles: fn(&str) -> Option<profile::Id>,
+    /// The modem is changing to its carrier's profile, until then at most.
+    profile_until: Option<Duration>,
     rat: u8,
     /// What the modem was told of mobile data, here and abroad.
     allowed: Option<(bool, bool)>,
@@ -55,12 +65,18 @@ pub struct Stack {
     /// is all that a data-only SIM has.
     attached: bool,
     nr_again: bool,
+    /// Whether 5G was asked for, and whether the modem knows what it can do
+    /// there: without that no data comes through.
+    nr_on: bool,
+    files_given: Arc<AtomicBool>,
     internet: Link,
     /// Connections that an earlier run left on.
     left: Vec<Vec<u8>>,
     ims: Link,
     ims_answer: Vec<u8>,
     ims_app: Option<Vec<u8>>,
+    /// The application that wants the PIN.
+    pin_app: Vec<u8>,
     /// The size of the file's records, how many, and the one asked.
     records: (u8, u8, u8),
     servers: Vec<Ipv6Addr>,
@@ -77,8 +93,8 @@ impl Stack {
     pub fn new(token: u32, wanted: Wanted) -> Stack {
         let mut stack = Stack {
             wanted, now: Duration::ZERO, token, todo: VecDeque::new(), sent: vec![], power_asked: None, power_again: None,
-            sim_asked: Duration::ZERO, access: None, rat: 0, allowed: None, attached: false, nr_again: false,
-            internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, records: (0, 0, 0),
+            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false, nr_on: false, files_given: Arc::default(),
+            internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, pin_app: vec![], records: (0, 0, 0),
             servers: vec![], names: vec![], dial: None, text: None, line: Line::default(), heard: vec![], log: vec![],
         };
         if !wanted.radio { stack.power_asked = Some(false) }
@@ -86,6 +102,19 @@ impl Stack {
         stack.ask(sit::POWER_STATE, vec![]);
         stack.ask(sit::SIM_STATUS, vec![]);
         stack
+    }
+
+    /// How a SIM's carrier profile is found; without it none is sent.
+    pub fn choosing(self, profiles: fn(&str) -> Option<profile::Id>, files_given: Arc<AtomicBool>) -> Stack { Stack { profiles, files_given, ..self } }
+
+    fn ask_nr(&mut self) {
+        let mode = self.nr();
+        self.ask(sit::NR_MODE, vec![mode]);
+    }
+    /// 5G is for the SIM that has the internet.
+    fn nr(&mut self) -> u8 {
+        self.nr_on = self.wanted.data && self.files_given.load(Ordering::Relaxed);
+        if self.nr_on { NR_ON } else { NR_OFF }
     }
 
     /// Once, however often it's asked before it goes.
@@ -132,6 +161,15 @@ impl Stack {
                 self.dial = Some(number);
                 self.todo.push_front((sit::CALLS, vec![]));
             }
+            Ask::Pin(pin) => {
+                let mut asked = vec![pin.len() as u8];
+                asked.extend(pin.bytes());
+                asked.resize(9, 0);
+                asked.push(self.pin_app.len() as u8);
+                asked.extend(&self.pin_app);
+                asked.resize(26, 0);
+                self.todo.push_front((sit::SIM_PIN, asked));
+            }
             Ask::Answer => self.todo.push_front((sit::IMS_ANSWER, vec![1, 0, 1, 0, 0, 0])),
             Ask::HangUp(id) => self.todo.push_front((sit::IMS_HANG_UP, vec![id, 1, 0])),
             Ask::Tone(id, key) => self.todo.push_back((sit::IMS_TONE, vec![id, 0, key as u8])),
@@ -166,6 +204,9 @@ impl Stack {
             if id == sit::DATA_START { self.ask(sit::DATA_END, vec![asked[0], 0]) }
             self.failed(id, &asked, Sent::Unknown);
         }
+        // The files come a little after the start.
+        if !self.nr_on && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
+        if self.profile_until.is_some_and(|at| now >= at) { self.profile_used() }
         if self.power_again.is_some_and(|at| now >= at) {
             self.power_asked = None;
             self.power(self.wanted.radio);
@@ -200,9 +241,19 @@ impl Stack {
 
     fn failed(&mut self, id: u16, asked: &[u8], how: Sent) {
         match id {
+            sit::PROFILE => self.profile_used(),
             // Without the subscriber's network there are still calls.
             sit::IMSI if self.wanted.radio => self.power(true),
-            sit::POWER => self.power_again = Some(self.now + POWER_AGAIN),
+            // It may be on already.
+            sit::POWER => {
+                self.power_again = Some(self.now + POWER_AGAIN);
+                self.ask(sit::POWER_STATE, vec![]);
+            }
+            // How many tries are left.
+            sit::SIM_PIN => {
+                self.heard.push(Heard::Pin(how));
+                self.ask(sit::SIM_STATUS, vec![]);
+            }
             // Some take it only with the radio on.
             sit::NR_MODE if self.line.radio != Some(true) => self.nr_again = true,
             sit::DATA_START if asked[0] == INTERNET => self.internet_failed(),
@@ -219,7 +270,11 @@ impl Stack {
 
     fn internet_failed(&mut self) {
         self.line.connection = None;
-        self.internet.failed(self.now);
+        self.turn += 1;
+        // The waits grow only once every access point was tried.
+        if self.access.as_ref().is_some_and(|a| self.turn % a.internet.len() != 0) {
+            self.internet.state = State::Again(self.now + Duration::from_secs(1));
+        } else { self.internet.failed(self.now) }
     }
 
     fn ims_failed(&mut self) {
@@ -235,12 +290,23 @@ impl Stack {
                 let digits = data.first().and_then(|n| data.get(1..1 + *n as usize)).and_then(|d| std::str::from_utf8(d).ok());
                 self.access = digits.and_then(apn::find);
                 self.line.access = self.access.is_some();
+                self.turn = 0;
+                // One that is on a network has it already.
+                if let Some(id) = digits.filter(|_| !self.line.packet.reach.on_network()).and_then(self.profiles) {
+                    self.profile_until = Some(self.now + PROFILE_WAIT);
+                    self.ask(sit::PROFILE, profile::request(&id));
+                }
                 self.set_up();
+            }
+            sit::SIM_PIN => {
+                self.heard.push(Heard::Pin(Sent::Yes));
+                self.ask(sit::SIM_STATUS, vec![]);
             }
             sit::POWER_STATE => {
                 self.power_is(data);
                 if self.line.radio == Some(true) {
                     self.power_asked = Some(true);
+                    self.power_again = None;
                     self.todo.push_front((sit::DATA_LIST, vec![]));
                     if !self.wanted.radio { self.power(false) }
                 }
@@ -249,7 +315,7 @@ impl Stack {
             sit::POWER => {
                 self.line.radio = Some(asked[0] == 2);
                 if asked[0] == 2 {
-                    if std::mem::take(&mut self.nr_again) { self.ask(sit::NR_MODE, vec![0]) }
+                    if std::mem::take(&mut self.nr_again) { self.ask_nr() }
                     self.look();
                 } else { self.off_network() }
             }
@@ -303,6 +369,10 @@ impl Stack {
             sit::REFUSED => {
                 self.log.push(format!("the network refused: {:?}", data.get(6..9).unwrap_or(&[])));
                 self.look();
+            }
+            sit::PROFILE_DONE if self.profile_until.is_some() => {
+                self.log.push(format!("carrier profile: {:?}, {:?}", u32_at(data, 0), u32_at(data, 4)));
+                self.profile_used();
             }
             sit::POWER_CHANGED => self.power_is(data),
             sit::SIGNAL => self.line.signal = signal(data),
@@ -381,6 +451,8 @@ impl Stack {
             (Some(1), _) => Sim::Starting,
             _ => Sim::Unknown,
         };
+        self.pin_app = app.filter(|a| a[3] <= 16).map_or(vec![], |a| a[4..4 + a[3] as usize].to_vec());
+        self.line.pin_tries = app.filter(|_| self.line.sim == Sim::Pin).map(|a| a[59]);
         if self.line.sim == was { return }
         self.log.push(format!("SIM: {}", self.line.sim.name()));
         if self.line.sim == Sim::Ready {
@@ -400,15 +472,24 @@ impl Stack {
     fn set_up(&mut self) {
         if let Some(Access { attach, internet, .. }) = self.access.clone() {
             self.ask(sit::ATTACH_APN, attach_request(&attach));
-            self.ask(sit::DATA_PROFILE, profile_request(&internet));
+            self.ask(sit::DATA_PROFILE, profile_request(&internet[0]));
             self.step();
             self.ask(sit::PACKET_SERVICE, vec![1]);
         } else {
             self.log.push("no access point is known for this SIM".into());
         }
-        // 5G registers here but carries nothing yet.
-        self.ask(sit::NR_MODE, vec![0]);
-        if self.wanted.radio { self.power(true) }
+        self.ask_nr();
+        if self.wanted.radio && self.profile_until.is_none() { self.power(true) }
+    }
+
+    /// The radio starts with it, or again if it was on.
+    fn profile_used(&mut self) {
+        if self.profile_until.take().is_none() || !self.wanted.radio { return }
+        if self.line.radio == Some(true) && !self.line.packet.reach.on_network() {
+            self.power_asked = Some(false);
+            self.ask(sit::POWER, vec![1, 0, 0, 0, 0, 0]);
+        }
+        self.power(true);
     }
 
     /// The connections that are wanted, known and possible.
@@ -423,7 +504,7 @@ impl Stack {
         let there = self.wanted.radio && self.attached && self.line.packet.reach.on_network();
         let may = self.wanted.radio && self.wanted.data && (self.wanted.data_abroad || !abroad);
         if there && may && self.internet.state == State::Off {
-            self.start(INTERNET, &access.internet, abroad);
+            self.start(INTERNET, &access.internet[self.turn % access.internet.len()], abroad);
         } else if self.wanted.radio && !may && self.internet.state == State::On {
             self.internet = Link::default();
             self.line.connection = None;
@@ -456,18 +537,18 @@ impl Stack {
             self.log.push(format!("no connection: {:?}", u16_at(data, 0)));
             return self.internet_failed();
         }
-        let four = |at: usize| Ipv4Addr::new(data[at], data[at + 1], data[at + 2], data[at + 3]);
-        if data[4] == 2 || four(5).is_unspecified() {
-            self.log.push("no connection: the network only gave IPv6".into());
-            self.ask(sit::DATA_END, vec![INTERNET, 0]);
-            return self.internet_failed();
-        }
-        self.log.push("connected".into());
+        // Each place has room for an address of either kind, one after the other.
+        let four = |at: usize| Some(Ipv4Addr::new(data[at], data[at + 1], data[at + 2], data[at + 3])).filter(|a| !a.is_unspecified());
+        let six = |at: usize| data[at + 4..at + 20].try_into().ok().map(|a: [u8; 16]| Ipv6Addr::from(a)).filter(|a| !a.is_unspecified());
+        let address = four(5).filter(|_| data[4] != 2);
+        let address6 = six(5).filter(|_| data[4] != 1);
+        self.log.push(format!("connected, {}", match (address, address6) { (Some(_), Some(_)) => "IPv4 and IPv6", (None, _) => "IPv6", _ => "IPv4" }));
         self.internet = Link { state: State::On, failures: 0 };
         self.line.connection = Some(Connection {
             // Its own as a rule; the calls' one is the modem's.
             devices: [0, 2, 3, 4, 5, 6, 7].map(|n| format!("rmnet{n}")).into(),
-            address: four(5), dns: [0x1a, 0x2e].map(four).into_iter().filter(|a| !a.is_unspecified()).collect(),
+            address, address6,
+            dns: [0x1a, 0x2e].into_iter().flat_map(|at| [four(at).map(IpAddr::V4), six(at).map(IpAddr::V6)]).flatten().collect(),
         });
         self.step();
     }
@@ -687,7 +768,7 @@ mod tests {
         assert_eq!((s.line.sim, s.line.radio, s.line.packet, s.line.plmn.as_str(), s.line.operator.as_str()),
             (Sim::Ready, Some(true), Place { reach: Reach::Home, network: Network::G4, tech: "LTE" }, "20801", "Orange F"));
         let c = s.line.connection.as_ref().unwrap();
-        assert_eq!((c.address, &c.dns[..], c.devices[0].as_str(), c.devices.contains(&"rmnet1".into())), (Ipv4Addr::new(192, 0, 2, 1), &[Ipv4Addr::new(192, 0, 2, 53)][..], "rmnet0", false));
+        assert_eq!((c.address, &c.dns[..], c.devices[0].as_str(), c.devices.contains(&"rmnet1".into())), (Some(Ipv4Addr::new(192, 0, 2, 1)), &[IpAddr::from([192, 0, 2, 53])][..], "rmnet0", false));
         assert_eq!((s.line.ims, s.line.calls, s.line.texts), (Ims::Trying, CallWay::Nothing, false));
         event(&mut s, sit::IMS_STATE, &[2, 3, 0, 0, 0, 0, 0, 0]);
         assert_eq!((s.line.ims, s.line.calls, s.line.texts), (Ims::On, CallWay::VoLte, true));
@@ -706,6 +787,105 @@ mod tests {
         s.want(Wanted { data_abroad: true, ..ALL });
         let sent = reply(&mut s, 1, "", &|_, _| None);
         assert_eq!((sent[0].clone(), sent[1].0, sent.len()), ((sit::DATA_ALLOWED, vec![1, 1]), sit::DATA_START, 2));
+    }
+
+    /// The modem sees every network and joins none until it has the profile.
+    #[test]
+    fn the_carriers_profile_comes_first() {
+        let start = || Stack { profiles: |imsi| imsi.starts_with("20801").then_some([7; 20]), ..Stack::new(0, ALL) };
+        let mut s = start();
+        let sent = run(&mut s, 0, FRANCE);
+        assert!(sent.contains(&sit::PROFILE) && !sent.contains(&sit::POWER), "{sent:04x?}");
+        event(&mut s, sit::PROFILE_DONE, &[1, 0, 0, 0, 0, 0, 0, 0]);
+        let sent = run(&mut s, 1, "");
+        assert!(sent.contains(&sit::POWER) && !sent.contains(&sit::PROFILE) && s.line.connection.is_some());
+        // The radio is on already: off and on.
+        let mut s = start();
+        reply(&mut s, 0, FRANCE, &|id, _| (id == sit::POWER_STATE).then(|| (0, vec![2, 0, 0, 0])));
+        event(&mut s, sit::PROFILE_DONE, &[1, 0, 0, 0, 0, 0, 0, 0]);
+        let power: Vec<u8> = reply(&mut s, 1, "", &|_, _| None).into_iter().filter(|(id, _)| *id == sit::POWER).map(|(_, a)| a[0]).collect();
+        assert_eq!(power, [1, 2]);
+        // On a network it's left alone.
+        let mut s = start();
+        assert!(!ids(reply(&mut s, 1, FRANCE, &|id, _| (id == sit::POWER_STATE).then(|| (0, vec![2, 0, 0, 0])))).contains(&sit::PROFILE));
+        // Refused, or never done: the radio starts all the same.
+        let mut s = start();
+        assert!(ids(reply(&mut s, 1, FRANCE, &|id, _| (id == sit::PROFILE).then(|| (2, vec![])))).contains(&sit::POWER));
+        let mut s = start();
+        run(&mut s, 1, FRANCE);
+        s.tick(Duration::from_secs(30));
+        assert!(run(&mut s, 1, "").contains(&sit::POWER));
+    }
+
+    #[test]
+    fn no_5g_before_the_modem_has_its_files() {
+        let given = Arc::new(AtomicBool::new(false));
+        let mut s = Stack::new(0, ALL).choosing(|_| None, given.clone());
+        let nr = |sent: Vec<(u16, Vec<u8>)>| sent.into_iter().filter(|(id, _)| *id == sit::NR_MODE).map(|(_, a)| a[0]).collect::<Vec<_>>();
+        assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
+        given.store(true, Ordering::Relaxed);
+        for _ in 0..2 { s.tick(Duration::from_secs(9)) }
+        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
+        // The other SIM stays without it.
+        let mut s = Stack::new(0, Wanted { data: false, ..ALL }).choosing(|_| None, given);
+        assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
+        s.tick(Duration::from_secs(9));
+        assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty());
+    }
+
+    #[test]
+    fn the_next_access_point_when_one_is_refused() {
+        let mut s = Stack::new(0, ALL);
+        let v6 = |id: u8| { let mut c = connection(id, 0); c[4] = 2; c[5..9].fill(0); c[9] = 0x20; c[24] = 1; c[0x1a..0x1e].fill(0); c[0x1e] = 0x20; c[0x2d] = 0x53; c };
+        let asked = std::cell::RefCell::new(vec![]);
+        let special = |id: u16, a: &[u8]| (id == sit::DATA_START && a[0] == INTERNET).then(|| {
+            let name = String::from_utf8_lossy(&a[4..].split(|b| *b == 0).next().unwrap()).into_owned();
+            let good = name.starts_with("ebouyg");
+            asked.borrow_mut().push((name, a[0xda - 12]));
+            (0, if good { v6(1) } else { connection(1, 133) })
+        });
+        for second in 0..3 { s.tick(Duration::from_secs(second)); reply(&mut s, 1, "208200000000001", &special); }
+        assert_eq!(*asked.borrow(), [("mmsbouygtel.com".to_string(), 2), ("ebouygtel.com".to_string(), 2)]);
+        let c = s.line.connection.unwrap();
+        assert_eq!((c.address, c.address6.map(|a| a.segments()[7]), c.dns.len(), c.dns[0].is_ipv6()), (None, Some(1), 1, true));
+    }
+
+    #[test]
+    fn a_pin_goes_once() {
+        let mut s = Stack::new(0, ALL);
+        let mut locked = sim(2);
+        locked[3 + 59] = 3;
+        let mut wrong = locked.clone();
+        wrong[3 + 59] = 2;
+        reply(&mut s, 0, "", &|id, _| (id == sit::SIM_STATUS).then(|| (0, locked.clone())));
+        assert_eq!((s.line.sim, s.line.pin_tries), (Sim::Pin, Some(3)));
+        s.tell(Ask::Pin("1234".into()));
+        let sent = reply(&mut s, 0, "", &|id, _| match id { sit::SIM_PIN => Some((3, vec![])), sit::SIM_STATUS => Some((0, wrong.clone())), _ => None });
+        assert_eq!((&sent[0].1[..9], sent[0].1.len()), (&b"\x041234\0\0\0\0"[..], 26));
+        assert!(s.heard.pop() == Some(Heard::Pin(Sent::Refused)) && s.line.pin_tries == Some(2));
+        for second in 0..200 { s.tick(Duration::from_secs(second)); assert!(!run(&mut s, 0, "").contains(&sit::SIM_PIN)) }
+        // Without an answer neither.
+        s.tell(Ask::Pin("1234".into()));
+        while s.next().is_some() {}
+        s.tick(Duration::from_secs(300));
+        assert!(s.heard.pop() == Some(Heard::Pin(Sent::Unknown)) && !run(&mut s, 0, "").contains(&sit::SIM_PIN));
+        assert!(!s.log.join(" ").contains("1234"), "never in the log");
+    }
+
+    #[test]
+    fn a_radio_that_is_on_is_left_alone() {
+        let mut s = Stack::new(0, ALL);
+        let asks = std::cell::Cell::new(0);
+        for second in 0..60 {
+            s.tick(Duration::from_secs(second));
+            reply(&mut s, 1, "", &|id, _| match id {
+                sit::POWER => { asks.set(asks.get() + 1); Some((2, vec![])) }
+                sit::POWER_STATE => Some((0, vec![if asks.get() > 0 { 2 } else { 1 }, 0, 0, 0])),
+                sit::SIM_STATUS => Some((0, vec![0, 0, 0])),
+                _ => None,
+            });
+        }
+        assert_eq!((asks.get(), s.line.radio), (1, Some(true)));
     }
 
     #[test]
@@ -888,14 +1068,12 @@ mod tests {
                 s.log.clear();
             }
         }
-        // A refused connection is tried again later and later; one that only
-        // has IPv6 is let go.
+        // A refused connection is tried again later and later.
         let mut s = Stack::new(0, ALL);
         reply(&mut s, 1, FRANCE, &|id, a| (id == sit::DATA_START).then(|| (0, connection(a[0], 33))));
         assert_eq!(s.internet, Link { state: State::Again(Duration::from_secs(5)), failures: 1 });
         s.tick(Duration::from_secs(5));
-        let sent = ids(reply(&mut s, 1, "", &|id, a| (id == sit::DATA_START).then(|| (0, { let mut c = connection(a[0], 0); c[4] = 2; c }))));
-        assert!(sent.contains(&sit::DATA_END));
+        reply(&mut s, 1, "", &|id, a| (id == sit::DATA_START).then(|| (0, connection(a[0], 33))));
         assert_eq!(s.internet, Link { state: State::Again(Duration::from_secs(15)), failures: 2 });
         // No answer: it may still start, so it's ended.
         let mut s = on();

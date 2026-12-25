@@ -65,7 +65,6 @@ pub enum Event {
     Zones(Vec<String>),
 }
 
-const DATA_UNIT: &str = "omamobile-sit-data.service";
 const BLUETOOTH: [&str; 4] = ["org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered"];
 fn on_off(on: bool) -> &'static str { if on { "on" } else { "off" } }
 fn yes_no(on: bool) -> &'static str { if on { "yes" } else { "no" } }
@@ -133,7 +132,7 @@ fn set_bluetooth(on: bool) -> bool {
 }
 
 fn set_data(on: bool, s: &State) -> bool {
-    if s.cell.is_some() { run(("AZULEJO_SIT_TOOL", "omamobile-sit"), &["data", on_off(on)]).is_some() }
+    if s.cell.is_some() { modem::data(on) }
     else { nmcli(&["radio", "wwan", on_off(on)]).is_some() }
 }
 
@@ -154,7 +153,7 @@ fn read(saved: &[wifi::Saved]) -> State {
     if s.plane && s.cell.as_ref().is_some_and(|c| c.radio == Some(true)) && modem::radio(false) { s.cell = modem::read() }
     if let (Some(devices), Some(radio)) = (nmcli(&["-t", "-f", "TYPE", "device"]), nmcli(&["-t", "-f", "WIFI,WWAN", "radio"])) { (s.wifi, s.data) = radios(&devices, &radio) }
     if s.wifi == Some(true) { s.networks = wifi::list(saved) }
-    if s.cell.is_some() { s.data = Some(run(("AZULEJO_SYSTEMCTL", "systemctl"), &["is-active", DATA_UNIT]).is_some()) }
+    if let Some(cell) = &s.cell { s.data = cell.data }
     let [name, path, interface, property] = BLUETOOTH;
     s.bluetooth = busctl(&["get-property", name, path, interface, property]).map(|p| p.trim() == "b true");
     s.light = backlight().and_then(|d| Some(number(&d, "brightness")? as f32 / number(&d, "max_brightness")? as f32));

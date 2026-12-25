@@ -11,7 +11,9 @@ for AzulejoOS and are under its own licence.
 
 The base/ folder is from Omamobile (https://github.com/omamobile/omamobile),
 Copyright (c) 2026 Derek Ross and Omamobile contributors, mostly under the MIT
-License; base/README.md lists the licence of each part.
+License; base/README.md lists the licence of each part. How the modem asks for
+its 5G files (crates/modem/src/shannon/abilities.rs) was found by two of them,
+H0R1Z0N and gussieIsASuccessfulWarlock, in changes 1189 and 1375 there.
 
 site/open-sans.woff2 is Open Sans, Copyright 2020 The Open Sans Project Authors
 (https://github.com/googlefonts/opensans), under the SIL Open Font License 1.1

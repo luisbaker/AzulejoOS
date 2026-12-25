@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 //! The Shannon modem of the Pixel 7 Pro: two channels, one for each SIM.
 
+mod abilities;
 mod ims;
 mod isim;
+mod profile;
 mod sit;
 mod stack;
 
@@ -13,7 +15,7 @@ use stack::Stack;
 
 pub const KIND: Kind = Kind {
     name: "shannon", channels: &["/dev/umts_ipc0", "/dev/umts_ipc1"],
-    up: ("/dev/umts_boot0", 0x6f27, 4), start: |start| Box::new(Shannon::new(start)),
+    up: ("/dev/umts_boot0", 0x6f27, 4), files: Some(("/dev/oem_ipc1", abilities::answer)), start: |start| Box::new(Shannon::new(start)),
 };
 
 struct Shannon { stacks: Vec<Stack>, log: Vec<String> }
@@ -21,7 +23,7 @@ struct Shannon { stacks: Vec<Stack>, log: Vec<String> }
 impl Shannon {
     fn new(start: Start) -> Shannon {
         let wanted = Wanted { radio: start.radio, data: false, data_abroad: false };
-        let mut stacks: Vec<Stack> = (0..start.channels as u32).map(|i| Stack::new(start.seed.wrapping_add(i << 24), wanted)).collect();
+        let mut stacks: Vec<Stack> = (0..start.channels as u32).map(|i| Stack::new(start.seed.wrapping_add(i << 24), wanted).choosing(profile::find, start.files_given.clone())).collect();
         // The first also takes what is for the whole modem. Not how many
         // SIMs: whether there's more than one.
         stacks[0].ask(sit::STACKS, vec![(start.channels > 1) as u8]);

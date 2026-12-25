@@ -23,7 +23,7 @@ mapfile -t packages < <(sed 's/#.*//' /src/system/packages | tr -s ' ' '\n' | gr
 # Boot files are the recovery's, so the base's writer of them isn't needed.
 pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" --assume-installed omamobile-boot-update=1 \
   --assume-installed "omamobile-gnss=$(cat /src/base/packages/omamobile-gnss/version)"
-for p in omamobile-device-cheetah omamobile-keyring mesa wlrctl omamobile-modem omamobile-modem-sit lpac; do
+for p in omamobile-device-cheetah omamobile-keyring mesa wlrctl omamobile-modem lpac; do
   grep -q '^AzulejoOS <' < <(pacman -r "$T" -Qi "$p" | sed -n 's/^Packager *: //p') || { echo "::error::$p isn't our own build"; exit 1; }
 done
 got=$(cat "$T/usr/share/omamobile/linux/kernel.release")
@@ -45,10 +45,7 @@ v=$T/usr/lib/omamobile-vendor
 install -Dm755 -t "$v" /src/base/packages/omamobile-gnss/lib/omamobile-vendor-chroot
 install -Dm644 -t "$v" /packages/omamobile-fp-shim.so
 bash -n "$v/omamobile-vendor-chroot"
-# Data abroad can cost a lot: off until the owner turns it on.
-sed -i 's/^roaming = yes$/roaming = no/' "$T/etc/omamobile/modem-sit.conf"
-grep -qx "roaming = no" "$T/etc/omamobile/modem-sit.conf"
-systemd-analyze --root="$T" verify omamobile-modem.service omamobile-sitd.service || true
+systemd-analyze --root="$T" verify omamobile-modem.service || true
 done_
 
 step "The graphics chip's firmware"
@@ -83,12 +80,14 @@ for b in session screen firstboot firmware modem; do install -Dm755 "$f/bin/azul
 install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
 install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
 install -Dm755 /programs/azulejo-splash "$T/usr/bin/azulejo-splash"
+install -Dm755 /programs/azulejo-modemd "$T/usr/bin/azulejo-modemd"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
 install -Dm644 -t "$T/usr/share/polkit-1/rules.d" "$f"/polkit/*
 install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
 install -Dm644 "$f/debug/sshd_config" "$T/usr/lib/azulejo/debug/sshd_config"
+install -Dm644 "$f/network/modem.conf" "$T/usr/lib/NetworkManager/conf.d/90-azulejo-modem.conf"
 install -Dm644 "$f/network/azulejo.conf" "$T/usr/lib/systemd/network/20-usb-gadget.network.d/azulejo.conf"
 for app in /src/apps/*/; do
   to=$T/usr/lib/azulejo/apps/$(basename "$app")
@@ -110,7 +109,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-splash azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-splash azulejo-debug.socket
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }

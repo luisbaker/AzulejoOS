@@ -18,13 +18,11 @@ pub struct Apn {
 /// What the modem registers with, and what the internet and the network's
 /// own calls go through.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Access { pub attach: Apn, pub internet: Apn, pub ims: Option<Apn> }
-
-/// This system can't reach the old internet through IPv6 alone, so where the
-/// list has only that, both are asked for.
-fn with_ipv4(apn: Apn) -> Apn {
-    let both = |ip| if ip == 2 { 3 } else { ip };
-    Apn { ip: both(apn.ip), ip_abroad: both(apn.ip_abroad), ..apn }
+pub struct Access {
+    pub attach: Apn,
+    /// Never empty, the likeliest first: a SIM only for data often has one of its own.
+    pub internet: Vec<Apn>,
+    pub ims: Option<Apn>,
 }
 
 fn ip(text: &str) -> u8 { match text { "6" => 2, "46" => 3, _ => 1 } }
@@ -45,8 +43,8 @@ fn of(network: &str, imsi: &str) -> Option<Access> {
     // An entry for some subscribers goes before the one for everybody.
     found.sort_by_key(|(everybody, ..)| *everybody);
     let first = |use_: &str| found.iter().find(|(_, uses, _)| uses.contains(&use_)).map(|(.., apn)| *apn);
-    let internet = first("default")?;
-    Some(Access { attach: with_ipv4(first("ia").unwrap_or(internet)), internet: with_ipv4(internet), ims: first("ims") })
+    let internet: Vec<Apn> = found.iter().filter(|(_, uses, _)| uses.contains(&"default")).map(|(.., apn)| *apn).collect();
+    Some(Access { attach: first("ia").or(internet.first().copied())?, ims: first("ims"), internet: Some(internet).filter(|i| !i.is_empty())? })
 }
 
 /// By the start of the subscriber's number, whose network has 5 or 6 digits.
@@ -72,12 +70,13 @@ mod tests {
 
     #[test]
     fn networks() {
-        assert_eq!(find("208010000000001").unwrap().internet.name.split('.').next(), Some("orange"));
-        assert_eq!(find("901370000000001").unwrap().internet.name, "mobiledata");
-        assert_eq!(find("268010000000001").unwrap().internet.user, "vodafone");
+        assert_eq!(find("208010000000001").unwrap().internet[0].name.split('.').next(), Some("orange"));
+        assert_eq!(find("901370000000001").unwrap().internet[0].name, "mobiledata");
+        assert_eq!(find("268010000000001").unwrap().internet[0].user, "vodafone");
         let sfr = find("208100000000001").unwrap();
-        assert_eq!((sfr.ims.unwrap().name, sfr.internet.ip), ("ims", 3));
-        assert_eq!(find("208010000000001").unwrap().internet.ip, 3, "not IPv6 alone");
+        assert_eq!((sfr.ims.unwrap().name, sfr.internet[0].ip), ("ims", 3));
+        let bouygues = find("208200000000001").unwrap().internet;
+        assert_eq!(bouygues.iter().map(|a| (a.name, a.ip)).collect::<Vec<_>>(), [("mmsbouygtel.com", 2), ("ebouygtel.com", 2)], "phones', then data SIMs'");
         assert_eq!(find("901370000000001").unwrap().ims, None);
         assert_eq!(find("999990000000017"), None);
         assert_eq!((find(""), find("20801"), find("2080100000x")), (None, None, None));

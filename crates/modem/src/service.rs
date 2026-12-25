@@ -83,6 +83,8 @@ pub struct Service {
     store: Store,
     calls: Vec<Call>,
     sends: VecDeque<Send>,
+    /// The questions that wait for a SIM to take its PIN.
+    pins: Vec<(usize, u64)>,
     last: u64,
     now: Duration,
     /// Answers that were promised.
@@ -104,7 +106,7 @@ impl Service {
     pub fn new(saved: PathBuf, texts: PathBuf, start: impl FnOnce(bool) -> Box<dyn Modem>) -> io::Result<Service> {
         let (wanted, chosen_sim) = choices(&saved);
         Ok(Service {
-            modem: start(wanted.radio), wanted, chosen_sim, data_sim: None, saved, store: Store::open(texts)?, calls: vec![], sends: VecDeque::new(),
+            modem: start(wanted.radio), wanted, chosen_sim, data_sim: None, saved, store: Store::open(texts)?, calls: vec![], sends: VecDeque::new(), pins: vec![],
             last: store::now() * 1000, now: Duration::ZERO, replies: vec![], names: vec![], log: vec![],
         })
     }
@@ -206,6 +208,14 @@ impl Service {
                 }
             }
             Heard::TextSent(how) => self.text_sent(sim, how),
+            Heard::Pin(how) => {
+                let Some(at) = self.pins.iter().position(|p| p.0 == sim) else { return };
+                self.replies.push((self.pins.remove(at).1, match how {
+                    Sent::Yes => yes(json!({})),
+                    Sent::Refused => no("The SIM did not accept this PIN"),
+                    Sent::Unknown => no("The SIM did not answer; check its state before trying again"),
+                }));
+            }
             Heard::Resolve(name) => self.names.push((sim, name)),
         }
     }
@@ -245,7 +255,7 @@ impl Service {
             let on = place.reach.on_network();
             json!({
                 "present": true, "stage": "running", "radio": match l.radio { Some(true) => "on", Some(false) => "off", None => "unknown" },
-                "sim": { "state": l.sim.name() }, "registration": place.reach.name(), "state": if on { "registered" } else { "searching" },
+                "sim": { "state": l.sim.name(), "pin_tries": l.pin_tries }, "registration": place.reach.name(), "state": if on { "registered" } else { "searching" },
                 "network": place.network.name(), "tech": place.tech, "signal": if on { l.signal } else { 0 },
                 "plmn": l.plmn, "operator_name": l.operator, "operator": if l.operator.is_empty() { &l.plmn } else { &l.operator },
                 "data": l.connection.is_some(), "data_available": l.access,
@@ -290,6 +300,20 @@ impl Service {
                 let sim = match &asked["sim"] { Value::Null => None, n => Some(n.as_u64().filter(|n| (*n as usize) < self.modem.sims()).ok_or("There is no such SIM")? as usize) };
                 self.save(self.wanted, sim)?;
                 done
+            }
+            // Never kept: it's asked again after each start.
+            "sim-pin" => {
+                let sim = asked["sim"].as_u64().map(|n| n as usize).filter(|n| *n < self.modem.sims()).ok_or("There is no such SIM")?;
+                let pin = asked["pin"].as_str().filter(|p| (4..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit())).ok_or("A PIN has 4 to 8 digits")?;
+                let line = self.modem.line(sim);
+                if line.sim != Sim::Pin { return Err("This SIM does not want a PIN") }
+                if self.pins.iter().any(|p| p.0 == sim) { return Err("The SIM is still checking a PIN") }
+                // A wrong one now would lock the SIM until its PUK is typed.
+                if line.pin_tries.is_none_or(|n| n < 2) && asked["last"] != true { return Err("Only one try is left") }
+                let ticket = self.fresh();
+                self.pins.push((sim, ticket));
+                self.modem.ask(sim, Ask::Pin(pin.into()));
+                Ok(Answer::Later(ticket))
             }
             "dial" => self.dial(asked),
             "accept" => {
@@ -443,6 +467,8 @@ mod tests {
                     line.packet = Place { reach: Reach::Home, network: Network::G4With5, tech: "LTE" };
                     return;
                 }
+                "locked" => { (line.sim, line.pin_tries) = (Sim::Pin, Some(id())); return }
+                "pin" => Heard::Pin(if words[2] == "good" { Sent::Yes } else { Sent::Refused }),
                 "ring" => Heard::Ring { id: id(), number: words[3].into() },
                 "ringing" => call(CallState::RingingIn),
                 "active" => call(CallState::Active),
@@ -464,7 +490,7 @@ mod tests {
         fn data_sim(&mut self, sim: usize) { self.told.borrow_mut().push(format!("internet through {sim}")) }
         fn ask(&mut self, sim: usize, ask: Ask) {
             self.told.borrow_mut().push(match ask {
-                Ask::Dial(n) => format!("{sim} dial {n}"), Ask::Answer => format!("{sim} answer"), Ask::HangUp(id) => format!("{sim} hang up {id}"),
+                Ask::Dial(n) => format!("{sim} dial {n}"), Ask::Pin(p) => format!("{sim} pin {p}"), Ask::Answer => format!("{sim} answer"), Ask::HangUp(id) => format!("{sim} hang up {id}"),
                 Ask::Tone(id, key) => format!("{sim} tone {id} {key}"), Ask::Text(pdu) => format!("{sim} text {}", pdu.len()),
                 Ask::Stored(t) => format!("{sim} stored {t}"), Ask::Resolved(a) => format!("{sim} resolved {}", a.len()), Ask::Reset => format!("{sim} reset"),
             });
@@ -508,7 +534,7 @@ mod tests {
     #[test]
     fn a_modem_is_chosen_by_what_is_there() {
         fn start(s: crate::modem::Start) -> Box<dyn Modem> { Box::new(Words { lines: vec![Line::default(); s.channels], ..Words::default() }) }
-        let kinds = [Kind { name: "first", channels: &["/a", "/b"], up: ("/up", 1, 2), start }, Kind { name: "words", channels: &["/c"], up: ("/up", 1, 2), start }];
+        let kinds = [Kind { name: "first", channels: &["/a", "/b"], up: ("/up", 1, 2), files: None, start }, Kind { name: "words", channels: &["/c"], up: ("/up", 1, 2), files: None, start }];
         assert_eq!(choose(&kinds, |p| p == "/c").map(|k| k.name), Some("words"));
         assert_eq!(choose(&kinds, |p| p != "/c").map(|k| k.name), Some("first"));
         assert!(choose(&kinds, |_| false).is_none());
@@ -539,6 +565,27 @@ mod tests {
         b.second = 10;
         b.step();
         assert!(b.told().contains(&"internet through 1".into()));
+    }
+
+    #[test]
+    fn a_pin_is_typed_by_the_owner() {
+        let mut b = Bench::ready();
+        b.told();
+        let pin = |pin: &str| json!({ "action": "sim-pin", "sim": 1, "pin": pin });
+        assert_eq!(b.error(pin("1234")), "This SIM does not want a PIN");
+        b.hear(&["1 locked 3"]);
+        for bad in ["", "123", "123456789", "12a4", "+123"] { assert_eq!(b.error(pin(bad)), "A PIN has 4 to 8 digits") }
+        b.service.ask(&pin("1234"));
+        assert_eq!(b.told(), ["1 pin 1234"]);
+        assert_eq!(b.error(pin("1234")), "The SIM is still checking a PIN");
+        b.hear(&["1 pin bad", "1 locked 1"]);
+        assert_eq!(b.reply()["ok"], false);
+        assert_eq!((b.error(pin("1234")).as_str(), b.told().len()), ("Only one try is left", 0));
+        let mut last = pin("4321");
+        last["last"] = json!(true);
+        b.service.ask(&last);
+        b.hear(&["1 pin good"]);
+        assert_eq!((b.reply()["ok"].clone(), b.told()), (json!(true), vec!["1 pin 4321".to_string()]));
     }
 
     #[test]

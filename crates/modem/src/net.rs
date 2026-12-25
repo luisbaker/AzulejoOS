@@ -2,21 +2,22 @@
 //! Puts the modem's internet connection on the phone: address, route behind
 //! Wi-Fi's, names. In its own thread, since proving that it works takes time.
 
-use std::{env, fs, net::Ipv4Addr, path::PathBuf, process::{Command, Stdio}, sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender}, thread::JoinHandle, time::{Duration, Instant}};
+use std::{env, fs, net::IpAddr, path::PathBuf, process::{Command, Stdio}, sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender}, thread::JoinHandle, time::{Duration, Instant}};
 
 use crate::modem::Connection;
 
 /// Wi-Fi's is 600: the lower one is used.
-const METRIC: &str = "700";
+const METRIC: u32 = 700;
 const LOOK: Duration = Duration::from_secs(5);
 const PROVE: Duration = Duration::from_secs(30);
 const PROOF: [&str; 2] = ["1.1.1.1", "8.8.8.8"];
+const PROOF6: [&str; 2] = ["2606:4700:4700::1111", "2001:4860:4860::8888"];
 
 /// Says only whether it worked: its words may have addresses in them.
 fn run(program: &str, args: &[&str]) -> bool {
     Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
 }
-fn proven(device: &str) -> bool { PROOF.iter().any(|to| run("ping", &["-n", "-c", "1", "-W", "3", "-I", device, to])) }
+fn proven(device: &str) -> bool { PROOF.iter().chain(&PROOF6).any(|to| run("ping", &["-n", "-c", "1", "-W", "3", "-I", device, to])) }
 fn folder() -> PathBuf { env::var_os("AZULEJO_MODEM_NET").map_or_else(|| "/sys/class/net".into(), PathBuf::from) }
 fn count(device: &str, which: &str) -> u64 {
     fs::read_to_string(folder().join(device).join("statistics").join(which)).ok().and_then(|t| t.trim().parse().ok()).unwrap_or(0)
@@ -24,15 +25,21 @@ fn count(device: &str, which: &str) -> u64 {
 fn has_address(device: &str) -> bool {
     Command::new("ip").args(["-4", "-o", "addr", "show", "dev", device]).output().is_ok_and(|o| !o.stdout.is_empty())
 }
-/// Whether something else, Wi-Fi as a rule, leads out.
-fn another_way(routes: &str, device: &str) -> bool {
-    routes.lines().skip(1).map(|l| l.split_whitespace().collect::<Vec<_>>()).any(|f| f.len() > 7 && f[0] != device && f[1] == "00000000" && f[7] == "00000000")
+/// The same for IPv6, in the kernel's other list.
+fn another_way6(routes: &str, device: &str) -> bool {
+    routes.lines().map(|l| l.split_whitespace().collect::<Vec<_>>()).any(|f| f.len() > 9 && f[0].bytes().all(|b| b == b'0') && f[1] == "00" && f[9] != device && f[9] != "lo" && u32::from_str_radix(f[5], 16).is_ok_and(|m| m < METRIC))
 }
-fn route(device: &str, on: bool) -> bool { run("ip", &["-4", "route", if on { "replace" } else { "del" }, "default", "dev", device, "metric", METRIC]) }
+/// Whether something else, Wi-Fi as a rule, leads out and goes first: a
+/// cable to a computer, which goes last, is no way out.
+fn another_way(routes: &str, device: &str) -> bool {
+    routes.lines().skip(1).map(|l| l.split_whitespace().collect::<Vec<_>>()).any(|f| f.len() > 7 && f[0] != device && f[1] == "00000000" && f[7] == "00000000" && f[6].parse::<u32>().is_ok_and(|m| m < METRIC))
+}
+fn kind(address: &IpAddr) -> (&'static str, u8) { if address.is_ipv4() { ("-4", 32) } else { ("-6", 64) } }
+fn route(kind: &str, device: &str, on: bool) -> bool { run("ip", &[kind, "route", if on { "replace" } else { "del" }, "default", "dev", device, "metric", &METRIC.to_string()]) }
 
 struct Up {
     device: String,
-    address: Ipv4Addr,
+    addresses: Vec<IpAddr>,
     /// Whether names are asked through it first.
     names: Option<bool>,
     routed: bool,
@@ -43,14 +50,23 @@ struct Up {
 
 impl Up {
     fn new(connection: &Connection) -> Option<Up> {
-        let address = format!("{}/32", connection.address);
+        let addresses: Vec<IpAddr> = connection.address.map(IpAddr::V4).into_iter().chain(connection.address6.map(IpAddr::V6)).collect();
         let there = connection.devices.iter().enumerate().filter(|(i, d)| folder().join(d).exists() && (*i == 0 || !has_address(d)));
         for (_, device) in there {
-            let up = Up { device: device.clone(), address: connection.address, names: None, routed: true, bytes: (0, 0), looked: Instant::now() };
+            let up = Up { device: device.clone(), addresses: addresses.clone(), names: None, routed: true, bytes: (0, 0), looked: Instant::now() };
             // An earlier run may have left one.
             run("ip", &["-4", "addr", "flush", "dev", device]);
-            if run("ip", &["link", "set", device, "up"]) && run("ip", &["-4", "addr", "replace", &address, "dev", device]) && route(device, true) && proven(device) {
-                let servers: Vec<String> = connection.dns.iter().map(Ipv4Addr::to_string).collect();
+            run("ip", &["-6", "addr", "flush", "dev", device]);
+            let set = |address: &IpAddr| {
+                let (kind, size) = kind(address);
+                let whole = format!("{address}/{size}");
+                let mut asked = vec![kind, "addr", "replace", &whole, "dev", device];
+                // It's the modem's own; nobody else is on the line.
+                if address.is_ipv6() { asked.push("nodad") }
+                run("ip", &asked) && route(kind, device, true)
+            };
+            if run("ip", &["link", "set", device, "up"]) && addresses.iter().all(set) && proven(device) {
+                let servers: Vec<String> = connection.dns.iter().filter(|s| addresses.iter().any(|a| a.is_ipv4() == s.is_ipv4())).map(IpAddr::to_string).collect();
                 if !servers.is_empty() { run("resolvectl", &[&["dns", device], &servers.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat()); }
                 return Some(up);
             }
@@ -59,15 +75,21 @@ impl Up {
         None
     }
 
+    fn route(&self, on: bool) -> bool { self.addresses.iter().map(|a| route(kind(a).0, &self.device, on)).fold(true, |all, one| all && one) }
+
     fn down(self) {
         if self.names.is_some() { run("resolvectl", &["revert", &self.device]); }
-        if self.routed { route(&self.device, false); }
-        run("ip", &["-4", "addr", "del", &format!("{}/32", self.address), "dev", &self.device]);
+        if self.routed { self.route(false); }
+        for address in &self.addresses {
+            let (kind, size) = kind(address);
+            run("ip", &[kind, "addr", "del", &format!("{address}/{size}"), "dev", &self.device]);
+        }
         run("ip", &["link", "set", &self.device, "down"]);
     }
 
     fn look(&mut self) {
-        let other = another_way(&fs::read_to_string("/proc/net/route").unwrap_or_default(), &self.device);
+        let read = |path: &str| fs::read_to_string(path).unwrap_or_default();
+        let other = another_way(&read("/proc/net/route"), &self.device) || another_way6(&read("/proc/net/ipv6_route"), &self.device);
         if self.names != Some(!other) {
             run("resolvectl", &["default-route", &self.device, if other { "no" } else { "yes" }]);
             self.names = Some(!other);
@@ -81,9 +103,9 @@ impl Up {
         // could go another way. The only way out stays, dead or not.
         if self.routed && silent && other && !proven(&self.device) {
             println!("the mobile internet is dead, its route goes");
-            route(&self.device, false);
+            self.route(false);
             self.routed = false;
-        } else if !self.routed && (!other || proven(&self.device)) { self.routed = route(&self.device, true) }
+        } else if !self.routed && (!other || proven(&self.device)) { self.routed = self.route(true) }
     }
 }
 
@@ -154,6 +176,12 @@ mod tests {
         let line = |device: &str, to: &str| format!("{device}\t{to}\t0100A8C0\t0003\t0\t0\t600\t{}\t0\t0\t0\n", if to == "00000000" { to } else { "00FFFFFF" });
         assert!(another_way(&[head, &line("wlan0", "00000000")].concat(), "rmnet0"));
         assert!(!another_way(&[head, &line("rmnet0", "00000000"), &line("wlan0", "0000A8C0")].concat(), "rmnet0"));
+        assert!(!another_way(&[head, &line("usb0", "00000000").replace("\t600\t", "\t2000\t")].concat(), "rmnet0"));
         assert!(!another_way("", "rmnet0"));
+        let none = "0".repeat(32);
+        let line = |device: &str, to: &str, size: &str| format!("{to} {size} {none} 00 {none} 00000258 00000001 00000000 00000001 {device:>8}\n");
+        assert!(another_way6(&line("wlan0", &none, "00"), "rmnet0"));
+        assert!(!another_way6(&line("usb0", &none, "00").replace("00000258", "000007d0"), "rmnet0"));
+        assert!(!another_way6(&[line("rmnet0", &none, "00"), line("lo", &none, "00"), line("wlan0", &format!("fe80{}", "0".repeat(28)), "40")].concat(), "rmnet0"));
     }
 }

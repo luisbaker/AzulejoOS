@@ -3,7 +3,7 @@
 //! waits for nothing: it is given what its channels say and says what to
 //! write to them, so that its order can be tested without a phone.
 
-use std::{net::{Ipv4Addr, Ipv6Addr}, time::Duration};
+use std::{net::{IpAddr, Ipv4Addr, Ipv6Addr}, sync::{atomic::AtomicBool, Arc}, time::Duration};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Sim { #[default] Unknown, Absent, Starting, Pin, Puk, NetworkLocked, Ready, Broken }
@@ -79,8 +79,10 @@ pub struct Place { pub reach: Reach, pub network: Network, pub tech: &'static st
 pub struct Connection {
     /// The network devices that may carry it, the likeliest first.
     pub devices: Vec<String>,
-    pub address: Ipv4Addr,
-    pub dns: Vec<Ipv4Addr>,
+    /// One of them, or both.
+    pub address: Option<Ipv4Addr>,
+    pub address6: Option<Ipv6Addr>,
+    pub dns: Vec<IpAddr>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -90,6 +92,8 @@ pub enum Ims { #[default] Off, Trying, On, Failed }
 #[derive(Clone, Default, PartialEq)]
 pub struct Line {
     pub sim: Sim,
+    /// How many wrong PINs the SIM still takes, when it wants one.
+    pub pin_tries: Option<u8>,
     pub radio: Option<bool>,
     pub packet: Place,
     pub voice: Place,
@@ -121,6 +125,8 @@ pub enum CallState { Active, Held, Dialing, RingingOut, RingingIn, Waiting, Ende
 #[derive(Clone, PartialEq)]
 pub enum Ask {
     Dial(String),
+    /// The SIM's PIN, as the owner typed it: once, never again by itself.
+    Pin(String),
     Answer,
     HangUp(u8),
     Tone(u8, char),
@@ -149,6 +155,7 @@ pub enum Heard {
     /// `pdu` there's nothing to keep.
     Text { ticket: u16, pdu: Option<Vec<u8>> },
     TextSent(Sent),
+    Pin(Sent),
     /// A name of the network that only the phone can look up.
     Resolve(String),
 }
@@ -182,6 +189,8 @@ pub struct Start {
     /// Differs between runs, so that a late answer to an earlier one is known.
     pub seed: u32,
     pub radio: bool,
+    /// Whether the modem got the files that it asks for.
+    pub files_given: Arc<AtomicBool>,
 }
 
 /// A kind of modem, and how to know it.
@@ -190,6 +199,9 @@ pub struct Kind {
     pub channels: &'static [&'static str],
     /// The device, request and answer that say that the modem is up.
     pub up: (&'static str, u32, i32),
+    /// Where it asks for files as it starts, and what to say to it: the
+    /// messages, and whether they are a whole file.
+    pub files: Option<(&'static str, fn(&[u8]) -> (Vec<Vec<u8>>, bool))>,
     pub start: fn(Start) -> Box<dyn Modem>,
 }
 

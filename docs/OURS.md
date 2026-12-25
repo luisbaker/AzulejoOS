@@ -14,7 +14,7 @@ It happens **piece by piece**. Each piece is replaced only when ours does the jo
 | Recovery, partitions, installing, Wi-Fi in the recovery | **ours** | |
 | Start-up animation | **ours**, not yet seen on a phone | Try it |
 | Taking the phone's own firmware from its partitions | **ours** | |
-| Modem service: SIM, network, data, texts, calls | built here, in Python | Ours is written in Rust ([`crates/modem`](../crates/modem)). It has to get on a network first |
+| Modem service: SIM, network, data, texts, calls | **ours**, in Rust ([`crates/modem`](../crates/modem)) | Texts and calls proven on a network |
 | Starting the modem's chip | built here | Rewrite in Rust, and faster |
 | eSIM | built here, with `lpac` | Carry its commands in our modem service |
 | Phone's hardware support: USB, power key, Wi-Fi settings | built here | Move to `device/`, piece by piece |
@@ -27,7 +27,7 @@ It happens **piece by piece**. Each piece is replaced only when ours does the jo
 
 ## The order
 
-1. **Modem service.** Ours takes the old one's place in the image.
+1. ~~**Modem service.** Ours takes the old one's place in the image.~~ Done.
 2. **Kernel and boot images** from our own build. After this, making an image downloads nothing from Omamobile.
 3. **Starting the modem**, and the rest of the hardware support, in Rust.
 4. **Kernel source** in a place of ours, with each change kept small enough to be sent to the Linux kernel.

@@ -88,6 +88,7 @@ fn a_day_with_the_phone() {
     until("a route", || phone.called().contains("route replace default dev rmnet0 metric 700").then_some(()));
     until("names", || phone.called().contains("resolvectl dns rmnet0 192.0.2.53 192.0.2.54").then_some(()));
     assert!(phone.called().contains("addr replace 192.0.2.2/32 dev rmnet0"));
+    assert!(phone.called().contains("-6 addr replace 2001:db8::2/64 dev rmnet0 nodad") && phone.called().contains("-6 route replace default dev rmnet0"));
 
     // Out: dialled, answered, a tone, ended.
     let mut listening = phone.open(json!({ "action": "subscribe" }));
@@ -128,7 +129,7 @@ fn a_day_with_the_phone() {
     assert_eq!([mode("run/socket"), mode("run/state.json"), mode("saved/texts"), mode(&format!("saved/texts/{}.out", "a".repeat(32)))], [0o660, 0o644, 0o700, 0o600]);
 
     // Told to stop, it leaves nothing behind, a call neither.
-    until("the route again", || (phone.called().matches("route replace").count() == 2).then_some(()));
+    until("the route again", || (phone.called().matches("-4 route replace").count() == 2).then_some(()));
     phone.tell_modem("ring");
     until("a call", || phone.state().filter(|s| s["calls"][0]["state"] == "ringing-in"));
     assert!(Command::new("kill").arg(service.0.id().to_string()).status().unwrap().success());

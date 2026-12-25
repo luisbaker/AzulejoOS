@@ -47,14 +47,14 @@ jobs:
         include:
           - {name: hardware, packages: omamobile-keyring omamobile-device-cheetah wlrctl}
           - {name: graphics, packages: mesa}
-          - {name: modem, packages: omamobile-modem omamobile-modem-sit lpac}
+          - {name: modem, packages: omamobile-modem lpac}
     steps:
       - uses: actions/checkout@v4
       # Git's own sums of the folders these packages come from.
       - id: from
         run: |
           for p in ${{ matrix.packages }}; do git rev-parse "HEAD:base/packages/$p"; done > sums
-          git rev-parse HEAD:system/package HEAD:system/builder HEAD:base/tools/sit-sim >> sums
+          git rev-parse HEAD:system/package HEAD:system/builder >> sums
           echo "sum=$(sha256sum < sums | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: built
