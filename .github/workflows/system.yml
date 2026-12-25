@@ -62,7 +62,8 @@ jobs:
       - if: steps.built.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y systemd-container > /dev/null
-          sudo bash system/package packages ${{ matrix.packages }}
+          # The runner's own systemd must not reach the tests in there.
+          sudo env -u NOTIFY_SOCKET bash system/package packages ${{ matrix.packages }}
           sudo chown -R "$USER" packages
       # Kept at once: a later step that fails must not cost another build.
       - uses: actions/cache/save@v4

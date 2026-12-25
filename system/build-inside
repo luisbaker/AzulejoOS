@@ -45,6 +45,9 @@ v=$T/usr/lib/omamobile-vendor
 install -Dm755 -t "$v" /src/base/packages/omamobile-gnss/lib/omamobile-vendor-chroot
 install -Dm644 -t "$v" /packages/omamobile-fp-shim.so
 bash -n "$v/omamobile-vendor-chroot"
+# Data abroad can cost a lot: off until the owner turns it on.
+sed -i 's/^roaming = yes$/roaming = no/' "$T/etc/omamobile/modem-sit.conf"
+grep -qx "roaming = no" "$T/etc/omamobile/modem-sit.conf"
 systemd-analyze --root="$T" verify omamobile-modem.service omamobile-sitd.service || true
 done_
 
