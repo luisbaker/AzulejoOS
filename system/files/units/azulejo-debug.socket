@@ -1,0 +1,14 @@
+[Unit]
+Description=AzulejoOS: debugging over the USB cable
+Documentation=https://github.com/luisbaker/AzulejoOS/blob/main/docs/DEBUG.md
+# Without a key that the owner put there, nothing listens.
+ConditionFileNotEmpty=/home/.azulejo/debug/authorized_keys
+After=omamobile-usb-mac.service systemd-networkd.service
+[Socket]
+ListenStream=2222
+# Never over Wi-Fi or mobile data.
+BindToDevice=usb0
+Accept=yes
+MaxConnections=8
+[Install]
+WantedBy=multi-user.target

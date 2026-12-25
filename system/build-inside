@@ -38,6 +38,8 @@ install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
 install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
+install -Dm644 "$f/debug/sshd_config" "$T/usr/lib/azulejo/debug/sshd_config"
+install -Dm644 "$f/network/azulejo.conf" "$T/usr/lib/systemd/network/20-usb-gadget.network.d/azulejo.conf"
 for app in /src/apps/*/; do
   to=$T/usr/lib/azulejo/apps/$(basename "$app")
   exec=$(sed -n 's/^ *"exec": *"\(.*\)",*$/\1/p' "$app/azulejo.json")
@@ -58,10 +60,26 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot
-systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-debug.socket
+systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }
+done_
+
+step "Debugging: a known key gets in, another doesn't"
+cat > "$T/root/try" <<'EOF'
+set -euo pipefail
+d=/home/.azulejo/debug; mkdir -p -m 700 "${d%/*}" "$d"
+for k in host_key good bad; do ssh-keygen -q -t ed25519 -N "" -C "" -f "$d/$k"; done
+cp "$d/good.pub" "$d/authorized_keys"
+go() { ssh -F none -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o IdentitiesOnly=yes -o BatchMode=yes -i "$d/$1" \
+  -o ProxyCommand="/usr/bin/sshd -i -e -f /usr/lib/azulejo/debug/sshd_config" root@phone id -u; }
+[[ $(go good) == 0 ]]
+if go bad; then echo "a wrong key got in"; exit 1; fi
+EOF
+arch-chroot "$T" bash /root/try || { echo "::error::debugging over the cable"; exit 1; }
+rm -rf "$T/root/try" "$T/home/.azulejo"
+systemd-analyze --root="$T" verify azulejo-debug.socket azulejo-debug@.service || true
 done_
 
 step "Only what is needed"

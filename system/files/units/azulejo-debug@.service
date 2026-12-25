@@ -1,0 +1,8 @@
+[Unit]
+Description=AzulejoOS: a debugging connection
+[Service]
+ExecStartPre=/usr/bin/bash -c 'cd /home/.azulejo/debug && { [[ -s host_key ]] || ssh-keygen -q -t ed25519 -N "" -C "" -f host_key; }'
+ExecStart=-/usr/bin/sshd -i -e -f /usr/lib/azulejo/debug/sshd_config
+StandardInput=socket
+StandardError=journal
+KillMode=process

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Debugging over the USB cable: docs/DEBUG.md. Only for computers whose key the
+# owner put on the phone; no password ever opens it.
+HostKey /home/.azulejo/debug/host_key
+AuthorizedKeysFile /home/.azulejo/debug/authorized_keys
+AuthenticationMethods publickey
+PermitRootLogin prohibit-password
+AllowUsers root
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM yes
+AllowTcpForwarding no
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+X11Forwarding no
+PermitTunnel no
+Subsystem sftp internal-sftp
