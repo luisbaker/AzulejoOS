@@ -7,17 +7,17 @@
 AzulejoOS is its own system, built on Linux and made for **many phones**. It began on top of [Omamobile](https://github.com/omamobile/omamobile), and [piece by piece](docs/OURS.md) every part taken from there is being replaced with our own. *Azulejo* is Portuguese for a decorated tile.
 
 <p>
-  <img src="docs/images/start.png" width="19%" alt="Start screen with live tiles">
-  <img src="docs/images/edit.png" width="19%" alt="Moving and resizing tiles, and choosing the accent colour">
-  <img src="docs/images/apps.png" width="19%" alt="The alphabetical app list">
-  <img src="docs/images/call.png" width="19%" alt="A call in the Phone app">
-  <img src="docs/images/messages.png" width="19%" alt="A conversation in the Messages app">
+  <img src="site/img/start.png" width="19%" alt="Start screen with live tiles">
+  <img src="site/img/lock.png" width="19%" alt="The lock, with the time and how much is new">
+  <img src="site/img/panel.png" width="19%" alt="Quick settings and notifications">
+  <img src="site/img/messages.png" width="19%" alt="A conversation in the Messages app">
+  <img src="site/img/settings.png" width="19%" alt="Settings">
 </p>
 
-*The first version, in a PC simulator with made-up data. Pictures of the new one come with the image.*
+*The current version, drawn by its tests with example data.*
 
 > [!WARNING]
-> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Bluetooth, sound, mobile network and calls don't work in the AzulejoOS image yet.
+> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Sound, Bluetooth, mobile network and calls don't work on the phone yet.
 
 ## Where it stands
 
@@ -25,39 +25,36 @@ AzulejoOS is its own system, built on Linux and made for **many phones**. It beg
 
 **Works, on a real Pixel 7 Pro**
 
-- [x] The recovery, with screen and touch, in its own partitions and format
-- [x] Wi-Fi in the recovery
+- [x] The recovery, with screen, touch and Wi-Fi, in its own partitions and format
 - [x] Installing a system over USB from the browser, with its checksum verified
-- [x] AzulejoOS's own small image starts: start screen and touch
+- [x] AzulejoOS's own small image starts, with the new look: Start, tiles, status bar and touch
+- [x] Our own start-up animation draws on the phone's screen
+- [x] Wi-Fi in the system, with the time set from the internet
 - [x] Taking the Wi-Fi and modem firmware from the phone's own partitions
 - [x] The modem starts, and our own service reads the eSIM. **It doesn't get on a network yet**
 - [x] Saving the radio's partitions (IMEI and calibration) on the computer
 
 **Written and tested on a computer, next on the phone**
 
-- [ ] The new look: status bar, lock, quick settings, notifications and a full Settings
-- [ ] Our own start-up animation
-- [ ] Our own modem service: internet, texts and calls over 4G
+- [ ] Lock, quick settings, notifications and every page of Settings
+- [ ] Phone and Messages with a real network
+- [ ] Our modem service: internet, texts and calls over 4G
 - [ ] The kernel and its boot images, built by GitHub
 - [ ] Installing over Wi-Fi, with no cable or computer
 
-**Missing**
+## The complete system
 
-| Area | What |
+This is what AzulejoOS has to become: everything a phone does today, and what made Windows Phone special. All of it is still to do.
+
+| Stage | What is missing |
 | --- | --- |
-| First start | Language, Wi-Fi, name and PIN on the phone itself |
-| Connections | Bluetooth, mobile data on a real network, hotspot, NFC |
-| Phone | Real calls and texts in our image; SIM PIN; eSIM; networks outside the US; **emergency calls** |
-| Sound and camera | Speakers, microphone, volume keys, notification sounds, camera and gallery |
-| Interface | Task switcher, gestures, rotation, a picture on Start and the lock |
-| Apps | Clock with alarms, calculator, calendar, contacts, browser, files, music, email, maps, an app store |
-| Updates | Downloaded on the phone and installed by the recovery |
-| Security | Encrypted storage, a lock that no app can cover, permissions per app, signed images, backups |
-| APK apps | Through Waydroid |
-| Base | Starting with our own kernel, and [everything else that isn't ours yet](docs/OURS.md) |
-| Phones | Any other than the Pixel 7 Pro: [how to add one](docs/PORTING.md) |
+| **1. A phone you can carry** | A SIM on a network, sound and ringing, calls and texts on the phone, **emergency calls**, volume keys and vibration, SIM PIN, alarms, a battery that lasts the day, encrypted storage, setup on the first start |
+| **2. Every day** | Files, Photos and the camera, browser, clock, calculator, calendar, contacts, email, music, weather; copy and paste, switching between apps, Bluetooth, choosing the network by hand, eSIM management, updates, an app store with permissions |
+| **3. The Windows Phone soul** | People in one place, a picture on the lock and behind the tiles, tile folders, quiet hours, typing by sliding, a clock while the screen is off, kid's corner, the phone on a monitor |
+| **4. The rest of a modern phone** | 5G, VoNR and Wi-Fi calling, fingerprint, maps, hotspot, VPN, NFC, backups, screen reader, APK apps |
+| **Underneath** | Our own kernel in the image, [everything else that isn't ours yet](docs/OURS.md), and [more phones](docs/PORTING.md) |
 
-The details of each one are in the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the modem and the mobile network work: [docs/MODEM.md](docs/MODEM.md), and [docs/ESIM.md](docs/ESIM.md) for the eSIM.
+Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the modem and the mobile network work: [docs/MODEM.md](docs/MODEM.md), and [docs/ESIM.md](docs/ESIM.md) for the eSIM.
 
 ## What is here
 
@@ -97,7 +94,7 @@ cd sdk
 | --- | --- |
 | A Pixel 7 Pro | [Install it](docs/INSTALL.md), then [test it and say what happened](docs/TESTING.md) |
 | Another phone | [Adding a phone](docs/PORTING.md) |
-| Only a computer | "Missing" above, or [a piece to make our own](docs/OURS.md) |
+| Only a computer | Any line of [the road map](docs/ROADMAP.md), or [a piece to make our own](docs/OURS.md) |
 
 ## Tests
 
