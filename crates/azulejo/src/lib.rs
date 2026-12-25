@@ -22,7 +22,8 @@ pub fn simulated() -> bool { !cfg!(target_os = "linux") || std::env::args().any(
 
 /// Before the window is made: gives it the app's id, as its desktop entry has.
 pub fn set_app_id(id: &str) {
-    if let Err(e) = slint::set_xdg_app_id(id) {
+    // Slint keeps the name only once its way of drawing is chosen.
+    if let Err(e) = slint::BackendSelector::new().select().and_then(|()| slint::set_xdg_app_id(id)) {
         eprintln!("azulejo: {e}");
     }
 }
