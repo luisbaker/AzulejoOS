@@ -1,0 +1,10 @@
+[Unit]
+Description=AzulejoOS: the Wi-Fi and Bluetooth files of this phone
+After=local-fs.target
+Before=omamobile-wifi.service bluetooth.service
+ConditionPathExists=!/usr/lib/firmware/brcm/brcmfmac4389c1-pcie.google,gs201-cheetah.bin
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/azulejo-firmware
+[Install]
+WantedBy=multi-user.target

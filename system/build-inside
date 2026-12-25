@@ -30,11 +30,37 @@ got=$(cat "$T/usr/share/omamobile/linux/kernel.release")
 depmod -b "$T" -a "$RELEASE"
 done_
 
+step "The graphics chip's firmware"
+# One file of linux-firmware, which is hundreds of megabytes. Without it
+# everything is drawn by the processor.
+gpu=usr/lib/firmware/arm/mali/arch10.8/mali_csffw.bin
+pacman -Fy > /dev/null
+from=$(pacman -Fq "$gpu.zst" "$gpu.xz" "$gpu" 2>/dev/null | head -n 1 || true)
+[[ -n $from ]] || { echo "::error::no package has $gpu"; exit 1; }
+echo "from $from"
+pacman -Sddw --noconfirm --cachedir /var/cache/pacman/pkg "$from" > /dev/null
+mkdir -p /tmp/fw && tar -xf "$(ls -t /var/cache/pacman/pkg/"${from##*/}"-*.pkg.tar.* | grep -v '\.sig$' | head -n 1)" -C /tmp/fw
+found=$(find -L /tmp/fw -path "*/arch10.8/mali_csffw.bin*" -type f | head -n 1)
+mkdir -p "$T/${gpu%/*}"
+case $found in *.zst) zstd -dqc "$found" ;; *.xz) xz -dc "$found" ;; ?*) cat "$found" ;; esac > "$T/$gpu"
+[[ $(stat -c %s "$T/$gpu") -gt 100000 ]] || { echo "::error::$gpu is too small"; exit 1; }
+find /tmp/fw -iname '*mali*' -path '*licen*' -exec install -Dm644 -t "$T/usr/share/licenses/mali-firmware" {} +
+ls -l "$T/$gpu" "$T/usr/share/licenses/mali-firmware" || true
+done_
+
+step "Every program finds its libraries"
+missing=$(for p in labwc squeekboard swayidle wlrctl wlr-randr grim NetworkManager sshd; do
+  chroot "$T" /usr/bin/env LD_TRACE_LOADED_OBJECTS=1 "/usr/bin/$p" 2>/dev/null | sed -n "s/ => not found/ for $p/p"
+done)
+[[ -z $missing ]] || { echo "::error::missing: $missing"; exit 1; }
+done_
+
 step "AzulejoOS"
 f=/src/system/files
-for b in session screen firstboot; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
+for b in session screen firstboot firmware; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
 install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
 install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
+install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
 install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
@@ -60,7 +86,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-debug.socket
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }

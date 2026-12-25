@@ -7,11 +7,9 @@ export XDG_CURRENT_DESKTOP=azulejo XDG_SESSION_TYPE=wayland GTK_A11Y=none
 export WLR_NO_HARDWARE_CURSORS=1
 # The real display driver replaces the start-up one a few seconds into the boot.
 if [[ -z ${WLR_BACKENDS:-} ]]; then
-  for _ in $(seq 40); do
-    grep -qsx connected /sys/class/drm/card*-DSI-*/status && break
-    sleep 0.5
-  done
-  sleep 1
+  real() { local d; for d in /sys/class/drm/card[0-9]/device/driver; do [[ -e $d && $(readlink "$d") != */simple-framebuffer ]] && return; done; return 1; }
+  for _ in $(seq 80); do real && break; sleep 0.25; done
+  sleep 0.5
 fi
 gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true || true
 run() {

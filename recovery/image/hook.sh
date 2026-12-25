@@ -64,7 +64,8 @@ azulejo_main() {
     grep -qsx PARTNAME=userdata /sys/class/block/*/uevent && break
     sleep 0.5
   done
-  /azulejo/recovery wanted || azulejo_start
+  # "always": for work on the phone, made with --add. The menu starts the system.
+  [ -e /azulejo/always ] || /azulejo/recovery wanted || azulejo_start
   : > /run/azulejo-recovery
   while true; do
     /azulejo/recovery run; status=$?

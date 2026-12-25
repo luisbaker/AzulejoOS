@@ -94,6 +94,7 @@ jobs:
           key: apps-arm-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: apps-arm-
       - run: cargo build --release --workspace
+      - run: cargo build --release --manifest-path recovery/vendor/Cargo.toml --target-dir target
       # At once, so that a later step's failure doesn't lose it.
       - uses: actions/cache/save@v4
         if: steps.apps.outputs.cache-hit != 'true'

@@ -1,0 +1,10 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copies the Wi-Fi and Bluetooth files from the phone's own Android partition,
+# which is only read. They are Google's and Broadcom's, so no image has them.
+set -euo pipefail
+for u in /sys/class/block/*/uevent; do
+  grep -qx PARTNAME=super "$u" && super=/dev/$(basename "$(dirname "$u")") && break
+done
+[[ -b ${super:-} ]] || { echo "this phone has no Android partition"; exit 1; }
+exec /usr/lib/azulejo/vendor "$super" /usr/lib/firmware

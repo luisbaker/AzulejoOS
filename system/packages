@@ -7,7 +7,7 @@ networkmanager wpa_supplicant wireless-regdb
 # The phone's kernel, drivers and hardware services, from Omamobile
 linux-omamobile omamobile-device-cheetah mesa
 # The screen: windows, keyboard, timeout, text
-labwc wlr-randr wlrctl swayidle squeekboard dconf gsettings-desktop-schemas
+labwc wlr-randr wlrctl swayidle squeekboard libbsd dconf gsettings-desktop-schemas
 fontconfig libxkbcommon ttf-opensans
 # Debugging over the cable, off until the owner allows a computer: docs/DEBUG.md
 openssh grim
