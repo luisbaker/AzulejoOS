@@ -3,6 +3,7 @@ name: recovery
 # tested on a phone: device/cheetah/README.md.
 on:
   push:
+    branches: ["**"]
     paths: ["recovery/**", ".github/workflows/recovery.yml"]
   pull_request:
     paths: ["recovery/**"]

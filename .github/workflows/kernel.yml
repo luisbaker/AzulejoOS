@@ -3,6 +3,7 @@ name: kernel
 # Nothing here has started on a phone: system/kernel/README.md.
 on:
   push:
+    branches: ["**"]
     paths:
       - "system/kernel/**"
       - "!system/kernel/README.md"

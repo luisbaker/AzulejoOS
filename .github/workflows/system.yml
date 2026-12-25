@@ -2,6 +2,7 @@ name: system
 # Builds AzulejoOS's image for the Pixel 7 Pro and starts it without a phone.
 on:
   push:
+    branches: ["**"]
     paths: ["system/**", "base/**", "shell/**", "apps/**", "crates/**", "Cargo.*", ".github/workflows/system.yml"]
   workflow_dispatch:
 permissions:

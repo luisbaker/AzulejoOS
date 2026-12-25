@@ -41,6 +41,8 @@ mk defconfig
 (cd "$tree" && scripts/kconfig/merge_config.sh -m -O "$obj" "$obj/.config" "$base/kernel/configs/omamobile.config"
   scripts/config --file "$obj/.config" --set-str LOCALVERSION -omamobile --enable LOCALVERSION_AUTO)
 mk olddefconfig
+mk syncconfig   # "kernelrelease" reads what this writes, not .config
+grep LOCALVERSION "$obj/.config"
 got=$(mk -s kernelrelease | tail -n 1)
 [[ $got == "$release" ]] || die "this would be ${got:-nothing}, not $release"
 cp "$obj/.config" "$out/config"
