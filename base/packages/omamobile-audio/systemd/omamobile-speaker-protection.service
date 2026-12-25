@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# The speaker amplifiers with Cirrus protection and the factory calibration
+# (device/cheetah/AOC-PLAN.md stage C8). Not enabled by the package: enable it
+# once C8 has passed by hand,
+#   systemctl enable omamobile-speaker-protection
+# Until then the amplifier driver stays blacklisted (modprobe.d/omamobile-audio.conf),
+# so there is no AoC sound card at boot. If a start hangs, the next boot leaves
+# the amplifiers off (see the script).
+#
+# Ordered before user sessions, so PipeWire probes the card once, after the
+# amplifiers are set up (the AoC is up about 5 s into boot; the timeout bounds
+# the wait).
+[Unit]
+Description=Speaker amplifiers with protection firmware and factory calibration (hang-safe)
+Requires=omamobile-aoc.service
+After=omamobile-aoc.service
+Wants=omamobile-speaker-watch.service
+Before=systemd-user-sessions.service
+# Here, not in the microphones' unit: when both are enabled, systemd drops the
+# start of the unit that is conflicted with, before any condition is checked.
+Conflicts=omamobile-audio-mics.service
+# The AoC's sound card on gs201 (181d0000) or gs101 (175d0000). Raven runs
+# stage media under protection (raven AUDIO-PLAN.md R6); c9 stays cheetah's
+# and earpiece mode cheetah's and panther's (C9_SYSTEMS, EAR_SYSTEMS in the
+# script).
+ConditionPathExists=|/sys/bus/platform/devices/181d0000.aoc
+ConditionPathExists=|/sys/bus/platform/devices/175d0000.aoc
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/omamobile/speaker.conf
+# start is also the recovery: with the driver already bound it rebinds both
+# amplifiers (a chip reset) before setting them up again
+ExecStart=/usr/bin/omamobile-speaker-protection start
+ExecStop=/usr/bin/omamobile-speaker-protection mute
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

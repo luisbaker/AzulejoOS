@@ -1,0 +1,23 @@
+[package]
+name = "azulejo"
+description = "The AzulejoOS app SDK: calls, texts, live tiles, storage and components"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+testing = ["dep:i-slint-backend-testing"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+i-slint-backend-testing = { version = "=1.19.1", optional = true }
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+slint.workspace = true
+tempfile.workspace = true
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "6"

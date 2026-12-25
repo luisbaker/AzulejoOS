@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "notes"
+msgstr "notas"
+
+msgid "all"
+msgstr "todas"
+
+msgid "No notes yet"
+msgstr "Ainda não há notas"
+
+msgid "new"
+msgstr "nova"
+
+msgid "note"
+msgstr "nota"
+
+msgid "write here"
+msgstr "escreve aqui"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "The note couldn't be saved"
+msgstr "Não foi possível guardar a nota"

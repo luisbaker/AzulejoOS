@@ -1,0 +1,29 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Makes the owner's account from the answers the recovery wrote, once.
+# The file is data, never run: KEY=value lines.
+set -euo pipefail
+conf=/etc/omamobile/firstboot.conf
+[[ -f $conf ]] || exit 0
+get() { sed -n "s/^$1=//p" "$conf" | head -n 1; }
+user=$(get USERNAME) hash=$(get PASSWORD_HASH) zone=$(get TIMEZONE)
+[[ $user =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || { echo "no usable name"; exit 1; }
+[[ $hash =~ ^\$6\$[./A-Za-z0-9\$=]+$ ]] || { echo "no usable PIN"; exit 1; }
+if ! id "$user" >/dev/null 2>&1; then
+  # A home from another system on this phone keeps its owner's number.
+  uid=()
+  if [[ -d /home/$user ]]; then
+    n=$(stat -c %u "/home/$user")
+    ((n >= 1000 && n < 60000)) && ! getent passwd "$n" >/dev/null && uid=(-u "$n")
+  fi
+  useradd -m -G wheel,audio,video,input -s /bin/bash "${uid[@]}" "$user"
+elif (($(id -u "$user") < 1000)); then
+  echo "$user is one of the system's own accounts"; exit 1
+fi
+printf '%s:%s\n' "$user" "$hash" | chpasswd -e
+[[ $zone != *..* && -f /usr/share/zoneinfo/$zone ]] && ln -sfn "/usr/share/zoneinfo/$zone" /etc/localtime
+echo azulejo > /etc/hostname
+systemctl enable "azulejo-session@$user.service"
+sync
+rm -f "$conf"
+systemctl start --no-block "azulejo-session@$user.service"

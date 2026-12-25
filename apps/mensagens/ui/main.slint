@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, MetroButton, Page, TextBox, Theme } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export global Bridge { callback refresh(); }
+export struct Conversation { id: string, name: string, body: string, at: string, unread: bool }
+export struct Bubble { body: string, at: string, mine: bool }
+export struct Person { name: string, number: string }
+
+export component MainWindow inherits AppWindow {
+    in property <[Conversation]> conversations;
+    in property <[Bubble]> bubbles;
+    in property <string> who;
+    in property <bool> group;
+    in property <[Person]> matches;
+    in-out property <string> draft;
+    in-out property <string> to;
+    in-out property <string> text;
+    in-out property <string> chosen;
+    callback open(string);
+    callback reply();
+    callback compose();
+    callback search(string);
+    callback send();
+    title: @tr("Messages");
+    // Pages: 0 the conversations, 1 one of them, 2 a new message.
+
+    if root.page == 0: Page {
+        app-title: @tr("messages"); title: @tr("conversations"); bar: true;
+        ListView { for c in root.conversations: ListRow { title: c.name; subtitle: c.body; detail: c.at; strong: c.unread; subtitle-color: c.unread ? Theme.accent.brighter(40%) : Theme.subtle; tapped => { root.open(c.id); } } }
+        if root.conversations.length == 0: Empty { text: @tr("No messages"); }
+    }
+    if root.page == 0: AppBar { AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.compose(); } } }
+
+    if root.page == 1: talk := Page {
+        app-title: @tr("messages"); title: root.who;
+        scroll := Flickable {
+            y: 0; height: talk.content-height - 82px;
+            content-width: self.width;
+            content-height: max(self.height, stack.preferred-height);
+            // Opens at the newest message, and follows new ones.
+            private property <length> bottom: self.height - self.content-height;
+            changed bottom => { self.content-y = self.bottom; }
+            init => { self.content-y = self.bottom; }
+            stack := VerticalLayout {
+                padding-left: Theme.margin; padding-right: Theme.margin; spacing: 10px; alignment: start;
+                for b in root.bubbles: HorizontalLayout {
+                    alignment: b.mine ? end : start;
+                    Rectangle {
+                        width: min(scroll.width * 0.78, max(90px, max(words.preferred-width, stamp.preferred-width) + 24px));
+                        height: words.preferred-height + 38px;
+                        background: b.mine ? Theme.accent.darker(50%) : Theme.accent;
+                        words := Text { x: 12px; y: 8px; width: parent.width - 24px; text: b.body; color: white; font-size: 18px; wrap: word-wrap; }
+                        stamp := Text { x: parent.width - self.width - 12px; y: talk.content-height - 24px; text: b.at; color: white; opacity: 0.8; font-size: 12px; }
+                    }
+                }
+            }
+        }
+        if root.group: Text { x: Theme.margin; y: talk.content-height - 44px; text: @tr("Replying to groups isn't possible here yet"); color: Theme.subtle; font-size: 15px; }
+        if !root.group: TextBox { x: Theme.margin; y: talk.content-height - 66px; width: parent.width - 2 * Theme.margin - 72px; placeholder: @tr("write a message"); text <=> root.draft; accepted => { root.reply(); } }
+        if !root.group: MetroButton { x: parent.width - Theme.margin - 64px; y: talk.content-height - 66px; width: 64px; glyph: Icons.send; label: @tr("send reply"); filled: true; tapped => { root.reply(); } }
+    }
+
+    if root.page == 2: Page {
+        app-title: @tr("messages"); title: @tr("new"); bar: true;
+        VerticalLayout {
+            y: 0; alignment: start; spacing: 12px;
+            HorizontalLayout { padding-left: Theme.margin; padding-right: Theme.margin; TextBox { placeholder: @tr("number or name"); text <=> root.to; edited => { root.chosen = ""; root.search(root.to); } } }
+            if root.chosen != "": HorizontalLayout { padding-left: Theme.margin; Text { text: root.chosen; color: Theme.subtle; } }
+            if root.chosen == "": VerticalLayout { for p in root.matches: ListRow { title: p.name; subtitle: p.number; tapped => { root.to = p.name; root.chosen = p.number; } } }
+            HorizontalLayout { padding-left: Theme.margin; padding-right: Theme.margin; TextBox { height: 160px; multiline: true; placeholder: @tr("message"); text <=> root.text; } }
+        }
+    }
+    if root.page == 2: AppBar { AppBarButton { glyph: Icons.send; text: @tr("send"); tapped => { root.send(); } } }
+}

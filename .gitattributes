@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.png binary
+*.gpg binary
+base/** -text

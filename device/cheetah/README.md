@@ -2,7 +2,19 @@
 
 Tensor G2 (gs201), 1440x3120, 480x1040 logical at scale 3. Omamobile's reference phone.
 
-**AzulejoOS hasn't run on this phone yet.** Fill in the last column when you try it, with the date and the Omamobile release.
+## The recovery, on a real phone (2026-12-25)
+
+| Check | Result |
+| --- | --- |
+| Starts from slot A; the same files are on slot B, which hasn't been started | works |
+| Screen, touch, and USB with the page on a Windows computer | works |
+| Radio backup: the 7 files are the same as on the phone | works |
+| Installing Omamobile's image 2026.11.24 and starting it | works |
+| Going back to the recovery after a system is installed; the second system | not tested |
+
+## AzulejoOS's own image
+
+**It hasn't run on this phone yet.** Fill in the last column when you try it, with the date.
 
 | Check | Omamobile 2026.11.24 says | With AzulejoOS |
 | --- | --- | --- |

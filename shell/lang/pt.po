@@ -1,0 +1,55 @@
+msgid ""
+msgstr ""
+"Language: pt\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "That's not the PIN"
+msgstr "Esse não é o PIN"
+
+msgid "Checking"
+msgstr "A verificar"
+
+msgid "Enter your PIN"
+msgstr "Escreve o teu PIN"
+
+msgid "Delete all"
+msgstr "Apagar tudo"
+
+msgid "Unlock"
+msgstr "Desbloquear"
+
+msgid "All apps"
+msgstr "Todas as apps"
+
+msgid "apps"
+msgstr "apps"
+
+msgid "Settings"
+msgstr "Definições"
+
+msgid "settings"
+msgstr "definições"
+
+msgid "Colour"
+msgstr "Cor"
+
+msgid "Colour {}"
+msgstr "Cor {}"
+
+msgid "Language"
+msgstr "Língua"
+
+msgid "Phone"
+msgstr "Telemóvel"
+
+msgid "Restart"
+msgstr "Reiniciar"
+
+msgid "Turn off"
+msgstr "Desligar"
+
+msgid "The app didn't open"
+msgstr "A app não abriu"
+
+msgid "Charging"
+msgstr "A carregar"

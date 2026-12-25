@@ -1,0 +1,11 @@
+# What the image holds; pacman adds what these need. Everything else stays out.
+# The base system
+bash coreutils util-linux systemd systemd-sysvcompat kmod e2fsprogs shadow
+grep sed gawk tar less iproute2 iputils tzdata polkit dbus
+# The network
+networkmanager wpa_supplicant wireless-regdb
+# The phone's kernel, drivers and hardware services, from Omamobile
+linux-omamobile omamobile-device-cheetah mesa
+# The screen: windows, keyboard, timeout, text
+labwc wlr-randr wlrctl swayidle squeekboard dconf gsettings-desktop-schemas
+fontconfig libxkbcommon ttf-opensans

@@ -1,0 +1,119 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "delete digit"
+msgstr "apagar número"
+
+msgid "call"
+msgstr "ligar"
+
+msgid "mute"
+msgstr "silêncio"
+
+msgid "speaker"
+msgstr "altifalante"
+
+msgid "keypad"
+msgstr "teclado"
+
+msgid "tone keypad"
+msgstr "teclado de tons"
+
+msgid "answer"
+msgstr "atender"
+
+msgid "decline"
+msgstr "recusar"
+
+msgid "hang up"
+msgstr "desligar"
+
+msgid "Phone"
+msgstr "Telefone"
+
+msgid "history"
+msgstr "histórico"
+
+msgid "people"
+msgstr "pessoas"
+
+msgid "No calls"
+msgstr "Sem chamadas"
+
+msgid "No contacts"
+msgstr "Sem contactos"
+
+msgid "no modem"
+msgstr "sem modem"
+
+msgid "no SIM"
+msgstr "sem SIM"
+
+msgid "SIM locked by a PIN"
+msgstr "SIM bloqueado por PIN"
+
+msgid "radio off"
+msgstr "rádio desligado"
+
+msgid "looking for a network"
+msgstr "à procura de rede"
+
+msgid "modem error"
+msgstr "erro no modem"
+
+msgid "dialling"
+msgstr "a marcar"
+
+msgid "ringing"
+msgstr "a chamar"
+
+msgid "incoming call"
+msgstr "a receber chamada"
+
+msgid "call waiting"
+msgstr "chamada em espera"
+
+msgid "on hold"
+msgstr "em pausa"
+
+msgid "in a call"
+msgstr "em chamada"
+
+msgid "missed"
+msgstr "não atendida"
+
+msgid "declined"
+msgstr "recusada"
+
+msgid "blocked"
+msgstr "bloqueada"
+
+msgid "incoming"
+msgstr "recebida"
+
+msgid "outgoing"
+msgstr "efetuada"
+
+msgid "no answer"
+msgstr "sem resposta"
+
+msgid "Private number"
+msgstr "Número privado"
+
+msgid "connected"
+msgstr "rede ligada"
+
+msgid "{} network"
+msgstr "rede {}"
+
+msgid "key {}"
+msgstr "tecla {}"
+
+msgid "tone {}"
+msgstr "tom {}"
+
+msgid "phone"
+msgstr "telefone"

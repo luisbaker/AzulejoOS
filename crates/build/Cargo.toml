@@ -1,0 +1,10 @@
+[package]
+name = "azulejo-build"
+description = "Compiles an app's Slint files with the AzulejoOS components"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+slint-build = "1.19"

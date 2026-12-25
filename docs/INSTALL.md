@@ -1,5 +1,7 @@
 # Installing on a Pixel 7 Pro
 
+> The way to install is now the [recovery](../recovery/README.md). What follows is for the first version, on top of Omamobile.
+
 **Nobody has done this yet.** The steps come from Omamobile's guide and this repository's code. Report what happens in an issue.
 
 ## Before you start

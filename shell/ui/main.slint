@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: MIT
+// The start screen: live tiles, all apps, settings, and the lock over them.
+import { Theme, App, Icons, Glyph, ListRow, MetroButton } from "@azulejo";
+export { Theme, App }
+
+export struct TileData {
+    id: string, name: string, icon: image,
+    count: int, title: string, body: string,
+}
+
+component Tile inherits Rectangle {
+    in property <TileData> data;
+    in property <bool> wide;
+    callback tapped();
+    background: Theme.accent;
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.data.name;
+    accessible-action-default => { root.tapped(); }
+    transform-scale: touch.pressed ? 0.95 : 1;
+    animate transform-scale { duration: 90ms; }
+    private property <bool> news: root.data.title != "";
+    if !root.news || !root.wide: Image {
+        width: 56px; height: 56px; image-fit: contain;
+        source: root.data.icon; colorize: white;
+    }
+    if root.news && root.wide: Text {
+        x: 14px; y: 12px; width: parent.width - 28px;
+        text: root.data.title; color: white; font-size: 24px; font-weight: 300; overflow: elide;
+    }
+    if root.news && root.wide: Text {
+        x: 14px; y: 46px; width: parent.width - 28px; height: parent.height - 84px;
+        text: root.data.body; color: white; font-size: 16px; wrap: word-wrap; overflow: elide;
+    }
+    Text { x: 12px; y: parent.height - 30px; text: root.data.name; color: white; font-size: 15px; }
+    if root.data.count > 0: Text {
+        x: parent.width - self.width - 12px; y: parent.height - 42px;
+        text: root.data.count; color: white; font-size: 28px; font-weight: 300;
+    }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+component Key inherits Rectangle {
+    in property <string> text;
+    in property <image> glyph;
+    in property <string> label: root.text;
+    callback tapped();
+    background: touch.pressed ? Theme.accent : #1f1f1f;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    if root.glyph.width > 0: Glyph { source: root.glyph; }
+    Text { text: root.text; color: white; font-size: 32px; font-weight: 300; }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+component Lock inherits Rectangle {
+    in property <string> time;
+    in property <string> date;
+    in property <string> status;
+    in-out property <bool> asking;
+    in-out property <string> pin;
+    in property <bool> wrong;
+    in property <bool> checking;
+    callback try(string);
+    background: black;
+    // Nothing under the lock is ever touched.
+    TouchArea {
+        moved => { if (self.pressed-y - self.mouse-y > 60px) { root.asking = true; } }
+        clicked => { root.asking = true; }
+    }
+    Rectangle {
+        width: 100%; height: 100%;
+        background: @linear-gradient(200deg, Theme.accent 0%, Theme.accent.darker(70%) 45%, black 80%);
+        opacity: 0.7;
+    }
+    Text { x: parent.width - self.width - Theme.margin; y: 10px; text: root.status; color: white; font-size: 15px; }
+    Text { x: 24px; y: root.asking ? 60px : parent.height - 270px; text: root.time; color: white; font-size: 96px; font-weight: 300; animate y { duration: 220ms; easing: ease-out; } }
+    Text { x: 28px; y: root.asking ? 176px : parent.height - 150px; text: root.date; color: white; font-size: 28px; font-weight: 300; animate y { duration: 220ms; easing: ease-out; } }
+    if root.asking: Rectangle {
+        y: parent.height - self.height;
+        height: 460px;
+        background: black;
+        Text {
+            y: 0px;
+            text: root.wrong ? @tr("That's not the PIN") : root.checking ? @tr("Checking") : @tr("Enter your PIN");
+            color: root.wrong ? Theme.danger : white; font-size: 18px;
+        }
+        HorizontalLayout {
+            y: 34px; height: 20px; alignment: center; spacing: 12px;
+            for i in root.pin.character-count: Rectangle { width: 14px; height: 14px; border-radius: 7px; background: white; }
+        }
+        for k[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9"]: Key {
+            x: 16px + mod(i, 3) * (parent.width - 24px) / 3;
+            y: 68px + floor(i / 3) * 94px;
+            width: (parent.width - 48px) / 3; height: 86px;
+            text: k;
+            tapped => { if (!root.checking) { root.pin += k; } }
+        }
+        Key {
+            x: 16px; y: 350px; width: (parent.width - 48px) / 3; height: 86px;
+            glyph: Icons.backspace; label: @tr("Delete all");
+            tapped => { root.pin = ""; }
+        }
+        Key {
+            x: 16px + (parent.width - 24px) / 3; y: 350px; width: (parent.width - 48px) / 3; height: 86px;
+            text: "0";
+            tapped => { if (!root.checking) { root.pin += "0"; } }
+        }
+        Key {
+            x: 16px + 2 * (parent.width - 24px) / 3; y: 350px; width: (parent.width - 48px) / 3; height: 86px;
+            glyph: Icons.check; label: @tr("Unlock");
+            tapped => { if (root.pin != "" && !root.checking) { root.try(root.pin); } }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    in property <[TileData]> tiles;
+    in property <string> time;
+    in property <string> date;
+    in property <string> day;
+    in property <string> status;
+    in property <string> version;
+    in-out property <bool> locked: true;
+    in-out property <bool> asking;
+    in-out property <string> pin;
+    in-out property <bool> wrong;
+    in-out property <bool> checking;
+    // 0 the tiles, 1 all apps, 2 the settings
+    in-out property <int> page;
+    in property <[color]> colours: [#0078D7, #1BA1E2, #00ABA9, #339933, #A4C400, #F09609, #E51400, #D80073, #A200FF, #825A2C];
+    in property <[string]> languages: ["English", "Português"];
+    in property <int> language;
+    callback launch(string);
+    callback try(string);
+    callback colour(color);
+    callback speak(int);
+    callback power(string);
+
+    title: "AzulejoOS";
+    preferred-width: 480px;
+    preferred-height: 1040px;
+    background: black;
+    default-font-family: Theme.font;
+    default-font-size: 17px;
+
+    private property <length> cell: (root.width - 2 * 12px - 8px) / 2;
+
+    // ---- the status bar
+    Text { x: Theme.margin; y: 8px; text: root.status; color: white; font-size: 14px; }
+    Text { x: parent.width - self.width - Theme.margin; y: 8px; text: root.time; color: white; font-size: 14px; }
+
+    swipe := SwipeGestureHandler {
+        y: 34px; height: parent.height - self.y;
+        handle-swipe-left: root.page < 1;
+        handle-swipe-right: root.page > 0;
+        swiped => { root.page = self.current-position.x < self.pressed-position.x ? 1 : 0; }
+
+        // ---- the tiles
+        start := Flickable {
+            x: root.page == 0 ? 0px : -root.width;
+            animate x { duration: 260ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
+            width: root.width; height: parent.height;
+            content-width: root.width;
+            content-height: max(self.height, 12px + (3 + ceil((root.tiles.length - 1) / 2)) * (root.cell + 8px) + 80px);
+            // The clock, as wide as the screen.
+            Rectangle {
+                x: 12px; y: 12px; width: 2 * root.cell + 8px; height: root.cell;
+                background: Theme.accent;
+                Text { x: 16px; y: 14px; text: root.time; color: white; font-size: 84px; font-weight: 300; }
+                Text { x: 18px; y: parent.height - 48px; text: root.date; color: white; font-size: 22px; font-weight: 300; }
+            }
+            for t[i] in root.tiles: Tile {
+                // The first is wide; the others go two by two.
+                x: 12px + (i == 0 ? 0px : mod(i - 1, 2) * (root.cell + 8px));
+                y: 12px + (i == 0 ? 1 : 2 + floor((i - 1) / 2)) * (root.cell + 8px);
+                width: i == 0 ? 2 * root.cell + 8px : root.cell;
+                height: root.cell;
+                wide: true;
+                data: t;
+                tapped => { root.launch(t.id); }
+            }
+            TouchArea {
+                x: root.width - 68px; y: start.content-height - 68px; width: 56px; height: 56px;
+                accessible-role: button;
+                accessible-label: @tr("All apps");
+                accessible-action-default => { root.page = 1; }
+                clicked => { root.page = 1; }
+                Rectangle { width: 42px; height: 42px; border-radius: 21px; border-width: 2px; border-color: white; Glyph { source: Icons.arrow; } }
+            }
+        }
+
+        // ---- all apps
+        Rectangle {
+            x: root.page == 1 ? 0px : root.page == 0 ? root.width : -root.width;
+            animate x { duration: 260ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
+            width: root.width; height: parent.height;
+            Text { x: Theme.margin; y: 6px; text: @tr("apps"); color: white; font-size: 48px; font-weight: 300; }
+            Flickable {
+                y: 84px; height: parent.height - self.y; width: parent.width;
+                content-width: self.width;
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    for t in root.tiles: Rectangle {
+                        height: 64px;
+                        accessible-role: button;
+                        accessible-label: t.name;
+                        accessible-action-default => { root.launch(t.id); }
+                        Rectangle { x: Theme.margin; width: 50px; height: 50px; background: Theme.accent; Image { width: 28px; height: 28px; image-fit: contain; source: t.icon; colorize: white; } }
+                        Text { x: 82px; text: t.name; color: white; font-size: 24px; font-weight: 300; }
+                        TouchArea { clicked => { root.launch(t.id); } }
+                    }
+                    Rectangle {
+                        height: 64px;
+                        accessible-role: button;
+                        accessible-label: @tr("Settings");
+                        accessible-action-default => { root.page = 2; }
+                        Rectangle { x: Theme.margin; width: 50px; height: 50px; background: Theme.accent; Glyph { source: Icons.settings; } }
+                        Text { x: 82px; text: @tr("Settings"); color: white; font-size: 24px; font-weight: 300; }
+                        TouchArea { clicked => { root.page = 2; } }
+                    }
+                }
+            }
+        }
+
+        // ---- settings
+        if root.page == 2: Rectangle {
+            width: root.width; height: parent.height;
+            background: black;
+            Text { x: Theme.margin; y: 6px; text: @tr("settings"); color: white; font-size: 48px; font-weight: 300; }
+            Text { x: Theme.margin; y: 92px; text: @tr("Colour"); color: Theme.subtle; }
+            for c[i] in root.colours: Rectangle {
+                x: Theme.margin + mod(i, 5) * 88px; y: 122px + floor(i / 5) * 88px;
+                width: 80px; height: 80px; background: c;
+                border-width: Theme.accent == c ? 3px : 0px; border-color: white;
+                accessible-role: button;
+                accessible-label: @tr("Colour {}", i + 1);
+                accessible-action-default => { root.colour(c); }
+                TouchArea { clicked => { root.colour(c); } }
+            }
+            Text { x: Theme.margin; y: 320px; text: @tr("Language"); color: Theme.subtle; }
+            for l[i] in root.languages: MetroButton {
+                x: Theme.margin + i * 176px; y: 350px; width: 168px;
+                text: l; on: root.language == i;
+                tapped => { root.speak(i); }
+            }
+            Text { x: Theme.margin; y: 430px; text: @tr("Phone"); color: Theme.subtle; }
+            MetroButton { x: Theme.margin; y: 460px; width: root.width - 2 * Theme.margin; text: @tr("Restart"); tapped => { root.power("reboot"); } }
+            MetroButton { x: Theme.margin; y: 520px; width: root.width - 2 * Theme.margin; text: @tr("Turn off"); tapped => { root.power("poweroff"); } }
+            Text { x: Theme.margin; y: 596px; width: root.width - 2 * Theme.margin; text: root.version; color: Theme.subtle; font-size: 14px; wrap: word-wrap; }
+        }
+    }
+
+    if App.saying: Rectangle {
+        y: 0px; height: 90px; background: Theme.accent;
+        Text { x: Theme.margin; width: parent.width - 2 * Theme.margin; text: App.said; color: white; wrap: word-wrap; }
+        Timer { interval: 5s; running: true; triggered => { App.saying = false; } }
+    }
+
+    if root.locked: Lock {
+        width: 100%; height: 100%;
+        time: root.time; date: root.date; status: root.status;
+        asking <=> root.asking; pin <=> root.pin;
+        wrong: root.wrong; checking: root.checking;
+        try(p) => { root.try(p); }
+    }
+}

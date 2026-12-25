@@ -1,7 +1,8 @@
 {
   "id": "azulejo.mensagens",
-  "name": "Mensagens",
-  "version": "0.1.0",
-  "main": "Main.qml",
+  "name": "Messages",
+  "names": { "pt": "Mensagens" },
+  "version": "0.2.0",
+  "exec": "azulejo-mensagens",
   "icon": "icon.svg"
 }

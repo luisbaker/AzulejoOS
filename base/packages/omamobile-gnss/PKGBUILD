@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Maintainer: Derek Ross <derekross@gmail.com>
+pkgname=omamobile-gnss
+pkgver=$(cat "${startdir:-.}/version")
+pkgrel=1
+pkgdesc="Omamobile GNSS for the Pixel 7 Pro: Broadcom's lhd/gpsd in a vendor chroot, NMEA to GeoClue on demand"
+arch=(aarch64)
+url="https://github.com/omamobile/omamobile"
+license=(MIT)
+depends=(bash python curl iproute2 util-linux coreutils systemd geoclue libnotify)
+optdepends=('gpsd: NMEA for gpsd clients through /run/omamobile-gnss/nmea-tty')
+backup=(etc/geoclue/conf.d/90-omamobile-gnss.conf etc/omamobile/gnss.conf)
+install=omamobile-gnss.install
+
+check() {
+  "$startdir/test/all"
+}
+
+package() {
+  "$startdir/install" "$pkgdir"
+}

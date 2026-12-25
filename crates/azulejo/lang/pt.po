@@ -1,0 +1,80 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Emergency calls (112, 911) don't work on this phone yet. Use another phone."
+msgstr "As chamadas de emergência (112, 911) ainda não funcionam neste telemóvel. Usa outro telemóvel."
+
+msgid "No modem or no SIM"
+msgstr "Sem modem ou sem SIM"
+
+msgid "Invalid number"
+msgstr "Número inválido"
+
+msgid "The call has already ended"
+msgstr "A chamada já terminou"
+
+msgid "It wasn't possible ({})"
+msgstr "Não foi possível ({})"
+
+msgid "Ana (example)"
+msgstr "Ana (exemplo)"
+
+msgid "Mum (example)"
+msgstr "Mãe (exemplo)"
+
+msgid "Rui (example)"
+msgstr "Rui (exemplo)"
+
+msgid "I've tried AzulejoOS"
+msgstr "Já experimentei o AzulejoOS"
+
+msgid "Does it have live tiles?"
+msgstr "E tem live tiles?"
+
+msgid "See you tomorrow!"
+msgstr "Até amanhã!"
+
+msgid "Jan"
+msgstr "jan"
+
+msgid "Feb"
+msgstr "fev"
+
+msgid "Mar"
+msgstr "mar"
+
+msgid "Apr"
+msgstr "abr"
+
+msgid "May"
+msgstr "mai"
+
+msgid "Jun"
+msgstr "jun"
+
+msgid "Jul"
+msgstr "jul"
+
+msgid "Aug"
+msgstr "ago"
+
+msgid "Sep"
+msgstr "set"
+
+msgid "Oct"
+msgstr "out"
+
+msgid "Nov"
+msgstr "nov"
+
+msgid "Dec"
+msgstr "dez"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Start"
+msgstr "Início"
