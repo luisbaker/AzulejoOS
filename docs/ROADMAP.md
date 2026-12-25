@@ -1,14 +1,14 @@
 # Road map
 
-The goal: everything people expect from an Android phone, with this interface. Hardware states come from Omamobile's documentation for release 2026.11.24. Nothing has been tested by this project on a phone.
+The goal: everything people expect from an Android phone, with this interface. Hardware states come from Omamobile's documentation for release 2026.11.24. On a real Pixel 7 Pro this project has tested the recovery, and installing and starting Omamobile's image with it (2026-12-25).
 
 **base**: works in Omamobile. **here**: made in AzulejoOS, tested on a PC only. **partly**: works with limits. **to do**. **no**: outside our control.
 
 ## Order of work
 
-1. **Start on a Pixel 7 Pro**: install Omamobile, then AzulejoOS, and fill in `device/cheetah/README.md`.
+1. **Start the AzulejoOS image on a Pixel 7 Pro** with the recovery, and fill in `device/cheetah/README.md`. The recovery itself is done.
 2. **Prove the SIM** on more networks: registration, call, text, data. The biggest risk.
-3. **An AzulejoOS image**: one download with the base, the interface and the apps, its own name at start-up and in About, and its own update channel.
+3. **One image that needs nothing else**: setup on the phone, Wi-Fi and sound without a computer, and updates into the other system.
 4. **The rest of the interface**: status bar, action centre, lock screen, settings.
 5. **Everyday apps**: clock with alarms, calculator, calendar, music, email.
 6. **Android apps** through Waydroid, as tiles.

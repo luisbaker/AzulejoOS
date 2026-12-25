@@ -1,6 +1,6 @@
 name: recovery
-# Builds the recovery and its image for the Pixel 7 Pro. Nothing here has been
-# proven on a phone: see recovery/README.md.
+# Builds the recovery and its image for the Pixel 7 Pro. What was
+# tested on a phone: device/cheetah/README.md.
 on:
   push:
     paths: ["recovery/**", ".github/workflows/recovery.yml"]
