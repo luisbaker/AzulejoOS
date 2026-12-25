@@ -12,3 +12,7 @@ for AzulejoOS and are under its own licence.
 The base/ folder is from Omamobile (https://github.com/omamobile/omamobile),
 Copyright (c) 2026 Derek Ross and Omamobile contributors, mostly under the MIT
 License; base/README.md lists the licence of each part.
+
+site/open-sans.woff2 is Open Sans, Copyright 2020 The Open Sans Project Authors
+(https://github.com/googlefonts/opensans), under the SIL Open Font License 1.1
+(https://openfontlicense.org).

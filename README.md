@@ -1,5 +1,7 @@
 # AzulejoOS
 
+**[The project's page](https://luisbaker.github.io/AzulejoOS/)**
+
 **A mobile operating system with live tiles, for everyday phones.** The goal is everything people expect from a phone, with a clean, tile-based interface, its own apps and its own app SDK. The first phone is the Pixel 7 Pro.
 
 AzulejoOS is its own system, built on Linux and made for **many phones**. It began on top of [Omamobile](https://github.com/omamobile/omamobile), and [piece by piece](docs/OURS.md) every part taken from there is being replaced with our own. *Azulejo* is Portuguese for a decorated tile.
