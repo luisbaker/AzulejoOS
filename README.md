@@ -23,7 +23,7 @@ AzulejoOS is built on Linux, as Android is, but it isn't Android. Hardware suppo
 
 **Works, on a real Pixel 7 Pro**
 
-- [x] The recovery starts, with screen, touch and volume keys
+- [x] The recovery starts, with screen and touch
 - [x] Its own partitions, with room for two systems (A and B)
 - [x] Installing a system over USB from the browser, with its checksum verified
 - [x] Starting the installed system (tested with Omamobile's image)
