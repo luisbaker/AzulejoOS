@@ -1,0 +1,304 @@
+# SPDX-License-Identifier: 0BSD
+#
+# Omamobile build of Mesa for the Pixel 7 Pro (Mali-G710 on Panthor)
+# and the Pixel 6 and 6 Pro (Mali-G78 on Panfrost), plus Pixel 9a
+# (Mali-G715 on Panthor).
+#
+# Derived from Arch Linux's mesa PKGBUILD, tag 1-26.2.4-1
+# (https://gitlab.archlinux.org/archlinux/packaging/packages/mesa, 0BSD),
+# which Arch Linux ARM also builds, with ALARM's documented differences
+# (intel-rt off). Omamobile changes:
+#  - 0001-panfrost-add-Mali-G710-to-the-model-table.patch (sent upstream,
+#    see UPSTREAM.md); drop it once Mesa ships the entry.
+#  - 0002-panfrost-don-t-make-image-BOs-private-on-panthor.patch: panthor
+#    can't export a BO private to one GPU VM, and GTK 4 exports GL textures
+#    created without PIPE_BIND_SHARED (GNOME Snapshot crashed after photos).
+#  - 0003-panfrost-Advertise-Mali-G68-support.patch: upstream's 93d2c51f,
+#    backported (drop it once Mesa ships it in a release).
+#  - 0004-panfrost-add-Mali-G78-to-the-model-table.patch: the Pixel 6's
+#    Mali-G78, next to the G68 (drop it once Mesa ships the G78 entry).
+#  - aarch64 only, and only the drivers this phone can use: Gallium
+#    panfrost (with kmsro), llvmpipe, softpipe and zink; Vulkan panfrost
+#    (PanVK). Splits: mesa, vulkan-panfrost, vulkan-mesa-implicit-layers
+#    (vulkan-panfrost depends on it). No rusticl, NVK, docs or valgrind,
+#    so no Rust crates and a much shorter native build.
+#  - 0005-0010: upstream G715 model and complete v11 support backports.
+#    See README.md for pinned sources and validation limits.
+#  - pkgrel 1.4: makepkg only allows integer[.integer], so the Omamobile
+#    marker lives in the VERSION string (".omamobile4"), which shows up in
+#    GL_VERSION and the libgallium file name.
+#
+# Maintainers of the original: Laurent Carlier, Felix Yan, Jan Alexander
+# Steffens (heftig); contributors Jan de Groot, Andreas Radke.
+
+pkgbase=mesa
+pkgname=(
+  mesa
+  vulkan-panfrost
+  vulkan-mesa-implicit-layers
+)
+pkgver=26.2.4
+_pkgver=${pkgver/[a-z]/-&}
+pkgrel=1.4
+_omamobile=omamobile4
+epoch=1
+pkgdesc="Open-source OpenGL drivers (Omamobile: Mali-G710, Mali-G78, Mali-G715)"
+url="https://www.mesa3d.org/"
+arch=(aarch64)
+license=("MIT AND BSD-3-Clause AND SGI-B-2.0")
+makedepends=(
+  clang
+  expat
+  glibc
+  libdisplay-info
+  libdrm
+  libelf
+  libgcc
+  libglvnd
+  libstdc++
+  libva
+  libx11
+  libxcb
+  libxext
+  libxml2
+  libxrandr
+  libxshmfence
+  libxxf86vm
+  llvm
+  llvm-libs
+  lm_sensors
+  spirv-llvm-translator
+  spirv-tools
+  systemd-libs
+  vulkan-icd-loader
+  wayland
+  xcb-util-keysyms
+  zlib
+  zstd
+
+  cmake
+  elfutils
+  glslang
+  libclc
+  meson
+  python-mako
+  python-packaging
+  python-ply
+  python-pycparser
+  python-yaml
+  wayland-protocols
+  xorgproto
+)
+options=(
+  # Upstream considers LTO broken until explicit notice
+  # (https://gitlab.freedesktop.org/mesa/mesa/-/issues/11140).
+  !lto
+)
+source=(
+  "https://archive.mesa3d.org/mesa-$_pkgver.tar.xz"{,.sig}
+  0001-panfrost-add-Mali-G710-to-the-model-table.patch
+  0002-panfrost-don-t-make-image-BOs-private-on-panthor.patch
+  0003-panfrost-Advertise-Mali-G68-support.patch
+  0004-panfrost-add-Mali-G78-to-the-model-table.patch
+  0005-panfrost-backport-upstream-Mali-G715-model.patch
+  0006-pan-csf-backport-NOP-payload-type.patch
+  0007-pan-genxml-backport-v11-XML.patch
+  0008-panfrost-backport-shared-v11-build-support.patch
+  0009-panfrost-backport-v11-Gallium-support.patch
+  0010-panvk-backport-v11-support.patch
+)
+validpgpkeys=(
+  946D09B5E4C9845E63075FF1D961C596A7203456 # Andres Gomez <tanty@igalia.com>
+  71C4B75620BC75708B4BDB254C95FAAB3EB073EC # Dylan Baker <dylan@pnwbakers.com>
+  8703B6700E7EE06D7A39B8D6EDAE37B02CEB490D # Emil Velikov <emil.l.velikov@gmail.com>
+  57551DE15B968F6341C248F68D8E31AFC32428A6 # Eric Engestrom <eric@engestrom.ch>
+  A5CC9FEC93F2F837CB044912336909B6B25FADFA # Juan A. Suarez Romero <jasuarez@igalia.com>
+  E3E8F480C52ADD73B278EE78E1ECBE07D7D70895 # Juan Antonio Suárez Romero (Igalia, S.L.) <jasuarez@igalia.com>
+)
+b2sums=('28506a9366e3c031acbb52924e43b0ec098f44a3ac3bb839ec2a86fa0faf83652347704b0e58bdc447aaebae5a2a254e5456e0b893755fd7721e57d6b614ecc4'
+        'SKIP'
+        '13c27e8a37c0e838c56b660a798d74565181dab88cb3402a19e2ad026a012f0594d6bc70ad26fe247b324e2aa5429edeb8681e234124a0a978084b549b2641ae'
+        '38fbdbe0742564a4e7e040a828a564c2eb96fce5616c24bb42ab1da9241455e5e85d1275b5d94c53c3f560c0226ce65db9917c0cc04be636b38a6d2f24f40804'
+        '44d9787b8544af6babe9296aac9600ec8eaf324bdaf702f62a953104884957db19c019717a442c13e682fec9d13c666cc946c30cdf6c437de0f11cf61e9a2739'
+        'ed9461d4ed0a9e9502bccff3422d0be0b82f7a5e8ebff05e9116c0d4f9d26ab659dc48fbc54580c186a8fd26f0d360122fdec114ca7219d4ab49123a932358fc'
+        'c41a4527627ddf94b74bb7d0c0514c6b8a4182740a4b8419c3419cf2b504d4ac17b2edfb32c8c2123e19fc4e4523ca732e77011067751ab44dba8d75957bba42'
+        '6a029b42fc12bef0542f50554826d8adee4f512094ee8cf257a468a2ff46664acfbc459ae9abda8ffd263bea11c30673dfb036c9d1f892d3154d20c457b6416b'
+        '0d76906c76f1fd6864818363eccad23ff00309418e9e593b24b060a7833acc9e8ff3ea311dcbfe6270f2c2dc91e66a3cea7ba1b88cb4e81335ecf65bfc1981a2'
+        '2be67e1b950a2522c7fbad118b9bb3f826d9f525bd8602d642e217631ad22110e8d6cfb061fe6a4c5ea9ef790f1e1accab352ab3ac6a38842eb3a56c4d780f23'
+        'ee055d0e2dcf73fee4c32d9411b82444389624e6234451ee5250b1daa19c7fef9524de4cac32fd94e862f139ecfe9085d05f3de453bca163ead5e3900a17524e'
+        'bbd0305a91034c0b3c2d5967453e40c8f7e5c54ad25b11640844b3b035a3bb4e2703b7d216cb4b8338e5181c04758aaad5d44bf87058ffe1ad03412f2cca225f')
+sha256sums=('bce5f7fbebb934373b86c999a064d52fb5065878dc57f287f95346648ec832e9'
+            'SKIP'
+            '1a6ac513fb44579f6ca72a2c92bb7fd86743a4a9dc01f452ac1ab93073100ce1'
+            'f064ce851d4898b87c95ea55c3367de9cdddb4e6a99e6ba89033e76dc9adecb8'
+            'edec51dfb5147de62aca0093bf2915d0cccf27e216f63ec8588064f18990ab3d'
+            'b4e6d7d29277cf4f11317968c26eb5c9f3fb89cd18f36615d45aa5d40134817a'
+            '203a853297c4d051559b0f398b5fd3db7fed8ec3874dfe745d0772d170d6e88e'
+            '833663f8ef6cc2820f373f0b376443f1f88664f7160849230c7eed9f07a1dbeb'
+            '4625e91fafc069e53f84f7fd1462b6ba20252adea7d9359f68e7a8f2e7e4e4e6'
+            'b1da04f12fb7b0d1ebe884481176f43fed7cbebd2d74d33ddfc6f1841900506a'
+            'ff7328fa6c2f8b0bf011d0d1a754bcdd044aa8278fe0951a19af5ac48c05c3ec'
+            'ed4f0d4e3b7dfee57234af6b85ba8c0c8c1f571cc55b84b832dd314610ac3c91')
+
+prepare() {
+  cd mesa-$_pkgver
+
+  local src
+  for src in "${source[@]}"; do
+    src="${src%%::*}"
+    src="${src##*/}"
+    src="${src%.zst}"
+    [[ $src = *.patch ]] || continue
+    echo "Applying patch $src..."
+    patch --fuzz=0 -Np1 < "../$src"
+  done
+
+  # Include package release in version string so Chromium invalidates
+  # its GPU cache; otherwise it can cause pages to render incorrectly.
+  # https://bugs.launchpad.net/ubuntu/+source/chromium-browser/+bug/2020604
+  echo "$_pkgver-arch$epoch.$pkgrel.$_omamobile" >VERSION
+}
+
+build() {
+  # shellcheck disable=SC2054
+  local meson_options=(
+    --optimization 2
+    -D android-libbacktrace=disabled
+    -D b_ndebug=true
+    -D gallium-drivers=panfrost,llvmpipe,softpipe,zink
+    -D gallium-extra-hud=true
+    -D gallium-mediafoundation=disabled
+    -D gallium-rusticl=false
+    -D gles1=disabled
+    -D html-docs=disabled
+    -D libunwind=disabled
+    -D microsoft-clc=disabled
+    -D valgrind=disabled
+    -D video-codecs=all
+    # VA-API needs a desktop gallium driver (r600, radeonsi, nouveau, virgl)
+    -D gallium-va=disabled
+    -D vulkan-drivers=panfrost
+    -D vulkan-layers=device-select,anti-lag
+    -D vulkan-loader-rpath=
+    -D vulkan-manifest-per-architecture=false
+  )
+
+  arch-meson mesa-$_pkgver build "${meson_options[@]}"
+  meson compile -C build
+}
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    d="$srcdir/$p/${f#$pkgdir/}"
+    mkdir -p "$(dirname "$d")"
+    mv -v "$f" "$d"
+    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+  done
+}
+
+package_mesa() {
+  depends=(
+    expat
+    glibc
+    libdrm
+    libelf
+    libgcc
+    libglvnd
+    libstdc++
+    libx11
+    libxcb
+    libxext
+    libxshmfence
+    libxxf86vm
+    llvm-libs
+    lm_sensors
+    spirv-tools
+    wayland
+    zlib
+    zstd
+  )
+  optdepends=("opengl-man-pages: for the OpenGL API man pages")
+  # Same provides/conflicts/replaces as Arch, so this is a drop-in
+  # replacement for the distribution package.
+  # Arch's provides, minus the VA-API driver this build doesn't include
+  provides=(
+    "mesa-libgl=$epoch:$pkgver-$pkgrel"
+    opengl-driver
+  )
+  conflicts=(
+    'libva-mesa-driver<1:24.2.7-1'
+    'mesa-libgl<17.0.1-2'
+  )
+  replaces=(
+    'libva-mesa-driver<1:24.2.7-1'
+    'mesa-libgl<17.0.1-2'
+  )
+
+  meson install -C build --destdir "$pkgdir" --no-rebuild
+
+  (
+    local libdir=usr/lib
+
+    cd "$pkgdir"
+
+    _pick vkpfrost $libdir/libvulkan_panfrost.so
+    _pick vkpfrost usr/share/vulkan/icd.d/panfrost_icd.json
+
+    _pick vkdevice $libdir/libVkLayer_MESA_anti_lag.so
+    _pick vkdevice $libdir/libVkLayer_MESA_device_select.so
+    _pick vkdevice usr/share/vulkan/implicit_layer.d
+
+    # indirect rendering
+    ln -sr $libdir/libGLX_{mesa,indirect}.so.0
+  )
+
+  install -Dm644 mesa-$_pkgver/docs/license.rst -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+package_vulkan-panfrost() {
+  pkgdesc="Open-source Vulkan driver for Mali GPUs (Omamobile: Mali-G710)"
+  depends=(
+    expat
+    glibc
+    libdisplay-info
+    libdrm
+    libgcc
+    libstdc++
+    libx11
+    libxcb
+    libxshmfence
+    spirv-tools
+    systemd-libs
+    vulkan-icd-loader
+    vulkan-mesa-implicit-layers
+    wayland
+    xcb-util-keysyms
+    zlib
+    zstd
+  )
+  optdepends=("vulkan-mesa-layers: additional vulkan layers")
+  provides=(vulkan-driver)
+
+  mv vkpfrost/* "$pkgdir"
+
+  install -Dm644 mesa-$_pkgver/docs/license.rst -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+package_vulkan-mesa-implicit-layers() {
+  pkgdesc="Mesa's implicit Vulkan layers"
+  depends=(
+    glibc
+    libdrm
+    libxcb
+    wayland
+  )
+  conflicts=(vulkan-mesa-device-select)
+  replaces=(vulkan-mesa-device-select)
+
+  mv vkdevice/* "$pkgdir"
+
+  install -Dm644 mesa-$_pkgver/docs/license.rst -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+# vim:set sw=2 sts=-1 et:
