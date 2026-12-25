@@ -4,7 +4,7 @@ name: recovery
 on:
   push:
     branches: ["**"]
-    paths: ["recovery/**", ".github/workflows/recovery.yml"]
+    paths: ["recovery/**", "system/kernel/patches/**", "system/kernel/build", ".github/workflows/recovery.yml"]
   pull_request:
     paths: ["recovery/**"]
   workflow_dispatch:
@@ -110,7 +110,41 @@ jobs:
           name: program
           path: recovery/app/target/aarch64-unknown-linux-musl/release/azulejo-recovery
 
+  driver:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env: { WORK: /home/runner/kernel }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: driver
+        with:
+          path: driver
+          key: wifi-driver-${{ hashFiles('system/kernel/source', 'system/kernel/build', 'system/kernel/patches/**', 'base/kernel/configs/**') }}
+      - uses: actions/cache/restore@v4
+        if: steps.driver.outputs.cache-hit != 'true'
+        with:
+          path: /home/runner/kernel/toolchain
+          key: kernel-tools-${{ hashFiles('system/kernel/source', 'base/tools/toolchain.lock') }}
+      - name: The Wi-Fi driver, with WPA3
+        if: steps.driver.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache flex git kmod libdw-dev libelf-dev libssl-dev > /dev/null
+          bash system/kernel/toolchain "$WORK/toolchain"
+          bash system/kernel/build "$WORK" driver wifi
+      - uses: actions/cache/save@v4
+        if: steps.driver.outputs.cache-hit != 'true'
+        with:
+          path: driver
+          key: ${{ steps.driver.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driver
+          path: driver
+
   wifi:
+    needs: driver
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
@@ -161,8 +195,13 @@ jobs:
         run: |
           sudo apt-get install -y busybox-static > /dev/null
           busybox sh recovery/wifi/tests/start_test.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: driver
+          path: driver
       - name: Put together
         run: |
+          cp driver/*.ko modules/
           mkdir -p added/wifi && cp -r modules added/wifi/modules
           cp -r recovery/wifi/start.sh wpa/wpa_supplicant wpa/licenses added/wifi/
           find added -type f -printf '%9s %P\n' | sort -k2; du -sb added

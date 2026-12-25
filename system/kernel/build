@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Builds the phone's kernel, its modules, device trees and boot images, with
 # the steps of base/bin/omamobile. No root. Needs what .github/workflows/kernel.yml installs.
-#   system/kernel/build WORK OUT
+#   system/kernel/build WORK OUT [wifi]     (wifi: only the Wi-Fi driver, in OUT)
 # WORK/toolchain comes from system/kernel/toolchain. OUT gets prebuilt/ (what
 # base's PKGBUILD packs), images/, config and boot-memory.sha256.
 set -euo pipefail
@@ -22,6 +22,14 @@ git -C "$tree" fetch -q --no-tags "$remote" "+refs/tags/$tag:refs/tags/$tag"
 [[ $(git -C "$tree" rev-parse "$tag^{commit}") == "$commit" ]] || die "$tag isn't $commit any more"
 git -C "$tree" -c advice.detachedHead=false checkout -q --force "$commit"
 git -C "$tree" log -1 --format='%H %cd %s'
+# Our own changes. Git is told to overlook them, or the release would say "-dirty".
+git -C "$tree" ls-files -v | sed -n 's/^h //p' | xargs -r git -C "$tree" update-index --no-assume-unchanged
+git -C "$tree" checkout -q --force "$commit" -- .
+for p in "$src"/system/kernel/patches/*.patch; do
+  echo "${p##*/}"
+  git -C "$tree" apply --whitespace=error-all "$p"
+done
+git -C "$tree" diff --name-only | xargs -r git -C "$tree" update-index --assume-unchanged
 done_
 
 # The same source and tools must give the same bytes: no clock, no host names.
@@ -47,6 +55,24 @@ got=$(mk -s kernelrelease | tail -n 1)
 [[ $got == "$release" ]] || die "this would be ${got:-nothing}, not $release"
 cp "$obj/.config" "$out/config"
 done_
+
+if [[ ${3:-} == wifi ]]; then
+  step "The Wi-Fi driver"
+  d=drivers/net/wireless/broadcom/brcm80211/brcmfmac
+  ! grep -qE '^CONFIG_(MODVERSIONS|MODULE_SIG_FORCE)=y' "$obj/.config" || die "a driver built alone wouldn't load"
+  mk -j"$(nproc)" modules_prepare > /dev/null
+  # The names it takes from the rest of the kernel aren't known here.
+  mk -j"$(nproc)" M="$d" KBUILD_MODPOST_WARN=1 modules 2>&1 | grep -v 'undefined!$'
+  for k in brcmfmac brcmfmac-wcc; do
+    f=$(find "$tree/$d" "$obj/$d" -name "$k.ko" 2>/dev/null | head -n 1)
+    [[ -n $f ]] || die "no $k.ko"
+    llvm-strip --strip-debug -o "$out/$k.ko" "$f"
+    [[ $(modinfo -F vermagic "$out/$k.ko") == "$release "* ]] || die "$k is for another kernel"
+  done
+  ls -l "$out"
+  done_
+  exit 0
+fi
 
 step "The kernel, modules and device trees"
 ccache -z
