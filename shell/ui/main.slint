@@ -158,7 +158,7 @@ export component MainWindow inherits Window {
         swiped => { root.page = self.current-position.x < self.pressed-position.x ? 1 : 0; }
 
         // ---- the tiles
-        start := Flickable {
+        board := Flickable {
             x: root.page == 0 ? 0px : -root.width;
             animate x { duration: 260ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
             width: root.width; height: parent.height;
@@ -182,7 +182,7 @@ export component MainWindow inherits Window {
                 tapped => { root.launch(t.id); }
             }
             TouchArea {
-                x: root.width - 68px; y: start.content-height - 68px; width: 56px; height: 56px;
+                x: root.width - 68px; y: board.content-height - 68px; width: 56px; height: 56px;
                 accessible-role: button;
                 accessible-label: @tr("All apps");
                 accessible-action-default => { root.page = 1; }
