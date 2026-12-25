@@ -509,6 +509,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-splash"
+version = "0.2.0"
+dependencies = [
+ "drm",
+ "gif",
+ "libc",
+ "png",
+ "serde_json",
+ "ttf-parser",
+ "wayland-client",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
 name = "azulejo-telefone"
 version = "0.2.0"
 dependencies = [

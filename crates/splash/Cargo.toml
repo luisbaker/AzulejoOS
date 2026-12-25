@@ -1,0 +1,21 @@
+[package]
+name = "azulejo-splash"
+description = "AzulejoOS's start-up picture: tiles that turn into place until the start screen is there"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json = { workspace = true }
+ttf-parser = "0.25"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+drm = "0.14"
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[dev-dependencies]
+gif = "0.14"
+png = "0.18"

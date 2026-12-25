@@ -28,6 +28,8 @@ jobs:
       - run: cargo test --workspace --no-fail-fast
         env:
           AZULEJO_SHOTS: ${{ github.workspace }}/shots
+      # The start-up picture, with the font the image has
+      - run: mkdir -p shots && cargo run -p azulejo-splash --example frames shots
       - if: always()
         run: for f in shots/*.ppm; do [ -e "$f" ] && pnmtopng "$f" > "${f%.ppm}.png"; done; rm -f shots/*.ppm
       - uses: actions/upload-artifact@v4

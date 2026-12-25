@@ -5,6 +5,7 @@
 set -u
 out=$(wlr-randr | awk 'NR == 1 {print $1}')
 wlr-randr --output "$out" ${AZULEJO_MODE:+--custom-mode "$AZULEJO_MODE"} --scale 3 || echo "azulejo-desktop: could not set the scale"
+azulejo-splash window &   # until the start screen has drawn itself
 /usr/bin/squeekboard &
 swayidle -w timeout 60 'azulejo-screen off' resume 'azulejo-screen on' &
 fast=0

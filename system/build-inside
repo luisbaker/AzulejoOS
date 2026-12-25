@@ -78,12 +78,15 @@ done_
 
 step "AzulejoOS"
 f=/src/system/files
+[[ -f $T/usr/share/fonts/TTF/OpenSans-Light.ttf ]] || { echo "::error::the start-up picture has no font"; exit 1; }
 for b in session screen firstboot firmware modem; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
 install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
 install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
+install -Dm755 /programs/azulejo-splash "$T/usr/bin/azulejo-splash"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
+install -Dm644 -t "$T/usr/share/polkit-1/rules.d" "$f"/polkit/*
 install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
 install -Dm644 "$f/debug/sshd_config" "$T/usr/lib/azulejo/debug/sshd_config"
 install -Dm644 "$f/network/azulejo.conf" "$T/usr/lib/systemd/network/20-usb-gadget.network.d/azulejo.conf"
@@ -107,7 +110,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-splash azulejo-debug.socket
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }

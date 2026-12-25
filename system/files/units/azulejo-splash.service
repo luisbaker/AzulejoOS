@@ -1,0 +1,13 @@
+[Unit]
+Description=AzulejoOS: the start-up picture
+# With nothing to wait for it is among the first to start, and nothing waits for it.
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+[Service]
+ExecStart=/usr/bin/azulejo-splash
+# The rest of the start must not make it stutter; it draws little and seldom.
+Nice=-10
+CPUWeight=1000
+[Install]
+WantedBy=multi-user.target

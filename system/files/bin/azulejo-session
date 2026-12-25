@@ -9,7 +9,8 @@ export WLR_NO_HARDWARE_CURSORS=1
 if [[ -z ${WLR_BACKENDS:-} ]]; then
   real() { local d; for d in /sys/class/drm/card[0-9]/device/driver; do [[ -e $d && $(readlink "$d") != */simple-framebuffer ]] && return; done; return 1; }
   for _ in $(seq 80); do real && break; sleep 0.25; done
-  sleep 0.5
+  # The start-up picture lets the display go while the driver settles.
+  azulejo-splash release & sleep 0.5; wait
 fi
 gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true || true
 run() {
