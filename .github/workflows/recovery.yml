@@ -51,11 +51,18 @@ jobs:
         if: matrix.part == 'net'
         working-directory: recovery/net
         run: |
-          sudo apt-get install -y hostapd wpasupplicant dnsmasq-base iw iproute2 kmod "linux-modules-extra-$(uname -r)" > /dev/null
+          sudo apt-get install -y hostapd wpasupplicant dnsmasq-base iw iproute2 kmod > /dev/null
           cargo build --example connect
-          status=0; sudo bash tests/hwsim.sh target/debug/examples/connect || status=$?
-          [ "$status" != 77 ] || { echo "::warning::no made-up radios on this computer: Wi-Fi was not tried"; status=0; }
-          exit "$status"
+          test="$PWD/tests/hwsim.sh $PWD/target/debug/examples/connect"
+          sudo apt-get install -y "linux-modules-extra-$(uname -r)" > /dev/null 2>&1 || true
+          if modinfo mac80211_hwsim > /dev/null 2>&1; then sudo bash $test; exit; fi
+          # This computer's kernel has no made-up radios: Ubuntu's usual one has, in a virtual machine.
+          sudo apt-get install -y --no-install-recommends virtme-ng qemu-system-x86 busybox-static linux-image-generic > /dev/null
+          kernel=$(ls /boot/vmlinuz-*-generic | sort -V | tail -n 1)
+          modinfo -k "${kernel#/boot/vmlinuz-}" mac80211_hwsim > /dev/null
+          ls -l /dev/kvm || true
+          sudo timeout 900 vng --run "$kernel" --user root --memory 2G --cpus 2 -- "bash $test" 2>&1 | tee vm.log
+          tr -d '\r' < vm.log | grep -qx PASSED
       - name: Pictures of the screens
         if: always() && matrix.part == 'app'
         run: |
