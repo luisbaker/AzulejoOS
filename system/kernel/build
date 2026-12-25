@@ -58,7 +58,7 @@ done_
 
 if [[ ${3:-} == wifi ]]; then
   step "The Wi-Fi driver"
-  d=drivers/net/wireless/broadcom/brcm80211/brcmfmac
+  d=drivers/net/wireless/broadcom/brcm80211   # its Makefile sets DEBUG for all of them
   ! grep -qE '^CONFIG_(MODVERSIONS|MODULE_SIG_FORCE)=y' "$obj/.config" || die "a driver built alone wouldn't load"
   mk -j"$(nproc)" modules_prepare > /dev/null
   # The names it takes from the rest of the kernel aren't known here.
