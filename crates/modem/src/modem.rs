@@ -3,7 +3,7 @@
 //! waits for nothing: it is given what its channels say and says what to
 //! write to them, so that its order can be tested without a phone.
 
-use std::{net::{IpAddr, Ipv4Addr, Ipv6Addr}, time::Duration};
+use std::{net::{IpAddr, Ipv4Addr, Ipv6Addr}, sync::{atomic::AtomicBool, Arc}, time::Duration};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Sim { #[default] Unknown, Absent, Starting, Pin, Puk, NetworkLocked, Ready, Broken }
@@ -189,6 +189,8 @@ pub struct Start {
     /// Differs between runs, so that a late answer to an earlier one is known.
     pub seed: u32,
     pub radio: bool,
+    /// Whether the modem got the files that it asks for.
+    pub files_given: Arc<AtomicBool>,
 }
 
 /// A kind of modem, and how to know it.
@@ -197,6 +199,9 @@ pub struct Kind {
     pub channels: &'static [&'static str],
     /// The device, request and answer that say that the modem is up.
     pub up: (&'static str, u32, i32),
+    /// Where it asks for files as it starts, and what to say to it: the
+    /// messages, and whether they are a whole file.
+    pub files: Option<(&'static str, fn(&[u8]) -> (Vec<Vec<u8>>, bool))>,
     pub start: fn(Start) -> Box<dyn Modem>,
 }
 

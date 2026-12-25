@@ -3,7 +3,7 @@
 //! comes back. The modem says when something changes: nothing is asked in a
 //! loop.
 
-use std::{collections::VecDeque, net::{IpAddr, Ipv4Addr, Ipv6Addr}, time::Duration};
+use std::{collections::VecDeque, net::{IpAddr, Ipv4Addr, Ipv6Addr}, sync::{atomic::{AtomicBool, Ordering}, Arc}, time::Duration};
 
 use super::{ims, isim, profile, sit::{self, u16_at, u32_at, Message}};
 use crate::{apn::{self, Access, Apn}, modem::{Ask, CallWay, Connection, Heard, Ims, Line, Network, Place, Reach, Sent, Sim, Wanted}};
@@ -15,9 +15,9 @@ const SIM_AGAIN: Duration = Duration::from_secs(10);
 const POWER_AGAIN: Duration = Duration::from_secs(10);
 /// The modem took 13 s to use a profile.
 const PROFILE_WAIT: Duration = Duration::from_secs(25);
-/// 5G off. With 3, 5G alone and added to 4G, the phone joins it, but what goes
-/// out through it is never answered.
-const NR: u8 = 0;
+/// 5G alone, and added to 4G.
+const NR_ON: u8 = 3;
+const NR_OFF: u8 = 0;
 const INTERNET: u8 = 1;
 /// Of the file that says where the calls server is.
 const RECORDS: u8 = 8;
@@ -65,6 +65,10 @@ pub struct Stack {
     /// is all that a data-only SIM has.
     attached: bool,
     nr_again: bool,
+    /// Whether 5G was asked for, and whether the modem knows what it can do
+    /// there: without that no data comes through.
+    nr_on: bool,
+    files_given: Arc<AtomicBool>,
     internet: Link,
     /// Connections that an earlier run left on.
     left: Vec<Vec<u8>>,
@@ -89,7 +93,7 @@ impl Stack {
     pub fn new(token: u32, wanted: Wanted) -> Stack {
         let mut stack = Stack {
             wanted, now: Duration::ZERO, token, todo: VecDeque::new(), sent: vec![], power_asked: None, power_again: None,
-            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false,
+            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false, nr_on: false, files_given: Arc::default(),
             internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, pin_app: vec![], records: (0, 0, 0),
             servers: vec![], names: vec![], dial: None, text: None, line: Line::default(), heard: vec![], log: vec![],
         };
@@ -101,7 +105,17 @@ impl Stack {
     }
 
     /// How a SIM's carrier profile is found; without it none is sent.
-    pub fn choosing(self, profiles: fn(&str) -> Option<profile::Id>) -> Stack { Stack { profiles, ..self } }
+    pub fn choosing(self, profiles: fn(&str) -> Option<profile::Id>, files_given: Arc<AtomicBool>) -> Stack { Stack { profiles, files_given, ..self } }
+
+    fn ask_nr(&mut self) {
+        let mode = self.nr();
+        self.ask(sit::NR_MODE, vec![mode]);
+    }
+    /// 5G is for the SIM that has the internet.
+    fn nr(&mut self) -> u8 {
+        self.nr_on = self.wanted.data && self.files_given.load(Ordering::Relaxed);
+        if self.nr_on { NR_ON } else { NR_OFF }
+    }
 
     /// Once, however often it's asked before it goes.
     pub fn ask(&mut self, id: u16, data: Vec<u8>) {
@@ -190,6 +204,8 @@ impl Stack {
             if id == sit::DATA_START { self.ask(sit::DATA_END, vec![asked[0], 0]) }
             self.failed(id, &asked, Sent::Unknown);
         }
+        // The files come a little after the start.
+        if !self.nr_on && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
         if self.profile_until.is_some_and(|at| now >= at) { self.profile_used() }
         if self.power_again.is_some_and(|at| now >= at) {
             self.power_asked = None;
@@ -299,7 +315,7 @@ impl Stack {
             sit::POWER => {
                 self.line.radio = Some(asked[0] == 2);
                 if asked[0] == 2 {
-                    if std::mem::take(&mut self.nr_again) { self.ask(sit::NR_MODE, vec![NR]) }
+                    if std::mem::take(&mut self.nr_again) { self.ask_nr() }
                     self.look();
                 } else { self.off_network() }
             }
@@ -462,7 +478,7 @@ impl Stack {
         } else {
             self.log.push("no access point is known for this SIM".into());
         }
-        self.ask(sit::NR_MODE, vec![NR]);
+        self.ask_nr();
         if self.wanted.radio && self.profile_until.is_none() { self.power(true) }
     }
 
@@ -799,6 +815,22 @@ mod tests {
         run(&mut s, 1, FRANCE);
         s.tick(Duration::from_secs(30));
         assert!(run(&mut s, 1, "").contains(&sit::POWER));
+    }
+
+    #[test]
+    fn no_5g_before_the_modem_has_its_files() {
+        let given = Arc::new(AtomicBool::new(false));
+        let mut s = Stack::new(0, ALL).choosing(|_| None, given.clone());
+        let nr = |sent: Vec<(u16, Vec<u8>)>| sent.into_iter().filter(|(id, _)| *id == sit::NR_MODE).map(|(_, a)| a[0]).collect::<Vec<_>>();
+        assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
+        given.store(true, Ordering::Relaxed);
+        for _ in 0..2 { s.tick(Duration::from_secs(9)) }
+        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
+        // The other SIM stays without it.
+        let mut s = Stack::new(0, Wanted { data: false, ..ALL }).choosing(|_| None, given);
+        assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
+        s.tick(Duration::from_secs(9));
+        assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty());
     }
 
     #[test]

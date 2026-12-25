@@ -17,7 +17,8 @@ root=/usr/lib/omamobile-vendor/modem/root
 sums=/etc/omamobile/modem-nv.sha256
 props=/var/lib/omamobile-vendor/modem/props.conf
 
-if [[ ! -d $root ]]; then
+# An older system left some of them out.
+if [[ ! -d $root/vendor/firmware/uecapconfig ]]; then
   (umask 022; mkdir -p "${root%/*}"; /usr/lib/azulejo/vendor --modem "$(part super)" "$root")
 fi
 if [[ ! -s $props ]]; then

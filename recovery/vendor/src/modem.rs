@@ -28,6 +28,8 @@ const FILES: [&str; 5] = [
 ];
 /// How the networks want the modem set up; it reads these through `rfsd`.
 const NETWORKS: &str = "vendor/firmware/carrierconfig";
+/// What it can do on 5G; it asks our modem service for these.
+const ABILITIES: &str = "vendor/firmware/uecapconfig";
 /// What `cbd` runs through the shell.
 const TOYBOX: [&str; 8] = ["tar", "timeout", "gunzip", "mkdir", "chmod", "rm", "cp", "mv"];
 const MAX_FILE: u64 = 64 << 20;
@@ -146,6 +148,10 @@ fn gather(original: &Original) -> io::Result<Files> {
         files.insert(path.into(), original.read(path)?);
     }
     folder(original, NETWORKS, &mut files)?;
+    // A modem without 5G has none.
+    if original.find(ABILITIES).is_ok() {
+        folder(original, ABILITIES, &mut files)?;
+    }
     files.insert(LOADER.into(), original.read(LOADER)?);
     for name in BIONIC {
         let path = format!("{RUNTIME}/lib64/bionic/{name}");
@@ -164,6 +170,8 @@ fn write(files: &Files, out: &Path) -> io::Result<()> {
     }
     fs::create_dir_all(out.join("system/bin/bootstrap"))?;
     fs::create_dir_all(out.join("system/lib64"))?;
+    // There even when empty: it says that they were looked for.
+    fs::create_dir_all(out.join(ABILITIES))?;
     let loader = format!("/{LOADER}");
     symlink(&loader, out.join("system/bin/linker64"))?;
     symlink(&loader, out.join("system/bin/bootstrap/linker64"))?;

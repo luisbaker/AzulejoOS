@@ -50,7 +50,7 @@ impl Original {
         file(&v, "lib64/libjson.so", elf(&["libdeep.so", "libjson.so"], ""));
         file(&v, "lib64/libshared.so", elf(&[], "the vendor's"));
         file(&v, "lib64/libunused.so", elf(&[], ""));
-        for f in ["build.prop", "etc/fstab.modem", "etc/init/cbd.rc", "etc/init/rfsd.rc", "firmware/carrierconfig/cfg.db", "firmware/carrierconfig/manifests/one"] {
+        for f in ["build.prop", "etc/fstab.modem", "etc/init/cbd.rc", "etc/init/rfsd.rc", "firmware/carrierconfig/cfg.db", "firmware/carrierconfig/manifests/one", "firmware/uecapconfig/one.bin"] {
             file(&v, f, f);
         }
         file(&s, "system/lib64/libdeep.so", elf(&[], ""));
@@ -96,7 +96,7 @@ fn makes_the_modems_folder() {
 
     let has = |f: &str| fs::symlink_metadata(out.join(f)).is_ok();
     for f in ["vendor/bin/rfsd", "vendor/lib64/libjson.so", "system/lib64/libdeep.so", "vendor/build.prop", "vendor/etc/fstab.modem",
-        "vendor/firmware/carrierconfig/manifests/one", "apex/com.android.runtime/bin/linker64", "apex/com.android.runtime/lib64/bionic/libc.so"] {
+        "vendor/firmware/carrierconfig/manifests/one", "vendor/firmware/uecapconfig/one.bin", "apex/com.android.runtime/bin/linker64", "apex/com.android.runtime/lib64/bionic/libc.so"] {
         assert!(has(f), "{f}");
     }
     assert!(!has("old") && !has("vendor/lib64/libunused.so") && !out.with_extension("part").exists());

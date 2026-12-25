@@ -1,6 +1,7 @@
 [Unit]
 Description=AzulejoOS: mobile network, calls and messages
-After=azulejo-modem.service omamobile-modem.service
+# Not after the modem itself: it asks for files as it starts.
+After=azulejo-modem.service
 Wants=omamobile-modem.service
 ConditionPathExists=/usr/bin/azulejo-modemd
 StartLimitIntervalSec=0

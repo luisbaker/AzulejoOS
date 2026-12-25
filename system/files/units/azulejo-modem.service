@@ -2,7 +2,7 @@
 Description=AzulejoOS: the modem's files of this phone
 After=local-fs.target
 Before=omamobile-modem-inhibit.service omamobile-modem.service azulejo-modemd.service
-ConditionPathExists=|!/usr/lib/omamobile-vendor/modem/root
+ConditionPathExists=|!/usr/lib/omamobile-vendor/modem/root/vendor/firmware/uecapconfig
 ConditionPathExists=|!/etc/omamobile/modem-nv.sha256
 ConditionPathExists=|!/var/lib/omamobile-vendor/modem/props.conf
 [Service]

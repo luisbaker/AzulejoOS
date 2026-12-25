@@ -534,7 +534,7 @@ mod tests {
     #[test]
     fn a_modem_is_chosen_by_what_is_there() {
         fn start(s: crate::modem::Start) -> Box<dyn Modem> { Box::new(Words { lines: vec![Line::default(); s.channels], ..Words::default() }) }
-        let kinds = [Kind { name: "first", channels: &["/a", "/b"], up: ("/up", 1, 2), start }, Kind { name: "words", channels: &["/c"], up: ("/up", 1, 2), start }];
+        let kinds = [Kind { name: "first", channels: &["/a", "/b"], up: ("/up", 1, 2), files: None, start }, Kind { name: "words", channels: &["/c"], up: ("/up", 1, 2), files: None, start }];
         assert_eq!(choose(&kinds, |p| p == "/c").map(|k| k.name), Some("words"));
         assert_eq!(choose(&kinds, |p| p != "/c").map(|k| k.name), Some("first"));
         assert!(choose(&kinds, |_| false).is_none());
