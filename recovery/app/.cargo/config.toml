@@ -1,8 +1,4 @@
 # The program must be static: the phone's boot memory has no libraries.
-# Its font is built in, so the system's font library is never needed.
-[env]
-RUST_FONTCONFIG_DLOPEN = "1"
-
 [target.aarch64-unknown-linux-musl]
 linker = "rust-lld"
 rustflags = ["-C", "link-self-contained=yes"]

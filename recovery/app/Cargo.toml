@@ -18,6 +18,8 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 tiny_http = { version = "0.12", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# The phone has no font library: look for it only while running.
+i-slint-common = { version = "=1.19.1", default-features = false, features = ["fontconfig-dlopen"] }
 evdev = "0.13"
 libc = "0.2"
 

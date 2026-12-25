@@ -134,7 +134,7 @@ impl Phone {
         let space = self.space()?;
         let (slot, fresh) = self.plan();
         let mut dev = OpenOptions::new().read(true).write(true).open(&space.path)?;
-        let mut table = match self.table() {
+        let table = match self.table() {
             Some(t) => t,
             None => Table::new(space.bytes, &mut Cursor::new(crate::random_bytes::<64>()?))?,
         };

@@ -67,6 +67,10 @@ jobs:
           mkdir /tmp/empty && cp "$p" /tmp/empty/recovery
           status=0; sudo chroot /tmp/empty /recovery map || status=$?
           test "$status" = 3
+          # Its letters must show with no font library around.
+          sudo mknod -m 666 /tmp/empty/urandom c 1 9
+          mkdir /tmp/empty/dev && sudo mv /tmp/empty/urandom /tmp/empty/dev/
+          sudo chroot /tmp/empty /recovery check
       - uses: actions/upload-artifact@v4
         with:
           name: program

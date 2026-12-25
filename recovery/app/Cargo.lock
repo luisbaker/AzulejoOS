@@ -262,6 +262,7 @@ dependencies = [
  "crc32fast",
  "evdev",
  "i-slint-backend-testing",
+ "i-slint-common",
  "libc",
  "ruzstd",
  "serde",

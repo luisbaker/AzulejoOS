@@ -2,6 +2,7 @@
 //! azulejo-recovery, started by hook.sh from the phone's boot memory.
 //!   run      the recovery; the exit status says what to do next
 //!            10 start the system, 11 restart, 12 fastboot, 13 power off
+//!   check    draws the first screen in memory only, to prove that it can
 //!   wanted   succeeds while volume up is held
 //!   map      loop devices of the system to start: "SYSTEM DATA"; status 3
 //!            when our partitions aren't on this phone
@@ -12,6 +13,7 @@ fn main() {
     let phone = Phone { root: "/".into() };
     let status = match std::env::args().nth(1).as_deref() {
         Some("run") => app::run(phone).unwrap_or_else(|e| { linux::log(&format!("recovery: {e}")); 1 }),
+        Some("check") => app::check(phone).unwrap_or_else(|e| { eprintln!("check: {e}"); 1 }),
         Some("wanted") => i32::from(!linux::wanted()),
         Some("map") => match phone.table() {
             None => 3,
@@ -20,7 +22,7 @@ fn main() {
                 Err(e) => { linux::log(&format!("map: {e}")); 1 }
             },
         },
-        _ => { eprintln!("usage: recovery run | wanted | map"); 2 }
+        _ => { eprintln!("usage: recovery run | check | wanted | map"); 2 }
     };
     std::process::exit(status);
 }
@@ -39,14 +41,35 @@ mod app {
         fn duration_since_start(&self) -> Duration { self.start.elapsed() }
     }
 
-    pub fn run(phone: Phone) -> Result<i32, Box<dyn std::error::Error>> {
-        let screen = linux::Screen::open()?;
+    /// The window, and how much bigger it is than the layout: 480 wide on
+    /// every phone.
+    fn window(width: usize, height: usize) -> Result<(Rc<MinimalSoftwareWindow>, f32), Box<dyn std::error::Error>> {
         let window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
         slint::platform::set_platform(Box::new(Phones { window: window.clone(), start: Instant::now() }))?;
-        // The layout is 480 wide on every phone.
-        let scale = screen.width as f32 / 480.;
+        let scale = width as f32 / 480.;
         window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: scale });
-        window.set_size(PhysicalSize::new(screen.width as u32, screen.height as u32));
+        window.set_size(PhysicalSize::new(width as u32, height as u32));
+        Ok((window, scale))
+    }
+
+    pub fn check(phone: Phone) -> Result<i32, Box<dyn std::error::Error>> {
+        const SIZE: (usize, usize) = (1440, 3120);
+        let (window, _) = window(SIZE.0, SIZE.1)?;
+        let ui = Screen::new()?;
+        let _menu = Menu::new(ui.clone_strong(), phone, Shared::new(new_code()?));
+        ui.show()?;
+        let mut picture = vec![Rgb8Pixel::default(); SIZE.0 * SIZE.1];
+        slint::platform::update_timers_and_animations();
+        window.draw_if_needed(|r| { r.render(&mut picture, SIZE.0); });
+        // The heading's place: white there means its letters were drawn.
+        let white = picture[SIZE.0 * 230..SIZE.0 * 400].iter().filter(|p| p.r > 200 && p.g > 200 && p.b > 200).count();
+        println!("{white} white points in the heading");
+        Ok(i32::from(white < 1000))
+    }
+
+    pub fn run(phone: Phone) -> Result<i32, Box<dyn std::error::Error>> {
+        let screen = linux::Screen::open()?;
+        let (window, scale) = window(screen.width, screen.height)?;
 
         let shared = Shared::new(new_code()?);
         thread::spawn(|| if let Err(e) = linux::dhcp_server("usb0") { linux::log(&format!("dhcp: {e}")) });
