@@ -9,6 +9,9 @@ export struct TileData {
     size: int,          // 0 small, 1 medium, 2 wide
     x: length, y: length, w: length, h: length,
     back: bool,         // a medium tile that shows its news
+    picture: image,     // one of the app's, and the one before it
+    last-picture: image,
+    picture-no: int,    // how many went before
 }
 
 component Face inherits Rectangle {
@@ -19,19 +22,27 @@ component Face inherits Rectangle {
     private property <bool> clock: root.data.id == "live:clock";
     private property <bool> news: root.data.title != "" && (root.data.size == 2 || root.back);
     private property <length> pad: 12px;
-    background: Theme.tile;
+    in property <float> colour: 1;      // how much of what is behind it covers
+    private property <bool> shows: root.data.picture.width > 0 && root.data.size > 0 && !Theme.high-contrast;
+    // The next picture pushes the last one up.
+    private property <float> at: root.data.picture-no;
+    animate at { duration: Pace.flip; easing: ease-in-out; }
+    background: Theme.tile.with-alpha(root.colour);
     border-width: Theme.edge; border-color: Theme.foreground;
     clip: true;
     // Its middle stays while the tile turns.
     in property <length> tall: root.height;
     Rectangle {
         y: (root.height - root.tall) / 2; height: root.tall;
+        if root.shows && root.at < root.data.picture-no: Image { y: (root.data.picture-no - 1 - root.at) * parent.height; width: 100%; height: 100%; source: root.data.last-picture; image-fit: cover; }
+        if root.shows: Image { y: min(1, root.data.picture-no - root.at) * parent.height; width: 100%; height: 100%; source: root.data.picture; image-fit: cover; }
+        if root.shows: Rectangle { y: parent.height - self.height; height: Theme.text-secondary * 1.4 + 12px; background: #000000A6; }
         if root.clock: Text {
             x: root.pad; y: root.data.size == 2 ? 4px : root.data.size == 1 ? 20px : (parent.height - self.height) / 2;
             text: root.time; color: Theme.on-accent; font-weight: Theme.weight-light;
             font-size: root.data.size == 2 ? Theme.text-hero : root.data.size == 1 ? 44px : 20px;
         }
-        if !root.clock && !root.news: Pic {
+        if !root.clock && !root.news && !root.shows: Pic {
             y: (parent.height - self.height) / 2 - (root.data.size == 0 ? 0px : 8px);
             width: root.data.size == 0 ? Theme.icon-tile-small : Theme.icon-tile;
             source: root.data.icon; colorize: Theme.on-accent;
@@ -69,6 +80,7 @@ component Tile inherits Rectangle {
     in property <bool> chosen;
     in property <bool> lifted;      // the finger has it
     in property <bool> there;       // else it has turned away, or is yet to come
+    in property <float> colour: 1;
     in property <int> turn-no;      // its place among those that come
     callback tapped();
     callback hold();
@@ -115,6 +127,7 @@ component Tile inherits Rectangle {
         width: parent.width * root.grown * (1 - 0.15 * root.off);
         tall: parent.height * root.grown;
         height: parent.height * root.tall * root.grown;
+        colour: root.colour;
         data: root.data; back: root.turn > 0.5; time: root.time; date: root.date;
     }
     touch := Press {
@@ -133,6 +146,9 @@ export component Board inherits Rectangle {
     in property <string> date;
     in-out property <bool> editing;
     in property <bool> there;
+    in property <bool> pictured;        // there is a picture behind
+    in property <float> colour: 1;
+    out property <length> scrolled: board.content-y;
     out property <bool> at-top: board.content-y >= -1px;
     callback launch(string);
     callback choose(string);
@@ -166,7 +182,7 @@ export component Board inherits Rectangle {
             clicked => { if (root.editing) { root.finish(); } }
         }
         for t[i] in root.tiles: Tile {
-            there: root.there; turn-no: i;
+            there: root.there; turn-no: i; colour: root.pictured ? root.colour : 1;
             data: t; time: root.time; date: root.date;
             editing: root.editing; chosen: root.editing && root.chosen.id == t.id;
             lifted: root.dragging && root.held == t.id;
@@ -202,9 +218,9 @@ export component Board inherits Rectangle {
             accessible-label: @tr("All apps");
             accessible-action-default => { root.all-apps(); }
             Rectangle {
-                width: 40px; height: 40px; border-radius: 20px; border-width: Theme.border; border-color: Theme.foreground;
+                width: 40px; height: 40px; border-radius: 20px; border-width: Theme.border; border-color: root.pictured ? white : Theme.foreground;
                 background: more.pressed ? Theme.pressed : transparent;
-                Pic { source: Icons.arrow; }
+                Pic { source: Icons.arrow; colorize: root.pictured ? white : Theme.foreground; }
             }
             more := TouchArea { clicked => { root.all-apps(); } }
         }

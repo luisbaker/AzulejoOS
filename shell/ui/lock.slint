@@ -34,6 +34,7 @@ export component Lock inherits Rectangle {
     in property <Status> status;
     in property <[Waiting]> waiting;
     in property <string> emergency-text;
+    in property <image> picture;        // behind it; no width: black
     in-out property <bool> asking;
     in-out property <string> pin;
     in property <bool> wrong;
@@ -61,6 +62,9 @@ export component Lock inherits Rectangle {
     private property <length> clock-rest: root.waiting-y - 24px - day.preferred-height - clock.preferred-height;
     private property <length> clock-y: root.clock-rest + (72px - root.clock-rest) * (Pace.way == 0 ? (root.asking ? 1 : 0) : root.up);
     background: black;
+    if root.picture.width > 0 && !Theme.high-contrast: Image { width: 100%; height: 100%; source: root.picture; image-fit: cover; }
+    // Dark enough for white text on any picture.
+    if root.picture.width > 0 && !Theme.high-contrast: Rectangle { background: #000000A6; }
     // Nothing under the lock is ever touched.
     TouchArea {
         enabled: root.live;

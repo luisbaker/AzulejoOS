@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-azulejo.workspace = true
+azulejo = { workspace = true, features = ["pictures"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde_json.workspace = true
 slint.workspace = true

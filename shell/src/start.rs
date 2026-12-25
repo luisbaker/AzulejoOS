@@ -71,7 +71,11 @@ pub fn load(apps: &[String]) -> Vec<Pinned> {
 }
 
 fn defaults(apps: &[String]) -> Vec<Pinned> {
-    let first = [(CLOCK, Size::Wide), ("azulejo.telefone", Size::Medium), ("azulejo.mensagens", Size::Wide), ("azulejo.notas", Size::Medium)];
+    let first = [
+        (CLOCK, Size::Wide), ("azulejo.telefone", Size::Medium), ("azulejo.mensagens", Size::Wide), ("azulejo.notas", Size::Medium),
+        ("azulejo.fotos", Size::Wide), ("azulejo.calendario", Size::Medium), ("azulejo.pessoas", Size::Medium),
+        ("azulejo.relogio", Size::Small), ("azulejo.calculadora", Size::Small), ("azulejo.ficheiros", Size::Small),
+    ];
     let there = |id: &str| id == CLOCK || apps.iter().any(|a| a == id);
     let mut tiles: Vec<_> = first.iter().filter(|(id, _)| there(id)).map(|(id, s)| pinned(id, *s)).collect();
     tiles.extend(apps.iter().filter(|a| *a != SETTINGS && !first.iter().any(|(id, _)| id == a)).map(|a| pinned(a, Size::Medium)));

@@ -163,6 +163,8 @@ export component MainWindow inherits Window {
     // The app didn't come: nothing took the keyboard from here.
     Timer { interval: 3s; running: root.away && root.active; triggered => { root.arrive(); } }
 
+    private property <bool> pictured: Device.start-picture.width > 0 && !Theme.high-contrast;
+
     // A finger that moves the pages (x) or the panel (y).
     private property <length> pull-x;
     private property <length> pull-y;
@@ -240,6 +242,20 @@ export component MainWindow inherits Window {
                 animate y { duration: Pace.below; easing: Theme.ease-enter; }
                 height: parent.height;
 
+                // Goes with the tiles, at half their speed, and is larger than
+                // the screen by as much as that takes.
+                if root.pictured && root.slide < 1: Rectangle {
+                    x: -root.width * root.slide;
+                    clip: true;
+                    opacity: behind.seen;
+                    behind := Image {
+                        private property <float> seen: root.there ? 1 : 0;
+                        animate seen { duration: root.there ? Pace.page : Pace.out; }
+                        y: max(parent.height - self.height, min(0px, board.scrolled / 2)); width: 100%; height: parent.height * 1.2;
+                        source: Device.start-picture; image-fit: cover;
+                    }
+                    Rectangle { background: #000000A6; }
+                }
                 pages := SwipeGestureHandler {
                     y: Theme.status-height; height: parent.height - self.y;
                     visible: !body.covered;
@@ -258,6 +274,7 @@ export component MainWindow inherits Window {
                         x: -root.width * root.slide; there: root.there;
                         width: root.width; height: parent.height;
                         visible: root.slide < 1;
+                        pictured: root.pictured; colour: Device.tile-opacity;
                         tiles: root.tiles; chosen: root.chosen; rows-end: root.rows-end;
                         time: root.time; date: root.date;
                         editing <=> root.editing;
@@ -304,6 +321,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     StatusBar {
+                        ink: root.pictured && root.slide < 0.5 && root.page != 2 && !root.panel ? white : Theme.foreground;
                         time: root.time; status: root.status;
                         accessible-role: button;
                         accessible-label: @tr("Notifications and quick settings");
@@ -409,6 +427,7 @@ export component MainWindow inherits Window {
             y: (root.lock-in - 1) * self.height * Pace.way; opacity: Theme.reduced-motion ? root.lock-in : 1;
             live: root.locked;
             time: root.time; date: root.date; status: root.status;
+            picture: Device.lock-picture;
             waiting: root.waiting; emergency-text: root.emergency-text;
             asking <=> root.asking; pin <=> root.pin; emergency <=> root.emergency;
             wrong: root.wrong; checking: root.checking; seconds: root.seconds;

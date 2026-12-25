@@ -503,3 +503,48 @@ msgstr "{} de 5"
 
 msgid "{}, roaming"
 msgstr "{}, roaming"
+
+msgid "Tiles, picture"
+msgstr "Mosaicos, imagem"
+
+msgid "Picture, what shows before the PIN"
+msgstr "Imagem, o que se vê antes do PIN"
+
+msgid "Choose a picture"
+msgstr "Escolher uma imagem"
+
+msgid "With high contrast there is no picture."
+msgstr "Com alto contraste não há imagem."
+
+msgid "other picture"
+msgstr "outra imagem"
+
+msgid "choose a picture"
+msgstr "escolher imagem"
+
+msgid "no picture"
+msgstr "sem imagem"
+
+msgid "Looking for pictures…"
+msgstr "À procura de imagens…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "Ainda não há imagens. As das pastas Imagens e Transferências aparecem aqui."
+
+msgid "The picture behind the tiles"
+msgstr "A imagem atrás dos mosaicos"
+
+msgid "Colour of the tiles, {}%"
+msgstr "Cor dos mosaicos, {}%"
+
+msgid "Colour of the tiles"
+msgstr "Cor dos mosaicos"
+
+msgid "The picture on the lock screen"
+msgstr "A imagem do ecrã de bloqueio"
+
+msgid "That's the new picture"
+msgstr "É esta a nova imagem"
+
+msgid "The phone couldn't use this picture"
+msgstr "O telemóvel não conseguiu usar esta imagem"

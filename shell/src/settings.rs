@@ -53,11 +53,7 @@ fn net(n: &Network) -> Net {
     }
 }
 
-/// "12.3 GB", or "12,3 GB".
-fn size(bytes: u64) -> SharedString {
-    let text = format!("{:.1} GB", bytes as f64 / 1e9);
-    if azulejo::lang::locale().starts_with("pt") { text.replace('.', ",") } else { text }.into()
-}
+fn size(bytes: u64) -> SharedString { azulejo::bytes(bytes).into() }
 
 pub fn show(ui: &MainWindow, s: &State, (battery, charging): (i32, bool)) {
     let d = ui.global::<Device>();
