@@ -33,6 +33,11 @@ jobs:
         working-directory: recovery/${{ matrix.part }}
         env:
           AZULEJO_SHOTS: ${{ github.workspace }}/shots
+      - name: The start-up script, in the phone's kind of shell
+        if: matrix.part == 'image'
+        run: |
+          sudo apt-get install -y busybox-static > /dev/null
+          busybox sh recovery/image/tests/hook_test.sh
       - name: Pictures of the screens
         if: always() && matrix.part == 'app'
         run: |
@@ -103,6 +108,12 @@ jobs:
         run: |
           chmod +x program/azulejo-recovery
           cd recovery/image
+          # The start-up script needs these in the base's boot memory.
+          cargo run --release -- info ../../base/images/vendor_kernel_boot.img > base.txt
+          cat base.txt
+          for f in mke2fs e2fsck resize2fs dumpe2fs losetup switch_root mount umount head tr wc; do
+            grep -qE "(^|[ /])$f( |$)" base.txt || { echo "the base has no $f"; exit 1; }
+          done
           cargo run --release -- make --ramdisk-from ../../base/images/vendor_kernel_boot.img \
             --device-conf ../../base/device.conf \
             --recovery ../../program/azulejo-recovery --out azulejo-recovery-cheetah.img

@@ -32,7 +32,9 @@ pub fn decompress(data: &[u8], budget: usize) -> Result<(Vec<u8>, &[u8])> {
             break;
         }
         if size > MAX_PACKED {
-            return Err(format!("lz4 block at offset {at} claims {size} bytes, more than a block can have"));
+            return Err(format!(
+                "lz4 block at offset {at} claims {size} bytes, more than a block can have"
+            ));
         }
         let packed = slice(data, at + 4, size, "lz4 block")?;
         let block = lz4_flex::block::decompress(packed, BLOCK)
@@ -52,7 +54,11 @@ pub fn compress(data: &[u8]) -> Result<Vec<u8>> {
         let packed = compress_block(block);
         // A phone that cannot unpack its ramdisk does not boot: check the
         // encoder against an independent decoder every time.
-        if lz4_flex::block::decompress(&packed, block.len()).ok().as_deref() != Some(block) {
+        if lz4_flex::block::decompress(&packed, block.len())
+            .ok()
+            .as_deref()
+            != Some(block)
+        {
             return Err("internal error: the lz4 encoder wrote a bad block".into());
         }
         out.extend_from_slice(&(packed.len() as u32).to_le_bytes());
@@ -78,7 +84,11 @@ struct Match {
 }
 
 fn common(data: &[u8], a: usize, b: usize, end: usize) -> usize {
-    data[a..].iter().zip(&data[b..end]).take_while(|(x, y)| x == y).count()
+    data[a..]
+        .iter()
+        .zip(&data[b..end])
+        .take_while(|(x, y)| x == y)
+        .count()
 }
 
 /// The longest match at every position.
@@ -102,7 +112,10 @@ fn find_matches(data: &[u8]) -> Vec<Match> {
 
         // Inside a long match the rest of it is still a match
         if i > 0 && found[i - 1].len as usize > NICE {
-            found[i] = Match { len: found[i - 1].len - 1, distance: found[i - 1].distance };
+            found[i] = Match {
+                len: found[i - 1].len - 1,
+                distance: found[i - 1].distance,
+            };
             continue;
         }
         let (mut best, mut distance) = (MIN_MATCH - 1, 0);
@@ -124,7 +137,10 @@ fn find_matches(data: &[u8]) -> Vec<Match> {
             candidate = previous[c];
         }
         if distance > 0 {
-            found[i] = Match { len: best as u32, distance: distance as u16 };
+            found[i] = Match {
+                len: best as u32,
+                distance: distance as u16,
+            };
         }
     }
     found
@@ -132,7 +148,11 @@ fn find_matches(data: &[u8]) -> Vec<Match> {
 
 /// Extra bytes that a length takes beyond the 4 bits in the token.
 fn extra(length: usize) -> u32 {
-    if length < 15 { 0 } else { ((length - 15) / 255 + 1) as u32 }
+    if length < 15 {
+        0
+    } else {
+        ((length - 15) / 255 + 1) as u32
+    }
 }
 
 fn compress_block(data: &[u8]) -> Vec<u8> {

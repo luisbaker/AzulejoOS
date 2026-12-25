@@ -7,8 +7,14 @@ use std::collections::BTreeMap;
 use crate::{avb, Result};
 
 /// The only partitions this phone may ever have written.
-const WRITABLE: [&str; 6] =
-    ["boot_b", "init_boot_b", "vendor_boot_b", "vendor_kernel_boot_b", "dtbo_b", "userdata"];
+const WRITABLE: [&str; 6] = [
+    "boot_b",
+    "init_boot_b",
+    "vendor_boot_b",
+    "vendor_kernel_boot_b",
+    "dtbo_b",
+    "userdata",
+];
 
 pub struct Conf {
     pub codename: String,
@@ -33,7 +39,9 @@ fn pairs(text: &str) -> Result<BTreeMap<&str, &str>> {
             return Err(bad("bad key name"));
         }
         let value = match value.strip_prefix('"') {
-            Some(rest) => rest.strip_suffix('"').ok_or_else(|| bad("the quote is not closed"))?,
+            Some(rest) => rest
+                .strip_suffix('"')
+                .ok_or_else(|| bad("the quote is not closed"))?,
             None if value.contains(char::is_whitespace) => return Err(bad("spaces need quotes")),
             None => value,
         };
@@ -49,7 +57,10 @@ fn pairs(text: &str) -> Result<BTreeMap<&str, &str>> {
 
 /// Plain decimal digits only: `parse` alone would take "+7".
 fn number(text: &str) -> Option<u64> {
-    text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse().ok()).flatten()
+    text.bytes()
+        .all(|b| b.is_ascii_digit())
+        .then(|| text.parse().ok())
+        .flatten()
 }
 
 fn os_version(text: &str) -> Option<(u32, u32, u32)> {
@@ -62,7 +73,9 @@ fn os_version(text: &str) -> Option<(u32, u32, u32)> {
 
 /// "YYYY-MM"
 fn month(text: &str) -> Option<(u32, u32)> {
-    let (year, month) = text.split_once('-').filter(|(y, m)| y.len() == 4 && m.len() == 2)?;
+    let (year, month) = text
+        .split_once('-')
+        .filter(|(y, m)| y.len() == 4 && m.len() == 2)?;
     let year = number(year).filter(|y| (2000..2128).contains(y))?;
     let month = number(month).filter(|m| (1..=12).contains(m))?;
     Some((year as u32, month as u32))
@@ -72,7 +85,10 @@ fn is_date(text: &str) -> bool {
     text.len() == 10
         && text.is_char_boundary(7)
         && month(&text[..7]).is_some()
-        && text[7..].strip_prefix('-').and_then(number).is_some_and(|d| (1..=31).contains(&d))
+        && text[7..]
+            .strip_prefix('-')
+            .and_then(number)
+            .is_some_and(|d| (1..=31).contains(&d))
 }
 
 fn size(text: &str) -> Option<usize> {
@@ -95,7 +111,11 @@ impl Conf {
                 .ok_or_else(|| format!("device.conf has no {key}"))
         };
         let codename = get("CODENAME")?.to_string();
-        if !get("BOOT_IMAGES").unwrap_or("").split_whitespace().any(|i| i == "init_boot") {
+        if !get("BOOT_IMAGES")
+            .unwrap_or("")
+            .split_whitespace()
+            .any(|i| i == "init_boot")
+        {
             return Err(format!(
                 "{codename} is not supported yet: it has no init_boot partition (BOOT_IMAGES), \
                  so its recovery would have to go in another image"
@@ -114,8 +134,15 @@ impl Conf {
         let patch = get("OS_PATCH_LEVEL")?;
 
         let mut footer = None;
-        for entry in map.get("AVB_FOOTERS").copied().unwrap_or("").split_whitespace() {
-            let (name, bytes) = entry.split_once(':').ok_or_else(|| bad("AVB_FOOTERS", entry))?;
+        for entry in map
+            .get("AVB_FOOTERS")
+            .copied()
+            .unwrap_or("")
+            .split_whitespace()
+        {
+            let (name, bytes) = entry
+                .split_once(':')
+                .ok_or_else(|| bad("AVB_FOOTERS", entry))?;
             if name != "init_boot" {
                 continue;
             }

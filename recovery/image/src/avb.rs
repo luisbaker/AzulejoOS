@@ -43,7 +43,9 @@ impl Key {
             .map_err(|e| format!("not an RSA private key in PEM form: {e}"))?;
         let bits = key.n().bit_width() as usize;
         if bits != KEY_BITS || *key.e() != BoxedUint::from(65537u32) {
-            return Err(format!("the key must be RSA-4096 with exponent 65537 (this one has {bits} bits)"));
+            return Err(format!(
+                "the key must be RSA-4096 with exponent 65537 (this one has {bits} bits)"
+            ));
         }
         Ok(Self(key))
     }
@@ -55,14 +57,22 @@ impl Key {
     }
 
     pub fn to_pem(&self) -> Result<String> {
-        let pem = self.0.to_pkcs8_pem(LineEnding::LF).map_err(|e| format!("cannot write the key: {e}"))?;
+        let pem = self
+            .0
+            .to_pkcs8_pem(LineEnding::LF)
+            .map_err(|e| format!("cannot write the key: {e}"))?;
         Ok(pem.to_string())
     }
 
     /// AvbRSAPublicKeyHeader, the modulus n, and 2^8192 mod n.
     fn public_blob(&self) -> Vec<u8> {
         let n = modulus(&self.0);
-        let low = u32::from_be_bytes([n[KEY_BYTES - 4], n[KEY_BYTES - 3], n[KEY_BYTES - 2], n[KEY_BYTES - 1]]);
+        let low = u32::from_be_bytes([
+            n[KEY_BYTES - 4],
+            n[KEY_BYTES - 3],
+            n[KEY_BYTES - 2],
+            n[KEY_BYTES - 1],
+        ]);
         // Newton's method for 1/n mod 2^32 (n is odd)
         let mut inverse = 1u32;
         for _ in 0..5 {
@@ -115,7 +125,9 @@ fn montgomery_square(n: &[u8]) -> Vec<u8> {
 /// Bytes left in the partition, or an error that says how many are missing.
 pub fn check_fits(image: usize, partition: usize) -> Result<usize> {
     if !partition.is_multiple_of(BLOCK) || partition < RESERVED {
-        return Err(format!("AVB_FOOTERS: a partition of {partition} bytes makes no sense"));
+        return Err(format!(
+            "AVB_FOOTERS: a partition of {partition} bytes makes no sense"
+        ));
     }
     let room = partition - RESERVED;
     room.checked_sub(image).ok_or_else(|| {
@@ -149,7 +161,10 @@ fn descriptor(tag: u64, mut body: Vec<u8>) -> Vec<u8> {
 fn hash_descriptor(partition: &str, image: &[u8]) -> Vec<u8> {
     // The salt is the image's own hash, so the same input gives the same bytes
     let salt = Sha256::digest(image);
-    let digest = Sha256::new().chain_update(salt).chain_update(image).finalize();
+    let digest = Sha256::new()
+        .chain_update(salt)
+        .chain_update(image)
+        .finalize();
     let mut body = (image.len() as u64).to_be_bytes().to_vec();
     let mut algorithm = b"sha256".to_vec();
     algorithm.resize(32, 0);
@@ -169,8 +184,14 @@ pub fn add_hash_footer(image: &[u8], params: &Params, os_major: u32, key: &Key) 
     check_fits(image.len(), params.partition_size)?;
     let name = &params.partition;
     let mut aux = hash_descriptor(name, image);
-    aux.extend(property(&format!("com.android.build.{name}.os_version"), &os_major.to_string()));
-    aux.extend(property(&format!("com.android.build.{name}.security_patch"), &params.security_patch));
+    aux.extend(property(
+        &format!("com.android.build.{name}.os_version"),
+        &os_major.to_string(),
+    ));
+    aux.extend(property(
+        &format!("com.android.build.{name}.security_patch"),
+        &params.security_patch,
+    ));
     let descriptors = aux.len() as u64;
     let public = key.public_blob();
     aux.extend_from_slice(&public);
@@ -185,11 +206,16 @@ pub fn add_hash_footer(image: &[u8], params: &Params, os_major: u32, key: &Key) 
     header.extend_from_slice(&(aux.len() as u64).to_be_bytes());
     header.extend_from_slice(&ALGORITHM_SHA256_RSA4096.to_be_bytes());
     for field in [
-        0, hash, // hash: offset, size
-        hash, signature, // signature
-        descriptors, public, // public key
-        descriptors + public, 0, // key metadata
-        0, descriptors, // descriptors
+        0,
+        hash, // hash: offset, size
+        hash,
+        signature, // signature
+        descriptors,
+        public, // public key
+        descriptors + public,
+        0, // key metadata
+        0,
+        descriptors, // descriptors
         params.rollback_index,
     ] {
         header.extend_from_slice(&field.to_be_bytes());
@@ -200,7 +226,10 @@ pub fn add_hash_footer(image: &[u8], params: &Params, os_major: u32, key: &Key) 
 
     let signed = [header.as_slice(), &aux].concat();
     let mut auth = Sha256::digest(&signed).to_vec();
-    let made = key.0.pkcs1v15_sign::<Sha256>(&signed).map_err(|e| format!("cannot sign: {e}"))?;
+    let made = key
+        .0
+        .pkcs1v15_sign::<Sha256>(&signed)
+        .map_err(|e| format!("cannot sign: {e}"))?;
     auth.extend_from_slice(&made);
     pad(&mut auth, 64);
 
@@ -230,7 +259,9 @@ impl Footer {
     /// None when the image has no footer.
     pub fn parse(image: &[u8]) -> Result<Option<Self>> {
         const WHAT: &str = "AVB footer";
-        let Some(start) = image.len().checked_sub(FOOTER) else { return Ok(None) };
+        let Some(start) = image.len().checked_sub(FOOTER) else {
+            return Ok(None);
+        };
         let footer = &image[start..];
         if !footer.starts_with(b"AVBf") {
             return Ok(None);
@@ -283,7 +314,12 @@ impl VbMeta {
         let mut descriptors = Vec::new();
         while !list.is_empty() {
             let tag = be64(list, 0, WHAT)?;
-            let body = slice(list, 16, index(be64(list, 8, WHAT)?, WHAT)?, "AVB descriptor")?;
+            let body = slice(
+                list,
+                16,
+                index(be64(list, 8, WHAT)?, WHAT)?,
+                "AVB descriptor",
+            )?;
             list = &list[16 + body.len()..];
             descriptors.push(read_descriptor(tag, body, image)?);
         }
@@ -302,7 +338,9 @@ fn verify(public: &[u8], signed: &[u8], signature: &[u8]) -> bool {
     if public.len() != 8 + 2 * KEY_BYTES || !public.starts_with(&(KEY_BITS as u32).to_be_bytes()) {
         return false;
     }
-    let Ok(n) = BoxedUint::from_be_slice(&public[8..8 + KEY_BYTES], KEY_BITS as u32) else { return false };
+    let Ok(n) = BoxedUint::from_be_slice(&public[8..8 + KEY_BYTES], KEY_BITS as u32) else {
+        return false;
+    };
     PublicKey::new(n, BoxedUint::from(65537u32))
         .is_ok_and(|key| key.pkcs1v15_verify::<Sha256>(signed, signature).is_ok())
 }
@@ -328,7 +366,10 @@ fn read_descriptor(tag: u64, body: &[u8], image: &[u8]) -> Result<Descriptor> {
             let digest = slice(body, 116 + name.len() + salt.len(), digest_size?, WHAT)?;
             let content = slice(image, 0, size, "image named by the AVB hash")?;
             if algorithm == "sha256" {
-                let made = Sha256::new().chain_update(salt).chain_update(content).finalize();
+                let made = Sha256::new()
+                    .chain_update(salt)
+                    .chain_update(content)
+                    .finalize();
                 hash_ok = Some(made.as_slice() == digest);
             }
             format!("{algorithm} hash of {}, {size} bytes", text(name))

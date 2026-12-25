@@ -23,8 +23,12 @@ fn once(text: &str, anchor: &str, what: &str) -> Result<usize> {
     let mut places = text.match_indices(anchor);
     match (places.next(), places.next()) {
         (Some((at, _)), None) => Ok(at),
-        (None, _) => Err(format!("cannot hook this /init: {what} is not there (the base changed?)")),
-        _ => Err(format!("cannot hook this /init: {what} is there more than once (the base changed?)")),
+        (None, _) => Err(format!(
+            "cannot hook this /init: {what} is not there (the base changed?)"
+        )),
+        _ => Err(format!(
+            "cannot hook this /init: {what} is there more than once (the base changed?)"
+        )),
     }
 }
 
@@ -51,10 +55,14 @@ pub fn hook_with(init: &str, script: &str) -> Result<String> {
     let root_if = once(init, ROOT_IF, "the test for an NFS root")?;
     let call = once(init, ROOT_CALL, "the final boot_root call")?;
     if !(usb_loop < crash && crash < comment && comment < root_if && root_if < call) {
-        return Err("cannot hook this /init: its parts are in another order (the base changed?)".into());
+        return Err(
+            "cannot hook this /init: its parts are in another order (the base changed?)".into(),
+        );
     }
     if init[usb_loop..crash].contains("\n)") {
-        return Err("cannot hook this /init: the USB wait and the crash are not in one subshell".into());
+        return Err(
+            "cannot hook this /init: the USB wait and the crash are not in one subshell".into(),
+        );
     }
 
     // The script goes on the line of the comment, which must start one

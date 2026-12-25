@@ -65,11 +65,19 @@ pub fn make(
     let image = bootimg::init_boot(&ramdisk, conf.os_version, conf.os_patch_level)?;
     let content = image.len();
     match &conf.avb {
-        None => Ok(Made { image, content, free: None }),
+        None => Ok(Made {
+            image,
+            content,
+            free: None,
+        }),
         Some(avb) => {
             let free = avb::check_fits(content, avb.partition_size)?;
             let image = avb::add_hash_footer(&image, avb, conf.os_version.0, &key()?)?;
-            Ok(Made { image, content, free: Some(free) })
+            Ok(Made {
+                image,
+                content,
+                free: Some(free),
+            })
         }
     }
 }

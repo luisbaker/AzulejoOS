@@ -4,9 +4,14 @@
 use crate::Result;
 
 pub fn slice<'a>(data: &'a [u8], at: usize, len: usize, what: &str) -> Result<&'a [u8]> {
-    at.checked_add(len).and_then(|end| data.get(at..end)).ok_or_else(|| {
-        format!("{what}: needs {len} bytes at offset {at}, but there are only {} in all", data.len())
-    })
+    at.checked_add(len)
+        .and_then(|end| data.get(at..end))
+        .ok_or_else(|| {
+            format!(
+                "{what}: needs {len} bytes at offset {at}, but there are only {} in all",
+                data.len()
+            )
+        })
 }
 
 fn array<const N: usize>(data: &[u8], at: usize, what: &str) -> Result<[u8; N]> {
@@ -37,13 +42,17 @@ pub fn index(value: u64, what: &str) -> Result<usize> {
 }
 
 pub fn round_up(value: usize, multiple: usize, what: &str) -> Result<usize> {
-    value.checked_next_multiple_of(multiple).ok_or_else(|| format!("{what}: {value} is too large"))
+    value
+        .checked_next_multiple_of(multiple)
+        .ok_or_else(|| format!("{what}: {value} is too large"))
 }
 
 /// Text up to the first NUL, safe to print.
 pub fn text(field: &[u8]) -> String {
     let end = field.iter().position(|&b| b == 0).unwrap_or(field.len());
-    String::from_utf8_lossy(&field[..end]).escape_debug().to_string()
+    String::from_utf8_lossy(&field[..end])
+        .escape_debug()
+        .to_string()
 }
 
 pub fn pad(data: &mut Vec<u8>, multiple: usize) {

@@ -56,7 +56,11 @@ impl<'a> VendorBoot<'a> {
         let expected = match version {
             3 => VENDOR_V3_HEADER,
             4 => VENDOR_V4_HEADER,
-            _ => return Err(format!("vendor boot header version {version} is not supported (only 3 and 4)")),
+            _ => {
+                return Err(format!(
+                    "vendor boot header version {version} is not supported (only 3 and 4)"
+                ))
+            }
         };
         slice(image, 0, expected, WHAT)?;
         let page_size = le32(image, 12, WHAT)? as usize;
@@ -65,7 +69,9 @@ impl<'a> VendorBoot<'a> {
         }
         let header_size = le32(image, 2096, WHAT)? as usize;
         if header_size != expected {
-            return Err(format!("vendor boot v{version} header size is {header_size}, not {expected}"));
+            return Err(format!(
+                "vendor boot v{version} header size is {header_size}, not {expected}"
+            ));
         }
         let ramdisk_size = le32(image, 24, WHAT)? as usize;
         let dtb_size = le32(image, 2100, WHAT)?;
@@ -80,10 +86,17 @@ impl<'a> VendorBoot<'a> {
             let entry_size = le32(image, 2120, WHAT)? as usize;
             bootconfig_size = le32(image, 2124, WHAT)?;
             if count > 0 && entry_size < TABLE_ENTRY {
-                return Err(format!("vendor ramdisk table entries of {entry_size} bytes are too short"));
+                return Err(format!(
+                    "vendor ramdisk table entries of {entry_size} bytes are too short"
+                ));
             }
-            if count.checked_mul(entry_size).is_none_or(|need| need > table_size) {
-                return Err(format!("vendor ramdisk table: {count} entries do not fit in {table_size} bytes"));
+            if count
+                .checked_mul(entry_size)
+                .is_none_or(|need| need > table_size)
+            {
+                return Err(format!(
+                    "vendor ramdisk table: {count} entries do not fit in {table_size} bytes"
+                ));
             }
             // The table follows the ramdisks and the DTB, each padded to a page
             let at = start + round_up(ramdisk_size, page_size, WHAT)?;
@@ -101,7 +114,11 @@ impl<'a> VendorBoot<'a> {
             }
         }
         if ramdisks.is_empty() {
-            ramdisks.push(VendorRamdisk { kind: 0, name: String::new(), data: section });
+            ramdisks.push(VendorRamdisk {
+                kind: 0,
+                name: String::new(),
+                data: section,
+            });
         }
         Ok(Self {
             version,
@@ -118,8 +135,14 @@ impl<'a> VendorBoot<'a> {
     /// The files a normal boot unpacks, in order.
     pub fn normal_boot_entries(&self) -> Result<Vec<cpio::Entry>> {
         let mut entries = Vec::new();
-        for (n, r) in self.ramdisks.iter().enumerate().filter(|(_, r)| r.kind != TYPE_RECOVERY) {
-            entries.extend(ramdisk::unpack(r.data).map_err(|e| format!("vendor ramdisk {n}: {e}"))?);
+        for (n, r) in self
+            .ramdisks
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.kind != TYPE_RECOVERY)
+        {
+            entries
+                .extend(ramdisk::unpack(r.data).map_err(|e| format!("vendor ramdisk {n}: {e}"))?);
         }
         Ok(entries)
     }
@@ -146,12 +169,18 @@ impl<'a> Boot<'a> {
         let expected = match version {
             3 => BOOT_V3_HEADER,
             4 => BOOT_V4_HEADER,
-            _ => return Err(format!("boot header version {version} is not supported (only 3 and 4)")),
+            _ => {
+                return Err(format!(
+                    "boot header version {version} is not supported (only 3 and 4)"
+                ))
+            }
         };
         slice(image, 0, expected, WHAT)?;
         let header_size = le32(image, 20, WHAT)? as usize;
         if header_size != expected {
-            return Err(format!("boot v{version} header size is {header_size}, not {expected}"));
+            return Err(format!(
+                "boot v{version} header size is {header_size}, not {expected}"
+            ));
         }
         let kernel_size = le32(image, 8, WHAT)?;
         let ramdisk_size = le32(image, 12, WHAT)? as usize;
@@ -163,7 +192,11 @@ impl<'a> Boot<'a> {
             os_version: (os >> 25, os >> 18 & 0x7f, os >> 11 & 0x7f),
             os_patch_level: ((os >> 4 & 0x7f) + 2000, os & 0xf),
             cmdline: text(&image[44..BOOT_V3_HEADER]),
-            signature_size: if version == 4 { le32(image, BOOT_V3_HEADER, WHAT)? } else { 0 },
+            signature_size: if version == 4 {
+                le32(image, BOOT_V3_HEADER, WHAT)?
+            } else {
+                0
+            },
             ramdisk: slice(image, start, ramdisk_size, "boot ramdisk")?,
         })
     }

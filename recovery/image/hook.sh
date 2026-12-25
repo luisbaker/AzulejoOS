@@ -3,9 +3,18 @@
 # nothing to start. The system is in AzulejoOS's own partitions, inside
 # userdata; a base installed straight on userdata still starts as before.
 azulejo_start() {
+  local status
+  # The base restarts a phone that no computer answers, but never while this
+  # file exists: not in the middle of work on the disk.
+  : > /run/omamobile-resizing
+  azulejo_try; status=$?
+  rm -f /run/omamobile-resizing
+  return "$status"
+}
+azulejo_try() {
   local system data status open pair
   pair=$(/azulejo/recovery map); status=$?
-  if [ "$status" = 3 ]; then boot_root; return 1; fi
+  if [ "$status" = 3 ]; then rm -f /run/omamobile-resizing; boot_root; return 1; fi
   [ "$status" = 0 ] || { say "azulejo: no system to start"; return 1; }
   system=${pair% *} data=${pair#* }
   status=0; e2fsck -p "$system" >/dev/null 2>&1 || status=$?
@@ -36,6 +45,7 @@ azulejo_start() {
     azulejo_unmap; return 1
   fi
   say "azulejo: starting the system"
+  rm -f /run/omamobile-resizing
   kill -9 -1 2>/dev/null
   sleep 1
   for m in /dev /proc /sys /run; do mkdir -p "/newroot$m" && mount --move "$m" "/newroot$m"; done

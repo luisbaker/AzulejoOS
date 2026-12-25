@@ -20,11 +20,19 @@ pub struct Entry {
 impl Entry {
     /// An executable file.
     pub fn file(name: &str, data: &[u8]) -> Self {
-        Self { name: name.into(), mode: REGULAR | 0o755, data: data.into() }
+        Self {
+            name: name.into(),
+            mode: REGULAR | 0o755,
+            data: data.into(),
+        }
     }
 
     pub fn dir(name: &str) -> Self {
-        Self { name: name.into(), mode: DIRECTORY | 0o755, data: Vec::new() }
+        Self {
+            name: name.into(),
+            mode: DIRECTORY | 0o755,
+            data: Vec::new(),
+        }
     }
 
     pub fn is_file(&self) -> bool {
@@ -62,11 +70,15 @@ pub fn read(data: &[u8]) -> Result<Vec<Entry>> {
         // Offsets are padded to 4 from the start of the archive, and every
         // archive here starts on a multiple of 4, as the kernel requires.
         if at % 4 != 0 {
-            return Err(format!("cpio archive at offset {at} is not aligned to 4 bytes"));
+            return Err(format!(
+                "cpio archive at offset {at} is not aligned to 4 bytes"
+            ));
         }
         let name = slice(data, at + HEADER, name_size, "cpio name")?;
         let Some((0, name)) = name.split_last() else {
-            return Err(format!("cpio header at offset {at}: the name does not end in NUL"));
+            return Err(format!(
+                "cpio header at offset {at}: the name does not end in NUL"
+            ));
         };
         let name = String::from_utf8_lossy(name).into_owned();
         let body = (at + HEADER + name_size).next_multiple_of(4);
@@ -75,24 +87,37 @@ pub fn read(data: &[u8]) -> Result<Vec<Entry>> {
         at = (body + size).next_multiple_of(4).min(data.len());
         open = name != TRAILER;
         if open {
-            entries.push(Entry { name: normal(&name), mode, data: content.to_vec() });
+            entries.push(Entry {
+                name: normal(&name),
+                mode,
+                data: content.to_vec(),
+            });
         }
     }
 }
 
 /// "./init", "/init" and "init" are one file to the kernel.
 fn normal(name: &str) -> String {
-    let parts: Vec<_> = name.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
-    if parts.is_empty() { ".".into() } else { parts.join("/") }
+    let parts: Vec<_> = name
+        .split('/')
+        .filter(|p| !p.is_empty() && *p != ".")
+        .collect();
+    if parts.is_empty() {
+        ".".into()
+    } else {
+        parts.join("/")
+    }
 }
 
 /// The content of the regular file `name`: the last one wins, as in the kernel.
 pub fn last_file<'a>(entries: &'a [Entry], name: &str) -> Result<&'a [u8]> {
     match entries.iter().rev().find(|e| e.name == name) {
-        None => Err(format!("the vendor ramdisk has no /{name}: is this the base's initramfs?")),
-        Some(e) if !e.is_file() || e.data.is_empty() => {
-            Err(format!("/{name} in the vendor ramdisk is not a regular file with content"))
-        }
+        None => Err(format!(
+            "the vendor ramdisk has no /{name}: is this the base's initramfs?"
+        )),
+        Some(e) if !e.is_file() || e.data.is_empty() => Err(format!(
+            "/{name} in the vendor ramdisk is not a regular file with content"
+        )),
         Some(e) => Ok(&e.data),
     }
 }
@@ -112,7 +137,14 @@ pub fn write(entries: &[Entry]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn put(out: &mut Vec<u8>, ino: usize, mode: u32, links: u32, name: &str, data: &[u8]) -> Result<()> {
+fn put(
+    out: &mut Vec<u8>,
+    ino: usize,
+    mode: u32,
+    links: u32,
+    name: &str,
+    data: &[u8],
+) -> Result<()> {
     let size = u32::try_from(data.len()).map_err(|_| format!("{name} is too large"))?;
     let name_size = name.len() + 1;
     // ino mode uid gid nlink mtime size dev(2) rdev(2) namesize check

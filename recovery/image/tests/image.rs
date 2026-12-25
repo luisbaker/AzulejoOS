@@ -62,7 +62,10 @@ fn program(body: &[u8]) -> Vec<u8> {
 }
 
 fn plain(name: &str, data: &[u8]) -> cpio::Entry {
-    cpio::Entry { mode: 0o100644, ..cpio::Entry::file(name, data) }
+    cpio::Entry {
+        mode: 0o100644,
+        ..cpio::Entry::file(name, data)
+    }
 }
 
 fn base_cpio(init: &str) -> Vec<u8> {
@@ -92,7 +95,13 @@ fn vendor(version: u32, page: usize, ramdisks: &[(u32, Vec<u8>)]) -> Vec<u8> {
     let section: Vec<u8> = ramdisks.iter().flat_map(|r| r.1.clone()).collect();
     let dtb = noise(5000);
     let mut h = b"VNDRBOOT".to_vec();
-    for v in [version, page as u32, 0x8000, 0x1000000, section.len() as u32] {
+    for v in [
+        version,
+        page as u32,
+        0x8000,
+        0x1000000,
+        section.len() as u32,
+    ] {
         h.extend(v.to_le_bytes());
     }
     assert_eq!(h.len(), 28);
@@ -116,7 +125,13 @@ fn vendor(version: u32, page: usize, ramdisks: &[(u32, Vec<u8>)]) -> Vec<u8> {
             h.extend(v.to_le_bytes());
         }
     }
-    [padded(&h, page), padded(&section, page), padded(&dtb, page), padded(&table, page)].concat()
+    [
+        padded(&h, page),
+        padded(&section, page),
+        padded(&dtb, page),
+        padded(&table, page),
+    ]
+    .concat()
 }
 
 fn base_vendor() -> Vec<u8> {
@@ -127,12 +142,28 @@ fn base_vendor() -> Vec<u8> {
 fn check_output(image: &[u8], program: &[u8]) -> String {
     assert_eq!(image.len(), PARTITION);
     let boot = Boot::parse(image).unwrap();
-    assert_eq!((boot.version, boot.kernel_size, boot.signature_size), (4, 0, 0));
-    assert_eq!((boot.os_version, boot.os_patch_level), ((17, 0, 0), (2026, 7)));
+    assert_eq!(
+        (boot.version, boot.kernel_size, boot.signature_size),
+        (4, 0, 0)
+    );
+    assert_eq!(
+        (boot.os_version, boot.os_patch_level),
+        ((17, 0, 0), (2026, 7))
+    );
     let entries = ramdisk::unpack(boot.ramdisk).unwrap();
     let list: Vec<_> = entries.iter().map(|e| (e.name.as_str(), e.mode)).collect();
-    assert_eq!(list, [("azulejo", 0o040755), ("azulejo/recovery", 0o100755), ("init", 0o100755)]);
-    assert_eq!(cpio::last_file(&entries, "azulejo/recovery").unwrap(), program);
+    assert_eq!(
+        list,
+        [
+            ("azulejo", 0o040755),
+            ("azulejo/recovery", 0o100755),
+            ("init", 0o100755)
+        ]
+    );
+    assert_eq!(
+        cpio::last_file(&entries, "azulejo/recovery").unwrap(),
+        program
+    );
 
     let footer = avb::Footer::parse(image).unwrap().unwrap();
     let meta = avb::VbMeta::parse(image, &footer).unwrap();
@@ -153,7 +184,10 @@ fn round_trip_v4_and_v3() {
         vendor(3, 2048, &[(0, base_cpio(INIT))]),
     ] {
         let made = make(&image, &program, &conf(), key).unwrap();
-        assert_eq!(check_output(&made.image, &program), hook::hook(INIT).unwrap());
+        assert_eq!(
+            check_output(&made.image, &program),
+            hook::hook(INIT).unwrap()
+        );
         assert_eq!(made.free, Some(PARTITION - RESERVED - made.content));
     }
 }
@@ -165,13 +199,34 @@ fn the_last_normal_boot_ramdisk_wins() {
     let one = lz4::compress(&old).unwrap();
     let two = lz4::compress(&base_cpio(INIT)).unwrap();
     // As three fragments; the recovery one is not part of a normal boot
-    let table =
-        vendor(4, 2048, &[(1, one.clone()), (3, two.clone()), (2, lz4::compress(&recovery).unwrap())]);
+    let table = vendor(
+        4,
+        2048,
+        &[
+            (1, one.clone()),
+            (3, two.clone()),
+            (2, lz4::compress(&recovery).unwrap()),
+        ],
+    );
     // Two lz4 streams back to back, two archives in one stream, and a
     // stream of each kind with padding between
     let streams = vendor(3, 2048, &[(0, [one.clone(), two.clone()].concat())]);
-    let archives = vendor(3, 2048, &[(0, lz4::compress(&[old.clone(), base_cpio(INIT)].concat()).unwrap())]);
-    let mixed = vendor(3, 2048, &[(0, [gzip(&old), vec![0; 9], one, vec![0; 8], base_cpio(INIT)].concat())]);
+    let archives = vendor(
+        3,
+        2048,
+        &[(
+            0,
+            lz4::compress(&[old.clone(), base_cpio(INIT)].concat()).unwrap(),
+        )],
+    );
+    let mixed = vendor(
+        3,
+        2048,
+        &[(
+            0,
+            [gzip(&old), vec![0; 9], one, vec![0; 8], base_cpio(INIT)].concat(),
+        )],
+    );
     let program = program(b"x");
     for image in [table, streams, archives, mixed] {
         let made = make(&image, &program, &conf(), key).unwrap();
@@ -181,19 +236,35 @@ fn the_last_normal_boot_ramdisk_wins() {
 
 #[test]
 fn hook_edits_the_real_init() {
-    let hooked = hook::hook_with(INIT, "azulejo_main() { while true; do sleep 1; done; }\r\n").unwrap();
+    let hooked =
+        hook::hook_with(INIT, "azulejo_main() { while true; do sleep 1; done; }\r\n").unwrap();
     assert!(!hooked.contains('\r'));
     assert!(hooked.contains("\nelse\n  azulejo_main\nfi\n"));
     assert!(!hooked.contains("\n  boot_root\n"));
-    assert!(hooked.contains("in $(seq 1 45); do\n    [ -e /run/azulejo-recovery ] && exit 0\n    grep"));
-    assert!(hooked.contains("\n  [ -e /run/azulejo-recovery ] && exit 0\n  echo c > /proc/sysrq-trigger\n) &\n"));
+    assert!(
+        hooked.contains("in $(seq 1 45); do\n    [ -e /run/azulejo-recovery ] && exit 0\n    grep")
+    );
+    assert!(hooked.contains(
+        "\n  [ -e /run/azulejo-recovery ] && exit 0\n  echo c > /proc/sysrq-trigger\n) &\n"
+    ));
     let defined = hooked.find("azulejo_main() {").unwrap();
-    assert!(defined < hooked.find("\nif [ -s /etc/omamobile-nfsroot ]; then\n  boot_nfs").unwrap());
+    assert!(
+        defined
+            < hooked
+                .find("\nif [ -s /etc/omamobile-nfsroot ]; then\n  boot_nfs")
+                .unwrap()
+    );
     // Nothing else changes: taking the additions out gives the base's file
     let back: String = hooked
         .split_inclusive('\n')
         .filter(|l| !l.contains("azulejo-recovery") && !l.starts_with("azulejo_main"))
-        .map(|l| if l == "  azulejo_main\n" { "  boot_root\n" } else { l })
+        .map(|l| {
+            if l == "  azulejo_main\n" {
+                "  boot_root\n"
+            } else {
+                l
+            }
+        })
         .collect();
     assert_eq!(back, INIT);
 }
@@ -204,7 +275,11 @@ fn hooked_init_is_valid_shell() {
         eprintln!("no sh here: syntax not checked");
         return;
     };
-    sh.stdin.take().unwrap().write_all(hook::hook(INIT).unwrap().as_bytes()).unwrap();
+    sh.stdin
+        .take()
+        .unwrap()
+        .write_all(hook::hook(INIT).unwrap().as_bytes())
+        .unwrap();
     assert!(sh.wait().unwrap().success());
 }
 
@@ -226,7 +301,9 @@ fn hook_refuses_a_changed_base() {
     let again = hook::hook(&hook::hook(INIT).unwrap()).unwrap_err();
     assert!(again.contains("already has the hook"), "{again}");
     assert!(hook::hook("").is_err());
-    assert!(hook::hook(&INIT.replace('\n', "\r\n")).unwrap_err().contains("Windows line endings"));
+    assert!(hook::hook(&INIT.replace('\n', "\r\n"))
+        .unwrap_err()
+        .contains("Windows line endings"));
     assert!(hook::hook_with(INIT, "echo no function\n").is_err());
 }
 
@@ -262,12 +339,17 @@ fn damaged_input_gives_errors_not_panics() {
     for at in (meta_at..meta_at + footer.vbmeta_size as usize).chain(PARTITION - 64..PARTITION) {
         let mut bad = made.clone();
         bad[at] ^= 0xff;
-        let Ok(Some(footer)) = avb::Footer::parse(&bad) else { continue };
+        let Ok(Some(footer)) = avb::Footer::parse(&bad) else {
+            continue;
+        };
         if let Ok(meta) = avb::VbMeta::parse(&bad, &footer) {
             // Only the unsigned padding and the footer's own spare bytes
             // may change without the signature going bad
             let padding = at >= meta_at + 256 + 544 && at < meta_at + 256 + 576;
-            assert!(!meta.signature_ok || padding || at >= PARTITION - 64, "byte {at}");
+            assert!(
+                !meta.signature_ok || padding || at >= PARTITION - 64,
+                "byte {at}"
+            );
         }
     }
     // A plain cpio with every byte wrong once
@@ -291,9 +373,19 @@ fn wrong_contents_are_refused() {
     let pack = |entries: &[cpio::Entry]| vendor(4, 2048, &[(1, cpio::write(entries).unwrap())]);
     let fail = |image: &[u8], p: &[u8]| make(image, p, &conf(), key).err().unwrap();
 
-    assert!(fail(&pack(&[plain("etc/omamobile-compatible", BOARD.as_bytes())]), &p).contains("no /init"));
-    assert!(fail(&pack(&[cpio::Entry::file("init", INIT.as_bytes())]), &p).contains("omamobile-compatible"));
-    let other = [cpio::Entry::file("init", INIT.as_bytes()), plain("etc/omamobile-compatible", b"google,other\n")];
+    assert!(fail(
+        &pack(&[plain("etc/omamobile-compatible", BOARD.as_bytes())]),
+        &p
+    )
+    .contains("no /init"));
+    assert!(
+        fail(&pack(&[cpio::Entry::file("init", INIT.as_bytes())]), &p)
+            .contains("omamobile-compatible")
+    );
+    let other = [
+        cpio::Entry::file("init", INIT.as_bytes()),
+        plain("etc/omamobile-compatible", b"google,other\n"),
+    ];
     assert!(fail(&pack(&other), &p).contains("google,other"));
 
     let good = base_vendor();
@@ -312,12 +404,18 @@ fn too_large_says_by_how_much() {
     let vendor = base_vendor();
     let small = make(&vendor, &program(b"x"), &conf(), key).unwrap();
     // Noise does not compress, so this is certain to be too large
-    let error = make(&vendor, &program(&noise(9_000_000)), &conf(), || panic!("no key needed yet")).err().unwrap();
+    let error = make(&vendor, &program(&noise(9_000_000)), &conf(), || {
+        panic!("no key needed yet")
+    })
+    .err()
+    .unwrap();
     assert!(error.contains("bytes too large"), "{error}");
     let room = PARTITION - RESERVED;
     assert_eq!(small.free, Some(room - small.content));
     assert_eq!(avb::check_fits(room, PARTITION), Ok(0));
-    assert!(avb::check_fits(room + 5, PARTITION).unwrap_err().contains(" 5 bytes too large"));
+    assert!(avb::check_fits(room + 5, PARTITION)
+        .unwrap_err()
+        .contains(" 5 bytes too large"));
 }
 
 #[test]
@@ -332,14 +430,26 @@ fn same_key_same_bytes() {
 fn lz4_round_trips() {
     let text = INIT.repeat(40);
     let long = [vec![7; 20 << 20], noise(1000), vec![0; 70_000]].concat();
-    for data in [&b""[..], b"a", &[0; 12], &[0; 13], &[1; 300], text.as_bytes(), &noise(70_000), &long] {
+    for data in [
+        &b""[..],
+        b"a",
+        &[0; 12],
+        &[0; 13],
+        &[1; 300],
+        text.as_bytes(),
+        &noise(70_000),
+        &long,
+    ] {
         let packed = lz4::compress(data).unwrap();
         let (back, rest) = lz4::decompress(&packed, 64 << 20).unwrap();
         assert!(back == data && rest.is_empty());
         assert!(data.is_empty() || lz4::decompress(&packed, data.len() - 1).is_err());
     }
     // Better than the quick encoder, or it has no reason to exist
-    assert!(lz4::compress(INIT.as_bytes()).unwrap().len() < lz4_flex::block::compress(INIT.as_bytes()).len());
+    assert!(
+        lz4::compress(INIT.as_bytes()).unwrap().len()
+            < lz4_flex::block::compress(INIT.as_bytes()).len()
+    );
 }
 
 #[test]
@@ -347,13 +457,17 @@ fn device_conf_rules() {
     let good = conf_text();
     let fails = |from: &str, to: &str| {
         assert!(good.contains(from), "{from}");
-        Conf::parse(&good.replace(from, to)).err().unwrap_or_else(|| panic!("{to} was accepted"))
+        Conf::parse(&good.replace(from, to))
+            .err()
+            .unwrap_or_else(|| panic!("{to} was accepted"))
     };
     for name in ["efs", "boot_a", "init_boot_a", "persist", "userdata_b"] {
         assert!(fails("dtbo_b userdata", &format!("dtbo_b userdata {name}")).contains(name));
     }
     assert!(fails("UFS_RW=", "OTHER=").contains("UFS_RW"));
-    assert!(fails("boot init_boot vendor_boot\"", "boot vendor_boot\"").contains("not supported yet"));
+    assert!(
+        fails("boot init_boot vendor_boot\"", "boot vendor_boot\"").contains("not supported yet")
+    );
     assert!(fails("AVB_ROLLBACK_INDEX=", "OTHER=").contains("AVB_ROLLBACK_INDEX"));
     assert!(fails("=1783209600", "=+1783209600").contains("AVB_ROLLBACK_INDEX"));
     assert!(fails("2026-07-05", "2026-07-99").contains("AVB_SECURITY_PATCH"));
@@ -367,9 +481,14 @@ fn device_conf_rules() {
     assert!(fails("CODENAME=cheetah", "rm -rf").contains("KEY=value"));
     // No footer asked for: none is made, and no key is needed
     let bare = Conf::parse(&good.replace(" init_boot:0x800000", "")).unwrap();
-    let made = make(&base_vendor(), &program(b"x"), &bare, || panic!("no key needed")).unwrap();
+    let made = make(&base_vendor(), &program(b"x"), &bare, || {
+        panic!("no key needed")
+    })
+    .unwrap();
     assert!(made.free.is_none() && made.image.len() == made.content);
-    assert!(info::describe(&made.image).unwrap().contains("AVB footer: none"));
+    assert!(info::describe(&made.image)
+        .unwrap()
+        .contains("AVB footer: none"));
 }
 
 #[test]

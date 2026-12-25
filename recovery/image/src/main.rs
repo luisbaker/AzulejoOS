@@ -49,31 +49,49 @@ fn read(path: &Path) -> Result<Vec<u8>> {
 }
 
 fn run_make(args: &[OsString]) -> Result<String> {
-    const NAMES: [&str; 5] = ["--ramdisk-from", "--recovery", "--device-conf", "--out", "--key"];
+    const NAMES: [&str; 5] = [
+        "--ramdisk-from",
+        "--recovery",
+        "--device-conf",
+        "--out",
+        "--key",
+    ];
     let mut values: [Option<PathBuf>; 5] = Default::default();
     for pair in args.chunks(2) {
         let name = pair[0].to_string_lossy();
-        let slot = NAMES.iter().position(|n| *n == name).ok_or_else(|| format!("unknown option {name}\n{USAGE}"))?;
+        let slot = NAMES
+            .iter()
+            .position(|n| *n == name)
+            .ok_or_else(|| format!("unknown option {name}\n{USAGE}"))?;
         let value = pair.get(1).ok_or_else(|| format!("{name} needs a value"))?;
         if values[slot].replace(value.into()).is_some() {
             return Err(format!("{name} is given twice"));
         }
     }
     let [vendor, program, device, out, key] = values;
-    let need = |value: Option<PathBuf>, n: usize| value.ok_or_else(|| format!("{} is missing\n{USAGE}", NAMES[n]));
+    let need = |value: Option<PathBuf>, n: usize| {
+        value.ok_or_else(|| format!("{} is missing\n{USAGE}", NAMES[n]))
+    };
     let (vendor, program) = (need(vendor, 0)?, need(program, 1)?);
     let (device, out) = (need(device, 2)?, need(out, 3)?);
     if let Ok(target) = out.canonicalize() {
         let inputs = [Some(&vendor), Some(&program), Some(&device), key.as_ref()];
-        if inputs.into_iter().flatten().any(|i| i.canonicalize().is_ok_and(|i| i == target)) {
+        if inputs
+            .into_iter()
+            .flatten()
+            .any(|i| i.canonicalize().is_ok_and(|i| i == target))
+        {
             return Err("--out would overwrite one of the inputs".into());
         }
     }
 
-    let text = String::from_utf8(read(&device)?).map_err(|_| "device.conf is not UTF-8 text".to_string())?;
+    let text = String::from_utf8(read(&device)?)
+        .map_err(|_| "device.conf is not UTF-8 text".to_string())?;
     let conf = conf::Conf::parse(&text)?;
     let mut notes = String::new();
-    let made = make(&read(&vendor)?, &read(&program)?, &conf, || load_key(key.as_deref(), &out, &mut notes))?;
+    let made = make(&read(&vendor)?, &read(&program)?, &conf, || {
+        load_key(key.as_deref(), &out, &mut notes)
+    })?;
 
     // Write beside, then rename: a full disk must not leave half an image
     let part = beside(&out, ".part");
@@ -85,7 +103,10 @@ fn run_make(args: &[OsString]) -> Result<String> {
         })?;
     let free = match made.free {
         Some(free) => format!("{free} bytes still free in the partition"),
-        None => "no AVB footer asked for in device.conf, so the partition's size is not known: check it".into(),
+        None => {
+            "no AVB footer asked for in device.conf, so the partition's size is not known: check it"
+                .into()
+        }
     };
     Ok(format!(
         "{notes}{}: recovery init_boot for {}, {} bytes of content, {free}\n",
@@ -106,9 +127,13 @@ fn load_key(given: Option<&Path>, out: &Path, notes: &mut String) -> Result<avb:
     let saved = beside(out, ".key.pem");
     let path = given.unwrap_or(&saved);
     if given.is_some() || path.exists() {
-        let pem = String::from_utf8(read(path)?).map_err(|_| format!("{} is not a PEM file", path.display()))?;
+        let pem = String::from_utf8(read(path)?)
+            .map_err(|_| format!("{} is not a PEM file", path.display()))?;
         if given.is_none() {
-            notes.push_str(&format!("signing with the key saved earlier: {}\n", path.display()));
+            notes.push_str(&format!(
+                "signing with the key saved earlier: {}\n",
+                path.display()
+            ));
         }
         return avb::Key::from_pem(&pem).map_err(|e| format!("{}: {e}", path.display()));
     }
