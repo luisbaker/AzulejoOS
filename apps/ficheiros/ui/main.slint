@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, MetroButton, Page, TextBox, Theme, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Icons, Theme }
+
+export struct Entry { name: string, about: string, detail: string, glyph: image, chosen: bool }
+export struct Fact { name: string, value: string }
+
+// Where this folder is; each part goes there.
+component Way inherits Flickable {
+    in property <[string]> parts;
+    callback go(int);
+    height: Theme.touch-min;
+    content-width: max(self.width, row.preferred-width);
+    content-height: self.height;
+    private property <length> end: min(0px, self.width - self.content-width);
+    changed end => { self.content-x = self.end; }
+    init => { self.content-x = self.end; }
+    row := HorizontalLayout {
+        x: 0; width: self.preferred-width; padding-left: Theme.margin; padding-right: Theme.margin; spacing: Theme.gap;
+        for part[i] in root.parts: HorizontalLayout {
+            spacing: Theme.gap;
+            if i > 0: Text { text: "›"; color: Theme.subtle; font-size: Theme.text-body; vertical-alignment: center; accessible-role: none; }
+            Touchable {
+                private property <bool> last: i == root.parts.length - 1;
+                enabled: !self.last;
+                min-width: words.preferred-width;
+                accessible-role: button;
+                accessible-label: @tr("Go to {}", part);
+                accessible-action-default => { root.go(i); }
+                tapped => { root.go(i); }
+                words := Text { text: part; color: parent.last ? Theme.subtle : Theme.accent-text; font-size: Theme.text-body; vertical-alignment: center; }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    // Pages: 0 the phone, 1 to 99 as deep in its folders, 100 the search,
+    // 101 about a file, 102 a name to write, 103 a text.
+    in property <string> place;             // the folder's name
+    in property <[string]> way;
+    in property <[Entry]> entries;
+    in property <string> trouble;           // why the folder can't be read
+    in-out property <length> scrolled;
+    in property <string> sort: "name";
+    in property <float> full: -1;           // of the storage; less than 0: not known
+    in property <string> storage;
+
+    in-out property <bool> choosing;
+    in property <int> chosen;
+    in property <string> carried;           // what is to be put somewhere
+
+    in-out property <bool> busy;
+    in property <string> doing;
+    in property <float> done-part;
+
+    in-out property <string> find;
+    in property <[Entry]> found;
+    in property <bool> searching;
+
+    in property <string> name;              // of the file whose page is open
+    in property <[Fact]> facts;
+    in property <string> hint;
+    in property <string> text;
+
+    in property <bool> renaming;
+    in-out property <string> typed;
+    in-out property <string> typed-error;
+
+    callback open(int);
+    callback go(int);                       // to a part of the way
+    callback up();
+    callback choose(int);
+    callback choose-all();
+    callback leave-choosing();
+    callback new-folder();
+    callback rename();
+    callback take(bool);                    // the chosen, to move them or not
+    callback put();
+    callback drop();
+    callback details();
+    callback set-name();
+    callback sorted(string);
+    callback stop();
+    callback ended();                       // from the thread that did it
+    callback results();                     // the same
+    callback searched();
+    callback open-found(int);
+
+    title: @tr("Files");
+    fixed-bottom: (root.page < 100 && !root.busy) || root.page == 102 ? Theme.bar-height : 0px;
+    back => {
+        if (root.busy) { root.stop(); }
+        else if (root.choosing && root.page < 100) { root.leave-choosing(); }
+        else { root.up(); }
+    }
+
+    if root.page < 100: folder := Page {
+        app-title: @tr("files"); title: root.choosing ? @tr("{n} chosen" | "{n} chosen" % root.chosen) : root.place; bar: !root.busy;
+        VerticalLayout {
+            y: 0; height: folder.content-height;
+            if root.busy: Rectangle { height: progress.preferred-height; progress := VerticalLayout {
+                padding: Theme.margin; padding-top: Theme.gap; spacing: Theme.gap;
+                Text { text: root.doing; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+                Rectangle { height: 4px; background: Theme.chrome; Rectangle { x: 0; width: parent.width * clamp(root.done-part, 0, 1); background: Theme.accent-text; } }
+                Text { text: round(root.done-part * 100) + "%"; color: Theme.subtle; font-size: Theme.text-secondary; }
+                HorizontalLayout { alignment: start; MetroButton { text: @tr("cancel"); tapped => { root.stop(); } } }
+            } }
+            if root.carried != "" && !root.busy: Rectangle {
+                height: asks.preferred-height + 2 * Theme.gap;
+                background: Theme.chrome;
+                asks := Text { x: Theme.margin; width: parent.width - 2 * Theme.margin; text: root.carried; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+            }
+            if root.page > 0 && !root.choosing: Way { parts: root.way; go(i) => { root.go(i); } }
+            if root.page == 0 && root.full >= 0 && !root.choosing && !root.busy: Rectangle { height: space.preferred-height; space := VerticalLayout {
+                padding: Theme.margin; padding-top: Theme.gap; spacing: Theme.gap;
+                Rectangle {
+                    height: 8px; background: Theme.pressed;
+                    border-width: Theme.high-contrast ? 1px : 0px; border-color: Theme.foreground;
+                    Rectangle { x: 0; width: parent.width * clamp(root.full, 0, 1); background: root.full > 0.95 ? Theme.danger : Theme.accent-text; }
+                }
+                Text { text: root.storage; color: Theme.subtle; font-size: Theme.text-secondary; }
+            } }
+            Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                ListView {
+                    content-y <=> root.scrolled;
+                    for e[i] in root.entries: ListRow {
+                        index: i; glyph: e.glyph; title: e.name; subtitle: e.about; detail: e.detail;
+                        choosing: root.choosing; chosen: e.chosen;
+                        holds: root.carried == "" && !root.busy;
+                        held => { if (!root.choosing) { root.choosing = true; root.choose(i); } }
+                        tapped => { if (root.choosing) { root.choose(i); } else if (!root.busy) { root.open(i); } }
+                    }
+                }
+                if root.trouble != "": Empty { text: root.trouble; }
+                if root.trouble == "" && root.entries.length == 0: Empty { text: root.carried == "" ? @tr("This folder is empty") : @tr("No folders in here"); }
+            }
+        }
+    }
+    if root.page < 100 && !root.busy && !root.choosing && root.carried == "": AppBar {
+        private property <[{ id: string, name: string }]> ways: [{ id: "name", name: @tr("sort by name") }, { id: "date", name: @tr("sort by date") }, { id: "size", name: @tr("sort by size") }];
+        // The two that it isn't sorted by now.
+        private property <int> now: root.sort == "name" ? 0 : root.sort == "date" ? 1 : 2;
+        private property <int> first: self.now == 0 ? 1 : 0;
+        private property <int> second: self.now == 2 ? 1 : 2;
+        menu: [self.ways[self.first].name, self.ways[self.second].name];
+        chosen(i) => { root.sorted(self.ways[i == 0 ? self.first : self.second].id); }
+        AppBarButton { glyph: Icons.new-folder; text: @tr("new folder"); tapped => { root.new-folder(); } }
+        AppBarButton { glyph: Icons.search; text: @tr("search"); tapped => { root.find = ""; root.searched(); App.page = 100; } }
+        if root.entries.length > 0: AppBarButton { glyph: Icons.select; text: @tr("choose"); tapped => { root.choosing = true; } }
+    }
+    if root.page < 100 && !root.busy && root.choosing: AppBar {
+        menu: root.chosen == 1 ? [@tr("choose all"), @tr("details"), @tr("rename")] : [@tr("choose all")];
+        chosen(i) => { if (i == 0) { root.choose-all(); } else if (i == 1) { root.details(); } else { root.rename(); } }
+        if root.chosen > 0: AppBarButton { glyph: Icons.copy; text: @tr("copy"); tapped => { root.take(false); } }
+        if root.chosen > 0: AppBarButton { glyph: Icons.move; text: @tr("move"); tapped => { root.take(true); } }
+        if root.chosen > 0: AppBarButton {
+            glyph: Icons.bin; text: @tr("delete");
+            tapped => { App.ask(@tr("Delete {n} item?" | "Delete {n} items?" % root.chosen), @tr("A folder goes with all that is in it. This can't be undone."), @tr("delete"), true); }
+        }
+    }
+    if root.page < 100 && !root.busy && root.carried != "": AppBar {
+        AppBarButton { glyph: Icons.check; text: @tr("put here"); tapped => { root.put(); } }
+        AppBarButton { glyph: Icons.new-folder; text: @tr("new folder"); tapped => { root.new-folder(); } }
+        AppBarButton { glyph: Icons.close; text: @tr("cancel"); tapped => { root.drop(); } }
+    }
+
+    if root.page == 100: results := Page {
+        app-title: @tr("files"); title: @tr("search");
+        box := TextBox {
+            x: Theme.margin; y: 0; width: parent.width - 2 * self.x;
+            placeholder: @tr("part of a name"); glyph: Icons.search; text <=> root.find;
+            edited => { root.searched(); }
+        }
+        Timer { interval: 20ms; running: self.interval == 20ms; triggered => { self.running = false; box.focus(); } }
+        Rectangle {
+            y: box.height + Theme.gap; height: results.content-height - self.y; clip: true;
+            ListView { for e[i] in root.found: ListRow { glyph: e.glyph; title: e.name; subtitle: e.about; detail: e.detail; tapped => { root.open-found(i); } } }
+            if root.found.length == 0 && root.find != "": Empty { text: root.searching ? @tr("Searching…") : @tr("Nothing is called that"); }
+        }
+    }
+
+    if root.page == 101: about := Page {
+        app-title: @tr("files"); title: @tr("details");
+        Flickable {
+            y: 0; height: about.content-height;
+            content-width: self.width; content-height: lines.preferred-height + Theme.gap-group;
+            lines := VerticalLayout {
+                y: 0; alignment: start; padding-left: Theme.margin; padding-right: Theme.margin; spacing: Theme.margin;
+                if root.hint != "": Text { text: root.hint; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+                for f in root.facts: VerticalLayout {
+                    accessible-role: AccessibleRole.text;
+                    accessible-label: f.name + ", " + f.value;
+                    Text { text: f.name; color: Theme.subtle; font-size: Theme.text-secondary; accessible-role: none; }
+                    Text { text: f.value; color: Theme.foreground; font-size: Theme.text-body; wrap: char-wrap; accessible-role: none; }
+                }
+            }
+        }
+    }
+
+    if root.page == 102: Page {
+        app-title: @tr("files"); title: root.renaming ? @tr("rename") : @tr("new folder"); bar: true;
+        name-box := TextBox { x: Theme.margin; y: 0; width: parent.width - 2 * self.x; label: @tr("Name"); error: root.typed-error; text <=> root.typed; edited => { root.typed-error = ""; } accepted => { root.set-name(); } }
+        Timer { interval: 20ms; running: self.interval == 20ms; triggered => { self.running = false; name-box.focus(); } }
+    }
+    if root.page == 102: AppBar { AppBarButton { glyph: Icons.check; text: @tr("save"); tapped => { root.set-name(); } } }
+
+    if root.page == 103: reader := Page {
+        app-title: root.name;
+        Flickable {
+            y: 0; height: reader.content-height;
+            content-width: self.width; content-height: long.preferred-height + Theme.gap-group;
+            long := Text { x: Theme.margin; y: 0; width: parent.width - 2 * Theme.margin; text: root.text; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap;  }
+        }
+    }
+}

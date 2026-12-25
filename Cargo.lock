@@ -436,6 +436,7 @@ version = "0.2.0"
 dependencies = [
  "chrono",
  "i-slint-backend-testing",
+ "image",
  "rusqlite",
  "serde",
  "serde_json",
@@ -458,6 +459,30 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-ficheiros"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "chrono",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-fotos"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "chrono",
+ "image",
+ "serde_json",
+ "slint",
  "tempfile",
 ]
 
@@ -2279,6 +2304,9 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "color_quant",
+ "gif",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png",

@@ -119,6 +119,13 @@ export global App {
     // The Start and Search buttons.
     callback go-home();
     callback search();
+    // The app is on the screen again, after Start or another app was.
+    callback returned();
+    // Another app opened this one: Back on its first page returns there.
+    in-out property <bool> guest;
+    callback quit();
+    // What Back does on the first page.
+    public function done() { if (root.guest) { root.quit(); } else { root.leave(); } }
     // To Start, with the page turning away. Use this, not `go-home`.
     public function leave() { root.leaving = true; root.go-home(); }
     in-out property <bool> leaving;
@@ -158,6 +165,11 @@ export component Touchable inherits Rectangle {
     in property <color> outline: Theme.foreground;
     out property <bool> pressed: touch.pressed;
     callback tapped();
+    // With `holds`, half a second under the finger is something else than a tap.
+    in property <bool> holds;
+    callback held();
+    private property <bool> was-held;
+    Timer { interval: Theme.time-hold; running: root.holds && touch.pressed && !root.was-held; triggered => { root.was-held = true; root.held(); } }
     // Gives way under the finger.
     transform-scale: touch.pressed && !Theme.reduced-motion ? 0.97 : 1;
     animate transform-scale { duration: touch.pressed ? Theme.time-press : Theme.time-release; easing: Theme.ease-enter; }
@@ -173,7 +185,11 @@ export component Touchable inherits Rectangle {
         x: -4px; y: -4px; width: root.width + 8px; height: root.height + 8px;
         border-width: Theme.border; border-color: root.outline;
     }
-    touch := TouchArea { enabled: root.enabled; clicked => { root.tapped(); } }
+    touch := TouchArea {
+        enabled: root.enabled;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { root.was-held = false; } }
+        clicked => { if (!root.was-held) { root.tapped(); } }
+    }
     @children
 }
 
@@ -303,7 +319,7 @@ export component AppWindow inherits Window {
     // `parent` is the whole window.
     out property <length> content-height: root.height - Theme.nav-height;
     callback back();
-    back => { if (root.page == 0) { App.leave(); } else { root.page = 0; } }
+    back => { if (root.page == 0) { App.done(); } else { root.page = 0; } }
     public function go-back() {
         if (App.asking) { App.asking = false; keys.focus(); }
         else if (App.menu-open) { App.menu-open = false; }
@@ -358,7 +374,7 @@ export component AppWindow inherits Window {
         focus-on-tab-navigation: false;
         focus-gained(why) => {
             if (why == FocusReason.window-activation && root.away) {
-                root.away = false; App.leaving = false;
+                root.away = false; App.leaving = false; App.returned();
                 root.here = false; enter.running = true;
             }
         }
@@ -557,6 +573,15 @@ export component Toggle inherits Touchable {
     }
 }
 
+// The box of a choice. The row it is on is what is touched.
+export component Tick inherits Rectangle {
+    in property <bool> on;
+    width: 24px; height: 24px;
+    background: root.on ? Theme.fill : transparent;
+    border-width: root.on ? 0px : Theme.border; border-color: Theme.foreground;
+    if root.on: Glyph { width: 20px; height: 20px; source: Icons.check; colorize: Theme.on-fill; }
+}
+
 // A row that opens something. What calls, costs or deletes is never the row:
 // it is `action`, an icon at the right.
 export component ListRow inherits Rectangle {
@@ -566,6 +591,12 @@ export component ListRow inherits Rectangle {
     in property <color> subtitle-color: Theme.subtle;
     in property <bool> strong;
     in property <bool> person;          // with a face in front
+    in property <image> glyph;          // or with an icon in a square
+    // While several are being chosen each has a box to tick.
+    in property <bool> choosing;
+    in property <bool> chosen;
+    in property <bool> holds;
+    callback held();
     in property <image> action;
     in property <string> action-label;
     callback tapped();
@@ -574,7 +605,9 @@ export component ListRow inherits Rectangle {
     in property <int> index;
     private property <float> late: min(max((App.opened * 400 - min(root.index, 8) * 20) / 240, 0), 1);
     private property <float> come: Theme.reduced-motion ? 1 : 1 - (1 - root.late) * (1 - root.late) * (1 - root.late);
-    private property <length> left: root.person ? 2 * Theme.margin + Theme.face : Theme.margin;
+    private property <bool> square: root.glyph.width > 0;
+    private property <length> boxes: root.choosing ? Theme.margin + 24px : 0px;
+    private property <length> left: root.boxes + (root.person || root.square ? 2 * Theme.margin + Theme.face : Theme.margin);
     private property <length> right: root.action.width > 0 ? Theme.control + Theme.gap : 0px;
     // With large text the time gets a line of its own.
     private property <bool> tall: Theme.text-scale >= 1.5 && root.detail != "";
@@ -586,13 +619,26 @@ export component ListRow inherits Rectangle {
         accessible-role: button;
         accessible-label: root.title;
         accessible-description: root.subtitle;
+        accessible-checkable: root.choosing;
+        accessible-checked: root.chosen;
         accessible-action-default => { root.tapped(); }
+        accessible-action-expand => { root.held(); }
+        holds: root.holds;
+        held => { root.held(); }
         tapped => { root.tapped(); }
+        background: root.choosing && root.chosen ? Theme.chrome : transparent;
         Rectangle {
             x: Theme.reduced-motion ? 0px : 40px * (1 - root.come);
             opacity: root.come;
+            if root.choosing: Tick { x: Theme.margin; on: root.chosen; }
+            if root.square: Rectangle {
+                x: root.boxes + Theme.margin; width: Theme.face; height: Theme.face; clip: true;
+                background: Theme.tile;
+                border-width: Theme.edge; border-color: Theme.foreground;
+                Glyph { source: root.glyph; colorize: Theme.on-accent; }
+            }
             if root.person: Rectangle {
-                x: Theme.margin; width: Theme.face; height: Theme.face; border-radius: Theme.face / 2;
+                x: root.boxes + Theme.margin; width: Theme.face; height: Theme.face; border-radius: Theme.face / 2;
                 background: Theme.pressed;
                 Glyph { source: Icons.person; }
             }

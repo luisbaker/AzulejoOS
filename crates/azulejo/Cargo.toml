@@ -8,9 +8,12 @@ repository.workspace = true
 
 [features]
 testing = ["dep:i-slint-backend-testing"]
+# Finding, reading and shrinking pictures.
+pictures = ["dep:image"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"], optional = true }
 i-slint-backend-testing = { version = "=1.19.1", optional = true }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde.workspace = true
