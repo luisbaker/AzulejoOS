@@ -47,7 +47,8 @@ cp /src/tests/selftest.c .
 export CFLAGS="$CFLAGS -I$openssl/include" LDFLAGS="-static -s -Wl,--gc-sections -L$openssl"
 # Static libraries are searched in order, and libnl-genl needs libnl.
 build() { try make -j"$(nproc)" BUILDDIR="/b/$1" EXTRALIBS="-lnl-genl-3 -lnl-3 -lcrypto" "${@:2}" wpa_supplicant; }
-build test CONFIG_MODULE_TESTS=y CONFIG_MAIN=selftest
+# The tests also cover GAS, which the real program leaves out.
+build test CONFIG_MODULE_TESTS=y CONFIG_MAIN=selftest NEED_GAS=y
 try ./wpa_supplicant; tail -n 1 /b/log
 rm wpa_supplicant
 build real
