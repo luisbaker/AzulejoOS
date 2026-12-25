@@ -71,7 +71,12 @@ fn recovery() {
     assert!(phone.install(Incoming::open(Cursor::new(cut)).unwrap(), &sum(cut), |_, _| {}).is_err(), "cut off");
     assert!(!phone.installed(Slot::A));
 
-    // ---- the page and the screen
+    assert_eq!(phone.plan(), (Slot::A, false), "the space is laid out already: nothing more to erase");
+
+    // ---- the page and the screen, on a phone as new
+    disk.set_len(0).unwrap();
+    disk.set_len(SPACE).unwrap();
+    assert_eq!(phone.plan(), (Slot::A, true));
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Pc(window.clone(), Instant::now()))).unwrap();
     window.set_size(PhysicalSize::new(480, 1040));
