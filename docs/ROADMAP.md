@@ -26,7 +26,7 @@ The goal: everything people expect from a phone, with this interface. Hardware s
 | Signal, technology and SIM state | base | In the status bar |
 | Loudspeaker and Bluetooth calls | to do | Open in the base |
 | SIM PIN | to do | |
-| eSIM | to do | The base ships `lpac`; needs proving and a screen |
+| eSIM | to do | Read on the phone; no network yet, and no screen. See [ESIM.md](ESIM.md) |
 | Call waiting, conference, visual voicemail | to do | |
 | Editing and syncing contacts | partly | Editing in the base's app; CardDAV to do |
 

@@ -1,6 +1,6 @@
 # Modems and the mobile network
 
-What we know, where it comes from, and how to add another modem. Our service is [`crates/modem`](../crates/modem), in Rust.
+What we know, where it comes from, and how to add another modem. The eSIM has [its own page](ESIM.md). Our service is [`crates/modem`](../crates/modem), in Rust.
 
 ## How a phone gets on a network
 
