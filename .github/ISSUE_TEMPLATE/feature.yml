@@ -1,0 +1,28 @@
+name: Feature or device port
+description: Propose a feature, replacement of an external piece, or support for another phone
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [docs/ROADMAP.md](https://github.com/luisbaker/AzulejoOS/blob/main/docs/ROADMAP.md) and [docs/OURS.md](https://github.com/luisbaker/AzulejoOS/blob/main/docs/OURS.md) first to see if it is already planned.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - System feature or app
+        - Replacing an external component (docs/OURS.md)
+        - SDK or developer tooling
+        - New phone port (docs/PORTING.md)
+    validations: { required: true }
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should it do and why?
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes:
+      label: Technical notes or links
+      description: Hardware specs, kernel/device-tree links, or UI ideas

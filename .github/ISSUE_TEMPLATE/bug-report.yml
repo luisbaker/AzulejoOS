@@ -1,0 +1,46 @@
+name: Bug report
+description: Something is broken in the shell, apps, SDK, services, recovery, or build
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Leave out** phone numbers, Wi-Fi names, passwords, MAC addresses, IMEI, IMSI, ICCID, and serial numbers.
+        For security vulnerabilities, use the **Security** tab instead of a public issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Shell / Start screen / Settings
+        - Built-in app (Phone, Messages, Notes, Files, Photos)
+        - Modem service (azulejo-modemd)
+        - Power / screen off / sleep (azulejo-power)
+        - Recovery / installer
+        - SDK (crates/azulejo)
+        - System image / CI build
+        - Other
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "0.2 (7c084b2)"
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do?
+    validations: { required: true }
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened vs what you expected
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Scrub any private data first
+      render: text

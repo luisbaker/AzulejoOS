@@ -1,0 +1,67 @@
+# System services and IPC contracts
+
+Apps and the shell talk to system hardware only through our own daemons and the Rust SDK (`crates/azulejo`). Never add a second side-channel into hardware or private device nodes from an app.
+
+## 1. Modem service (`azulejo-modemd`)
+
+Defined in `crates/modem/src/service.rs`; chip internals are in [MODEM.md](MODEM.md).
+
+- **State snapshot:** `/run/azulejo-modem/state.json` (world-readable JSON; contains no IMSI, IMEI, ICCID, or secret keys).
+- **Control socket:** `/run/azulejo-modem/socket` (`AF_UNIX`, `SOCK_STREAM`).
+- **Framing:** one JSON object per line (`\n`-terminated). Open a connection only when a request is ready, send one line, and read one response line (`{"ok": true, "result": ...}` or `{"ok": false, "error": "..."}`).
+- **Live updates:** send `{"action": "subscribe"}\n` to keep the connection open and receive a JSON state line whenever modem state changes.
+
+### Top-level state fields
+
+- `modem` — active/main SIM summary (`present`, `stage`, `radio`, `sim: { state, pin_tries }`, `registration`, `state`, `network`, `tech`, `nsa`, `signal`, `plmn`, `operator_name`, `operator`, `data`, `data_available`, `voice`, `ready`, `calls_by`, `sms`).
+- `sims` — array with one object per SIM slot (same shape as `modem`).
+- `main` — index of the active SIM.
+- `data` — mobile data settings (`on`, `abroad`, `sim`).
+- `calls` — active/ringing/waiting calls.
+
+### Main actions
+
+| Action | Purpose |
+| --- | --- |
+| `status` | Return the full current state |
+| `subscribe` | Stream state updates as JSON lines |
+| `radio` | Turn radio on/off (`on: bool`) |
+| `data` / `data_sim` | Toggle mobile data or choose the data SIM |
+| `sim-pin` | Unlock a PIN-locked SIM (`pin`, optional `sim` index) |
+| `dial`, `accept`, `hangup`, `delete-call`, `dtmf` | Call control (emergency numbers are refused until emergency calling is verified) |
+| `audio` | Call audio control (currently returns `"Calls have no sound yet"`) |
+| `sms-list`, `sms-send`, `sms-delete`, `sms-status` | Text messages |
+
+### Network labels
+
+- `5G NSA` (4G anchor with 5G EN-DC available or NR secondary carrier active) → status bar shows `5G`.
+- `5G SA` (`RAT = NR`) → status bar shows `5G+`.
+- `4G` (`LTE` / `LTE-CA`), `3G`, `2G` → shown as-is.
+
+## 2. Power service (`azulejo-power`)
+
+Defined in `crates/power/`; full behaviour in [POWER.md](POWER.md).
+
+- **Socket:** `$XDG_RUNTIME_DIR/azulejo-power` (`AF_UNIX`, `SOCK_DGRAM`).
+- **Commands:** plain UTF-8 words (`on`, `off`, `toggle`, `settings`) sent as one datagram.
+- **CLI subcommands:**
+  - `azulejo-power run` — run the session daemon.
+  - `azulejo-power on|off|toggle` — control the display.
+  - `azulejo-power settings` — reload `screenOff` timeout from `~/.config/azulejo/start.json`.
+  - `azulejo-power status` — prints `on` or `off` as reported by the Wayland output power protocol.
+  - `azulejo-power may-sleep` — exits `0` only if the phone is allowed to suspend (used by `systemd-suspend.service` `ExecStartPre`).
+
+## 3. Start screen (`azulejo-shell`)
+
+- **CLI control:** `azulejo-shell home`, `azulejo-shell lock`, `azulejo-shell search` notify the running shell process.
+- **Settings file:** `~/.config/azulejo/start.json` (shared JSON config for accent, scale, language, lock picture, pinned tiles, `screenOff` timeout in seconds).
+
+## 4. Planned central system broker (`azulejo-system`)
+
+Once app sandboxing is introduced ([SECURITY.md](SECURITY.md)), apps will no longer read `/run/azulejo-modem/` or user data folders directly. Instead, `azulejo-system` will sit between apps and every hardware/data daemon:
+
+- Identifies the calling app by peer credentials (`SO_PEERCRED` / UID / unit).
+- Enforces permissions declared in `azulejo.json` and granted by the owner.
+- Brokers access to telephony, contacts, calendar, photos, file picker, audio focus, notifications, alarms, and background jobs.
+
+Keep all app-side communication inside `crates/azulejo` so migrating from direct daemon sockets to `azulejo-system` requires changing only the SDK, not every app.

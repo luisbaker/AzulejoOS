@@ -1,0 +1,70 @@
+# Screen off, power button, and sleep
+
+How AzulejoOS blanks the display, handles the power button, and puts the phone to sleep without breaking calls, audio, or debugging.
+
+## Display and touch
+
+Turning the screen off is **real hardware blanking**, never a black window:
+
+1. **Panel off:** write `4` (`FB_BLANK_POWERDOWN`) to `/sys/class/backlight/*/bl_power` (on Pixel 7 Pro, `panel-samsung-s6e3hc4` runs its display-off DCS sequence immediately).
+2. **Touch deaf:** write `1` to `/sys/class/input/input*/inhibited` on the touchscreen device so touches are ignored completely while the screen is off and cannot wake or tap the lock screen.
+3. **Lock before compositor blank:** call `azulejo-shell lock` and wait briefly (~300 ms) so the lock screen is the last frame presented before the display turns off — avoiding a flash of the unlocked app when waking.
+4. **Compositor output off:** request `Mode::Off` over Wayland `zwlr_output_power_v1` (handled by `labwc` → DRM/KMS `gs-decon`).
+
+Turning the screen back on reverses the order: Wayland output `Mode::On` → `bl_power = 0` → touchscreen `inhibited = 0` → restart the idle timer.
+
+### Idle timeout
+
+`azulejo-power` uses the Wayland `ext_idle_notifier_v1` protocol with the timeout read from `screenOff` in `~/.config/azulejo/start.json` (default 60 seconds, clamped to 5–3600 s). Changing the value in Settings sends `settings` to `azulejo-power` to reset the timer immediately.
+
+## Power button
+
+- `systemd-logind` ignores short and long power key presses (`HandlePowerKey=ignore`, `HandlePowerKeyLongPress=ignore`). Long-press hardware reset stays in the PMIC.
+- `labwc` binds `XF86PowerOff` to `None` so it does not compete with `azulejo-power`.
+- `azulejo-power` reads `KEY_POWER` directly from `/dev/input/event*` (non-blocking).
+- After waking from sleep due to the power button (verified via `/sys/power/pm_wakeup_irq` and `/proc/interrupts`), a 1.5-second echo window prevents a late press event from immediately turning the screen back off.
+
+## System sleep (`s2idle` vs `deep`)
+
+On the Pixel 7 Pro (`gs201`), the kernel advertises `[s2idle] deep` in `/sys/power/mem_sleep`, but `deep` (PSCI `SYSTEM_SUSPEND`) does not have a Linux `SYS_SLEEP` sequence yet and does not wake. Systemd is therefore configured with `MemorySleepMode=s2idle` (`10-omamobile.conf`).
+
+### Wake sources
+
+- **Enabled:** `gpio-keys` (power button), RTC alarm (for clock alarms and tests), and the modem (`cp2ap_wakeup` for incoming calls and texts).
+- **Disabled:** touchscreen SPI wake (`power/wakeup = disabled` via udev rule) so pocket touches do not wake the phone.
+
+### What keeps a dark phone awake
+
+Before entering sleep (and enforced again as `ExecStartPre=/usr/bin/azulejo-power may-sleep` on `systemd-suspend.service`), sleep is refused whenever:
+
+1. **The screen is on** (`bl_power == 0`).
+2. **A call is active or ringing** (from `/run/azulejo-modem/state.json`). An incoming ring also lights the screen once.
+3. **Sound is playing or recording** (`RUNNING` in `/proc/asound/card*/pcm*/sub*/status`).
+4. **A package install or system inhibitor is active** (such as `systemd-inhibit` block locks or active package updates).
+5. **The USB cable is connected to a computer** (`/sys/class/udc/*/state == configured`), so debugging sessions are never dropped. Plain wall chargers do not configure the USB gadget and do not block sleep. (For explicit cable tests, touching `/run/azulejo-sleep-anyway` overrides the USB rule until removed or rebooted.)
+6. **A kernel wakeup source is currently busy** (e.g. an active modem PCIe link transaction).
+
+When sleep is refused, `azulejo-power` backs off exponentially (10 s → 20 s → 40 s → 60 s cap) instead of hammering `systemctl suspend`.
+
+### Hardware sleep hooks
+
+- **Wi-Fi (`omamobile-sleep`):** unloads `brcmfmac_wcc`, `brcmfmac`, and `pcie_gs201` before suspend and reloads via `omamobile-wifi.service` on resume unless `/etc/omamobile/wifi-keep-across-sleep` is enabled and verified on the running kernel.
+- **Modem (`omamobile-modem-sleep-policy`):** on Pixel 7 Pro with a kernel that includes the early PCIe link sleep guard (`gs201_pcie_cp_pm_notify`), the modem's sleep inhibitor is skipped so the phone may enter `s2idle` while registered and wake on calls/texts.
+
+## Safe suspend test (manual, over USB)
+
+Because suspending drops USB, always arm an RTC wake alarm before testing sleep:
+
+```sh
+# On the phone as root (allow sleep over USB temporarily, wake in 20 s):
+touch /run/azulejo-sleep-anyway
+cat /sys/power/suspend_stats/success /sys/power/suspend_stats/fail
+rtcwake -m no -s 20
+systemctl suspend
+# Wait ~25 s for USB to return, then check:
+rm -f /run/azulejo-sleep-anyway
+cat /sys/power/suspend_stats/success /sys/power/suspend_stats/fail /sys/power/pm_wakeup_irq
+journalctl -b -u systemd-suspend -n 30 --no-pager
+```
+
+A healthy cycle increments `suspend_stats/success` by 1, leaves `fail` unchanged, logs the RTC wake IRQ, and brings Wi-Fi and mobile data back cleanly.

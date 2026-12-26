@@ -1,51 +1,54 @@
 # Making it all our own
 
-AzulejoOS started on top of [Omamobile](https://github.com/omamobile/omamobile), which had already brought Linux to the Pixel 7 Pro. The goal is a system that stands by itself: our own services, our own build, and no other phone project needed to make, install or update it.
+AzulejoOS started on top of [Omamobile](https://github.com/omamobile/omamobile), which had already brought Linux to the Pixel 7 Pro. The goal is a system that stands completely by itself: our own services, our own build, our own kernel workflow, and **zero runtime or build dependency on Omamobile**.
 
 It happens **piece by piece**. Each piece is replaced only when ours does the job on a real phone, so the system works all the way through.
 
-## Where each piece comes from
+## What stays external (by design)
 
-*Updated on 25 December 2026.* **ours**: written here. **built here**: from the copy in [`base/`](../base). **theirs**: downloaded, already built.
+Being independent does not mean rewriting the Linux ecosystem. These stay upstream open-source projects that we choose, build, and sign ourselves:
 
-| Piece | In the image today | Next step |
-| --- | --- | --- |
-| Start screen, lock, Settings, apps, SDK | **ours** | |
-| Recovery, partitions, installing, Wi-Fi in the recovery | **ours** | |
-| Start-up animation | **ours**, not yet seen on a phone | Try it |
-| Taking the phone's own firmware from its partitions | **ours** | |
-| Modem service: SIM, network, data, texts, calls | **ours**, in Rust ([`crates/modem`](../crates/modem)) | Texts and calls proven on a network |
-| Starting the modem's chip | built here | Rewrite in Rust, and faster |
-| eSIM | built here, with `lpac` | Carry its commands in our modem service |
-| Phone's hardware support: USB, power key, Wi-Fi settings | built here | Move to `device/`, piece by piece |
-| Sound, position, cameras, fingerprint | not in the image | Write ours, or bring each in and replace it later |
-| Graphics driver (Mesa) | built here, with patches | Send the patches to Mesa, then use Mesa's own |
-| Kernel | **theirs** | [Built here](../system/kernel/README.md) already, but not yet started on a phone |
-| Boot images | **theirs** | Come with our kernel |
-| Kernel source | their repository | Our own copy, with the phone's changes as separate patches on the kernel's main line |
-| Windows, keyboard, network manager, system tools | Arch Linux ARM's packages | Stay for now; see below |
+- **Linux kernel** (mainline + minimal, upstreamable per-device patch series)
+- **Mesa** (pushing any device patches upstream)
+- **Standard Linux base:** `systemd`, `labwc`, `NetworkManager`, `PipeWire`, `WirePlumber`, `BlueZ`, `wpa_supplicant`, `lpac`, `libxkbcommon`, fonts.
+- **Unavoidable device blobs:** the phone's signed bootloader and chip firmware (modem, Wi-Fi, Bluetooth, DSP). They stay on the owner's phone and are never shipped in this repository.
 
-## The order
+## Complete inventory of what still comes from Omamobile
 
-1. ~~**Modem service.** Ours takes the old one's place in the image.~~ Done.
-2. **Kernel and boot images** from our own build. After this, making an image downloads nothing from Omamobile.
-3. **Starting the modem**, and the rest of the hardware support, in Rust.
-4. **Kernel source** in a place of ours, with each change kept small enough to be sent to the Linux kernel.
-5. **Sound, position, cameras**, as ours from the start.
-6. **Names.** `omamobile` leaves the packages, folders and labels last, as the recovery and the installed phones look for some of them.
-7. **The Linux base.** Today it is Arch Linux ARM's packages in one image of ours. Later, our own build of only what we use.
+*Updated on 26 December 2026.* **ours**: written here. **built here**: built from our copy in [`base/`](../base). **theirs**: downloaded pre-built.
 
-**What stays from others:** the Linux kernel, Mesa and other open source projects that everybody shares. Being our own doesn't mean writing a kernel. It means choosing, building and signing everything ourselves.
+| Piece | Today | Exact dependency to remove | Replacement in AzulejoOS |
+| --- | --- | --- | --- |
+| Start screen, lock, Settings, apps, SDK | **ours** | None | `shell/`, `apps/`, `crates/azulejo/` |
+| Recovery & USB installer | **ours** | None | `recovery/` |
+| Start-up animation | **ours** | None | `crates/splash/` |
+| Firmware extraction (Wi-Fi/BT/modem) | **ours** | None | `system/files/bin/azulejo-firmware`, `azulejo-modem` |
+| Modem daemon (SIM, 4G/5G, data, SMS, calls) | **ours** | Already replaced `omamobile-modem-sit` | `crates/modem/` (`azulejo-modemd`) |
+| Power button, screen blanking, sleep | **ours** (branch `sleep`) | Replaces `swayidle` + `azulejo-screen` | `crates/power/` (`azulejo-power`) |
+| **1. Kernel & boot images** | **theirs** | `system/build` downloads Omamobile release `linux-omamobile` + `boot.img` | Switch `system/build` and `.github/workflows/system.yml` to our own `kernel.yml` artifact ([system/kernel/README.md](../system/kernel/README.md)), then fork/mirror kernel patches into our own repo |
+| **2. Modem chip startup (`omamobile-modem`)** | built here (`base/packages/omamobile-modem`) | `omamobile-modem.service`, `omamobile-modem-inhibit.service`, `omamobile-modem-sleep-policy`, shell scripts launching `rfsd`/`cbd` | Rewrite chip bring-up and RAM NV copy in Rust (`crates/modem-boot` or inside `crates/modem`), move sleep policy into `azulejo-power` |
+| **3. Device support (`omamobile-device-cheetah`)** | built here (`base/packages/omamobile-device-cheetah`) | USB gadget/rescue, Wi-Fi reload & sleep hook, udev rules (`display`, `gpu`, `touch`), `logind`/`sleep` drop-ins, `firstboot.conf` path (`/etc/omamobile/firstboot.conf`) | Move small declarative rules into `device/cheetah/` and `system/files/`; rewrite USB rescue and Wi-Fi power/sleep hook in Rust; rename `/etc/omamobile/` → `/etc/azulejo/` |
+| **4. Keyring (`omamobile-keyring`)** | built here (`base/packages/omamobile-keyring`) | Package signing trust for `base/` builds | Replace with our own `azulejo-keyring` (or drop once no Omamobile pacman repo is referenced) |
+| **5. Audio (`omamobile-audio`)** | not in image yet (`base/packages/omamobile-audio`) | Speaker protection, UCM2, WirePlumber rules | Bring into AzulejoOS directly as `device/cheetah/audio/` + Rust helper (`crates/audio`), see [AUDIO.md](AUDIO.md) |
+| **6. GNSS / Fingerprint (`omamobile-gnss`, `base/fingerprint`)** | not in image yet | Bionic shim + GNSS/fingerprint daemons | Keep minimal bionic shim in `device/gs201/` only if required by vendor blobs; write our own Rust daemons when enabling GPS and fingerprint |
+| **7. Mesa patches (`base/packages/mesa`)** | built here | Custom PKGBUILD in `base/` | Move recipe to `system/packages/mesa/` and upstream patches to Mesa until Arch Linux ARM's Mesa works unmodified |
+| **8. Build helper (`base/bin/omamobile`, `base/initramfs`)** | built here | Boot image packing in `system/kernel/build` | Replace with a small standalone script or Rust tool in `system/kernel/` using standard `mkbootimg`/`avbtool` |
+| **9. Legacy QML/Python prototype** | in repo (`plugin/`, `sdk/`, `preview/`, `bin/`) | Old non-Rust prototype | Delete once Rust tests and apps cover every remaining check |
 
-**What can't be ours:** the phone's bootloader and the firmware inside its chips. They belong to the maker and are signed. Each phone keeps its own copy, and we never hand them out.
+## Step-by-step removal order
 
-## How to replace a piece
+1. ~~**Modem service (`omamobile-modem-sit`)**~~ — Done (`azulejo-modemd`).
+2. **Switch the image to our own kernel build** — Boot-test the artifact from `.github/workflows/kernel.yml` on a real Pixel 7 Pro, store the verified kernel in an AzulejoOS GitHub release, and remove the download of Omamobile's release from `system/build`. **After this step, building an image downloads nothing from Omamobile.**
+3. **Absorb `omamobile-device-cheetah` into `device/cheetah/` and `system/files/`** — Move udev/systemd/modprobe configs out of `base/`, rewrite `omamobile-sleep` and `omamobile-usb-rescue` cleanly under AzulejoOS names, and switch `/etc/omamobile/firstboot.conf` → `/etc/azulejo/firstboot.conf` (updating `recovery/` and `azulejo-firstboot` together).
+4. **Replace `omamobile-modem` bring-up in Rust** — Move S5300 chip boot (`rfsd`/`cbd` supervision, NV checks, early sleep guard check) into our Rust modem stack; delete `base/packages/omamobile-modem`.
+5. **Bring up Audio, GNSS, and Camera as ours from the start** — Use `device/cheetah/` configs and Rust services; never ship `omamobile-audio` or `omamobile-gnss` packages in the image.
+6. **Own the kernel patch queue and boot-image packer** — Host our kernel tree (or clean patch stack on mainline) and drop `base/bin/omamobile` and `base/omamobile.conf`.
+7. **Remove `base/` completely** — Once nothing in `system/` or `.github/workflows/` reads `base/`, delete `base/` and drop all remaining `omamobile-*` package/path names (keeping full licence and author attribution in `NOTICE`).
 
-1. Write down what the old one does, and what of it we need.
-2. Write ours in Rust, small, with tests that run without a phone.
-3. Run it on a real phone next to what the old one did, and note the result in the phone's `README.md`.
-4. Change the image to ours, and remove the old one from it **in the same commit**, so it's easy to undo.
-5. When nothing uses the old one, delete it from `base/`.
-6. Change the table above.
+## Rules when replacing a piece
 
-Work copied from Omamobile keeps its licence and its authors' names, also after a file moves. What we rewrite from scratch is ours.
+1. Document what the old piece actually does on the phone before touching it.
+2. Write the replacement in Rust (or minimal systemd/udev config), with unit tests that run without a phone.
+3. Verify it on a real Pixel 7 Pro next to the old behaviour, and record the test in `device/cheetah/README.md`.
+4. Switch the image to ours and remove the old piece **in the same commit**, so rollback is a single `git revert`.
+5. Update the inventory table above and keep original licences and author credits in `NOTICE` for any derived code or config.

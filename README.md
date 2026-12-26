@@ -59,7 +59,7 @@ This is what AzulejoOS has to become: everything a phone does today, and what ma
 | **The law** | Emergency calls with position, public warnings, accessibility, licences, privacy |
 | **Underneath** | Our own kernel in the image, [everything else that isn't ours yet](docs/OURS.md), and [more phones](docs/PORTING.md) |
 
-Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the modem and the mobile network work: [docs/MODEM.md](docs/MODEM.md), and [docs/ESIM.md](docs/ESIM.md) for the eSIM.
+Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the system is put together: [architecture](docs/ARCHITECTURE.md), [services & IPC](docs/SERVICES.md), [power & sleep](docs/POWER.md), [audio](docs/AUDIO.md), [security](docs/SECURITY.md), [updates](docs/UPDATES.md), [modem](docs/MODEM.md), and [eSIM](docs/ESIM.md).
 
 ## What is here
 
@@ -99,7 +99,7 @@ cd sdk
 | --- | --- |
 | A Pixel 7 Pro | [Install it](docs/INSTALL.md), then [test it and say what happened](docs/TESTING.md) |
 | Another phone | [Adding a phone](docs/PORTING.md) |
-| Only a computer | Any line of [the road map](docs/ROADMAP.md), or [a piece to make our own](docs/OURS.md) |
+| Only a computer | [Contributing](CONTRIBUTING.md), any line of [the road map](docs/ROADMAP.md), or [a piece to make our own](docs/OURS.md) |
 
 ## Tests
 
