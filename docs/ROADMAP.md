@@ -39,8 +39,8 @@ Without these it isn't a phone.
 | Wi-Fi | written | Works in the recovery; still to be proven in the system |
 | SIM PIN | written | In the service; no screen for it yet |
 | Lock with PIN | written | |
-| Clock with alarms, timer, stopwatch | to do | An alarm must wake the phone |
-| A battery that lasts the day | to do | Sleep, and waking up for calls |
+| Clock with alarms, timer, stopwatch | written | Waking a sleeping phone isn't proven |
+| A battery that lasts the day | written | Screen off, sleep and slowing down when hot; not measured on the phone |
 | Encrypted storage | to do | |
 | Setup on the first start | to do | Language, Wi-Fi, name, PIN |
 
@@ -53,18 +53,19 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Status bar, quick settings, notifications, Settings | written | |
 | Keyboard | phone | Squeekboard; ours should suggest and correct words, and have emoji |
 | Copy and paste, selecting text | to do | |
-| Switching between open apps, by holding Back | to do | |
-| Camera and photos | to do | |
-| Browser | to do | |
+| Switching between open apps, by holding Back | written | |
+| Camera and photos | written | The app is there; the phone's cameras don't work yet |
+| Browser | written | Reads pages as text. No scripts or full layout until it has a real engine |
 | Contacts | started | Search, add, edit and delete local vCards with undo. Other address books are read-only. Import and sync are still to do. |
 | Pictures and groups in Messages | to do | |
-| Calendar, calculator, email, files, music and video | to do | |
-| Weather | to do | With a live tile |
-| Bluetooth: headphones, car, watch | to do | |
-| Rotation, brightness by itself | to do | |
+| Calendar, calculator, files, music, tasks, voice recorder | written | |
+| Email, video | to do | |
+| Weather | written | With a live tile |
+| Bluetooth: headphones, car, watch | written | The service only; no phone's Bluetooth tried, no screen for it |
+| Rotation, brightness by itself | to do | The sensor service is written; the phone's sensors aren't on yet |
 | Taking a picture of the screen | to do | |
 | eSIM management | to do | [ESIM.md](ESIM.md) |
-| Updates on the phone | to do | |
+| Updates on the phone | written | The checks and going back; downloading and installing are missing |
 | App store, permissions for each app | to do | Signed packages first |
 
 ## Stage 3: what made Windows Phone special
@@ -76,11 +77,11 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Accent colours, light and dark, app list with letters | written | |
 | **People**: contacts with their calls, texts and photo in one place, as a tile | to do | |
 | Panoramas and pivots in every app | written | Pivots only |
-| Picture behind the tiles, tile folders | to do | |
+| Picture behind the tiles, tile folders | written | |
 | Picture on the lock, and one app's news there | to do | |
 | Quiet hours, with the people who may still get through | to do | |
 | Word-flow typing, by sliding over the keys | to do | |
-| Clock while the screen is off | to do | |
+| Clock while the screen is off | written | |
 | Kid's corner, driving mode | to do | |
 | Battery, data and storage savers | to do | Showing what each app uses |
 | Phone search | to do | Apps and settings can be searched already |
@@ -91,9 +92,9 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 
 | Feature | State | Notes |
 | --- | --- | --- |
-| 5G, VoNR, Wi-Fi calling | to do | The modem joins 5G, but nothing comes back yet. [MODEM.md](MODEM.md) |
+| 5G, VoNR, Wi-Fi calling | written | Data passes with 5G allowed; a 5G carrier in use is still to be seen. [MODEM.md](MODEM.md) |
 | Fingerprint | to do | |
-| Position and maps, with directions | to do | |
+| Position and maps, with directions | written | Maps and directions; the phone doesn't know where it is yet |
 | Hotspot, VPN, NFC tags | to do | |
 | Backup, find my phone, several users | to do | |
 | Screen reader | to do | Text size and high contrast are written |
@@ -115,17 +116,17 @@ What nobody sees, and most of what separates an operating system from a set of a
 | **Permissions** | to do | Asks the owner the first time, remembers, shows what each app used and when, and takes it back in Settings |
 | **App life** | to do | Starting, pausing in the background, saving what was open, closing when memory runs out |
 | Work in the background | to do | Set times, "when there is Wi-Fi", "when charging", with a limit for each app |
-| Alarms and wake-ups | to do | Wake a sleeping phone at the right second |
-| Notifications | written | Groups, buttons and replies in them, priority, and keeping them after a restart are missing |
+| Alarms and wake-ups | written | Wake a sleeping phone at the right second; not proven |
+| Notifications | written | Kept after a restart. Groups, buttons and replies in them are missing |
 | Push messages | to do | One connection for all apps instead of one each; an open protocol, such as UnifiedPush |
 | Accounts and passwords | to do | One place to sign in, a safe store for secrets, filling in passwords, passkeys |
 | Contacts, calendar, messages and call history | to do | One shared, private store for each, with import and sync (CardDAV, CalDAV) |
 | Files and photos | to do | A picker, so that an app gets the one file chosen and not all of them |
 | Sharing between apps | to do | "Share with…", opening links and files with the right app, default apps |
-| Sound | to do | Who may play, what is lowered or paused for a call, headphones, volume for each kind |
+| Sound | written | The rules; no sound comes out of the phone yet |
 | Camera and microphone | to do | Shared fairly, with a light in the status bar while in use |
 | Position | to do | Satellites, Wi-Fi and cells; exact or rough, once or always |
-| Sensors and vibration | to do | Movement, light, proximity, compass, steps |
+| Sensors and vibration | written | The service; the phone's sensors aren't on yet |
 | Network | to do | For each app: Wi-Fi only, data used, no internet at all |
 | Settings store | written | One format that is carried over from one version to the next |
 | Search | to do | Apps can add their own results |
@@ -174,7 +175,7 @@ What nobody sees, and most of what separates an operating system from a set of a
 
 | Part | State | Notes |
 | --- | --- | --- |
-| **Updates over the air** | to do | Signed, small, and back to the old one by itself when the new one doesn't start |
+| **Updates over the air** | written | Checks and going back only. Signatures and downloads are missing |
 | Carrying data from one version to the next | to do | With a test for each version |
 | Recovery | phone | Installs, repairs and shows the logs. A reset that keeps your files is missing |
 | Starting safely after repeated crashes | to do | |

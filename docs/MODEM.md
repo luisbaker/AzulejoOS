@@ -20,16 +20,17 @@ What we know, where it comes from, and how to add another modem. The eSIM has [i
 | 2G (GSM, GPRS, EDGE) | Very slow | By the network itself (CS) | Recognised; no calls or SMS there |
 | 3G (UMTS, HSPA) | Slow | By the network itself (CS) | Recognised; no calls or SMS there |
 | 4G (LTE) | Fast | **VoLTE**, through IMS. Without it, the phone drops to 2G or 3G for the call (CSFB) | **Works:** network and internet, seen on Bouygues Telecom (tray) on 2026-12-26; an eSIM registered too. Calls and texts are written, not proven |
-| 5G NSA | 5G speed added to a 4G connection (EN-DC). The phone is registered on **4G** | VoLTE, as on 4G | Off |
-| 5G SA | 5G alone, with a 5G core | **VoNR**, or a drop to 4G for the call (EPS fallback) | Off |
+| 5G NSA | 5G speed added to a 4G connection (EN-DC). The phone is registered on **4G** | VoLTE, as on 4G | Allowed; data passes, a 5G carrier not yet seen in use |
+| 5G SA | 5G alone, with a 5G core | **VoNR**, or a drop to 4G for the call (EPS fallback) | Allowed; not yet seen on a phone |
 
 - **NSA isn't a network of its own.** The modem still says "LTE", and tells of the 5G part separately. The phone shows "5G" from that.
 - **SA is another way to register** ([TS 24.501](https://www.3gpp.org/dynareport/24501.htm)) and needs a SIM and a plan that allow it.
 - **2G and 3G are being switched off** in many countries. A phone without VoLTE then has no calls at all, so VoLTE comes before CS calls here.
-- **5G is off on purpose.** With `0748` = 3 the modem joins NSA by itself, but then nothing that is sent is answered; with 0, everything is, on the same connection. Our side of the way is fine: the modem takes the packets both times. The order to turn it on: NSA first, then SA, then VoNR.
+- **5G needs the modem's own files.** At each start, and when a SIM is ready, the modem asks on `/dev/oem_ipc1` for the files that say which bands it can join together. Without an answer it joined NSA but nothing came back. Our service now gives it those files, taken from the phone's own partition, and only then asks for 5G. On 26 December 2026, with `0748` = 3 on a cell that offers NSA, 8 of 8 pings and a web page came back; before, 0 of 6. The modem reported no 5G carrier in use during that test, so 5G speed is still to be proven.
+- **A PIN typed late** leaves the radio on a cell without joining it. The service turns the radio off, waits 4 seconds, and turns it on again.
 - **Emergency calls** differ on each: CS on 2G and 3G, IMS on 4G and 5G, or a drop to an older network. All of them have to work before we say that 112 does.
 
-On this modem, `070a` sets which generations are allowed, `0748` the 5G mode (0 is off), `073d` EN-DC (for NSA) and `0754` SA. The values of the last two aren't known yet.
+On this modem, `070a` sets which generations are allowed, `0748` the 5G mode (0 is off, 1 is NSA, 3 is both), `073d` EN-DC (for NSA) and `0754` SA. `0742` lists the carriers in use: the only place where the 5G of NSA shows.
 
 ## The carrier's profile
 

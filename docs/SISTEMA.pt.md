@@ -16,13 +16,13 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | --- | --- |
 | Ecrã inicial, toque, arranque da nossa imagem, recovery | telemóvel |
 | SIM e eSIM na rede, internet em 4G, com o nosso serviço | telemóvel |
-| PIN do SIM | escrito, ainda sem ecrã |
+| PIN do SIM, com ecrã | escrito |
 | SMS, chamadas em 4G | escrito, por provar com um SIM de voz |
 | **Chamadas de emergência** | falta |
 | Som, microfone, toque, vibração, teclas de volume | falta |
 | Bloqueio com PIN | escrito |
-| Alarmes que acordam o telemóvel | falta |
-| Bateria para o dia todo (suspensão) | falta |
+| Alarmes que acordam o telemóvel | escrito, por provar |
+| Bateria para o dia todo (suspensão) | escrito, por medir |
 | Primeira configuração: língua, Wi-Fi, PIN | falta |
 
 ## 2. O dia a dia
@@ -30,10 +30,16 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | Função | Estado |
 | --- | --- |
 | Definições, painel rápido, notificações, barra de estado | escrito |
-| Copiar e colar, trocar de app, rotação, captura de ecrã | falta |
-| Câmara, fotos, ficheiros, música, vídeo | falta |
-| Internet, email, calendário, contactos, relógio, calculadora, meteorologia | falta |
-| Bluetooth, hotspot, VPN, NFC | falta |
+| Trocar de app | escrito |
+| Copiar e colar, rotação, captura de ecrã | falta |
+| Fotos, ficheiros, música | escrito |
+| Câmara | app escrita; as câmaras do telemóvel ainda não funcionam |
+| Vídeo | falta |
+| Calendário, contactos, relógio, calculadora, meteorologia, tarefas, gravador, mapas | escrito |
+| Browser | escrito, só lê páginas simples: falta um motor a sério |
+| Email | falta |
+| Bluetooth | serviço escrito, falta o ecrã |
+| Hotspot, VPN, NFC | falta |
 | Teclado que corrige e sugere, com emojis | falta |
 | Gestão do eSIM | falta |
 
@@ -42,8 +48,9 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | Função | Estado |
 | --- | --- |
 | Tiles em três tamanhos, live tiles, cores, tema claro e escuro | escrito |
-| Pessoas num só sítio, pastas de tiles, imagem de fundo | falta |
-| Escrever a deslizar, horas de silêncio, relógio com o ecrã apagado | falta |
+| Pastas de tiles, imagem de fundo, relógio com o ecrã apagado | escrito |
+| Pessoas num só sítio | falta |
+| Escrever a deslizar, horas de silêncio | falta |
 | Canto das crianças, modo de condução, ligar a um monitor | falta |
 
 ## 4. Os serviços por baixo das apps (APIs internas)
@@ -99,7 +106,7 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 
 | Função | Estado |
 | --- | --- |
-| **Atualizações pela internet**, que voltam atrás sozinhas se falharem | falta |
+| **Atualizações pela internet**, que voltam atrás sozinhas se falharem | só as verificações; faltam assinaturas e descarga |
 | Passar os dados de uma versão para a outra | falta |
 | Relatórios de falhas, só com autorização | falta |
 | Saúde da bateria, calor, pouca memória, disco cheio | falta |
