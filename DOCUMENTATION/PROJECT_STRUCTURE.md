@@ -52,7 +52,6 @@ AzulejoOS/
 ├── base/                      # Remaining base OS / Omamobile bootstrap files (scheduled for removal)
 ├── docs/                      # Existing English design/protocol docs + audit summaries
 ├── DOCUMENTATION/             # Canonical English engineering & audit knowledge base
-├── DOCUMENTACAO/              # Portuguese audit documentation tree
 ├── site/                      # Static project website deployed to GitHub Pages
 ├── tests/                     # Shell & integration test scripts
 ├── tools/                     # Build/dev helper scripts

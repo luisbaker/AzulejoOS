@@ -219,11 +219,12 @@ footer p { max-width: 78ch }
       <div class="eyebrow">
         <span>Rust + Slint</span>
         <span>Linux ARM64</span>
-        <span data-pt="~45% até à v1.0">~45% to v1.0</span>
+        <span data-pt="Multi-dispositivo">Multi-Device</span>
+        <span data-pt="16 Apps Nativas">16 Native Apps</span>
         <span data-pt="Licença MIT">MIT Licence</span>
       </div>
       <h1 data-pt="Um sistema móvel aberto, feito de azulejos">An open mobile OS, made of tiles</h1>
-      <p data-pt="O AzulejoOS é um sistema operativo móvel independente em Linux, escrito em Rust e Slint, com live tiles, recovery próprio e serviços de sistema próprios. Em desenvolvimento ativo no Pixel 7 Pro, pensado para muitos telemóveis.">AzulejoOS is an independent Linux mobile operating system written in Rust and Slint, with live tiles, its own recovery, and its own system daemons. In active testing on the Pixel 7 Pro, designed for many phones.</p>
+      <p data-pt="O AzulejoOS é um sistema operativo móvel 100% independente em Linux (sem Android/AOSP), escrito em Rust e Slint, com live tiles, recovery próprio e serviços de sistema próprios. O Pixel 7 Pro é o primeiro dispositivo de referência de uma arquitetura pensada para muitos telemóveis.">AzulejoOS is a 100% independent Linux mobile operating system (no Android/AOSP), written in Rust and Slint, with live tiles, its own recovery, and its own system daemons. The Pixel 7 Pro is the initial reference device for a multi-device architecture built to support many phones.</p>
       <div class="do">
         <a href="#progress" data-pt="Ver progresso e o que falta">See progress &amp; what’s missing</a>
         <a class="ghost" href="https://github.com/luisbaker/AzulejoOS" data-pt="Código no GitHub">GitHub repository</a>
@@ -295,35 +296,36 @@ footer p { max-width: 78ch }
       </div>
 
       <div class="bar-card">
-        <div class="bar-top"><strong data-pt="Interface e Apps Nativas">Shell, UI &amp; Built-in Apps</strong><span>55%</span></div>
-        <div class="track"><div class="fill" style="--p:55%"></div></div>
-        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã inicial, live tiles, bloqueio, Definições e 16 apps. Teclado, notificações e alarmes próprios, testados no computador e ainda não no telemóvel.">Start screen, live tiles, lock screen, Settings and 16 apps. Our own keyboard, notifications and alarms, tested on a computer and not yet on a phone.</span></p>
-        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Alarmes provados com o telemóvel a dormir, um browser completo, seletor de apps e hub Pessoas.">Alarms proven on a sleeping phone, a full browser, app switcher, People hub.</span></p>
+        <div class="bar-top"><strong data-pt="Interface e 16 Apps Nativas">Shell, UI &amp; 16 Built-in Apps</strong><span>60%</span></div>
+        <div class="track"><div class="fill" style="--p:60%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã inicial, live tiles, bloqueio, Definições e 16 apps (Telefone, Mensagens, Contactos, Browser, Câmara, Fotos, Ficheiros, Relógio, Calendário, Notas, Calculadora, Meteorologia, Música, Tarefas, Gravador, Mapas).">Start screen, live tiles, lock screen, Settings, and 16 built-in apps (Phone, Messages, Contacts, Browser, Camera, Photos, Files, Clock, Calendar, Notes, Calculator, Weather, Music, Tasks, Recorder, Maps).</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Renderização de tiles OSM nos Mapas, motor de áudio nativo (Música/Gravador), 10 idiomas nas 10 apps recentes e WebApps (PWAs) com Live Tile.">OSM PNG tile rendering in Maps, native audio engine (Music/Recorder), 10-language completion across 10 newer apps, and sandboxed WebApps (PWAs) with Live Tiles.</span></p>
       </div>
 
       <div class="bar-card">
-        <div class="bar-top"><strong data-pt="Hardware e Energia">Hardware &amp; Power</strong><span>35%</span></div>
+        <div class="bar-top"><strong data-pt="Hardware, Energia e Multi-Dispositivo">Hardware, Power &amp; Multi-Device</strong><span>35%</span></div>
         <div class="track"><div class="fill" style="--p:35%"></div></div>
-        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã OLED, toque, botão power, apagar real DPMS/backlight, política s2idle e gestão térmica/GPU em azulejo-power.">OLED display, touch, power button, real DPMS/backlight blanking, s2idle sleep and GPU/thermal control in azulejo-power.</span></p>
-        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Colunas, auricular, microfone e toque; sensores de proximidade e rotação; câmara; GPS/GNSS; vibração e impressão digital.">Speakers, earpiece, mic, and ringing; proximity &amp; rotation sensors; camera; GPS/GNSS; haptics; fingerprint.</span></p>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã OLED, toque, botão power, apagar real DPMS/backlight, política s2idle, gestão térmica/GPU em azulejo-power e arquitetura de perfis device/<codename>/.">OLED display, touch, power button, real DPMS/backlight blanking, s2idle sleep, GPU/thermal control in azulejo-power, and device/<codename>/ multi-device profile architecture.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Áudio de chamadas VoLTE, câmara real (libcamera), GNSS validado, App Freezer (cgroup v2), Mobile OOM Killer e port para mais modelos.">VoLTE call audio, real camera (libcamera), hardware-verified GNSS, cgroup v2 App Freezer, Mobile OOM Killer, and additional phone ports.</span></p>
       </div>
 
       <div class="bar-card">
-        <div class="bar-top"><strong data-pt="Segurança, Sandbox e SDK">Security, Sandbox &amp; SDK</strong><span>20%</span></div>
-        <div class="track"><div class="fill" style="--p:20%"></div></div>
-        <p><b data-pt="Feito:">Done:</b> <span data-pt="SDK Rust + Slint com componentes, temas, tiles, traduções e testes automáticos. Apps instaladas isoladas, com permissões e pacotes assinados: testado no computador, ainda não no telemóvel.">Rust + Slint SDK with components, themes, live tiles, localization, and automated tests. Installed apps in a sandbox, with permissions and signed packages: tested on a computer, not yet on a phone.</span></p>
-        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Armazenamento encriptado (PIN + chip de segurança), sandbox também para as apps do sistema e sistema só de leitura.">Encrypted storage (PIN + security chip), the sandbox for built-in apps too, read-only rootfs.</span></p>
+        <div class="bar-top"><strong data-pt="Segurança, Sandbox e SDK">Security, Sandbox &amp; SDK</strong><span>25%</span></div>
+        <div class="track"><div class="fill" style="--p:25%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="SDK Rust + Slint, broker SO_PEERCRED e sandbox real (bubblewrap + Landlock + seccomp + wp-security-context) para apps de terceiros.">Rust + Slint SDK, SO_PEERCRED permission broker, and real sandbox (bubblewrap + Landlock + seccomp + wp-security-context) for third-party apps.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Encriptação fscrypt v2, sandbox também para o Browser e as 16 apps nativas, hardening dos 7 daemons systemd, File Picker (SCM_RIGHTS) e assinatura Ed25519.">fscrypt v2 encryption, sandboxing for Browser and all 16 built-in apps, hardening of all 7 systemd daemons, SCM_RIGHTS File Picker, and Ed25519 signing.</span></p>
       </div>
     </div>
 
     <div class="blockers">
-      <h3 data-pt="5 bloqueios obrigatórios antes da v1.0">5 non-negotiable blockers before v1.0</h3>
+      <h3 data-pt="6 marcos obrigatórios até à v1.0">6 non-negotiable milestones before v1.0</h3>
       <ol>
-        <li data-pt="<b>Áudio completo e chamadas reais:</b> colunas com proteção, auricular, microfone, toque, teclas de volume e voz VoLTE."><b>Working audio &amp; voice calls:</b> protected speakers, earpiece, microphone, ringing, volume keys, and VoLTE voice.</li>
-        <li data-pt="<b>Chamadas de emergência (112/911)</b> com localização e sensor de proximidade a apagar o ecrã na orelha."><b>Emergency calls (112/911)</b> with emergency location and proximity screen-off during calls.</li>
-        <li data-pt="<b>Suspensão e autonomia de um dia:</b> s2idle estável a acordar para chamadas, SMS e alarmes RTC."><b>Full-day battery &amp; sleep:</b> proven s2idle waking reliably for calls, texts, and RTC alarms.</li>
-        <li data-pt="<b>Segurança real:</b> armazenamento encriptado, sandbox também nas apps do sistema, e debug USB removido em versões normais."><b>Real security:</b> encrypted user data, the sandbox for built-in apps too, and no USB debug in release images.</li>
-        <li data-pt="<b>Atualizações OTA assinadas</b> com rollback automático se uma atualização falhar o arranque."><b>Signed OTA updates</b> with automatic rollback if an update fails to boot cleanly.</li>
+        <li data-pt="<b>Áudio completo e chamadas VoLTE:</b> colunas com proteção, auricular, microfone, toque, teclas de volume e voz bidirecional (AoC ↔ S5300)."><b>Working audio &amp; VoLTE voice calls:</b> protected speakers, earpiece, microphone, ringing, volume keys, and bidirectional call audio.</li>
+        <li data-pt="<b>Chamadas de emergência (112/911)</b> a partir do ecrã de bloqueio com localização AML e sensor de proximidade."><b>Emergency calls (112/911)</b> from the lock screen with emergency location and proximity screen-off.</li>
+        <li data-pt="<b>Segurança real:</b> encriptação fscrypt v2 (alarmes e chamadas funcionam antes do 1.º desbloqueio), Browser e apps nativas em sandbox, daemons systemd endurecidos e USB debug protegido."><b>Real security:</b> fscrypt v2 encryption (alarms &amp; calls work before first unlock), sandboxed Browser &amp; built-in apps, hardened systemd daemons, and lock-guarded USB debug.</li>
+        <li data-pt="<b>Apps diárias completas:</b> renderização de mapa OSM em Mapas, motor de áudio nativo em Música/Gravador, câmara libcamera e 10 idiomas em todas as apps."><b>Complete daily apps:</b> real OSM tile rendering in Maps, native audio engine in Music/Recorder, libcamera capture, and all 10 languages across every app.</li>
+        <li data-pt="<b>Autonomia e estabilidade:</b> s2idle estável, cgroup v2 App Freezer, Mobile OOM Killer e shell isolado de crashes do compositor."><b>Battery &amp; stability:</b> proven s2idle sleep, cgroup v2 App Freezer, Mobile OOM Killer, and shell restart isolated from the Wayland compositor.</li>
+        <li data-pt="<b>Atualizações OTA assinadas (Ed25519)</b> com rollback automático e arquitetura multi-dispositivo sem dependências externas."><b>Signed OTA updates (Ed25519)</b> with automatic rollback and clean multi-device support with zero legacy external dependencies.</li>
       </ol>
     </div>
 
@@ -379,8 +381,8 @@ footer p { max-width: 78ch }
     <div class="stack">
       <article class="tile ours">
         <small data-pt="100% nosso · Rust + Slint">100% ours · Rust + Slint</small>
-        <h3 data-pt="Shell, Apps e SDK">Shell, Apps &amp; SDK</h3>
-        <p data-pt="azulejo-shell (tiles, bloqueio, painel, Definições), apps nativas (Telefone, Mensagens, Notas, Ficheiros, Fotos) e crates/azulejo.">azulejo-shell (live tiles, lock, panel, Settings), native apps (Phone, Messages, Notes, Files, Photos), and crates/azulejo.</p>
+        <h3 data-pt="Shell, 16 Apps e SDK">Shell, 16 Apps &amp; SDK</h3>
+        <p data-pt="azulejo-shell (live tiles, bloqueio, painel, Definições), 16 apps nativas (Telefone, Mensagens, Contactos, Browser, Câmara, Fotos, Ficheiros, Relógio, Calendário, Notas, Calculadora, Meteorologia, Música, Tarefas, Gravador, Mapas) e crates/azulejo.">azulejo-shell (live tiles, lock, panel, Settings), 16 native apps (Phone, Messages, Contacts, Browser, Camera, Photos, Files, Clock, Calendar, Notes, Calculator, Weather, Music, Tasks, Recorder, Maps), and crates/azulejo.</p>
       </article>
       <article class="tile ours">
         <small data-pt="100% nosso · Rust">100% ours · Rust</small>
@@ -400,16 +402,15 @@ footer p { max-width: 78ch }
     </div>
 
     <div class="doc-links">
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/ROADMAP.md" data-pt="Roadmap completo">Full Roadmap</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/DOCUMENTATION/PROJECT_STATUS.md" data-pt="Estado do Projeto">Project Status</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/DOCUMENTATION/DEVELOPMENT_ROADMAP.md" data-pt="Plano até à v1.0">v1.0 Roadmap</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md" data-pt="Arquitetura Multi-Dispositivo">Multi-Device Architecture</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/DOCUMENTATION/ARCHITECTURE_DECISIONS.md" data-pt="Decisões de Arquitetura (ADRs)">Architecture Decisions</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/DOCUMENTATION/SECURITY/SECURITY_AUDIT.md" data-pt="Auditoria de Segurança">Security Audit</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/DOCUMENTATION/TASKS/BACKLOG.md" data-pt="Backlog de Tarefas">Task Backlog</a>
       <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/OURS.md" data-pt="Plano de independência">Independence Plan</a>
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/ARCHITECTURE.md" data-pt="Arquitetura">Architecture</a>
       <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/SERVICES.md" data-pt="Serviços e IPC">Services &amp; IPC</a>
       <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/INTERNAL-API.md" data-pt="Regras APIs internas">Internal API Rules</a>
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/MODEM.md">Modem</a>
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/POWER.md" data-pt="Energia e Sleep">Power &amp; Sleep</a>
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/AUDIO.md" data-pt="Áudio">Audio</a>
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/SECURITY.md" data-pt="Segurança">Security</a>
-      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/UPDATES.md" data-pt="Atualizações OTA">OTA Updates</a>
       <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/DESIGN.md" data-pt="Regras de Design">Design Rules</a>
       <a href="https://github.com/luisbaker/AzulejoOS/blob/main/AGENTS.md">AGENTS.md</a>
     </div>

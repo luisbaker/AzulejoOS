@@ -6,8 +6,7 @@
 
 ## Completed Work
 - Audited all 18 applications (`shell`, 16 `apps/*`, `recovery/`), 17 crates, 14 `systemd` units, `site/`, and 7 `.github/workflows/`.
-- Created complete English engineering documentation tree under `DOCUMENTATION/` (`README.md`, `PROJECT_STATUS.md`, `SYSTEM_ARCHITECTURE.md`, `PROJECT_STRUCTURE.md`, `TECHNOLOGY_STACK.md`, `FEATURE_MAP.md`, `CODE_MAP.md`, `INTEGRATIONS.md`, `DEVELOPMENT_ROADMAP.md`, `GLOBAL_CHECKLIST.md`, `AUDIT/*`, `SECURITY/*`, `DEVELOPERS/*`, `AI/*`, `TASKS/BACKLOG.md`, `APPS/INDEX.md`).
-- Preserved complete Portuguese per-app audit suite under `DOCUMENTACAO/` (26 files, including `APPS/APP_01_SHELL.md` through `APP_18_RECOVERY.md`).
+- Created complete English engineering documentation tree under `DOCUMENTATION/` (`README.md`, `PROJECT_STATUS.md`, `SYSTEM_ARCHITECTURE.md`, `ARCHITECTURE_DECISIONS.md`, `MULTI_DEVICE_ARCHITECTURE.md`, `PROJECT_STRUCTURE.md`, `TECHNOLOGY_STACK.md`, `FEATURE_MAP.md`, `CODE_MAP.md`, `INTEGRATIONS.md`, `DEVELOPMENT_ROADMAP.md`, `GLOBAL_CHECKLIST.md`, `AUDIT/*`, `SECURITY/*`, `DEVELOPERS/*`, `AI/*`, `TASKS/BACKLOG.md`, `APPS/INDEX.md`) and 5 workspace skills under `.agents/skills/`.
 - **Zero source code files modified** during this read-only audit phase.
 
 ## Tests Executed
