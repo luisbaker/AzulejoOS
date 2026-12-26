@@ -14,7 +14,7 @@ mod sim;
 mod start;
 mod system;
 
-use std::{cell::{Cell, RefCell}, collections::HashMap, fs, io::{self, Write}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, rc::Rc, sync::mpsc, thread, time::Duration};
+use std::{cell::{Cell, RefCell}, collections::HashMap, fs, io::{self, Write}, path::{Path, PathBuf}, process::{Child, Command, Stdio}, rc::Rc, sync::mpsc, thread, time::{Duration, Instant}};
 
 use azulejo::{packages, paths, tr};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
@@ -274,6 +274,9 @@ struct Shell {
     volume_keys: Cell<Option<u64>>,
     system: RefCell<system::State>,
     jobs: RefCell<Option<mpsc::Sender<system::Job>>>,
+    light_tx: RefCell<Option<mpsc::Sender<f32>>>,
+    light_dragging: Cell<bool>,
+    light_set_at: Cell<Option<Instant>>,
     /// The Wi-Fi network that is being joined.
     joining: RefCell<String>,
     zones: RefCell<Vec<String>>,
@@ -690,6 +693,12 @@ impl Shell {
     fn ask(&self, job: system::Job) {
         if let Some(j) = &*self.jobs.borrow() { let _ = j.send(job); }
     }
+    fn set_light(&self, to: f32) {
+        let to = to.clamp(0.0, 1.0);
+        self.light_set_at.set(Some(Instant::now()));
+        self.system.borrow_mut().light = Some(to);
+        if let Some(tx) = &*self.light_tx.borrow() { let _ = tx.send(to); }
+    }
     fn choose_sim(&self, what: Choice) {
         if let Some(cell) = &mut self.system.borrow_mut().cell { cell.choose(what) }
         self.ask(system::Job::Sim(what));
@@ -706,9 +715,10 @@ impl Shell {
             "plane" => { s.plane = !s.plane; system::Job::Plane(s.plane) }
             "bright" => {
                 let next = match s.light.unwrap_or(0.5) { l if l < 0.4 => 0.6, l if l < 0.85 => 1.0, _ => 0.25 };
-                s.light = Some(next);
+                drop(s);
                 self.ui().set_light(next);
-                system::Job::Light(next)
+                self.set_light(next);
+                return self.panel();
             }
             "silent" => {
                 drop(s);
@@ -832,9 +842,15 @@ impl Shell {
     /// What the thread beside the window has to say.
     fn heard(&self, e: system::Event) {
         match e {
-            system::Event::State(state) => {
+            system::Event::State(mut state) => {
                 let ui = self.ui();
-                if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
+                let lock_active = self.light_dragging.get()
+                    || self.light_set_at.get().is_some_and(|t| t.elapsed() < Duration::from_millis(600));
+                if lock_active {
+                    if let Some(local) = self.system.borrow().light { state.light = Some(local); }
+                } else if let Some(l) = state.light {
+                    if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) }
+                }
                 *self.system.borrow_mut() = system::State { bluetooth: self.bluetooth.get(), ..state };
                 self.panel();
                 self.sims();
@@ -950,6 +966,9 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         volume_keys: Default::default(),
         system: Default::default(),
         jobs: Default::default(),
+        light_tx: Default::default(),
+        light_dragging: Cell::new(false),
+        light_set_at: Cell::new(None),
         joining: Default::default(),
         zones: Default::default(),
         tries: Cell::new(0),
@@ -969,6 +988,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
 
     let weak = ui.as_weak();
     *s.jobs.borrow_mut() = Some(system::start(move |e| { let _ = weak.upgrade_in_event_loop(move |ui| with(&ui, |s| s.heard(e))); }));
+    let weak = ui.as_weak();
+    *s.light_tx.borrow_mut() = Some(system::start_light(move |e| { let _ = weak.upgrade_in_event_loop(move |ui| with(&ui, |s| s.heard(e))); }));
     #[cfg(target_os = "linux")]
     {
         let weak = ui.as_weak();
@@ -1066,7 +1087,11 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     on!(on_dismiss, |s, id| s.dismiss(Some(id)));
     on!(on_clear_notices, |s| s.dismiss(None));
     on!(on_toggle, |s, id| s.switch(&id));
-    on!(on_lighten, |s, to| s.ask(system::Job::Light(to)));
+    on!(on_lighten, |s, to| s.set_light(to));
+    on!(on_light_dragging, |s, on| {
+        s.light_dragging.set(on);
+        if !on { s.light_set_at.set(Some(Instant::now())); }
+    });
     on!(on_erase, |s| { let mut p = s.ui().get_pin().to_string(); p.pop(); s.ui().set_pin(p.into()) });
     on!(on_try, |s, pin| {
         let (ui, pin) = (s.ui(), pin.to_string());

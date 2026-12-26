@@ -49,7 +49,6 @@ pub enum Job {
     Sim(modem::Choice),
     Bluetooth(bool),
     Plane(bool),
-    Light(f32),
     /// Looks for Wi-Fi networks again.
     Scan,
     Join(Way),
@@ -134,15 +133,96 @@ fn set_data(on: bool, s: &State) -> bool {
     else { nmcli(&["radio", "wwan", on_off(on)]).is_some() }
 }
 
-fn set_light(to: f32) -> bool {
-    let Some((dir, max)) = backlight().and_then(|d| { let m = number(&d, "max_brightness")?; Some((d, m)) }) else { return false };
-    // Never black: the way back must be seen.
-    let value = ((to.clamp(0., 1.) * max as f32) as u32).max((max / 50).max(1)).to_string();
-    // The file, where the user may write it; or else the session's own way.
-    fs::write(dir.join("brightness"), &value).is_ok() || busctl(&[
+const LIGHT_GAMMA: f32 = 2.2;
+const LIGHT_STEP_MS: u64 = 16;
+const LIGHT_RAMP_STEPS: usize = 5;
+const LIGHT_RAMP_THRESHOLD: f32 = 0.03;
+
+/// Lowest usable raw brightness so the screen never goes completely black.
+pub(crate) fn light_min_raw(max: u32) -> u32 { (max / 200).max(1) }
+
+/// Maps perceptual brightness (0..=1) to raw sysfs value.
+pub(crate) fn light_to_raw(u: f32, max: u32) -> u32 {
+    if max == 0 { return 0 }
+    let min_raw = light_min_raw(max).min(max);
+    let span = (max - min_raw) as f32;
+    let raw = min_raw as f32 + span * u.clamp(0.0, 1.0).powf(LIGHT_GAMMA);
+    (raw.round() as u32).clamp(min_raw, max)
+}
+
+/// Maps raw sysfs brightness to perceptual brightness (0..=1).
+pub(crate) fn raw_to_light(raw: u32, max: u32) -> f32 {
+    if max == 0 { return 0.0 }
+    let min_raw = light_min_raw(max).min(max);
+    let span = (max - min_raw).max(1) as f32;
+    (((raw.saturating_sub(min_raw)) as f32) / span).clamp(0.0, 1.0).powf(1.0 / LIGHT_GAMMA)
+}
+
+fn write_light_sysfs(dir: &Path, raw: u32) -> bool {
+    fs::write(dir.join("brightness"), raw.to_string()).is_ok()
+}
+
+fn write_light_bus(dir: &Path, raw: u32) -> bool {
+    let value = raw.to_string();
+    busctl(&[
         "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session",
         "SetBrightness", "ssu", "backlight", &dir.file_name().unwrap_or_default().to_string_lossy(), &value,
     ]).is_some()
+}
+
+/// Dedicated worker for backlight writes so slider drags never block on
+/// network/clock/storage polling and jumps ramp smoothly over ~80 ms.
+pub fn start_light(say: impl Fn(Event) + Send + Sync + 'static) -> mpsc::Sender<f32> {
+    let (send, rx) = mpsc::channel::<f32>();
+    thread::Builder::new().name("azulejo-light".into()).spawn(move || {
+        let mut current: Option<f32> = None;
+        let mut last_raw: Option<u32> = None;
+        while let Ok(mut target) = rx.recv() {
+            while let Ok(newer) = rx.try_recv() { target = newer }
+            target = target.clamp(0.0, 1.0);
+            let Some((dir, max)) = backlight().and_then(|d| Some((d.clone(), number(&d, "max_brightness")?))) else {
+                say(Event::Refused);
+                continue;
+            };
+            let mut start = current.unwrap_or_else(|| number(&dir, "brightness").map_or(target, |r| raw_to_light(r, max)));
+            let mut step = 0usize;
+            let mut steps = if (target - start).abs() < LIGHT_RAMP_THRESHOLD { 1 } else { LIGHT_RAMP_STEPS };
+            loop {
+                step += 1;
+                let u = if step >= steps { target } else { start + (target - start) * (step as f32 / steps as f32) };
+                let raw = light_to_raw(u, max);
+                if last_raw != Some(raw) {
+                    if write_light_sysfs(&dir, raw) {
+                        last_raw = Some(raw);
+                    } else {
+                        // Fall back to logind in a single call for the final target.
+                        let end_raw = light_to_raw(target, max);
+                        if write_light_bus(&dir, end_raw) {
+                            last_raw = Some(end_raw);
+                            current = Some(target);
+                        } else {
+                            say(Event::Refused);
+                        }
+                        break;
+                    }
+                }
+                current = Some(u);
+                if step >= steps { break }
+                match rx.recv_timeout(Duration::from_millis(LIGHT_STEP_MS)) {
+                    Ok(mut newer) => {
+                        while let Ok(n) = rx.try_recv() { newer = n }
+                        start = u;
+                        target = newer.clamp(0.0, 1.0);
+                        step = 0;
+                        steps = if (target - start).abs() < LIGHT_RAMP_THRESHOLD { 1 } else { LIGHT_RAMP_STEPS };
+                    }
+                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                }
+            }
+        }
+    }).expect("spawn backlight thread");
+    send
 }
 
 fn read(saved: &[wifi::Saved]) -> State {
@@ -152,7 +232,7 @@ fn read(saved: &[wifi::Saved]) -> State {
     if let (Some(devices), Some(radio)) = (nmcli(&["-t", "-f", "TYPE", "device"]), nmcli(&["-t", "-f", "WIFI,WWAN", "radio"])) { (s.wifi, s.data) = radios(&devices, &radio) }
     if s.wifi == Some(true) { s.networks = wifi::list(saved) }
     if let Some(cell) = &s.cell { s.data = cell.data }
-    s.light = backlight().and_then(|d| Some(number(&d, "brightness")? as f32 / number(&d, "max_brightness")? as f32));
+    s.light = backlight().and_then(|d| Some(raw_to_light(number(&d, "brightness")?, number(&d, "max_brightness")?)));
     s.clock = timedatectl(&["show", "-p", "Timezone", "-p", "NTP"]).and_then(|t| clock(&t));
     s.storage = run(("AZULEJO_DF", "df"), &["-B1", "--output=size,avail", &paths::data().to_string_lossy()]).and_then(|t| storage(&t));
     s
@@ -193,8 +273,6 @@ pub fn start(say: impl Fn(Event) + Send + Sync + 'static) -> mpsc::Sender<Job> {
             loop {
                 let next = rest.next();
                 let done = match job {
-                    Job::Light(_) if matches!(next, Some(Job::Light(_))) => true,
-                    Job::Light(to) => set_light(to),
                     Job::Read => true,
                     Job::Wifi(on) => nmcli(&["radio", "wifi", on_off(on)]).is_some(),
                     Job::Data(on) => set_data(on, &state),
@@ -233,5 +311,54 @@ mod tests {
         assert_eq!(clock("NTP=no\n"), None);
         assert_eq!(storage("     1B-blocks         Avail\n 115000000000   98000000000\n"), Some((115_000_000_000, 98_000_000_000)));
         assert_eq!(storage("df: no such file\n"), None);
+    }
+
+    #[test]
+    fn perceptual_gamma_bounds_and_monotonicity() {
+        for max in [1u32, 100, 1000, 4095] {
+            let min = light_min_raw(max).min(max);
+            assert_eq!(light_to_raw(0.0, max), min);
+            assert_eq!(light_to_raw(-0.5, max), min);
+            assert_eq!(light_to_raw(1.0, max), max);
+            assert_eq!(light_to_raw(1.5, max), max);
+            assert!((raw_to_light(min, max) - 0.0).abs() < 1e-6);
+            if max > 1 {
+                assert!((raw_to_light(max, max) - 1.0).abs() < 1e-6);
+            }
+            assert_eq!(raw_to_light(0, max), 0.0);
+            assert!((raw_to_light(max + 50, max) - 1.0).abs() < 1e-6 || max == 1);
+            let mut prev = 0;
+            for i in 0..=100 {
+                let u = i as f32 / 100.0;
+                let raw = light_to_raw(u, max);
+                assert!(raw >= prev && raw <= max, "monotonic for max={max} at u={u}");
+                prev = raw;
+            }
+        }
+        assert_eq!(light_to_raw(0.0, 0), 0);
+        assert_eq!(raw_to_light(0, 0), 0.0);
+    }
+
+    #[test]
+    fn perceptual_gamma_round_trip_and_low_end_resolution() {
+        let max = 4095u32;
+        assert_eq!(light_min_raw(max), 20);
+        // Half slider gives much less than half raw luminance (gamma 2.2).
+        let mid_raw = light_to_raw(0.5, max);
+        assert!(mid_raw > 800 && mid_raw < 1000, "mid_raw={mid_raw}");
+        // Low end has fine steps: 10% slider is well below 10% raw.
+        let low_raw = light_to_raw(0.1, max);
+        assert!(low_raw > light_min_raw(max) && low_raw < 100, "low_raw={low_raw}");
+        // Round-trip accuracy across the range.
+        for i in 0..=100 {
+            let u = i as f32 / 100.0;
+            let raw = light_to_raw(u, max);
+            let back = raw_to_light(raw, max);
+            assert!((back - u).abs() < 0.015, "round-trip u={u} -> raw={raw} -> back={back}");
+        }
+        // 1000-unit panel used in shell tests.
+        assert_eq!(light_to_raw(0.0, 1000), 5);
+        assert_eq!(light_to_raw(0.5, 1000), 222);
+        assert_eq!(light_to_raw(1.0, 1000), 1000);
     }
 }
