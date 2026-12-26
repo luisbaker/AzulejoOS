@@ -53,7 +53,7 @@ The kernel in our image has all of these (`USER_NS`, `SECCOMP_FILTER`, `SECURITY
 
 **What remains open**
 
-- **Built-in apps aren't closed in**, and anything that runs as the owner outside the sandbox can speak to every service. A hole in the browser, for example, is a hole in everything.
+- **The built-in Browser is sandboxed.** Other built-in apps still run outside the sandbox under the owner account and can reach owner-session services directly. [Built-in sandbox selection](../crates/azulejo/src/packages.rs)
 - Declared but not possible yet for installed apps: calls, texts, position and alarms. The service refuses them.
 - **Background isn't enforced:** an app goes on until it is closed, also without that permission.
 - The internet is all or nothing, and includes the local network and the phone's own TCP ports. Only debugging over the cable has one (off until the owner turns it on), and it wants a key.

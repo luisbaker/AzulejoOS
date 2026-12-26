@@ -6,6 +6,8 @@ Apps and the shell talk to system hardware only through our own daemons and the 
 
 The [systemd units](../system/files/units/) define process identity, startup dependencies and access. The [device integration contract](../DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md) defines which hardware inputs can vary. A port should reuse these services and supply device configuration or a backend where needed.
 
+The [architecture comparison](../DOCUMENTATION/AOSP_ARCHITECTURE_COMPARISON.md#3-service-lifecycle-and-ipc) connects these ownership boundaries to service restart and capability tests.
+
 | Layer | Units or programs | Responsibility |
 | --- | --- | --- |
 | Storage and provisioning | `azulejo-keep.service`, `azulejo-firstboot.service`, `azulejo-firmware.service`, `azulejo-modem.service` | Prepare persistent state, the owner account and firmware before their consumers start. The modem preparation unit runs before the modem daemon. |

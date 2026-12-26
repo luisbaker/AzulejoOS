@@ -2,6 +2,8 @@
 
 > **Strategic Mandate:** AzulejoOS MUST be designed from the beginning as a **multi-device mobile operating system**. The **Pixel 7 Pro (`cheetah`)** is the initial reference device, **NOT** the architectural target or a hardcoded dependency.
 
+The [AOSP architecture comparison](AOSP_ARCHITECTURE_COMPARISON.md) maps the current code and verification evidence to staged implementation and device tests.
+
 ---
 
 ## 1. Strict Separation of Concerns

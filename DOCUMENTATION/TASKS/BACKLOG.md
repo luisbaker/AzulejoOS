@@ -5,6 +5,8 @@
 >
 > **Multi-Device Gate (Mandatory for Every Task):** Before merging any branch, confirm it introduces **zero** device-specific hardcodes (board codenames, fixed sysfs paths, vendor package names, or single-modem assumptions). Device-specific logic MUST live under `device/<codename>/` or behind a hardware trait.
 
+The [system architecture comparison](../AOSP_ARCHITECTURE_COMPARISON.md) breaks device integration, service IPC, multi-SIM, NFC and updates into increments with separate CI and device acceptance tests.
+
 ---
 
 ## Milestone 1 (M1) — Daily Driver Core (Hardware, Telephony, Battery & Security)

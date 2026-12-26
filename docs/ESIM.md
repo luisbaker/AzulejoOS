@@ -28,7 +28,7 @@ An eSIM is a SIM chip that stays in the phone (the **eUICC**). Instead of one fi
 5. The profile is installed and still **off**. It's turned on, and the modem reads the SIM again.
 6. The phone sends the chip's **notice** to the server: installed.
 
-**Turning on, off and changing.** Usually one profile is on at a time; turning one on turns the other off. A physical SIM and one eSIM work side by side, one on each side of the modem. Only newer chips and modems can have two eSIM profiles on at once.
+**Turning on, off and changing.** With one available eUICC port, enabling a second profile replaces the first active profile on that port. The physical tray and the eSIM have separate modem channels on the reference device. Two active eSIM profiles require support in the eUICC, modem integration and service. See the [slot, subscription and line model](../DOCUMENTATION/AOSP_ARCHITECTURE_COMPARISON.md#5-modem-sim-subscriptions-and-esim).
 
 **Deleting can't be undone.** Most QR codes work once, so the carrier has to give a new one. Deleting a profile doesn't end the contract.
 
@@ -43,7 +43,7 @@ Seen on real phones, by the base's authors (7 December 2026) and by us (25 Decem
 - `lpac` can read the chip, and has downloaded, turned on, turned off and deleted a test profile, notices included.
 - Turning a profile on needs the **refresh** option. Without it the modem doesn't see the change. With it the SIM is ready within 5 seconds, without a restart.
 - The modem sometimes stops halfway through a download. A harmless question (`0200`) after 3 seconds of silence makes it go on.
-- **Not proven:** a profile that gets on a network. Ours is read as ready, but doesn't register yet.
+- A data-only test profile reached the ready state but was denied registration. The [modem report](MODEM.md) also records a successful eSIM registration. Simultaneous lines and switching still need an end-to-end hardware check.
 
 The chip is reached with three requests: `020d` opens a channel to the ISD-R, `020f` sends a command, `020e` closes it. Details are in the [message notes](../base/device/cheetah/MODEM-SIT-RESEARCH.md) and [the phone's notes](../base/device/cheetah/NOTES.md).
 
@@ -53,7 +53,7 @@ The chip is reached with three requests: `020d` opens a channel to the ISD-R, `0
 | --- | --- | --- |
 | Talking to the server and the chip (LPA) | `lpac`, a separate program (AGPL-3.0) | Perhaps our own, in Rust |
 | Carrying commands to the chip | Nothing now | `azulejo-modemd` |
-| Settings > Network & wireless > Mobile & SIM | Each SIM on or off, which gives the internet, which makes calls and sends texts, data abroad. Profiles: not made | Ours |
+| Settings > Network & wireless > Mobile & SIM | Controls for each modem line, the preferred data line, a shared preference for calls and texts, and data roaming | Profile listing, provisioning and switching through the service |
 
 Only one program may use a channel of the modem at a time, so the modem service has to carry the commands itself. It keeps other requests waiting during a download.
 

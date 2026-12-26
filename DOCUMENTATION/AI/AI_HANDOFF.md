@@ -4,7 +4,9 @@
 
 The [agent work board](AGENT_STATUS.md) tracks merged work for recorder capture, shell restart, the built-in browser sandbox, systemd hardening, Maps, brightness, and idle wakeups. The [backlog](../TASKS/BACKLOG.md) tracks remaining acceptance criteria, including a real-device microphone check.
 
-The [system run at `ee0ee90`](https://github.com/luisbaker/AzulejoOS/actions/runs/51989134326) built and booted the image. Its shell test still expected only the installed test app on the App permissions page. The sandboxed built-in Browser also belongs on that page.
+The [system run for the shell permission fix](https://github.com/luisbaker/AzulejoOS/actions/runs/52020666056) passed the workspace tests and container image boot. The shell test now includes the sandboxed built-in Browser in App permissions.
+
+The [AOSP architecture comparison](../AOSP_ARCHITECTURE_COMPARISON.md) reviews the current source and identifies the next increments across device profiles, services, modem, NFC and updates. Its acceptance criteria track code, CI and physical-device evidence separately.
 
 ## Initial audit handoff
 
