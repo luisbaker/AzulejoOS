@@ -11,6 +11,7 @@ name = "azulejo-btd"
 path = "src/main.rs"
 
 [dependencies]
+libc = "0.2"
 serde = { workspace = true }
 serde_json = { workspace = true }
 

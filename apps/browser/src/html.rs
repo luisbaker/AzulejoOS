@@ -68,6 +68,9 @@ impl WebEngine for CurlEngine {
         let output = Command::new("curl")
             .args([
                 "-sSL",
+                // A page must never reach the phone's own files.
+                "--proto",
+                "=http,https",
                 "--max-time",
                 "15",
                 "--max-filesize",

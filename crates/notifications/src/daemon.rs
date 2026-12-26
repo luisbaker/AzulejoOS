@@ -295,6 +295,19 @@ fn handle_connection(mut stream: UnixStream, state: Arc<Mutex<SharedState>>) {
     }
 }
 
+/// The owner's group may talk to it, as with the other services.
+fn set_socket_group(path: &Path) {
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::env::var("AZULEJO_NOTIFICATIONS_GROUP").unwrap_or_else(|_| "wheel".into());
+    let (Ok(name), Ok(path)) = (std::ffi::CString::new(name), std::ffi::CString::new(path.as_os_str().as_bytes())) else { return };
+    unsafe {
+        let group = libc::getgrnam(name.as_ptr());
+        if !group.is_null() {
+            libc::chown(path.as_ptr(), u32::MAX, (*group).gr_gid);
+        }
+    }
+}
+
 fn prepare_runtime_dir(dir: &Path) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o755));
@@ -311,6 +324,7 @@ pub fn run(config: DaemonConfig, hook: Arc<dyn AlertHook>) -> io::Result<()> {
     let _ = fs::remove_file(&socket_path);
     let listener = UnixListener::bind(&socket_path)?;
     let _ = fs::set_permissions(&socket_path, fs::Permissions::from_mode(0o660));
+    set_socket_group(&socket_path);
 
     let shared = Arc::new(Mutex::new(SharedState {
         store,

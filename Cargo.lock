@@ -469,6 +469,7 @@ dependencies = [
 name = "azulejo-bluetooth"
 version = "0.2.0"
 dependencies = [
+ "libc",
  "serde",
  "serde_json",
  "tempfile",
@@ -657,6 +658,7 @@ dependencies = [
 name = "azulejo-notifications"
 version = "0.2.0"
 dependencies = [
+ "libc",
  "serde",
  "serde_json",
  "tempfile",
