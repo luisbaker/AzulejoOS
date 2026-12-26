@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.camera",
+  "name": "Camera",
+  "names": { "pt": "Câmara" },
+  "version": "0.2.0",
+  "exec": "azulejo-camera",
+  "icon": "icon.svg"
+}
