@@ -186,6 +186,9 @@ STATE=${OMAMOBILE_STATE:-/var/lib/omamobile}
 RUN=${OMAMOBILE_RUN:-/run/omamobile}
 LIB=${OMAMOBILE_AUDIO_LIB:-/usr/lib/omamobile-audio}
 CARD_WAIT=${OMAMOBILE_CARD_WAIT:-20}
+USERRUN=${OMAMOBILE_USERRUN:-/run/user}
+PROC=${OMAMOBILE_PROC:-/proc}
+FREE_WAIT=${OMAMOBILE_FREE_WAIT:-5}
 CTL_WAIT=${OMAMOBILE_CTL_WAIT:-10}
 
 if [[ -z $SYSTEM ]]; then
@@ -518,11 +521,36 @@ hold_awake() {
   log "both amplifiers held awake (power/control on, no runtime hibernate)"
 }
 
+# wireplumber stop|start, for each user with a sound server.
+session_sound() {
+  local d
+  for d in "$USERRUN"/[1-9]*; do
+    [[ -S $d/pipewire-0 ]] || continue
+    timeout 12 systemctl --machine="$(id -un "${d##*/}")@.host" --user "$1" wireplumber.service ||
+      log "wireplumber of user ${d##*/}: $1 failed"
+  done
+}
+
+# The programs with the sound card open ("name name "), if any.
+card_users() {
+  local f p
+  for f in "$PROC"/[0-9]*/fd/*; do
+    [[ $(readlink "$f" 2>/dev/null) == */snd/@(controlC|pcmC|hwC)* ]] || continue
+    p=${f%/fd/*}; cat "$p/comm" 2>/dev/null
+  done | sort -u | tr '\n' ' '
+}
+
 # Unbind and rebind both amplifiers: their probe resets the chips, the card
-# goes away and comes back, and the DSPs start without firmware.
+# goes away and comes back, and the DSPs start without firmware. The kernel
+# waits for ever, unkillable, for whoever has the card open, so the session's
+# sound manager lets go of it first, and with another holder nothing is unbound.
 rebind() {
-  local i d
+  local i d users
   log "the amplifier driver is already bound: rebinding both amplifiers to reset them"
+  trap 'session_sound start' EXIT   # once this start ends, however it does
+  session_sound stop
+  for ((i = 0; i <= FREE_WAIT * 5; i++)); do users=$(card_users); [[ -n $users ]] || break; sleep 0.2; done
+  [[ -z $users ]] || { log "the sound card is still open in: $users"; return 1; }
   for i in "${!AMPS[@]}"; do
     d=$(amp_dev "$i") || return 1
     [[ -e $SPIDRV/$d ]] && { echo "$d" > "$SPIDRV/unbind" || return 1; }

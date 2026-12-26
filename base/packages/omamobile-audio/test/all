@@ -261,7 +261,7 @@ sp() {  # run the script against $r
       OMAMOBILE_FW_DIRS="$r/fw" OMAMOBILE_STATE="$r/state" OMAMOBILE_RUN="$r/run" \
       OMAMOBILE_SPIDEVS="$r/spi" OMAMOBILE_SPIDRV="$r/spidrv" OMAMOBILE_SYSMODULE="$r/module" \
       OMAMOBILE_KMSG="$r/kmsg" OMAMOBILE_AUDIO_LIB="$here/lib" OMAMOBILE_CTL_BACKEND="json:$r/amixer.json" \
-      OMAMOBILE_CARD_WAIT=1 OMAMOBILE_CTL_WAIT=1 OMAMOBILE_SPK_STAGE=c8 OMAMOBILE_PCM_BACKEND=fake \
+      OMAMOBILE_CARD_WAIT=1 OMAMOBILE_CTL_WAIT=1 OMAMOBILE_FREE_WAIT=1 OMAMOBILE_USERRUN="$r/user" OMAMOBILE_PROC="$r/proc" OMAMOBILE_SPK_STAGE=c8 OMAMOBILE_PCM_BACKEND=fake \
       OMAMOBILE_SPK_VERIFIED_LIST="$r/verified-firmware" FAKE_SYSTEMCTL_LOG="$r/systemctl.log" \
       "${prep[@]}" bin/omamobile-speaker-protection "$@"
 }
@@ -419,6 +419,12 @@ rc=0; sp start > "$r/out" 2>&1 || rc=$?
 [[ -s $r/spidrv/bind ]] || fail "binds again"
 [[ ! -e $r/modprobe.log ]] || fail "no modprobe when bound"
 pass "restart rebinds both amplifiers, then sets them up again"
+# The kernel never comes back from an unbind while the card is open
+mktree rebind-open; touch "$r/spidrv/spi6.0" "$r/spidrv/spi6.1"
+mkdir -p "$r/proc/42/fd"; echo player > "$r/proc/42/comm"; ln -s /dev/snd/controlC0 "$r/proc/42/fd/3"
+rc=0; sp start > "$r/out" 2>&1 || rc=$?
+((rc != 0)) && [[ ! -s $r/spidrv/unbind ]] && muted && grep -c 'still open in: player' "$r/out" >/dev/null || { cat "$r/out" >&2; fail "a card in use is never unbound"; }
+pass "a sound card that a program has open is not unbound; both amplifiers stay muted"
 
 # A hang marker from an earlier boot: no driver load, no card touched
 mktree marker; echo 2026-01-01T00:00:00 > "$r/state/speaker-protection-started"
