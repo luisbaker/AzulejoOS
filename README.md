@@ -42,6 +42,26 @@ AzulejoOS is its own system, built on Linux and made for **many phones**. It beg
 - [ ] The kernel and its boot images, built by GitHub
 - [ ] Installing over Wi-Fi, with no cable or computer
 
+## Progress toward v1.0 (first stable daily-use release)
+
+**Overall estimate: ~45% toward v1.0** *(honest assessment on 26 December 2026 — usable for bring-up and mobile data on a Pixel 7 Pro, not yet safe or complete for daily use).*
+
+| Area | Progress | Done | Still missing for v1.0 |
+| --- | --- | --- | --- |
+| **Boot, recovery & image build** | ~85% | Recovery, USB install + checksums, start animation, firmware extraction, own kernel repo & CI | Verified boot on phone with our own kernel, OTA A/B updates with automatic rollback |
+| **Independence from Omamobile** | ~70% | Shell, apps, SDK, recovery, splash, firmware extraction, `azulejo-modemd`, `azulejo-power`, `linux-azulejo` | Switch default image to our kernel, rewrite `omamobile-device-cheetah` & modem chip boot in Rust, delete `base/` |
+| **Modem & connectivity** | ~65% | Wi-Fi, SIM PIN, 4G & 5G NSA mobile data via `azulejo-modemd` | Voice calls with audio, verified SMS end-to-end, **emergency calls (112/911 + location)**, Bluetooth, eSIM UI |
+| **Shell, UI & built-in apps** | ~55% | Start screen, live tiles, lock screen, Settings, Notes, Files, Photos, Phone/Messages UI | Clock with waking alarms, contacts, calendar, browser, better keyboard, app switcher, People hub |
+| **Hardware & power** | ~35% | Display, touch, power button, blanking & `s2idle` policy (`azulejo-power`) | **Speakers/mic/earpiece audio**, proximity & rotation sensors, camera, GPS/GNSS, vibration, fingerprint |
+| **Security, sandbox & SDK** | ~20% | Rust + Slint SDK, theme, tiles, English/Portuguese, unit & image tests | **Encrypted storage (PIN + security chip)**, **per-app sandbox & permissions broker (`azulejo-system`)**, signed packages, read-only rootfs |
+
+**Non-negotiable blockers before v1.0:**
+1. Working **audio** (speakers, earpiece, microphone, ringing, volume keys) and **voice calls + SMS**.
+2. Verified **emergency calls** (112/911) and proximity screen-off during calls.
+3. Reliable **sleep & battery life** (`s2idle`, wake on calls/texts/alarms).
+4. **Encrypted user storage**, **app sandboxing + permissions**, and **no USB debug in release builds**.
+5. **Signed OTA updates** with automatic rollback.
+
 ## The complete system
 
 This is what AzulejoOS has to become: everything a phone does today, and what made Windows Phone special. A little of it exists; most is still to do.
