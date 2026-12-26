@@ -29,7 +29,7 @@ Four rules keep this from becoming one system per phone:
 | --- | --- |
 | SDK, built-in apps, `azulejo` command | Written |
 | Services | Written; not all are linked to the apps yet |
-| Broker, sandbox, permissions | Being written ([SECURITY.md](SECURITY.md)) |
+| Broker, sandbox, permissions | Written for installed apps, not yet on the phone ([SECURITY.md](SECURITY.md)) |
 | Several phones | One phone runs; what is still tied to it is [listed](PORTING.md#what-is-still-tied-to-the-pixel-7-pro) |
 | Old apps | A tool reads a package's description. No old app runs |
 

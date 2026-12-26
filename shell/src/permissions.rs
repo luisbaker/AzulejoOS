@@ -147,7 +147,7 @@ impl Shell {
     }
 }
 
-pub fn connect(ui: &MainWindow, s: &Rc<Shell>) {
+pub(crate) fn connect(ui: &MainWindow, s: &Rc<Shell>) {
     let shell = s.clone();
     ui.on_answer_permission(move |allow| shell.answer(allow));
     let (d, shell) = (ui.global::<Device>(), s.clone());
