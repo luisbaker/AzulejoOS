@@ -136,6 +136,10 @@ trait Input {
 }
 
 #[cfg(any(target_os = "linux", test))]
+#[repr(align(2))]
+struct Samples([u8; 320 * FRAME_BYTES]);
+
+#[cfg(any(target_os = "linux", test))]
 fn record<T: Input>(
     path: &Path,
     inbox: &Receiver<Action>,
@@ -176,16 +180,16 @@ fn capture<T: Input>(
         return Ok(None);
     }
     let mut input = Some(input);
-    let mut pcm = [0; 320 * FRAME_BYTES];
+    let mut pcm = Samples([0; 320 * FRAME_BYTES]);
     loop {
         let action = if let Some(stream) = input.as_mut() {
             match inbox.try_recv() {
                 Ok(action) => action,
                 Err(mpsc::TryRecvError::Disconnected) => return Ok(None),
                 Err(mpsc::TryRecvError::Empty) => {
-                    let bytes = stream.read(&mut pcm)?;
+                    let bytes = stream.read(&mut pcm.0)?;
                     if bytes != 0 {
-                        wav.append(&pcm[..bytes])?;
+                        wav.append(&pcm.0[..bytes])?;
                         continue;
                     }
                     match inbox.recv_timeout(Duration::from_millis(10)) {
