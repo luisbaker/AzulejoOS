@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Notes"
+msgstr "الملاحظات"
+
+msgid "notes"
+msgstr "الملاحظات"
+
+msgid "all"
+msgstr "الكل"
+
+msgid "No notes yet"
+msgstr "لا توجد ملاحظات بعد"
+
+msgid "new"
+msgstr "جديدة"
+
+msgid "note"
+msgstr "ملاحظة"
+
+msgid "write here"
+msgstr "اكتب هنا"
+
+msgid "save"
+msgstr "حفظ"
+
+msgid "delete"
+msgstr "حذف"
+
+msgid "The note couldn't be saved"
+msgstr "تعذّر حفظ الملاحظة"
+
+msgid "delete all"
+msgstr "حذف الكل"
+
+msgid "Delete all notes?"
+msgstr "هل تريد حذف جميع الملاحظات؟"
+
+msgid "They can't be brought back."
+msgstr "لا يمكن استعادتها بعد الحذف."
+
+msgid "Note deleted"
+msgstr "تم حذف الملاحظة"
+
+msgid "undo"
+msgstr "تراجع"

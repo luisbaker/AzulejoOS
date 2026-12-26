@@ -1,0 +1,121 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Photos"
+msgstr "Foto"
+
+msgid "photos"
+msgstr "foto"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} dipilih"
+
+msgid "collection"
+msgstr "koleksi"
+
+msgid "albums"
+msgstr "album"
+
+msgid "Looking for pictures…"
+msgstr "Mencari gambar…"
+
+msgid "No pictures yet"
+msgstr "Belum ada gambar"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "Gambar di folder Gambar dan Unduhan muncul di sini."
+
+msgid "No albums yet"
+msgstr "Belum ada album"
+
+msgid "choose"
+msgstr "pilih"
+
+msgid "delete"
+msgstr "hapus"
+
+msgid "cancel"
+msgstr "batal"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "Hapus {n} gambar?"
+
+msgid "This can't be undone."
+msgstr "Ini tidak dapat dibatalkan."
+
+msgid "details"
+msgstr "detail"
+
+msgid "use on the lock screen"
+msgstr "gunakan di layar kunci"
+
+msgid "use behind the tiles"
+msgstr "gunakan di belakang ubin"
+
+msgid "Delete this picture?"
+msgstr "Hapus gambar ini?"
+
+msgid "Today"
+msgstr "Hari ini"
+
+msgid "Yesterday"
+msgstr "Kemarin"
+
+msgid "{day} {year}"
+msgstr "{day} {year}"
+
+msgid "Pictures"
+msgstr "Gambar"
+
+msgid "Downloads"
+msgstr "Unduhan"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Screenshots"
+msgstr "Tangkapan layar"
+
+msgid "1 picture"
+msgstr "1 gambar"
+
+msgid "{} pictures"
+msgstr "{} gambar"
+
+msgid "This picture can't be shown"
+msgstr "Gambar ini tidak dapat ditampilkan"
+
+msgid "{n} of {all}"
+msgstr "{n} dari {all}"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "Folder"
+msgstr "Folder"
+
+msgid "Date"
+msgstr "Tanggal"
+
+msgid "Pixels"
+msgstr "Piksel"
+
+msgid "Size"
+msgstr "Ukuran"
+
+msgid "The phone couldn't delete that"
+msgstr "Telepon tidak dapat menghapusnya"
+
+msgid "This picture is on the lock screen now"
+msgstr "Gambar ini sekarang ada di layar kunci"
+
+msgid "This picture is behind the tiles now"
+msgstr "Gambar ini sekarang ada di belakang ubin"
+
+msgid "The phone couldn't use this picture"
+msgstr "Telepon tidak dapat menggunakan gambar ini"

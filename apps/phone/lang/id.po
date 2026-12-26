@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "delete digit"
+msgstr "hapus angka"
+
+msgid "call"
+msgstr "panggil"
+
+msgid "mute"
+msgstr "bisukan"
+
+msgid "speaker"
+msgstr "speaker"
+
+msgid "keypad"
+msgstr "keypad"
+
+msgid "tone keypad"
+msgstr "keypad nada"
+
+msgid "answer"
+msgstr "jawab"
+
+msgid "decline"
+msgstr "tolak"
+
+msgid "hang up"
+msgstr "tutup panggilan"
+
+msgid "Phone"
+msgstr "Telepon"
+
+msgid "history"
+msgstr "riwayat"
+
+msgid "people"
+msgstr "orang"
+
+msgid "enter SIM PIN"
+msgstr "masukkan PIN SIM"
+
+msgid "dialling"
+msgstr "memanggil"
+
+msgid "ringing"
+msgstr "berdering"
+
+msgid "incoming call"
+msgstr "panggilan masuk"
+
+msgid "call waiting"
+msgstr "panggilan tunggu"
+
+msgid "on hold"
+msgstr "ditahan"
+
+msgid "in a call"
+msgstr "dalam panggilan"
+
+msgid "missed"
+msgstr "tak terjawab"
+
+msgid "declined"
+msgstr "ditolak"
+
+msgid "blocked"
+msgstr "diblokir"
+
+msgid "incoming"
+msgstr "masuk"
+
+msgid "outgoing"
+msgstr "keluar"
+
+msgid "no answer"
+msgstr "tidak dijawab"
+
+msgid "Private number"
+msgstr "Nomor pribadi"
+
+msgid "key {}"
+msgstr "tombol {}"
+
+msgid "tone {}"
+msgstr "nada {}"
+
+msgid "phone"
+msgstr "telepon"
+
+msgid "No calls yet"
+msgstr "Belum ada panggilan"
+
+msgid "No contacts yet"
+msgstr "Belum ada kontak"
+
+msgid "call {}"
+msgstr "panggil {}"
+
+msgid "Call"
+msgstr "Panggil"
+
+msgid "History"
+msgstr "Riwayat"
+
+msgid "Return to the call"
+msgstr "Kembali ke panggilan"

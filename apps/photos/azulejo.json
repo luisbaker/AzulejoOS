@@ -1,7 +1,17 @@
 {
   "id": "azulejo.photos",
   "name": "Photos",
-  "names": { "pt": "Fotos" },
+  "names": {
+    "ar": "الصور",
+    "bn": "ফটো",
+    "es": "Fotos",
+    "fr": "Photos",
+    "hi": "फ़ोटो",
+    "id": "Foto",
+    "pt": "Fotos",
+    "ru": "Фото",
+    "zh": "照片"
+  },
   "version": "0.2.0",
   "exec": "azulejo-photos",
   "icon": "icon.svg"

@@ -1,0 +1,251 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Emergency calls (112, 911) don't work on this phone yet. Use another phone."
+msgstr "Panggilan darurat (112, 911) belum berfungsi di ponsel ini. Gunakan ponsel lain."
+
+msgid "No modem or no SIM"
+msgstr "Tidak ada modem atau SIM"
+
+msgid "Invalid number"
+msgstr "Nomor tidak valid"
+
+msgid "The call has already ended"
+msgstr "Panggilan sudah berakhir"
+
+msgid "It wasn't possible ({})"
+msgstr "Tidak dapat dilakukan ({})"
+
+msgid "Ana (example)"
+msgstr "Ana (contoh)"
+
+msgid "Mum (example)"
+msgstr "Ibu (contoh)"
+
+msgid "Rui (example)"
+msgstr "Rui (contoh)"
+
+msgid "I've tried AzulejoOS"
+msgstr "Saya sudah mencoba AzulejoOS"
+
+msgid "Does it have live tiles?"
+msgstr "Apakah ada live tile?"
+
+msgid "See you tomorrow!"
+msgstr "Sampai jumpa besok!"
+
+msgid "Jan"
+msgstr "Jan"
+
+msgid "Feb"
+msgstr "Feb"
+
+msgid "Mar"
+msgstr "Mar"
+
+msgid "Apr"
+msgstr "Apr"
+
+msgid "May"
+msgstr "Mei"
+
+msgid "Jun"
+msgstr "Jun"
+
+msgid "Jul"
+msgstr "Jul"
+
+msgid "Aug"
+msgstr "Agu"
+
+msgid "Sep"
+msgstr "Sep"
+
+msgid "Oct"
+msgstr "Okt"
+
+msgid "Nov"
+msgstr "Nov"
+
+msgid "Dec"
+msgstr "Des"
+
+msgid "Back"
+msgstr "Kembali"
+
+msgid "Start"
+msgstr "Mulai"
+
+msgid "Search"
+msgstr "Cari"
+
+msgid "More"
+msgstr "Lainnya"
+
+msgid "cancel"
+msgstr "batal"
+
+msgid "On"
+msgstr "Aktif"
+
+msgid "Off"
+msgstr "Nonaktif"
+
+msgid "Clear"
+msgstr "Hapus"
+
+msgid "Show the password"
+msgstr "Tampilkan kata sandi"
+
+msgid "{day}, {n} {month}"
+msgstr "{day}, {n} {month}"
+
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+msgid "{} bytes"
+msgstr "{} byte"
+
+msgid "service off"
+msgstr "layanan mati"
+
+msgid "no modem"
+msgstr "tidak ada modem"
+
+msgid "aeroplane mode"
+msgstr "mode pesawat"
+
+msgid "starting"
+msgstr "memulai"
+
+msgid "no SIM"
+msgstr "tidak ada SIM"
+
+msgid "SIM wants PIN"
+msgstr "SIM memerlukan PIN"
+
+msgid "SIM wants PUK"
+msgstr "SIM memerlukan PUK"
+
+msgid "SIM not accepted"
+msgstr "SIM tidak diterima"
+
+msgid "SIM error"
+msgstr "kesalahan SIM"
+
+msgid "network refused"
+msgstr "jaringan ditolak"
+
+msgid "looking for a network"
+msgstr "mencari jaringan"
+
+msgid "{} network"
+msgstr "jaringan {}"
+
+msgid "connected"
+msgstr "terhubung"
+
+msgid "{} (roaming)"
+msgstr "{} (roaming)"
+
+msgid "{} · no calls"
+msgstr "{} · tanpa panggilan"
+
+msgid "This SIM can't make calls. Another SIM wants its PIN."
+msgstr "SIM ini tidak dapat melakukan panggilan. SIM lain memerlukan PIN."
+
+msgid "Connected to the network, but this SIM has no calls (data only or no voice service)."
+msgstr "Terhubung ke jaringan, tetapi SIM ini tidak mendukung panggilan (hanya data atau tidak ada layanan suara)."
+
+msgid "Calls have no sound yet."
+msgstr "Panggilan belum memiliki suara."
+
+msgid "This SIM can't send messages. Another SIM wants its PIN."
+msgstr "SIM ini tidak dapat mengirim pesan. SIM lain memerlukan PIN."
+
+msgid "Connected to the network, but this SIM can't send or receive messages."
+msgstr "Terhubung ke jaringan, tetapi SIM ini tidak dapat mengirim atau menerima pesan."
+
+msgid "The modem service isn't running."
+msgstr "Layanan modem tidak berjalan."
+
+msgid "No mobile modem was found."
+msgstr "Modem seluler tidak ditemukan."
+
+msgid "Aeroplane mode is on. Turn it off to make calls."
+msgstr "Mode pesawat aktif. Matikan untuk melakukan panggilan."
+
+msgid "Aeroplane mode is on. Turn it off to send messages."
+msgstr "Mode pesawat aktif. Matikan untuk mengirim pesan."
+
+msgid "The modem is starting. Wait a moment."
+msgstr "Modem sedang dimulai. Tunggu sebentar."
+
+msgid "There is no SIM in this phone."
+msgstr "Tidak ada SIM di telepon ini."
+
+msgid "The SIM can't be read."
+msgstr "SIM tidak dapat dibaca."
+
+msgid "This SIM wants its PIN before it can join a network."
+msgstr "SIM ini memerlukan PIN sebelum dapat terhubung ke jaringan."
+
+msgid "This SIM is locked and needs its PUK from the operator."
+msgstr "SIM ini terkunci dan memerlukan PUK dari operator."
+
+msgid "This SIM isn't accepted by this phone."
+msgstr "SIM ini tidak diterima oleh telepon ini."
+
+msgid "The network refused this SIM."
+msgstr "Jaringan menolak SIM ini."
+
+msgid "Looking for a mobile network."
+msgstr "Mencari jaringan seluler."
+
+msgid "Short numbers can't be called yet"
+msgstr "Nomor pendek belum dapat dipanggil"
+
+msgid "End the current call before placing another"
+msgstr "Akhiri panggilan saat ini sebelum membuat panggilan lain"
+
+msgid "Cellular service isn't ready yet"
+msgstr "Layanan seluler belum siap"
+
+msgid "The carrier rejected the call"
+msgstr "Operator menolak panggilan"
+
+msgid "The call didn't go through; try again"
+msgstr "Panggilan tidak tersambung; coba lagi"
+
+msgid "The call is no longer ringing"
+msgstr "Panggilan tidak lagi berdering"
+
+msgid "Call waiting isn't supported yet"
+msgstr "Panggilan tunggu belum didukung"
+
+msgid "Touch tones only work during a call"
+msgstr "Nada sentuh hanya berfungsi selama panggilan"
+
+msgid "Invalid touch tones"
+msgstr "Nada sentuh tidak valid"
+
+msgid "Calls have no sound yet"
+msgstr "Panggilan belum memiliki suara"
+
+msgid "The message is too long"
+msgstr "Pesan terlalu panjang"
+
+msgid "The carrier rejected this message"
+msgstr "Operator menolak pesan ini"
+
+msgid "Part of the message was sent; check before trying again"
+msgstr "Sebagian pesan terkirim; periksa sebelum mencoba lagi"
+
+msgid "It's not clear if the message was sent"
+msgstr "Tidak jelas apakah pesan terkirim"
+
+msgid "It wasn't possible"
+msgstr "Tidak memungkinkan"

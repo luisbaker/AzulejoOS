@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Photos"
+msgstr "ফটো"
+
+msgid "photos"
+msgstr "ফটো"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n}টি নির্বাচিত"
+msgstr[1] "{n}টি নির্বাচিত"
+
+msgid "collection"
+msgstr "সংগ্রহ"
+
+msgid "albums"
+msgstr "অ্যালবাম"
+
+msgid "Looking for pictures…"
+msgstr "ছবি খোঁজা হচ্ছে…"
+
+msgid "No pictures yet"
+msgstr "এখনও কোনো ছবি নেই"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "ছবি এবং ডাউনলোড ফোল্ডারের ছবিগুলো এখানে দেখা যাবে।"
+
+msgid "No albums yet"
+msgstr "এখনও কোনো অ্যালবাম নেই"
+
+msgid "choose"
+msgstr "নির্বাচন করুন"
+
+msgid "delete"
+msgstr "মুছুন"
+
+msgid "cancel"
+msgstr "বাতিল"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "{n}টি ছবি মুছবেন?"
+msgstr[1] "{n}টি ছবি মুছবেন?"
+
+msgid "This can't be undone."
+msgstr "এটি পূর্বাবস্থায় ফেরানো যাবে না।"
+
+msgid "details"
+msgstr "বিস্তারিত"
+
+msgid "use on the lock screen"
+msgstr "লক স্ক্রিনে ব্যবহার করুন"
+
+msgid "use behind the tiles"
+msgstr "টাইলসের পেছনে ব্যবহার করুন"
+
+msgid "Delete this picture?"
+msgstr "এই ছবিটি মুছবেন?"
+
+msgid "Today"
+msgstr "আজ"
+
+msgid "Yesterday"
+msgstr "গতকাল"
+
+msgid "{day} {year}"
+msgstr "{day} {year}"
+
+msgid "Pictures"
+msgstr "ছবি"
+
+msgid "Downloads"
+msgstr "ডাউনলোড"
+
+msgid "Camera"
+msgstr "ক্যামেরা"
+
+msgid "Screenshots"
+msgstr "স্ক্রিনশট"
+
+msgid "1 picture"
+msgstr "১টি ছবি"
+
+msgid "{} pictures"
+msgstr "{}টি ছবি"
+
+msgid "This picture can't be shown"
+msgstr "এই ছবিটি দেখানো যাচ্ছে না"
+
+msgid "{n} of {all}"
+msgstr "{all}-এর মধ্যে {n}"
+
+msgid "Name"
+msgstr "নাম"
+
+msgid "Folder"
+msgstr "ফোল্ডার"
+
+msgid "Date"
+msgstr "তারিখ"
+
+msgid "Pixels"
+msgstr "পিক্সেল"
+
+msgid "Size"
+msgstr "আকার"
+
+msgid "The phone couldn't delete that"
+msgstr "ফোন এটি মুছতে পারেনি"
+
+msgid "This picture is on the lock screen now"
+msgstr "এই ছবিটি এখন লক স্ক্রিনে আছে"
+
+msgid "This picture is behind the tiles now"
+msgstr "এই ছবিটি এখন টাইলসের পেছনে আছে"
+
+msgid "The phone couldn't use this picture"
+msgstr "ফোন এই ছবিটি ব্যবহার করতে পারেনি"

@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "hello"
+msgstr "halo"
+
+msgid "about"
+msgstr "tentang"
+
+msgid "tap"
+msgstr "ketuk"
+
+msgid "clear"
+msgstr "hapus"
+
+msgid "Pin this app to the start screen, and its tile shows the counter."
+msgstr "Sematkan aplikasi ini ke layar mulai, dan ubinnya akan menampilkan penghitung."
+
+msgid "Counter"
+msgstr "Penghitung"
+
+msgid "Taps: {}"
+msgstr "Ketukan: {}"
+
+msgid "It wasn't saved"
+msgstr "Tidak tersimpan"
+
+msgid "You tapped {n} time"
+msgid_plural "You tapped {n} times"
+msgstr[0] "Anda mengetuk {n} kali"

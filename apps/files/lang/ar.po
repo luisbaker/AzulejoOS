@@ -1,0 +1,212 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Files"
+msgstr "الملفات"
+
+msgid "files"
+msgstr "ملفات"
+
+msgid "Go to {}"
+msgstr "الانتقال إلى {}"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "تم اختيار {n}"
+msgstr[1] "تم اختيار {n}"
+msgstr[2] "تم اختيار {n}"
+msgstr[3] "تم اختيار {n}"
+msgstr[4] "تم اختيار {n}"
+msgstr[5] "تم اختيار {n}"
+
+msgid "cancel"
+msgstr "إلغاء"
+
+msgid "This folder is empty"
+msgstr "هذا المجلد فارغ"
+
+msgid "No folders in here"
+msgstr "لا توجد مجلدات هنا"
+
+msgid "sort by name"
+msgstr "الترتيب حسب الاسم"
+
+msgid "sort by date"
+msgstr "الترتيب حسب التاريخ"
+
+msgid "sort by size"
+msgstr "الترتيب حسب الحجم"
+
+msgid "new folder"
+msgstr "مجلد جديد"
+
+msgid "search"
+msgstr "بحث"
+
+msgid "choose"
+msgstr "اختيار"
+
+msgid "choose all"
+msgstr "اختيار الكل"
+
+msgid "details"
+msgstr "التفاصيل"
+
+msgid "rename"
+msgstr "إعادة التسمية"
+
+msgid "copy"
+msgstr "نسخ"
+
+msgid "move"
+msgstr "نقل"
+
+msgid "delete"
+msgstr "حذف"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "حذف {n} عنصر؟"
+msgstr[1] "حذف عنصر واحد؟"
+msgstr[2] "حذف عنصرين؟"
+msgstr[3] "حذف {n} عناصر؟"
+msgstr[4] "حذف {n} عنصراً؟"
+msgstr[5] "حذف {n} عنصر؟"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "سيتم حذف المجلد مع كل ما بداخله. لا يمكن التراجع عن ذلك."
+
+msgid "put here"
+msgstr "وضع هنا"
+
+msgid "part of a name"
+msgstr "جزء من الاسم"
+
+msgid "Searching…"
+msgstr "جارٍ البحث…"
+
+msgid "Nothing is called that"
+msgstr "لا يوجد شيء بهذا الاسم"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "save"
+msgstr "حفظ"
+
+msgid "Folder"
+msgstr "مجلد"
+
+msgid "Picture"
+msgstr "صورة"
+
+msgid "Video"
+msgstr "فيديو"
+
+msgid "Music"
+msgstr "موسيقى"
+
+msgid "Contact"
+msgstr "جهة اتصال"
+
+msgid "Text"
+msgstr "نص"
+
+msgid "File"
+msgstr "ملف"
+
+msgid "this phone"
+msgstr "هذا الهاتف"
+
+msgid "Documents"
+msgstr "المستندات"
+
+msgid "Downloads"
+msgstr "التنزيلات"
+
+msgid "Pictures"
+msgstr "الصور"
+
+msgid "Videos"
+msgstr "الفيديوهات"
+
+msgid "This folder can't be opened"
+msgstr "لا يمكن فتح هذا المجلد"
+
+msgid "{free} free of {all}"
+msgstr "{free} متاح من {all}"
+
+msgid "Where should the copy of {} go?"
+msgstr "أين تريد وضع نسخة {}؟"
+
+msgid "Where should {} go?"
+msgstr "أين تريد نقل {}؟"
+
+msgid "Where should the copies of {} items go?"
+msgstr "أين تريد وضع نسخ {} عناصر؟"
+
+msgid "Where should these {} items go?"
+msgstr "أين تريد نقل هذه العناصر ({})؟"
+
+msgid "{} can't be read"
+msgstr "لا يمكن قراءة {}"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "لا يوجد تطبيق على هذا الهاتف يفتح هذا النوع من الملفات."
+
+msgid "Kind"
+msgstr "النوع"
+
+msgid "Size"
+msgstr "الحجم"
+
+msgid "Changed"
+msgstr "آخر تعديل"
+
+msgid "Copying…"
+msgstr "جارٍ النسخ…"
+
+msgid "Moving…"
+msgstr "جارٍ النقل…"
+
+msgid "Deleting…"
+msgstr "جارٍ الحذف…"
+
+msgid "Stopped"
+msgstr "متوقف"
+
+msgid "There is no room left on the phone"
+msgstr "لم تعد هناك مساحة متبقية على الهاتف"
+
+msgid "A folder can't go into itself"
+msgstr "لا يمكن نقل المجلد إلى داخل نفسه"
+
+msgid "{} couldn't be copied"
+msgstr "تعذّر نسخ {}"
+
+msgid "{} couldn't be moved"
+msgstr "تعذّر نقل {}"
+
+msgid "{} couldn't be deleted"
+msgstr "تعذّر حذف {}"
+
+msgid "Write a name"
+msgstr "اكتب اسماً"
+
+msgid "Something here is already called that"
+msgstr "يوجد عنصر بهذا الاسم هنا بالفعل"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "لا يمكن أن يبدأ الاسم بنقطة أو يحتوي على /"
+
+msgid "The phone didn't accept this name"
+msgstr "لم يقبل الهاتف هذا الاسم"
+
+msgid "This folder belongs to the phone"
+msgstr "هذا المجلد يخص الهاتف"
+
+msgid "The setting couldn't be saved"
+msgstr "تعذّر حفظ الإعداد"

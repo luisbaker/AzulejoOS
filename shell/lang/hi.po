@@ -1,0 +1,620 @@
+msgid ""
+msgstr ""
+"Language: hi\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "{n} सेकंड में फिर से प्रयास करें"
+msgstr[1] "{n} सेकंड में फिर से प्रयास करें"
+
+msgid "That's not the PIN"
+msgstr "यह सही पिन नहीं है"
+
+msgid "Checking"
+msgstr "जाँच हो रही है"
+
+msgid "Enter your PIN"
+msgstr "अपना पिन दर्ज करें"
+
+msgid "Delete digit"
+msgstr "अंक हटाएं"
+
+msgid "Unlock"
+msgstr "अनलॉक करें"
+
+msgid "Unlock the phone"
+msgstr "फ़ोन अनलॉक करें"
+
+msgid "emergency call"
+msgstr "आपातकालीन कॉल"
+
+msgid "No emergency calls"
+msgstr "कोई आपातकालीन कॉल नहीं"
+
+msgid "close"
+msgstr "बंद करें"
+
+msgid "{0}, {1} new"
+msgstr "{0}, {1} नए"
+
+msgid "Battery {}%"
+msgstr "बैटरी {}%"
+
+msgid "Battery {}%, charging"
+msgstr "बैटरी {}%, चार्ज हो रही है"
+
+msgid "Back"
+msgstr "वापस"
+
+msgid "Start"
+msgstr "प्रारंभ"
+
+msgid "Search"
+msgstr "खोजें"
+
+msgid "Clock"
+msgstr "घड़ी"
+
+msgid "Unpin {}"
+msgstr "{} को अनपिन करें"
+
+msgid "Change the size of {}"
+msgstr "{} का आकार बदलें"
+
+msgid "All apps"
+msgstr "सभी ऐप्स"
+
+msgid "Letters, {}"
+msgstr "अक्षर, {}"
+
+msgid "Jump to {}"
+msgstr "{} पर जाएं"
+
+msgid "No app is called that"
+msgstr "इस नाम का कोई ऐप नहीं है"
+
+msgid "Search apps"
+msgstr "ऐप्स खोजें"
+
+msgid "search apps"
+msgstr "ऐप्स खोजें"
+
+msgid "Clear"
+msgstr "साफ़ करें"
+
+msgid "pin to start"
+msgstr "प्रारंभ पर पिन करें"
+
+msgid "unpin from start"
+msgstr "प्रारंभ से अनपिन करें"
+
+msgid "uninstall"
+msgstr "अनइंस्टॉल करें"
+
+msgid "Uninstall {}?"
+msgstr "{} को अनइंस्टॉल करें?"
+
+msgid "What it stored is kept."
+msgstr "इसका सहेजा गया डेटा सुरक्षित रहेगा।"
+
+msgid "The app couldn't be uninstalled"
+msgstr "ऐप को अनइंस्टॉल नहीं किया जा सका"
+
+msgid "{} is on Start"
+msgstr "{} प्रारंभ पर है"
+
+msgid "{} is off Start"
+msgstr "{} प्रारंभ से हटा दिया गया"
+
+msgid "undo"
+msgstr "पूर्ववत करें"
+
+msgid "The tiles couldn't be saved"
+msgstr "टाइल्स सहेजे नहीं जा सके"
+
+msgid "The setting couldn't be saved"
+msgstr "सेटिंग सहेजी नहीं जा सकी"
+
+msgid "Nothing new"
+msgstr "कुछ नया नहीं"
+
+msgid "Brightness"
+msgstr "चमक"
+
+msgid "Brightness, screen off"
+msgstr "चमक, स्क्रीन बंद"
+
+msgid "Turn the screen off after"
+msgstr "स्क्रीन इतने समय बाद बंद करें"
+
+msgid "30 seconds"
+msgstr "30 सेकंड"
+
+msgid "1 minute"
+msgstr "1 मिनट"
+
+msgid "2 minutes"
+msgstr "2 मिनट"
+
+msgid "5 minutes"
+msgstr "5 मिनट"
+
+msgid "Notifications and quick settings"
+msgstr "सूचनाएं और त्वरित सेटिंग्स"
+
+msgid "System"
+msgstr "सिस्टम"
+
+msgid "The phone didn't accept that change"
+msgstr "फ़ोन ने वह परिवर्तन स्वीकार नहीं किया"
+
+msgid "The phone didn't accept that"
+msgstr "फ़ोन ने उसे स्वीकार नहीं किया"
+
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+msgid "Background"
+msgstr "पृष्ठभूमि"
+
+msgid "Dark"
+msgstr "गहरा"
+
+msgid "Light"
+msgstr "हल्का"
+
+msgid "Larger tiles"
+msgstr "बड़ी टाइल्स"
+
+msgid "Less motion"
+msgstr "कम गति"
+
+msgid "On"
+msgstr "चालू"
+
+msgid "Off"
+msgstr "बंद"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "restart"
+msgstr "पुनः आरंभ करें"
+
+msgid "turn off"
+msgstr "बंद करें"
+
+msgid "Restart the phone?"
+msgstr "फ़ोन पुनः आरंभ करें?"
+
+msgid "Turn off the phone?"
+msgstr "फ़ोन बंद करें?"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "किसी ऐप में बिना सहेजा गया टेक्स्ट खो सकता है।"
+
+msgid "cancel"
+msgstr "रद्द करें"
+
+msgid "The app didn't open"
+msgstr "ऐप नहीं खुला"
+
+msgid "About"
+msgstr "परिचय"
+
+msgid "Aeroplane mode"
+msgstr "विमान मोड"
+
+msgid "All settings"
+msgstr "सभी सेटिंग्स"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "कोई भी इस नेटवर्क से जुड़ सकता है। अन्य लोग बिना एन्क्रिप्ट किया गया डेटा देख सकते हैं।"
+
+msgid "Battery"
+msgstr "बैटरी"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "काला और सफ़ेद, चुने हुए विकल्प के लिए पीले रंग के साथ।"
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "इस फ़ोन पर ब्लूटूथ अभी काम नहीं कर रहा है।"
+
+msgid "Can't be joined here"
+msgstr "यहाँ नहीं जुड़ा जा सकता"
+
+msgid "Charging"
+msgstr "चार्ज हो रहा है"
+
+msgid "Clear all"
+msgstr "सभी साफ़ करें"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "Collapse"
+msgstr "समेेटें"
+
+msgid "Colours"
+msgstr "रंग"
+
+msgid "Connected"
+msgstr "जुड़ा हुआ"
+
+msgid "Date & time"
+msgstr "तिथि और समय"
+
+msgid "Date, time zone, language"
+msgstr "तिथि, समय क्षेत्र, भाषा"
+
+msgid "Devices"
+msgstr "उपकरण"
+
+msgid "Display"
+msgstr "डिस्प्ले"
+
+msgid "Display, notifications, battery"
+msgstr "डिस्प्ले, सूचनाएं, बैटरी"
+
+msgid "Ease of access"
+msgstr "सुगम्यता"
+
+msgid "Expand"
+msgstr "विस्तार करें"
+
+msgid "Find a city"
+msgstr "शहर खोजें"
+
+msgid "Find a setting"
+msgstr "सेटिंग खोजें"
+
+msgid "Free"
+msgstr "खाली"
+
+msgid "High contrast"
+msgstr "उच्च कंट्रास्ट"
+
+msgid "High contrast is on, and is always dark."
+msgstr "उच्च कंट्रास्ट चालू है और यह हमेशा गहरा रहता है।"
+
+msgid "It didn't work. Check the password."
+msgstr "यह काम नहीं किया। पासवर्ड जाँचें।"
+
+msgid "Joining. This can take a minute."
+msgstr "जुड़ रहा है। इसमें एक मिनट लग सकता है।"
+
+msgid "Kernel"
+msgstr "कर्नेल"
+
+msgid "Level"
+msgstr "स्तर"
+
+msgid "Lock screen"
+msgstr "लॉक स्क्रीन"
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "लॉक है। केवल ऑपरेटर से मिला इसका PUK इसे खोल सकता है।"
+
+msgid "Looking for a network"
+msgstr "नेटवर्क खोजा जा रहा है"
+
+msgid "Mobile & SIM"
+msgstr "मोबाइल और सिम"
+
+msgid "Mobile data"
+msgstr "मोबाइल डेटा"
+
+msgid "Mobile signal, {} of 5"
+msgstr "मोबाइल सिग्नल, 5 में से {}"
+
+msgid "Model"
+msgstr "मॉडल"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Name, version, model"
+msgstr "नाम, संस्करण, मॉडल"
+
+msgid "Network"
+msgstr "नेटवर्क"
+
+msgid "Network & wireless"
+msgstr "नेटवर्क और वायरलेस"
+
+msgid "No SIM"
+msgstr "कोई सिम नहीं"
+
+msgid "No networks found yet."
+msgstr "अभी तक कोई नेटवर्क नहीं मिला।"
+
+msgid "Not available"
+msgstr "उपलब्ध नहीं"
+
+msgid "Not charging"
+msgstr "चार्ज नहीं हो रहा"
+
+msgid "Not connected"
+msgstr "जुड़ा नहीं है"
+
+msgid "Not known yet"
+msgstr "अभी ज्ञात नहीं"
+
+msgid "Notifications"
+msgstr "सूचनाएं"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "केवल ऐप और संख्या दिखाई देती है, संदेश की सामग्री कभी नहीं।"
+
+msgid "Open"
+msgstr "खुला"
+
+msgid "Operator"
+msgstr "ऑपरेटर"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "यहाँ अभी नया उपकरण जोड़ना संभव नहीं है।"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Personalisation"
+msgstr "निजीकरण"
+
+msgid "Phone update"
+msgstr "फ़ोन अपडेट"
+
+msgid "Ready"
+msgstr "तैयार"
+
+msgid "Restart and turn off"
+msgstr "पुनः आरंभ और बंद करें"
+
+msgid "SIM locked by a PIN"
+msgstr "सिम पिन से लॉक है"
+
+msgid "SIM not accepted by this phone"
+msgstr "इस फ़ोन ने सिम स्वीकार नहीं किया"
+
+msgid "Saved"
+msgstr "सहेजा गया"
+
+msgid "Secured"
+msgstr "सुरक्षित"
+
+msgid "Set the time automatically"
+msgstr "समय स्वचालित रूप से सेट करें"
+
+msgid "Show how many wait on the lock screen"
+msgstr "लॉक स्क्रीन पर प्रतीक्षारत संख्या दिखाएं"
+
+msgid "Show new ones over Start"
+msgstr "प्रारंभ के ऊपर नई सूचनाएं दिखाएं"
+
+msgid "Signal"
+msgstr "सिग्नल"
+
+msgid "Start, colours, lock screen"
+msgstr "प्रारंभ, रंग, लॉक स्क्रीन"
+
+msgid "Storage"
+msgstr "स्टोरेज"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "पूरे फ़ोन में टेक्स्ट का आकार यही हो जाता है। ऐप्स खुलने पर इसे लागू करते हैं।"
+
+msgid "Text size"
+msgstr "टेक्स्ट का आकार"
+
+msgid "Text size, contrast, motion"
+msgstr "टेक्स्ट का आकार, कंट्रास्ट, गति"
+
+msgid "The SIM can't be read"
+msgstr "सिम पढ़ा नहीं जा सकता"
+
+msgid "The accent of tiles and buttons"
+msgstr "टाइल्स और बटन का मुख्य रंग"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "इस फ़ोन पर मोबाइल नेटवर्क अभी काम नहीं कर रहा है।"
+
+msgid "The mobile network may only come back after a restart."
+msgstr "मोबाइल नेटवर्क केवल पुनः आरंभ करने के बाद ही वापस आ सकता है।"
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "फ़ोन अभी स्वयं अपडेट नहीं खोज सकता। नया संस्करण कंप्यूटर से आता है।"
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "फ़ोन इस नेटवर्क से नहीं जुड़ सका। इसके करीब जाकर फिर से प्रयास करें।"
+
+msgid "The phone couldn't join {}"
+msgstr "फ़ोन {} से नहीं जुड़ सका"
+
+msgid "The phone couldn't read how much is free."
+msgstr "फ़ोन यह नहीं पढ़ सका कि कितनी जगह खाली है।"
+
+msgid "The time can't be changed on this phone yet."
+msgstr "इस फ़ोन पर अभी समय नहीं बदला जा सकता।"
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "चीज़ें अपनी जगह पर फीकी पड़ती हैं और टाइल्स नहीं घूमतीं।"
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "यह नेटवर्क उपयोगकर्ता नाम मांगता है या इसकी सुरक्षा पुरानी है। फ़ोन अभी इससे नहीं जुड़ सकता।"
+
+msgid "This phone"
+msgstr "यह फ़ोन"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "यह फ़ोन नहीं बताता कि इसकी बैटरी कितनी भरी है।"
+
+msgid "This phone has no radio to turn off yet."
+msgstr "इस फ़ोन में अभी बंद करने के लिए कोई रेडियो नहीं है।"
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "इस फ़ोन का वाई-फ़ाई काम नहीं कर रहा है।"
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "इस फ़ोन की चमक अभी बदली नहीं जा सकती।"
+
+msgid "Tiles"
+msgstr "टाइल्स"
+
+msgid "Time & language"
+msgstr "समय और भाषा"
+
+msgid "Time zone"
+msgstr "समय क्षेत्र"
+
+msgid "Turned off"
+msgstr "बंद किया गया"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "वाई-फ़ाई, ब्लूटूथ और मोबाइल नेटवर्क बंद कर देता है। आप अकेले वाई-फ़ाई को फिर से चालू कर सकते हैं।"
+
+msgid "Update & security"
+msgstr "अपडेट और सुरक्षा"
+
+msgid "Used and free"
+msgstr "उपयोग किया गया और खाली"
+
+msgid "Version"
+msgstr "संस्करण"
+
+msgid "Version, restart, turn off"
+msgstr "संस्करण, पुनः आरंभ, बंद करें"
+
+msgid "What shows before the PIN"
+msgstr "पिन से पहले क्या दिखे"
+
+msgid "Where new ones show"
+msgstr "नई सूचनाएं कहाँ दिखें"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "वाई-फ़ाई, मोबाइल, विमान मोड"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "वाई-फ़ाई, 4 में से {}"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "यहाँ अभी eSIM प्रोफ़ाइल जोड़े या बदले नहीं जा सकते।"
+
+msgid "forget"
+msgstr "भूल जाएं"
+
+msgid "join"
+msgstr "जुड़ें"
+
+msgid "{0} used of {1}"
+msgstr "{1} में से {0} उपयोग किया गया"
+
+msgid "{} free"
+msgstr "{} खाली"
+
+msgid "{} of 5"
+msgstr "5 में से {}"
+
+msgid "{}, roaming"
+msgstr "{}, रोमिंग"
+
+msgid "Tiles, picture"
+msgstr "टाइल्स, तस्वीर"
+
+msgid "Picture, what shows before the PIN"
+msgstr "तस्वीर, पिन से पहले क्या दिखे"
+
+msgid "Choose a picture"
+msgstr "एक तस्वीर चुनें"
+
+msgid "With high contrast there is no picture."
+msgstr "उच्च कंट्रास्ट के साथ कोई तस्वीर नहीं होती।"
+
+msgid "other picture"
+msgstr "अन्य तस्वीर"
+
+msgid "choose a picture"
+msgstr "तस्वीर चुनें"
+
+msgid "no picture"
+msgstr "कोई तस्वीर नहीं"
+
+msgid "Looking for pictures…"
+msgstr "तस्वीरें खोजी जा रही हैं…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "अभी तक कोई तस्वीर नहीं है। तस्वीरें और डाउनलोड फ़ोल्डर की तस्वीरें यहाँ दिखाई देती हैं।"
+
+msgid "The picture behind the tiles"
+msgstr "टाइल्स के पीछे की तस्वीर"
+
+msgid "Colour of the tiles, {}%"
+msgstr "टाइल्स का रंग, {}%"
+
+msgid "Colour of the tiles"
+msgstr "टाइल्स का रंग"
+
+msgid "The picture on the lock screen"
+msgstr "लॉक स्क्रीन की तस्वीर"
+
+msgid "That's the new picture"
+msgstr "यही नई तस्वीर है"
+
+msgid "The phone couldn't use this picture"
+msgstr "फ़ोन इस तस्वीर का उपयोग नहीं कर सका"
+
+msgid "SIM locked"
+msgstr "सिम लॉक है"
+
+msgid "SIM PIN"
+msgstr "सिम पिन"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "बहुत अधिक गलत पिन के कारण यह सिम लॉक हो गया है। केवल ऑपरेटर से मिला इसका PUK इसे खोल सकता है, जो सिम कार्ड पैक पर हो सकता है। यह फ़ोन अभी PUK स्वीकार नहीं करता।"
+
+msgid "Checking. This can take some seconds."
+msgstr "जाँच हो रही है। इसमें कुछ सेकंड लग सकते हैं।"
+
+msgid "How many tries are left isn't known."
+msgstr "कितने प्रयास शेष हैं यह ज्ञात नहीं है।"
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "{n} प्रयास शेष"
+msgstr[1] "{n} प्रयास शेष"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} अंक"
+msgstr[1] "{n} अंक"
+
+msgid "ok"
+msgstr "ठीक है"
+
+msgid "skip"
+msgstr "छोड़ें"
+
+msgid "Try the last time?"
+msgstr "अंतिम बार प्रयास करें?"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "फ़ोन को नहीं पता कि कितने प्रयास शेष हैं। यदि यह अंतिम प्रयास है और पिन गलत है, तो ऑपरेटर से मिला PUK दर्ज करने तक सिम लॉक हो जाएगा।"
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "यदि यह पिन भी गलत है, तो ऑपरेटर से मिला PUK दर्ज करने तक सिम लॉक हो जाएगा।"
+
+msgid "try it"
+msgstr "प्रयास करें"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "केवल एक प्रयास शेष है। पिन फिर से टाइप करें।"
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "सिम ने उत्तर नहीं दिया। वह प्रयास गिना जा सकता है।"
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "इसका पिन चाहिए। टाइप करने के लिए टैप करें।"
+
+msgid "SIM locked: it wants its PUK"
+msgstr "सिम लॉक है: इसे इसका PUK चाहिए"

@@ -12,7 +12,17 @@ static CHOSEN: LazyLock<RwLock<Chosen>> = LazyLock::new(|| {
     let locale = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| env::var(v).ok().filter(|l| !l.is_empty())).unwrap_or_default();
     RwLock::new(Chosen { texts: texts(&locale, &[]), locale, app: &[] })
 });
-const SDK: &[(&str, &str)] = &[("pt", include_str!("../lang/pt.po"))];
+const SDK: &[(&str, &str)] = &[
+    ("ar", include_str!("../lang/ar.po")),
+    ("bn", include_str!("../lang/bn.po")),
+    ("es", include_str!("../lang/es.po")),
+    ("fr", include_str!("../lang/fr.po")),
+    ("hi", include_str!("../lang/hi.po")),
+    ("id", include_str!("../lang/id.po")),
+    ("pt", include_str!("../lang/pt.po")),
+    ("ru", include_str!("../lang/ru.po")),
+    ("zh", include_str!("../lang/zh.po")),
+];
 
 /// "pt_PT.UTF-8" is "pt_PT", or else any "pt". Nothing for English and for
 /// languages that aren't there.

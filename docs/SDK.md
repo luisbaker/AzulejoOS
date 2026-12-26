@@ -26,7 +26,7 @@ A package has a built program, so it is for one kind of processor. To make the p
 | `azulejo.json` | `id`, `name`, `names` (the name in other languages), `version`, `exec` (the program's name) and `icon` |
 | `ui/main.slint` | What is on the screen |
 | `src/main.rs` | What the app does |
-| `lang/pt.po` | The texts in Portuguese; one file for each language |
+| `lang/*.po` | Translations for each supported language (`zh`, `hi`, `es`, `fr`, `ar`, `bn`, `pt`, `ru`, `id`) |
 | `build.rs` | `azulejo_build::compile("ui/main.slint")`, which finds `"@azulejo"` |
 
 ## A small app

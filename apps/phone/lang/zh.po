@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "delete digit"
+msgstr "删除数字"
+
+msgid "call"
+msgstr "拨打"
+
+msgid "mute"
+msgstr "静音"
+
+msgid "speaker"
+msgstr "扬声器"
+
+msgid "keypad"
+msgstr "拨号盘"
+
+msgid "tone keypad"
+msgstr "按键音键盘"
+
+msgid "answer"
+msgstr "接听"
+
+msgid "decline"
+msgstr "拒接"
+
+msgid "hang up"
+msgstr "挂断"
+
+msgid "Phone"
+msgstr "电话"
+
+msgid "history"
+msgstr "通话记录"
+
+msgid "people"
+msgstr "联系人"
+
+msgid "enter SIM PIN"
+msgstr "输入 SIM 卡 PIN 码"
+
+msgid "dialling"
+msgstr "正在拨号"
+
+msgid "ringing"
+msgstr "正在响铃"
+
+msgid "incoming call"
+msgstr "来电"
+
+msgid "call waiting"
+msgstr "呼叫等待"
+
+msgid "on hold"
+msgstr "通话保持"
+
+msgid "in a call"
+msgstr "通话中"
+
+msgid "missed"
+msgstr "未接"
+
+msgid "declined"
+msgstr "已拒接"
+
+msgid "blocked"
+msgstr "已拦截"
+
+msgid "incoming"
+msgstr "来电"
+
+msgid "outgoing"
+msgstr "去电"
+
+msgid "no answer"
+msgstr "无应答"
+
+msgid "Private number"
+msgstr "私人号码"
+
+msgid "key {}"
+msgstr "按键 {}"
+
+msgid "tone {}"
+msgstr "按键音 {}"
+
+msgid "phone"
+msgstr "电话"
+
+msgid "No calls yet"
+msgstr "暂无通话记录"
+
+msgid "No contacts yet"
+msgstr "暂无联系人"
+
+msgid "call {}"
+msgstr "呼叫 {}"
+
+msgid "Call"
+msgstr "呼叫"
+
+msgid "History"
+msgstr "通话记录"
+
+msgid "Return to the call"
+msgstr "返回通话"

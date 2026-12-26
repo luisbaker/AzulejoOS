@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "delete digit"
+msgstr "حذف رقم"
+
+msgid "call"
+msgstr "اتصال"
+
+msgid "mute"
+msgstr "كتم الصوت"
+
+msgid "speaker"
+msgstr "مكبر الصوت"
+
+msgid "keypad"
+msgstr "لوحة المفاتيح"
+
+msgid "tone keypad"
+msgstr "لوحة مفاتيح النغمات"
+
+msgid "answer"
+msgstr "رد"
+
+msgid "decline"
+msgstr "رفض"
+
+msgid "hang up"
+msgstr "إنهاء المكالمة"
+
+msgid "Phone"
+msgstr "الهاتف"
+
+msgid "history"
+msgstr "السجل"
+
+msgid "people"
+msgstr "جهات الاتصال"
+
+msgid "enter SIM PIN"
+msgstr "أدخل رمز PIN لبطاقة SIM"
+
+msgid "dialling"
+msgstr "جارٍ الاتصال"
+
+msgid "ringing"
+msgstr "يرن"
+
+msgid "incoming call"
+msgstr "مكالمة واردة"
+
+msgid "call waiting"
+msgstr "مكالمة قيد الانتظار"
+
+msgid "on hold"
+msgstr "قيد الانتظار"
+
+msgid "in a call"
+msgstr "في مكالمة"
+
+msgid "missed"
+msgstr "فائتة"
+
+msgid "declined"
+msgstr "مرفوضة"
+
+msgid "blocked"
+msgstr "محظورة"
+
+msgid "incoming"
+msgstr "واردة"
+
+msgid "outgoing"
+msgstr "صادرة"
+
+msgid "no answer"
+msgstr "لا يوجد رد"
+
+msgid "Private number"
+msgstr "رقم خاص"
+
+msgid "key {}"
+msgstr "المفتاح {}"
+
+msgid "tone {}"
+msgstr "نغمة {}"
+
+msgid "phone"
+msgstr "هاتف"
+
+msgid "No calls yet"
+msgstr "لا توجد مكالمات بعد"
+
+msgid "No contacts yet"
+msgstr "لا توجد جهات اتصال بعد"
+
+msgid "call {}"
+msgstr "اتصال بـ {}"
+
+msgid "Call"
+msgstr "اتصال"
+
+msgid "History"
+msgstr "السجل"
+
+msgid "Return to the call"
+msgstr "العودة إلى المكالمة"

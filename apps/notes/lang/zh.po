@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Notes"
+msgstr "笔记"
+
+msgid "notes"
+msgstr "笔记"
+
+msgid "all"
+msgstr "全部"
+
+msgid "No notes yet"
+msgstr "暂无笔记"
+
+msgid "new"
+msgstr "新建"
+
+msgid "note"
+msgstr "笔记"
+
+msgid "write here"
+msgstr "在此输入"
+
+msgid "save"
+msgstr "保存"
+
+msgid "delete"
+msgstr "删除"
+
+msgid "The note couldn't be saved"
+msgstr "无法保存笔记"
+
+msgid "delete all"
+msgstr "全部删除"
+
+msgid "Delete all notes?"
+msgstr "要删除所有笔记吗？"
+
+msgid "They can't be brought back."
+msgstr "删除后无法恢复。"
+
+msgid "Note deleted"
+msgstr "笔记已删除"
+
+msgid "undo"
+msgstr "撤销"

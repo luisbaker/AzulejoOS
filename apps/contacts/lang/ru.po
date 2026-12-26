@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Contacts"
+msgstr "Контакты"
+
+msgid "contacts"
+msgstr "контакты"
+
+msgid "all"
+msgstr "все"
+
+msgid "search by name or number"
+msgstr "поиск по имени или номеру"
+
+msgid "No contacts yet"
+msgstr "Контактов пока нет"
+
+msgid "No matches"
+msgstr "Ничего не найдено"
+
+msgid "Tap new to add a contact."
+msgstr "Нажмите «новый», чтобы добавить контакт."
+
+msgid "Try another name or number."
+msgstr "Попробуйте другое имя или номер."
+
+msgid "new"
+msgstr "новый"
+
+msgid "edit contact"
+msgstr "изменить контакт"
+
+msgid "new contact"
+msgstr "новый контакт"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Phone number"
+msgstr "Номер телефона"
+
+msgid "save"
+msgstr "сохранить"
+
+msgid "delete"
+msgstr "удалить"
+
+msgid "contact"
+msgstr "контакт"
+
+msgid "read only"
+msgstr "только чтение"
+
+msgid "Enter a name."
+msgstr "Введите имя."
+
+msgid "Enter a valid phone number."
+msgstr "Введите корректный номер телефона."
+
+msgid "Couldn't save the contact"
+msgstr "Не удалось сохранить контакт"
+
+msgid "Couldn't delete the contact"
+msgstr "Не удалось удалить контакт"
+
+msgid "Contact deleted"
+msgstr "Контакт удалён"
+
+msgid "undo"
+msgstr "отменить"

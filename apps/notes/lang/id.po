@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Notes"
+msgstr "Catatan"
+
+msgid "notes"
+msgstr "catatan"
+
+msgid "all"
+msgstr "semua"
+
+msgid "No notes yet"
+msgstr "Belum ada catatan"
+
+msgid "new"
+msgstr "baru"
+
+msgid "note"
+msgstr "catatan"
+
+msgid "write here"
+msgstr "tulis di sini"
+
+msgid "save"
+msgstr "simpan"
+
+msgid "delete"
+msgstr "hapus"
+
+msgid "The note couldn't be saved"
+msgstr "Catatan tidak dapat disimpan"
+
+msgid "delete all"
+msgstr "hapus semua"
+
+msgid "Delete all notes?"
+msgstr "Hapus semua catatan?"
+
+msgid "They can't be brought back."
+msgstr "Catatan tidak dapat dikembalikan."
+
+msgid "Note deleted"
+msgstr "Catatan dihapus"
+
+msgid "undo"
+msgstr "urungkan"

@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "messages"
+msgstr "संदेश"
+
+msgid "conversations"
+msgstr "बातचीत"
+
+msgid "new"
+msgstr "नया"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "यहाँ अभी समूहों को उत्तर देना संभव नहीं है"
+
+msgid "write a message"
+msgstr "संदेश लिखें"
+
+msgid "send reply"
+msgstr "उत्तर भेजें"
+
+msgid "number or name"
+msgstr "नंबर या नाम"
+
+msgid "send"
+msgstr "भेजें"
+
+msgid "Messages"
+msgstr "संदेश"
+
+msgid "sending"
+msgstr "भेजा जा रहा है"
+
+msgid "not sent"
+msgstr "भेजा नहीं गया"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "(अटैचमेंट: इसे बेस ऐप में खोलें)"
+
+msgid "Write a number or choose a person"
+msgstr "नंबर लिखें या किसी व्यक्ति को चुनें"
+
+msgid "The message is empty"
+msgstr "संदेश खाली है"
+
+msgid "No messages yet"
+msgstr "अभी कोई संदेश नहीं है"
+
+msgid "To"
+msgstr "प्रति"
+
+msgid "Message"
+msgstr "संदेश"
+
+msgid "enter SIM PIN"
+msgstr "सिम पिन दर्ज करें"

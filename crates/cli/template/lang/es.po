@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "hello"
+msgstr "hola"
+
+msgid "about"
+msgstr "acerca de"
+
+msgid "tap"
+msgstr "tocar"
+
+msgid "clear"
+msgstr "borrar"
+
+msgid "Pin this app to the start screen, and its tile shows the counter."
+msgstr "Fija esta app en la pantalla de inicio y su icono mostrará el contador."
+
+msgid "Counter"
+msgstr "Contador"
+
+msgid "Taps: {}"
+msgstr "Toques: {}"
+
+msgid "It wasn't saved"
+msgstr "No se pudo guardar"
+
+msgid "You tapped {n} time"
+msgid_plural "You tapped {n} times"
+msgstr[0] "Has tocado {n} vez"
+msgstr[1] "Has tocado {n} veces"

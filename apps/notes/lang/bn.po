@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Notes"
+msgstr "নোট"
+
+msgid "notes"
+msgstr "নোট"
+
+msgid "all"
+msgstr "সব"
+
+msgid "No notes yet"
+msgstr "এখনও কোনো নোট নেই"
+
+msgid "new"
+msgstr "নতুন"
+
+msgid "note"
+msgstr "নোট"
+
+msgid "write here"
+msgstr "এখানে লিখুন"
+
+msgid "save"
+msgstr "সংরক্ষণ"
+
+msgid "delete"
+msgstr "মুছুন"
+
+msgid "The note couldn't be saved"
+msgstr "নোটটি সংরক্ষণ করা যায়নি"
+
+msgid "delete all"
+msgstr "সব মুছুন"
+
+msgid "Delete all notes?"
+msgstr "সব নোট মুছে ফেলবেন?"
+
+msgid "They can't be brought back."
+msgstr "এগুলো আর ফিরিয়ে আনা যাবে না।"
+
+msgid "Note deleted"
+msgstr "নোট মুছে ফেলা হয়েছে"
+
+msgid "undo"
+msgstr "পূর্বাবস্থায় ফেরান"

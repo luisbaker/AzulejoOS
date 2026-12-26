@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Photos"
+msgstr "Photos"
+
+msgid "photos"
+msgstr "photos"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} sélectionnée"
+msgstr[1] "{n} sélectionnées"
+
+msgid "collection"
+msgstr "collection"
+
+msgid "albums"
+msgstr "albums"
+
+msgid "Looking for pictures…"
+msgstr "Recherche d'images…"
+
+msgid "No pictures yet"
+msgstr "Aucune image pour le moment"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "Les images des dossiers Images et Téléchargements s'affichent ici."
+
+msgid "No albums yet"
+msgstr "Aucun album pour le moment"
+
+msgid "choose"
+msgstr "choisir"
+
+msgid "delete"
+msgstr "supprimer"
+
+msgid "cancel"
+msgstr "annuler"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "Supprimer {n} image ?"
+msgstr[1] "Supprimer {n} images ?"
+
+msgid "This can't be undone."
+msgstr "Cette action est irréversible."
+
+msgid "details"
+msgstr "détails"
+
+msgid "use on the lock screen"
+msgstr "utiliser sur l'écran de verrouillage"
+
+msgid "use behind the tiles"
+msgstr "utiliser derrière les vignettes"
+
+msgid "Delete this picture?"
+msgstr "Supprimer cette image ?"
+
+msgid "Today"
+msgstr "Aujourd'hui"
+
+msgid "Yesterday"
+msgstr "Hier"
+
+msgid "{day} {year}"
+msgstr "{day} {year}"
+
+msgid "Pictures"
+msgstr "Images"
+
+msgid "Downloads"
+msgstr "Téléchargements"
+
+msgid "Camera"
+msgstr "Appareil photo"
+
+msgid "Screenshots"
+msgstr "Captures d'écran"
+
+msgid "1 picture"
+msgstr "1 image"
+
+msgid "{} pictures"
+msgstr "{} images"
+
+msgid "This picture can't be shown"
+msgstr "Impossible d'afficher cette image"
+
+msgid "{n} of {all}"
+msgstr "{n} sur {all}"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Pixels"
+msgstr "Pixels"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "The phone couldn't delete that"
+msgstr "Le téléphone n'a pas pu supprimer cela"
+
+msgid "This picture is on the lock screen now"
+msgstr "Cette image est maintenant sur l'écran de verrouillage"
+
+msgid "This picture is behind the tiles now"
+msgstr "Cette image est maintenant derrière les vignettes"
+
+msgid "The phone couldn't use this picture"
+msgstr "Le téléphone n'a pas pu utiliser cette image"

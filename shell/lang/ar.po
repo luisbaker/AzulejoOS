@@ -1,0 +1,632 @@
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "أعد المحاولة خلال {n} ثانية"
+msgstr[1] "أعد المحاولة خلال ثانية واحدة"
+msgstr[2] "أعد المحاولة خلال ثانيتين"
+msgstr[3] "أعد المحاولة خلال {n} ثوانٍ"
+msgstr[4] "أعد المحاولة خلال {n} ثانية"
+msgstr[5] "أعد المحاولة خلال {n} ثانية"
+
+msgid "That's not the PIN"
+msgstr "رمز PIN غير صحيح"
+
+msgid "Checking"
+msgstr "جارٍ التحقق"
+
+msgid "Enter your PIN"
+msgstr "أدخل رمز PIN"
+
+msgid "Delete digit"
+msgstr "حذف رقم"
+
+msgid "Unlock"
+msgstr "إلغاء القفل"
+
+msgid "Unlock the phone"
+msgstr "إلغاء قفل الهاتف"
+
+msgid "emergency call"
+msgstr "مكالمة طوارئ"
+
+msgid "No emergency calls"
+msgstr "لا توجد مكالمات طوارئ"
+
+msgid "close"
+msgstr "إغلاق"
+
+msgid "{0}, {1} new"
+msgstr "{0}، {1} جديد"
+
+msgid "Battery {}%"
+msgstr "البطارية {}%"
+
+msgid "Battery {}%, charging"
+msgstr "البطارية {}%، جارٍ الشحن"
+
+msgid "Back"
+msgstr "رجوع"
+
+msgid "Start"
+msgstr "البداية"
+
+msgid "Search"
+msgstr "بحث"
+
+msgid "Clock"
+msgstr "الساعة"
+
+msgid "Unpin {}"
+msgstr "إلغاء تثبيت {}"
+
+msgid "Change the size of {}"
+msgstr "تغيير حجم {}"
+
+msgid "All apps"
+msgstr "كل التطبيقات"
+
+msgid "Letters, {}"
+msgstr "الحروف، {}"
+
+msgid "Jump to {}"
+msgstr "الانتقال إلى {}"
+
+msgid "No app is called that"
+msgstr "لا يوجد تطبيق بهذا الاسم"
+
+msgid "Search apps"
+msgstr "البحث في التطبيقات"
+
+msgid "search apps"
+msgstr "البحث في التطبيقات"
+
+msgid "Clear"
+msgstr "مسح"
+
+msgid "pin to start"
+msgstr "تثبيت على البداية"
+
+msgid "unpin from start"
+msgstr "إزالة من البداية"
+
+msgid "uninstall"
+msgstr "إلغاء التثبيت"
+
+msgid "Uninstall {}?"
+msgstr "إلغاء تثبيت {}؟"
+
+msgid "What it stored is kept."
+msgstr "يتم الاحتفاظ بالبيانات المخزنة."
+
+msgid "The app couldn't be uninstalled"
+msgstr "تعذّر إلغاء تثبيت التطبيق"
+
+msgid "{} is on Start"
+msgstr "تم تثبيت {} على البداية"
+
+msgid "{} is off Start"
+msgstr "تمت إزالة {} من البداية"
+
+msgid "undo"
+msgstr "تراجع"
+
+msgid "The tiles couldn't be saved"
+msgstr "تعذّر حفظ المربعات"
+
+msgid "The setting couldn't be saved"
+msgstr "تعذّر حفظ الإعداد"
+
+msgid "Nothing new"
+msgstr "لا يوجد جديد"
+
+msgid "Brightness"
+msgstr "السطوع"
+
+msgid "Brightness, screen off"
+msgstr "السطوع، إيقاف الشاشة"
+
+msgid "Turn the screen off after"
+msgstr "إيقاف الشاشة بعد"
+
+msgid "30 seconds"
+msgstr "30 ثانية"
+
+msgid "1 minute"
+msgstr "دقيقة واحدة"
+
+msgid "2 minutes"
+msgstr "دقيقتان"
+
+msgid "5 minutes"
+msgstr "5 دقائق"
+
+msgid "Notifications and quick settings"
+msgstr "الإشعارات والإعدادات السريعة"
+
+msgid "System"
+msgstr "النظام"
+
+msgid "The phone didn't accept that change"
+msgstr "لم يقبل الهاتف هذا التغيير"
+
+msgid "The phone didn't accept that"
+msgstr "لم يقبل الهاتف ذلك"
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Background"
+msgstr "الخلفية"
+
+msgid "Dark"
+msgstr "داكن"
+
+msgid "Light"
+msgstr "فاتح"
+
+msgid "Larger tiles"
+msgstr "مربعات أكبر"
+
+msgid "Less motion"
+msgstr "حركة أقل"
+
+msgid "On"
+msgstr "مُشغّل"
+
+msgid "Off"
+msgstr "متوقف"
+
+msgid "Language"
+msgstr "اللغة"
+
+msgid "restart"
+msgstr "إعادة التشغيل"
+
+msgid "turn off"
+msgstr "إيقاف التشغيل"
+
+msgid "Restart the phone?"
+msgstr "إعادة تشغيل الهاتف؟"
+
+msgid "Turn off the phone?"
+msgstr "إيقاف تشغيل الهاتف؟"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "قد يُفقد النص الذي لم تحفظه في التطبيقات."
+
+msgid "cancel"
+msgstr "إلغاء"
+
+msgid "The app didn't open"
+msgstr "لم يُفتح التطبيق"
+
+msgid "About"
+msgstr "حول"
+
+msgid "Aeroplane mode"
+msgstr "وضع الطيران"
+
+msgid "All settings"
+msgstr "كل الإعدادات"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "يمكن لأي شخص الانضمام إلى هذه الشبكة. قد يرى الآخرون البيانات غير المشفرة."
+
+msgid "Battery"
+msgstr "البطارية"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "أبيض وأسود، مع الأصفر لما تم اختياره."
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "البلوتوث لا يعمل على هذا الهاتف بعد."
+
+msgid "Can't be joined here"
+msgstr "لا يمكن الانضمام هنا"
+
+msgid "Charging"
+msgstr "جارٍ الشحن"
+
+msgid "Clear all"
+msgstr "مسح الكل"
+
+msgid "Close"
+msgstr "إغلاق"
+
+msgid "Collapse"
+msgstr "طيّ"
+
+msgid "Colours"
+msgstr "الألوان"
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Date & time"
+msgstr "التاريخ والوقت"
+
+msgid "Date, time zone, language"
+msgstr "التاريخ، المنطقة الزمنية، اللغة"
+
+msgid "Devices"
+msgstr "الأجهزة"
+
+msgid "Display"
+msgstr "الشاشة"
+
+msgid "Display, notifications, battery"
+msgstr "الشاشة، الإشعارات، البطارية"
+
+msgid "Ease of access"
+msgstr "سهولة الوصول"
+
+msgid "Expand"
+msgstr "توسيع"
+
+msgid "Find a city"
+msgstr "البحث عن مدينة"
+
+msgid "Find a setting"
+msgstr "البحث عن إعداد"
+
+msgid "Free"
+msgstr "متاح"
+
+msgid "High contrast"
+msgstr "تباين عالٍ"
+
+msgid "High contrast is on, and is always dark."
+msgstr "التباين العالي مُشغّل وهو داكن دائماً."
+
+msgid "It didn't work. Check the password."
+msgstr "لم ينجح ذلك. تحقق من كلمة المرور."
+
+msgid "Joining. This can take a minute."
+msgstr "جارٍ الاتصال. قد يستغرق هذا دقيقة."
+
+msgid "Kernel"
+msgstr "النواة"
+
+msgid "Level"
+msgstr "المستوى"
+
+msgid "Lock screen"
+msgstr "شاشة القفل"
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "مقفلة. لا يفتحها إلا رمز PUK من شركة الاتصالات."
+
+msgid "Looking for a network"
+msgstr "جارٍ البحث عن شبكة"
+
+msgid "Mobile & SIM"
+msgstr "شبكة الجوال وSIM"
+
+msgid "Mobile data"
+msgstr "بيانات الجوال"
+
+msgid "Mobile signal, {} of 5"
+msgstr "إشارة الجوال، {} من 5"
+
+msgid "Model"
+msgstr "الطراز"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Name, version, model"
+msgstr "الاسم، الإصدار، الطراز"
+
+msgid "Network"
+msgstr "الشبكة"
+
+msgid "Network & wireless"
+msgstr "الشبكة واللاسلكي"
+
+msgid "No SIM"
+msgstr "لا توجد شريحة SIM"
+
+msgid "No networks found yet."
+msgstr "لم يتم العثور على شبكات بعد."
+
+msgid "Not available"
+msgstr "غير متاح"
+
+msgid "Not charging"
+msgstr "لا يشحن"
+
+msgid "Not connected"
+msgstr "غير متصل"
+
+msgid "Not known yet"
+msgstr "غير معروف بعد"
+
+msgid "Notifications"
+msgstr "الإشعارات"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "يظهر التطبيق والعدد فقط، ولا يظهر محتوى الرسائل أبداً."
+
+msgid "Open"
+msgstr "مفتوحة"
+
+msgid "Operator"
+msgstr "شركة الاتصالات"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "إقران جهاز جديد غير ممكن هنا بعد."
+
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgid "Personalisation"
+msgstr "التخصيص"
+
+msgid "Phone update"
+msgstr "تحديث الهاتف"
+
+msgid "Ready"
+msgstr "جاهزة"
+
+msgid "Restart and turn off"
+msgstr "إعادة التشغيل والإيقاف"
+
+msgid "SIM locked by a PIN"
+msgstr "شريحة SIM مقفلة برمز PIN"
+
+msgid "SIM not accepted by this phone"
+msgstr "شريحة SIM غير مقبولة في هذا الهاتف"
+
+msgid "Saved"
+msgstr "محفوظة"
+
+msgid "Secured"
+msgstr "مؤمّنة"
+
+msgid "Set the time automatically"
+msgstr "ضبط الوقت تلقائياً"
+
+msgid "Show how many wait on the lock screen"
+msgstr "إظهار عدد الإشعارات على شاشة القفل"
+
+msgid "Show new ones over Start"
+msgstr "إظهار الجديدة فوق شاشة البداية"
+
+msgid "Signal"
+msgstr "الإشارة"
+
+msgid "Start, colours, lock screen"
+msgstr "البداية، الألوان، شاشة القفل"
+
+msgid "Storage"
+msgstr "التخزين"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "يأخذ النص في الهاتف كله هذا الحجم. تطبقه التطبيقات عند فتحها."
+
+msgid "Text size"
+msgstr "حجم النص"
+
+msgid "Text size, contrast, motion"
+msgstr "حجم النص، التباين، الحركة"
+
+msgid "The SIM can't be read"
+msgstr "تعذّرت قراءة شريحة SIM"
+
+msgid "The accent of tiles and buttons"
+msgstr "لون تمييز المربعات والأزرار"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "شبكة الجوال لا تعمل على هذا الهاتف بعد."
+
+msgid "The mobile network may only come back after a restart."
+msgstr "قد لا تعود شبكة الجوال إلا بعد إعادة التشغيل."
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "لا يستطيع الهاتف البحث عن التحديثات بنفسه بعد. يأتي الإصدار الجديد من حاسوب."
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "لم يتمكن الهاتف من الاتصال بهذه الشبكة. حاول مجدداً عن قرب."
+
+msgid "The phone couldn't join {}"
+msgstr "لم يتمكن الهاتف من الاتصال بـ {}"
+
+msgid "The phone couldn't read how much is free."
+msgstr "لم يتمكن الهاتف من قراءة المساحة المتاحة."
+
+msgid "The time can't be changed on this phone yet."
+msgstr "لا يمكن تغيير الوقت على هذا الهاتف بعد."
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "تتلاشى العناصر في مكانها ولا تدور المربعات."
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "تتطلب هذه الشبكة اسم مستخدم أو تستخدم أماناً قديماً. لا يمكن للهاتف الانضمام إليها بعد."
+
+msgid "This phone"
+msgstr "هذا الهاتف"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "لا يُبلغ هذا الهاتف عن مستوى شحن بطاريته."
+
+msgid "This phone has no radio to turn off yet."
+msgstr "لا يحتوي هذا الهاتف على راديو لإيقافه بعد."
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "لا يعمل Wi-Fi في هذا الهاتف."
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "لا يمكن تغيير سطوع هذا الهاتف بعد."
+
+msgid "Tiles"
+msgstr "المربعات"
+
+msgid "Time & language"
+msgstr "الوقت واللغة"
+
+msgid "Time zone"
+msgstr "المنطقة الزمنية"
+
+msgid "Turned off"
+msgstr "متوقفة"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "يوقف Wi-Fi والبلوتوث وشبكة الجوال. يمكنك تشغيل Wi-Fi وحده مرة أخرى."
+
+msgid "Update & security"
+msgstr "التحديث والأمان"
+
+msgid "Used and free"
+msgstr "المستخدم والمتاح"
+
+msgid "Version"
+msgstr "الإصدار"
+
+msgid "Version, restart, turn off"
+msgstr "الإصدار، إعادة التشغيل، الإيقاف"
+
+msgid "What shows before the PIN"
+msgstr "ما يظهر قبل رمز PIN"
+
+msgid "Where new ones show"
+msgstr "مكان ظهور الجديدة"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "Wi-Fi، الجوال، وضع الطيران"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "Wi-Fi، {} من 4"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "لا يمكن إضافة أو تغيير ملفات eSIM هنا بعد."
+
+msgid "forget"
+msgstr "نسيان"
+
+msgid "join"
+msgstr "اتصال"
+
+msgid "{0} used of {1}"
+msgstr "تم استخدام {0} من {1}"
+
+msgid "{} free"
+msgstr "{} متاح"
+
+msgid "{} of 5"
+msgstr "{} من 5"
+
+msgid "{}, roaming"
+msgstr "{}، تجوال"
+
+msgid "Tiles, picture"
+msgstr "المربعات، الصورة"
+
+msgid "Picture, what shows before the PIN"
+msgstr "الصورة، ما يظهر قبل رمز PIN"
+
+msgid "Choose a picture"
+msgstr "اختيار صورة"
+
+msgid "With high contrast there is no picture."
+msgstr "مع التباين العالي لا توجد صورة."
+
+msgid "other picture"
+msgstr "صورة أخرى"
+
+msgid "choose a picture"
+msgstr "اختيار صورة"
+
+msgid "no picture"
+msgstr "بدون صورة"
+
+msgid "Looking for pictures…"
+msgstr "جارٍ البحث عن الصور…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "لا توجد صور بعد. تظهر هنا الصور الموجودة في مجلدي الصور والتنزيلات."
+
+msgid "The picture behind the tiles"
+msgstr "الصورة خلف المربعات"
+
+msgid "Colour of the tiles, {}%"
+msgstr "لون المربعات، {}%"
+
+msgid "Colour of the tiles"
+msgstr "لون المربعات"
+
+msgid "The picture on the lock screen"
+msgstr "الصورة على شاشة القفل"
+
+msgid "That's the new picture"
+msgstr "هذه هي الصورة الجديدة"
+
+msgid "The phone couldn't use this picture"
+msgstr "لم يتمكن الهاتف من استخدام هذه الصورة"
+
+msgid "SIM locked"
+msgstr "شريحة SIM مقفلة"
+
+msgid "SIM PIN"
+msgstr "رمز PIN لبطاقة SIM"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "أدى إدخال رمز PIN خاطئ مرات عديدة إلى قفل هذه الشريحة. لا يفتحها إلا رمز PUK من شركة الاتصالات، وقد يكون على البطاقة التي جاءت بها الشريحة. هذا الهاتف لا يدعم رمز PUK بعد."
+
+msgid "Checking. This can take some seconds."
+msgstr "جارٍ التحقق. قد يستغرق هذا بضع ثوانٍ."
+
+msgid "How many tries are left isn't known."
+msgstr "عدد المحاولات المتبقية غير معروف."
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "تبقى {n} محاولة"
+msgstr[1] "تبقى محاولة واحدة"
+msgstr[2] "تبقى محاولتان"
+msgstr[3] "تبقى {n} محاولات"
+msgstr[4] "تبقى {n} محاولة"
+msgstr[5] "تبقى {n} محاولة"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} رقم"
+msgstr[1] "رقم واحد"
+msgstr[2] "رقمان"
+msgstr[3] "{n} أرقام"
+msgstr[4] "{n} رقماً"
+msgstr[5] "{n} رقم"
+
+msgid "ok"
+msgstr "موافق"
+
+msgid "skip"
+msgstr "تخطي"
+
+msgid "Try the last time?"
+msgstr "المحاولة للمرة الأخيرة؟"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "لا يعرف الهاتف عدد المحاولات المتبقية. إذا كانت هذه الأخيرة وكان رمز PIN خاطئاً، فستُقفل الشريحة حتى يتم إدخال رمز PUK من شركة الاتصالات."
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "إذا كان رمز PIN هذا خاطئاً أيضاً، فستُقفل الشريحة حتى يتم إدخال رمز PUK من شركة الاتصالات."
+
+msgid "try it"
+msgstr "محاولة"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "تبقى محاولة واحدة فقط. اكتب رمز PIN مرة أخرى."
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "لم تستجب شريحة SIM. ربما تم احتساب تلك المحاولة."
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "تطلب رمز PIN. اضغط لكتابته."
+
+msgid "SIM locked: it wants its PUK"
+msgstr "شريحة SIM مقفلة: تطلب رمز PUK"

@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Contacts"
+msgstr "পরিচিতি"
+
+msgid "contacts"
+msgstr "পরিচিতি"
+
+msgid "all"
+msgstr "সব"
+
+msgid "search by name or number"
+msgstr "নাম বা নম্বর দিয়ে খুঁজুন"
+
+msgid "No contacts yet"
+msgstr "এখনও কোনো পরিচিতি নেই"
+
+msgid "No matches"
+msgstr "কোনো মিল নেই"
+
+msgid "Tap new to add a contact."
+msgstr "পরিচিতি যোগ করতে নতুন-এ ট্যাপ করুন।"
+
+msgid "Try another name or number."
+msgstr "অন্য নাম বা নম্বর চেষ্টা করুন।"
+
+msgid "new"
+msgstr "নতুন"
+
+msgid "edit contact"
+msgstr "পরিচিতি সম্পাদনা"
+
+msgid "new contact"
+msgstr "নতুন পরিচিতি"
+
+msgid "Name"
+msgstr "নাম"
+
+msgid "Phone number"
+msgstr "ফোন নম্বর"
+
+msgid "save"
+msgstr "সংরক্ষণ"
+
+msgid "delete"
+msgstr "মুছুন"
+
+msgid "contact"
+msgstr "পরিচিতি"
+
+msgid "read only"
+msgstr "শুধুমাত্র পাঠযোগ্য"
+
+msgid "Enter a name."
+msgstr "একটি নাম লিখুন।"
+
+msgid "Enter a valid phone number."
+msgstr "একটি বৈধ ফোন নম্বর লিখুন।"
+
+msgid "Couldn't save the contact"
+msgstr "পরিচিতি সংরক্ষণ করা যায়নি"
+
+msgid "Couldn't delete the contact"
+msgstr "পরিচিতি মুছে ফেলা যায়নি"
+
+msgid "Contact deleted"
+msgstr "পরিচিতি মুছে ফেলা হয়েছে"
+
+msgid "undo"
+msgstr "পূর্বাবস্থায় ফেরান"

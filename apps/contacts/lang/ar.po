@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Contacts"
+msgstr "جهات الاتصال"
+
+msgid "contacts"
+msgstr "جهات الاتصال"
+
+msgid "all"
+msgstr "الكل"
+
+msgid "search by name or number"
+msgstr "البحث بالاسم أو الرقم"
+
+msgid "No contacts yet"
+msgstr "لا توجد جهات اتصال بعد"
+
+msgid "No matches"
+msgstr "لا توجد نتائج"
+
+msgid "Tap new to add a contact."
+msgstr "اضغط على جديد لإضافة جهة اتصال."
+
+msgid "Try another name or number."
+msgstr "جرّب اسماً أو رقماً آخر."
+
+msgid "new"
+msgstr "جديد"
+
+msgid "edit contact"
+msgstr "تعديل جهة الاتصال"
+
+msgid "new contact"
+msgstr "جهة اتصال جديدة"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Phone number"
+msgstr "رقم الهاتف"
+
+msgid "save"
+msgstr "حفظ"
+
+msgid "delete"
+msgstr "حذف"
+
+msgid "contact"
+msgstr "جهة اتصال"
+
+msgid "read only"
+msgstr "للقراءة فقط"
+
+msgid "Enter a name."
+msgstr "أدخل اسماً."
+
+msgid "Enter a valid phone number."
+msgstr "أدخل رقم هاتف صالحاً."
+
+msgid "Couldn't save the contact"
+msgstr "تعذّر حفظ جهة الاتصال"
+
+msgid "Couldn't delete the contact"
+msgstr "تعذّر حذف جهة الاتصال"
+
+msgid "Contact deleted"
+msgstr "تم حذف جهة الاتصال"
+
+msgid "undo"
+msgstr "تراجع"

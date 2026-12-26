@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Photos"
+msgstr "फ़ोटो"
+
+msgid "photos"
+msgstr "फ़ोटो"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} चयनित"
+msgstr[1] "{n} चयनित"
+
+msgid "collection"
+msgstr "संग्रह"
+
+msgid "albums"
+msgstr "एल्बम"
+
+msgid "Looking for pictures…"
+msgstr "तस्वीरें खोजी जा रही हैं…"
+
+msgid "No pictures yet"
+msgstr "अभी तक कोई तस्वीर नहीं"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "तस्वीरें और डाउनलोड फ़ोल्डर की तस्वीरें यहाँ दिखाई देती हैं।"
+
+msgid "No albums yet"
+msgstr "अभी तक कोई एल्बम नहीं"
+
+msgid "choose"
+msgstr "चुनें"
+
+msgid "delete"
+msgstr "हटाएं"
+
+msgid "cancel"
+msgstr "रद्द करें"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "{n} तस्वीर हटाएं?"
+msgstr[1] "{n} तस्वीरें हटाएं?"
+
+msgid "This can't be undone."
+msgstr "इसे पूर्ववत नहीं किया जा सकता।"
+
+msgid "details"
+msgstr "विवरण"
+
+msgid "use on the lock screen"
+msgstr "लॉक स्क्रीन पर उपयोग करें"
+
+msgid "use behind the tiles"
+msgstr "टाइल्स के पीछे उपयोग करें"
+
+msgid "Delete this picture?"
+msgstr "यह तस्वीर हटाएं?"
+
+msgid "Today"
+msgstr "आज"
+
+msgid "Yesterday"
+msgstr "कल"
+
+msgid "{day} {year}"
+msgstr "{day} {year}"
+
+msgid "Pictures"
+msgstr "तस्वीरें"
+
+msgid "Downloads"
+msgstr "डाउनलोड"
+
+msgid "Camera"
+msgstr "कैमरा"
+
+msgid "Screenshots"
+msgstr "स्क्रीनशॉट"
+
+msgid "1 picture"
+msgstr "1 तस्वीर"
+
+msgid "{} pictures"
+msgstr "{} तस्वीरें"
+
+msgid "This picture can't be shown"
+msgstr "यह तस्वीर दिखाई नहीं जा सकती"
+
+msgid "{n} of {all}"
+msgstr "{all} में से {n}"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+msgid "Date"
+msgstr "तिथि"
+
+msgid "Pixels"
+msgstr "पिक्सेल"
+
+msgid "Size"
+msgstr "आकार"
+
+msgid "The phone couldn't delete that"
+msgstr "फ़ोन उसे हटा नहीं सका"
+
+msgid "This picture is on the lock screen now"
+msgstr "यह तस्वीर अब लॉक स्क्रीन पर है"
+
+msgid "This picture is behind the tiles now"
+msgstr "यह तस्वीर अब टाइल्स के पीछे है"
+
+msgid "The phone couldn't use this picture"
+msgstr "फ़ोन इस तस्वीर का उपयोग नहीं कर सका"

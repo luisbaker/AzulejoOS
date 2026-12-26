@@ -1,0 +1,617 @@
+msgid ""
+msgstr ""
+"Language: zh\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "请在 {n} 秒后重试"
+
+msgid "That's not the PIN"
+msgstr "PIN 码不正确"
+
+msgid "Checking"
+msgstr "正在验证"
+
+msgid "Enter your PIN"
+msgstr "输入你的 PIN 码"
+
+msgid "Delete digit"
+msgstr "删除数字"
+
+msgid "Unlock"
+msgstr "解锁"
+
+msgid "Unlock the phone"
+msgstr "解锁手机"
+
+msgid "emergency call"
+msgstr "紧急呼叫"
+
+msgid "No emergency calls"
+msgstr "无法拨打紧急电话"
+
+msgid "close"
+msgstr "关闭"
+
+msgid "{0}, {1} new"
+msgstr "{0}，{1} 条新消息"
+
+msgid "Battery {}%"
+msgstr "电量 {}%"
+
+msgid "Battery {}%, charging"
+msgstr "电量 {}%，正在充电"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Clock"
+msgstr "时钟"
+
+msgid "Unpin {}"
+msgstr "取消固定 {}"
+
+msgid "Change the size of {}"
+msgstr "更改 {} 的大小"
+
+msgid "All apps"
+msgstr "所有应用"
+
+msgid "Letters, {}"
+msgstr "字母，{}"
+
+msgid "Jump to {}"
+msgstr "跳转到 {}"
+
+msgid "No app is called that"
+msgstr "没有叫这个名字的应用"
+
+msgid "Search apps"
+msgstr "搜索应用"
+
+msgid "search apps"
+msgstr "搜索应用"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "pin to start"
+msgstr "固定到开始屏幕"
+
+msgid "unpin from start"
+msgstr "从开始屏幕取消固定"
+
+msgid "uninstall"
+msgstr "卸载"
+
+msgid "Uninstall {}?"
+msgstr "卸载 {}？"
+
+msgid "What it stored is kept."
+msgstr "已保存的数据会保留。"
+
+msgid "The app couldn't be uninstalled"
+msgstr "无法卸载该应用"
+
+msgid "{} is on Start"
+msgstr "{} 已固定到开始屏幕"
+
+msgid "{} is off Start"
+msgstr "{} 已从开始屏幕移除"
+
+msgid "undo"
+msgstr "撤销"
+
+msgid "The tiles couldn't be saved"
+msgstr "无法保存磁贴布局"
+
+msgid "The setting couldn't be saved"
+msgstr "无法保存设置"
+
+msgid "Nothing new"
+msgstr "暂无新通知"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Brightness, screen off"
+msgstr "亮度、熄屏时间"
+
+msgid "Turn the screen off after"
+msgstr "自动熄屏时间"
+
+msgid "30 seconds"
+msgstr "30 秒"
+
+msgid "1 minute"
+msgstr "1 分钟"
+
+msgid "2 minutes"
+msgstr "2 分钟"
+
+msgid "5 minutes"
+msgstr "5 分钟"
+
+msgid "Notifications and quick settings"
+msgstr "通知与快捷设置"
+
+msgid "System"
+msgstr "系统"
+
+msgid "The phone didn't accept that change"
+msgstr "手机未接受此更改"
+
+msgid "The phone didn't accept that"
+msgstr "手机未接受此操作"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Background"
+msgstr "背景"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Larger tiles"
+msgstr "更大磁贴"
+
+msgid "Less motion"
+msgstr "减弱动画"
+
+msgid "On"
+msgstr "开"
+
+msgid "Off"
+msgstr "关"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "restart"
+msgstr "重启"
+
+msgid "turn off"
+msgstr "关机"
+
+msgid "Restart the phone?"
+msgstr "重启手机？"
+
+msgid "Turn off the phone?"
+msgstr "关闭手机？"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "应用中未保存的文本可能会丢失。"
+
+msgid "cancel"
+msgstr "取消"
+
+msgid "The app didn't open"
+msgstr "应用未能打开"
+
+msgid "About"
+msgstr "关于"
+
+msgid "Aeroplane mode"
+msgstr "飞行模式"
+
+msgid "All settings"
+msgstr "所有设置"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "任何人都可以连接此网络。其他人可能会看到未加密的内容。"
+
+msgid "Battery"
+msgstr "电池"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "黑白显示，选中项以黄色高亮。"
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "此手机暂不支持蓝牙。"
+
+msgid "Can't be joined here"
+msgstr "无法在此连接"
+
+msgid "Charging"
+msgstr "正在充电"
+
+msgid "Clear all"
+msgstr "全部清除"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Collapse"
+msgstr "收起"
+
+msgid "Colours"
+msgstr "颜色"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Date & time"
+msgstr "日期和时间"
+
+msgid "Date, time zone, language"
+msgstr "日期、时区、语言"
+
+msgid "Devices"
+msgstr "设备"
+
+msgid "Display"
+msgstr "显示"
+
+msgid "Display, notifications, battery"
+msgstr "显示、通知、电池"
+
+msgid "Ease of access"
+msgstr "辅助功能"
+
+msgid "Expand"
+msgstr "展开"
+
+msgid "Find a city"
+msgstr "查找城市"
+
+msgid "Find a setting"
+msgstr "查找设置"
+
+msgid "Free"
+msgstr "可用"
+
+msgid "High contrast"
+msgstr "高对比度"
+
+msgid "High contrast is on, and is always dark."
+msgstr "高对比度已开启，且始终为深色。"
+
+msgid "It didn't work. Check the password."
+msgstr "连接失败，请检查密码。"
+
+msgid "Joining. This can take a minute."
+msgstr "正在连接，可能需要一分钟。"
+
+msgid "Kernel"
+msgstr "内核"
+
+msgid "Level"
+msgstr "电量"
+
+msgid "Lock screen"
+msgstr "锁屏"
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "已锁定。仅运营商提供的 PUK 码可解锁。"
+
+msgid "Looking for a network"
+msgstr "正在搜索网络"
+
+msgid "Mobile & SIM"
+msgstr "移动网络和 SIM 卡"
+
+msgid "Mobile data"
+msgstr "移动数据"
+
+msgid "Mobile signal, {} of 5"
+msgstr "移动信号，{} / 5"
+
+msgid "Model"
+msgstr "型号"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Name, version, model"
+msgstr "名称、版本、型号"
+
+msgid "Network"
+msgstr "网络"
+
+msgid "Network & wireless"
+msgstr "网络和无线"
+
+msgid "No SIM"
+msgstr "无 SIM 卡"
+
+msgid "No networks found yet."
+msgstr "暂未发现网络。"
+
+msgid "Not available"
+msgstr "不可用"
+
+msgid "Not charging"
+msgstr "未在充电"
+
+msgid "Not connected"
+msgstr "未连接"
+
+msgid "Not known yet"
+msgstr "尚不明确"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "仅显示应用和数量，绝不显示消息内容。"
+
+msgid "Open"
+msgstr "开放"
+
+msgid "Operator"
+msgstr "运营商"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "此处暂不支持配对新设备。"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Personalisation"
+msgstr "个性化"
+
+msgid "Phone update"
+msgstr "手机更新"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Restart and turn off"
+msgstr "重启与关机"
+
+msgid "SIM locked by a PIN"
+msgstr "SIM 卡已由 PIN 码锁定"
+
+msgid "SIM not accepted by this phone"
+msgstr "此手机不接受该 SIM 卡"
+
+msgid "Saved"
+msgstr "已保存"
+
+msgid "Secured"
+msgstr "已加密"
+
+msgid "Set the time automatically"
+msgstr "自动设置时间"
+
+msgid "Show how many wait on the lock screen"
+msgstr "在锁屏上显示待查看数量"
+
+msgid "Show new ones over Start"
+msgstr "在开始屏幕上方显示新通知"
+
+msgid "Signal"
+msgstr "信号"
+
+msgid "Start, colours, lock screen"
+msgstr "开始屏幕、颜色、锁屏"
+
+msgid "Storage"
+msgstr "存储"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "全机文本将使用此大小。应用将在打开时生效。"
+
+msgid "Text size"
+msgstr "文本大小"
+
+msgid "Text size, contrast, motion"
+msgstr "文本大小、对比度、动画"
+
+msgid "The SIM can't be read"
+msgstr "无法读取 SIM 卡"
+
+msgid "The accent of tiles and buttons"
+msgstr "磁贴和按钮的强调色"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "此手机暂不支持移动网络。"
+
+msgid "The mobile network may only come back after a restart."
+msgstr "移动网络可能需要重启后才能恢复。"
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "手机暂不能自行检查更新。新版本需通过电脑安装。"
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "手机无法连接此网络，请靠近后重试。"
+
+msgid "The phone couldn't join {}"
+msgstr "手机无法连接 {}"
+
+msgid "The phone couldn't read how much is free."
+msgstr "手机无法读取剩余空间。"
+
+msgid "The time can't be changed on this phone yet."
+msgstr "此手机暂不能更改时间。"
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "元素原地淡入淡出，磁贴不翻转。"
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "此网络需要用户名或使用旧版加密方式，手机暂无法连接。"
+
+msgid "This phone"
+msgstr "此手机"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "此手机未报告电池电量。"
+
+msgid "This phone has no radio to turn off yet."
+msgstr "此手机暂无可关闭的无线电。"
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "此手机的 Wi-Fi 无法使用。"
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "此手机暂无法调节亮度。"
+
+msgid "Tiles"
+msgstr "磁贴"
+
+msgid "Time & language"
+msgstr "时间和语言"
+
+msgid "Time zone"
+msgstr "时区"
+
+msgid "Turned off"
+msgstr "已关闭"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "关闭 Wi-Fi、蓝牙和移动网络。你可以单独重新开启 Wi-Fi。"
+
+msgid "Update & security"
+msgstr "更新和安全"
+
+msgid "Used and free"
+msgstr "已用和可用"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Version, restart, turn off"
+msgstr "版本、重启、关机"
+
+msgid "What shows before the PIN"
+msgstr "输入 PIN 码前显示的内容"
+
+msgid "Where new ones show"
+msgstr "新通知的显示位置"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "Wi-Fi、移动网络、飞行模式"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "Wi-Fi，{} / 4"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "此处暂不能添加或更改 eSIM 配置文件。"
+
+msgid "forget"
+msgstr "忘记"
+
+msgid "join"
+msgstr "连接"
+
+msgid "{0} used of {1}"
+msgstr "已用 {0}，共 {1}"
+
+msgid "{} free"
+msgstr "{} 可用"
+
+msgid "{} of 5"
+msgstr "{} / 5"
+
+msgid "{}, roaming"
+msgstr "{}，漫游"
+
+msgid "Tiles, picture"
+msgstr "磁贴、图片"
+
+msgid "Picture, what shows before the PIN"
+msgstr "图片、输入 PIN 码前显示的内容"
+
+msgid "Choose a picture"
+msgstr "选择图片"
+
+msgid "With high contrast there is no picture."
+msgstr "开启高对比度时不显示图片。"
+
+msgid "other picture"
+msgstr "其他图片"
+
+msgid "choose a picture"
+msgstr "选择图片"
+
+msgid "no picture"
+msgstr "无图片"
+
+msgid "Looking for pictures…"
+msgstr "正在查找图片…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "暂无图片。图片和下载文件夹中的图片会显示在这里。"
+
+msgid "The picture behind the tiles"
+msgstr "磁贴后的背景图片"
+
+msgid "Colour of the tiles, {}%"
+msgstr "磁贴不透明度，{}%"
+
+msgid "Colour of the tiles"
+msgstr "磁贴颜色"
+
+msgid "The picture on the lock screen"
+msgstr "锁屏壁纸"
+
+msgid "That's the new picture"
+msgstr "已设为新图片"
+
+msgid "The phone couldn't use this picture"
+msgstr "手机无法使用此图片"
+
+msgid "SIM locked"
+msgstr "SIM 卡已锁定"
+
+msgid "SIM PIN"
+msgstr "SIM 卡 PIN 码"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "PIN 码输错次数过多，此 SIM 卡已锁定。只有运营商提供的 PUK 码可以解锁（可能在原 SIM 卡套上）。此手机暂不支持输入 PUK 码。"
+
+msgid "Checking. This can take some seconds."
+msgstr "正在验证，可能需要几秒钟。"
+
+msgid "How many tries are left isn't known."
+msgstr "剩余尝试次数未知。"
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "还剩 {n} 次尝试"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} 位数字"
+
+msgid "ok"
+msgstr "确定"
+
+msgid "skip"
+msgstr "跳过"
+
+msgid "Try the last time?"
+msgstr "进行最后一次尝试？"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "手机不知道还剩多少次尝试。如果这是最后一次且 PIN 码错误，SIM 卡将被锁定，直到输入运营商提供的 PUK 码。"
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "如果此 PIN 码也错误，SIM 卡将被锁定，直到输入运营商提供的 PUK 码。"
+
+msgid "try it"
+msgstr "尝试"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "仅剩最后一次尝试，请再次输入 PIN 码。"
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "SIM 卡无响应，此次尝试可能已计入次数。"
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "需要输入 PIN 码，点击输入。"
+
+msgid "SIM locked: it wants its PUK"
+msgstr "SIM 卡已锁定：需要 PUK 码"

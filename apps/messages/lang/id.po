@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "messages"
+msgstr "pesan"
+
+msgid "conversations"
+msgstr "percakapan"
+
+msgid "new"
+msgstr "baru"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "Membalas grup belum tersedia di sini"
+
+msgid "write a message"
+msgstr "tulis pesan"
+
+msgid "send reply"
+msgstr "kirim balasan"
+
+msgid "number or name"
+msgstr "nomor atau nama"
+
+msgid "send"
+msgstr "kirim"
+
+msgid "Messages"
+msgstr "Pesan"
+
+msgid "sending"
+msgstr "mengirim"
+
+msgid "not sent"
+msgstr "tidak terkirim"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "(lampiran: buka di aplikasi dasar)"
+
+msgid "Write a number or choose a person"
+msgstr "Tulis nomor atau pilih kontak"
+
+msgid "The message is empty"
+msgstr "Pesan kosong"
+
+msgid "No messages yet"
+msgstr "Belum ada pesan"
+
+msgid "To"
+msgstr "Kepada"
+
+msgid "Message"
+msgstr "Pesan"
+
+msgid "enter SIM PIN"
+msgstr "masukkan PIN SIM"

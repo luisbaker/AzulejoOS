@@ -1,0 +1,38 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "hello"
+msgstr "مرحباً"
+
+msgid "about"
+msgstr "حول"
+
+msgid "tap"
+msgstr "انقر"
+
+msgid "clear"
+msgstr "مسح"
+
+msgid "Pin this app to the start screen, and its tile shows the counter."
+msgstr "ثبّت هذا التطبيق على شاشة البداية ليعرض مربعه العداد."
+
+msgid "Counter"
+msgstr "العداد"
+
+msgid "Taps: {}"
+msgstr "النقرات: {}"
+
+msgid "It wasn't saved"
+msgstr "تعذّر الحفظ"
+
+msgid "You tapped {n} time"
+msgid_plural "You tapped {n} times"
+msgstr[0] "نقرت {n} مرة"
+msgstr[1] "نقرت مرة واحدة ({n})"
+msgstr[2] "نقرت مرتين ({n})"
+msgstr[3] "نقرت {n} مرات"
+msgstr[4] "نقرت {n} مرة"
+msgstr[5] "نقرت {n} مرة"

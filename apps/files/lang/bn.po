@@ -1,0 +1,204 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Files"
+msgstr "ফাইল"
+
+msgid "files"
+msgstr "ফাইল"
+
+msgid "Go to {}"
+msgstr "{}-এ যান"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n}টি নির্বাচিত"
+msgstr[1] "{n}টি নির্বাচিত"
+
+msgid "cancel"
+msgstr "বাতিল"
+
+msgid "This folder is empty"
+msgstr "এই ফোল্ডারটি খালি"
+
+msgid "No folders in here"
+msgstr "এখানে কোনো ফোল্ডার নেই"
+
+msgid "sort by name"
+msgstr "নাম অনুসারে সাজান"
+
+msgid "sort by date"
+msgstr "তারিখ অনুসারে সাজান"
+
+msgid "sort by size"
+msgstr "আকার অনুসারে সাজান"
+
+msgid "new folder"
+msgstr "নতুন ফোল্ডার"
+
+msgid "search"
+msgstr "খুঁজুন"
+
+msgid "choose"
+msgstr "নির্বাচন করুন"
+
+msgid "choose all"
+msgstr "সব নির্বাচন করুন"
+
+msgid "details"
+msgstr "বিস্তারিত"
+
+msgid "rename"
+msgstr "নাম পরিবর্তন"
+
+msgid "copy"
+msgstr "কপি"
+
+msgid "move"
+msgstr "সরান"
+
+msgid "delete"
+msgstr "মুছুন"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "{n}টি আইটেম মুছবেন?"
+msgstr[1] "{n}টি আইটেম মুছবেন?"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "ফোল্ডারটির ভেতরের সবকিছুসহ মুছে যাবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।"
+
+msgid "put here"
+msgstr "এখানে রাখুন"
+
+msgid "part of a name"
+msgstr "নামের অংশ"
+
+msgid "Searching…"
+msgstr "খোঁজা হচ্ছে…"
+
+msgid "Nothing is called that"
+msgstr "এই নামে কিছু নেই"
+
+msgid "Name"
+msgstr "নাম"
+
+msgid "save"
+msgstr "সংরক্ষণ"
+
+msgid "Folder"
+msgstr "ফোল্ডার"
+
+msgid "Picture"
+msgstr "ছবি"
+
+msgid "Video"
+msgstr "ভিডিও"
+
+msgid "Music"
+msgstr "সঙ্গীত"
+
+msgid "Contact"
+msgstr "পরিচিতি"
+
+msgid "Text"
+msgstr "টেক্সট"
+
+msgid "File"
+msgstr "ফাইল"
+
+msgid "this phone"
+msgstr "এই ফোন"
+
+msgid "Documents"
+msgstr "ডকুমেন্টস"
+
+msgid "Downloads"
+msgstr "ডাউনলোড"
+
+msgid "Pictures"
+msgstr "ছবি"
+
+msgid "Videos"
+msgstr "ভিডিও"
+
+msgid "This folder can't be opened"
+msgstr "এই ফোল্ডারটি খোলা যাচ্ছে না"
+
+msgid "{free} free of {all}"
+msgstr "{all}-এর মধ্যে {free} ফাঁকা"
+
+msgid "Where should the copy of {} go?"
+msgstr "{}-এর কপি কোথায় যাবে?"
+
+msgid "Where should {} go?"
+msgstr "{} কোথায় যাবে?"
+
+msgid "Where should the copies of {} items go?"
+msgstr "{}টি আইটেমের কপি কোথায় যাবে?"
+
+msgid "Where should these {} items go?"
+msgstr "এই {}টি আইটেম কোথায় যাবে?"
+
+msgid "{} can't be read"
+msgstr "{} পড়া যাচ্ছে না"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "এই ফোনের কোনো অ্যাপ এই ধরনের ফাইল খুলতে পারে না।"
+
+msgid "Kind"
+msgstr "ধরন"
+
+msgid "Size"
+msgstr "আকার"
+
+msgid "Changed"
+msgstr "পরিবর্তিত"
+
+msgid "Copying…"
+msgstr "কপি করা হচ্ছে…"
+
+msgid "Moving…"
+msgstr "সরানো হচ্ছে…"
+
+msgid "Deleting…"
+msgstr "মোছা হচ্ছে…"
+
+msgid "Stopped"
+msgstr "থামানো হয়েছে"
+
+msgid "There is no room left on the phone"
+msgstr "ফোনে আর কোনো জায়গা খালি নেই"
+
+msgid "A folder can't go into itself"
+msgstr "একটি ফোল্ডার নিজের ভেতরে যেতে পারে না"
+
+msgid "{} couldn't be copied"
+msgstr "{} কপি করা যায়নি"
+
+msgid "{} couldn't be moved"
+msgstr "{} সরানো যায়নি"
+
+msgid "{} couldn't be deleted"
+msgstr "{} মুছে ফেলা যায়নি"
+
+msgid "Write a name"
+msgstr "একটি নাম লিখুন"
+
+msgid "Something here is already called that"
+msgstr "এখানে এই নামে ইতিমধ্যেই কিছু আছে"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "নাম ডট দিয়ে শুরু হতে পারে না বা এতে / থাকতে পারে না"
+
+msgid "The phone didn't accept this name"
+msgstr "ফোন এই নামটি গ্রহণ করেনি"
+
+msgid "This folder belongs to the phone"
+msgstr "এই ফোল্ডারটি ফোনের নিজস্ব"
+
+msgid "The setting couldn't be saved"
+msgstr "সেটিং সংরক্ষণ করা যায়নি"

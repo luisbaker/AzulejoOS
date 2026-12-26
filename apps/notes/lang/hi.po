@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Notes"
+msgstr "नोट्स"
+
+msgid "notes"
+msgstr "नोट्स"
+
+msgid "all"
+msgstr "सभी"
+
+msgid "No notes yet"
+msgstr "अभी कोई नोट नहीं है"
+
+msgid "new"
+msgstr "नया"
+
+msgid "note"
+msgstr "नोट"
+
+msgid "write here"
+msgstr "यहाँ लिखें"
+
+msgid "save"
+msgstr "सहेजें"
+
+msgid "delete"
+msgstr "हटाएँ"
+
+msgid "The note couldn't be saved"
+msgstr "नोट सहेजा नहीं जा सका"
+
+msgid "delete all"
+msgstr "सभी हटाएँ"
+
+msgid "Delete all notes?"
+msgstr "क्या सभी नोट्स हटाएँ?"
+
+msgid "They can't be brought back."
+msgstr "उन्हें वापस नहीं लाया जा सकता।"
+
+msgid "Note deleted"
+msgstr "नोट हटाया गया"
+
+msgid "undo"
+msgstr "पूर्ववत करें"

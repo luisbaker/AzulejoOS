@@ -1,0 +1,623 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "Повторите попытку через {n} секунду"
+msgstr[1] "Повторите попытку через {n} секунды"
+msgstr[2] "Повторите попытку через {n} секунд"
+
+msgid "That's not the PIN"
+msgstr "Неверный PIN-код"
+
+msgid "Checking"
+msgstr "Проверка"
+
+msgid "Enter your PIN"
+msgstr "Введите ваш PIN-код"
+
+msgid "Delete digit"
+msgstr "Удалить цифру"
+
+msgid "Unlock"
+msgstr "Разблокировать"
+
+msgid "Unlock the phone"
+msgstr "Разблокировать телефон"
+
+msgid "emergency call"
+msgstr "экстренный вызов"
+
+msgid "No emergency calls"
+msgstr "Экстренные вызовы недоступны"
+
+msgid "close"
+msgstr "закрыть"
+
+msgid "{0}, {1} new"
+msgstr "{0}, новых: {1}"
+
+msgid "Battery {}%"
+msgstr "Заряд {}%"
+
+msgid "Battery {}%, charging"
+msgstr "Заряд {}%, заряжается"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Start"
+msgstr "Пуск"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Clock"
+msgstr "Часы"
+
+msgid "Unpin {}"
+msgstr "Открепить {}"
+
+msgid "Change the size of {}"
+msgstr "Изменить размер {}"
+
+msgid "All apps"
+msgstr "Все приложения"
+
+msgid "Letters, {}"
+msgstr "Буквы, {}"
+
+msgid "Jump to {}"
+msgstr "Перейти к {}"
+
+msgid "No app is called that"
+msgstr "Приложения с таким именем нет"
+
+msgid "Search apps"
+msgstr "Поиск приложений"
+
+msgid "search apps"
+msgstr "поиск приложений"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "pin to start"
+msgstr "закрепить на экране «Пуск»"
+
+msgid "unpin from start"
+msgstr "открепить с экрана «Пуск»"
+
+msgid "uninstall"
+msgstr "удалить"
+
+msgid "Uninstall {}?"
+msgstr "Удалить {}?"
+
+msgid "What it stored is kept."
+msgstr "Сохранённые данные останутся."
+
+msgid "The app couldn't be uninstalled"
+msgstr "Не удалось удалить приложение"
+
+msgid "{} is on Start"
+msgstr "{} закреплено на экране «Пуск»"
+
+msgid "{} is off Start"
+msgstr "{} убрано с экрана «Пуск»"
+
+msgid "undo"
+msgstr "отменить"
+
+msgid "The tiles couldn't be saved"
+msgstr "Не удалось сохранить плитки"
+
+msgid "The setting couldn't be saved"
+msgstr "Не удалось сохранить настройку"
+
+msgid "Nothing new"
+msgstr "Ничего нового"
+
+msgid "Brightness"
+msgstr "Яркость"
+
+msgid "Brightness, screen off"
+msgstr "Яркость, отключение экрана"
+
+msgid "Turn the screen off after"
+msgstr "Отключать экран через"
+
+msgid "30 seconds"
+msgstr "30 секунд"
+
+msgid "1 minute"
+msgstr "1 минуту"
+
+msgid "2 minutes"
+msgstr "2 минуты"
+
+msgid "5 minutes"
+msgstr "5 минут"
+
+msgid "Notifications and quick settings"
+msgstr "Уведомления и быстрые настройки"
+
+msgid "System"
+msgstr "Система"
+
+msgid "The phone didn't accept that change"
+msgstr "Телефон не принял это изменение"
+
+msgid "The phone didn't accept that"
+msgstr "Телефон не принял это действие"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Background"
+msgstr "Фон"
+
+msgid "Dark"
+msgstr "Тёмная"
+
+msgid "Light"
+msgstr "Светлая"
+
+msgid "Larger tiles"
+msgstr "Крупные плитки"
+
+msgid "Less motion"
+msgstr "Меньше анимации"
+
+msgid "On"
+msgstr "Вкл."
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "restart"
+msgstr "перезагрузить"
+
+msgid "turn off"
+msgstr "выключить"
+
+msgid "Restart the phone?"
+msgstr "Перезагрузить телефон?"
+
+msgid "Turn off the phone?"
+msgstr "Выключить телефон?"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "Несохранённый текст в приложениях может быть потерян."
+
+msgid "cancel"
+msgstr "отмена"
+
+msgid "The app didn't open"
+msgstr "Приложение не открылось"
+
+msgid "About"
+msgstr "О телефоне"
+
+msgid "Aeroplane mode"
+msgstr "Режим полёта"
+
+msgid "All settings"
+msgstr "Все настройки"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "К этой сети может подключиться любой. Другие могут видеть незашифрованные данные."
+
+msgid "Battery"
+msgstr "Батарея"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "Чёрно-белый режим с жёлтым выделением выбранного."
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "Bluetooth пока не работает на этом телефоне."
+
+msgid "Can't be joined here"
+msgstr "Подключение здесь невозможно"
+
+msgid "Charging"
+msgstr "Заряжается"
+
+msgid "Clear all"
+msgstr "Очистить всё"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Colours"
+msgstr "Цвета"
+
+msgid "Connected"
+msgstr "Подключено"
+
+msgid "Date & time"
+msgstr "Дата и время"
+
+msgid "Date, time zone, language"
+msgstr "Дата, часовой пояс, язык"
+
+msgid "Devices"
+msgstr "Устройства"
+
+msgid "Display"
+msgstr "Экран"
+
+msgid "Display, notifications, battery"
+msgstr "Экран, уведомления, батарея"
+
+msgid "Ease of access"
+msgstr "Спецвозможности"
+
+msgid "Expand"
+msgstr "Развернуть"
+
+msgid "Find a city"
+msgstr "Найти город"
+
+msgid "Find a setting"
+msgstr "Найти настройку"
+
+msgid "Free"
+msgstr "Свободно"
+
+msgid "High contrast"
+msgstr "Высокая контрастность"
+
+msgid "High contrast is on, and is always dark."
+msgstr "Высокая контрастность включена и всегда тёмная."
+
+msgid "It didn't work. Check the password."
+msgstr "Не удалось подключиться. Проверьте пароль."
+
+msgid "Joining. This can take a minute."
+msgstr "Подключение. Это может занять минуту."
+
+msgid "Kernel"
+msgstr "Ядро"
+
+msgid "Level"
+msgstr "Уровень"
+
+msgid "Lock screen"
+msgstr "Экран блокировки"
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "Заблокирована. Открыть её может только PUK-код от оператора."
+
+msgid "Looking for a network"
+msgstr "Поиск сети"
+
+msgid "Mobile & SIM"
+msgstr "Мобильная сеть и SIM"
+
+msgid "Mobile data"
+msgstr "Мобильные данные"
+
+msgid "Mobile signal, {} of 5"
+msgstr "Мобильный сигнал, {} из 5"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Name, version, model"
+msgstr "Имя, версия, модель"
+
+msgid "Network"
+msgstr "Сеть"
+
+msgid "Network & wireless"
+msgstr "Сеть и беспроводные"
+
+msgid "No SIM"
+msgstr "Нет SIM"
+
+msgid "No networks found yet."
+msgstr "Сети пока не найдены."
+
+msgid "Not available"
+msgstr "Недоступно"
+
+msgid "Not charging"
+msgstr "Не заряжается"
+
+msgid "Not connected"
+msgstr "Не подключено"
+
+msgid "Not known yet"
+msgstr "Пока неизвестно"
+
+msgid "Notifications"
+msgstr "Уведомления"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "Показываются только приложение и количество, но не текст сообщений."
+
+msgid "Open"
+msgstr "Открытая"
+
+msgid "Operator"
+msgstr "Оператор"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "Сопряжение нового устройства здесь пока недоступно."
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Personalisation"
+msgstr "Персонализация"
+
+msgid "Phone update"
+msgstr "Обновление телефона"
+
+msgid "Ready"
+msgstr "Готова"
+
+msgid "Restart and turn off"
+msgstr "Перезагрузка и выключение"
+
+msgid "SIM locked by a PIN"
+msgstr "SIM заблокирована PIN-кодом"
+
+msgid "SIM not accepted by this phone"
+msgstr "SIM не принимается этим телефоном"
+
+msgid "Saved"
+msgstr "Сохранена"
+
+msgid "Secured"
+msgstr "Защищённая"
+
+msgid "Set the time automatically"
+msgstr "Устанавливать время автоматически"
+
+msgid "Show how many wait on the lock screen"
+msgstr "Показывать количество на экране блокировки"
+
+msgid "Show new ones over Start"
+msgstr "Показывать новые поверх экрана «Пуск»"
+
+msgid "Signal"
+msgstr "Сигнал"
+
+msgid "Start, colours, lock screen"
+msgstr "Пуск, цвета, экран блокировки"
+
+msgid "Storage"
+msgstr "Память"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "Текст во всём телефоне станет этого размера. Приложения применят его при открытии."
+
+msgid "Text size"
+msgstr "Размер текста"
+
+msgid "Text size, contrast, motion"
+msgstr "Размер текста, контрастность, анимация"
+
+msgid "The SIM can't be read"
+msgstr "Не удаётся прочитать SIM-карту"
+
+msgid "The accent of tiles and buttons"
+msgstr "Цвет акцента плиток и кнопок"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "Мобильная сеть пока не работает на этом телефоне."
+
+msgid "The mobile network may only come back after a restart."
+msgstr "Мобильная сеть может вернуться только после перезагрузки."
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "Телефон пока не может сам искать обновления. Новая версия устанавливается с компьютера."
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "Телефону не удалось подключиться к этой сети. Попробуйте подойти ближе."
+
+msgid "The phone couldn't join {}"
+msgstr "Телефону не удалось подключиться к {}"
+
+msgid "The phone couldn't read how much is free."
+msgstr "Телефону не удалось узнать, сколько места свободно."
+
+msgid "The time can't be changed on this phone yet."
+msgstr "Время на этом телефоне пока нельзя изменить."
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "Элементы плавно появляются на месте, а плитки не переворачиваются."
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "Эта сеть требует имя пользователя или использует устаревшую защиту. Телефон пока не может к ней подключиться."
+
+msgid "This phone"
+msgstr "Этот телефон"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "Этот телефон не сообщает уровень заряда батареи."
+
+msgid "This phone has no radio to turn off yet."
+msgstr "У этого телефона пока нет радиомодулей для отключения."
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "Wi-Fi на этом телефоне не работает."
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "Яркость этого телефона пока нельзя изменить."
+
+msgid "Tiles"
+msgstr "Плитки"
+
+msgid "Time & language"
+msgstr "Время и язык"
+
+msgid "Time zone"
+msgstr "Часовой пояс"
+
+msgid "Turned off"
+msgstr "Отключена"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "Отключает Wi-Fi, Bluetooth и мобильную сеть. Wi-Fi можно снова включить отдельно."
+
+msgid "Update & security"
+msgstr "Обновление и безопасность"
+
+msgid "Used and free"
+msgstr "Занято и свободно"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "Version, restart, turn off"
+msgstr "Версия, перезагрузка, выключение"
+
+msgid "What shows before the PIN"
+msgstr "Что показывать до ввода PIN-кода"
+
+msgid "Where new ones show"
+msgstr "Где показывать новые"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "Wi-Fi, мобильная сеть, режим полёта"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "Wi-Fi, {} из 4"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "Профили eSIM здесь пока нельзя добавлять или изменять."
+
+msgid "forget"
+msgstr "забыть"
+
+msgid "join"
+msgstr "подключить"
+
+msgid "{0} used of {1}"
+msgstr "Занято {0} из {1}"
+
+msgid "{} free"
+msgstr "{} свободно"
+
+msgid "{} of 5"
+msgstr "{} из 5"
+
+msgid "{}, roaming"
+msgstr "{}, роуминг"
+
+msgid "Tiles, picture"
+msgstr "Плитки, изображение"
+
+msgid "Picture, what shows before the PIN"
+msgstr "Изображение, что показывать до ввода PIN"
+
+msgid "Choose a picture"
+msgstr "Выбрать изображение"
+
+msgid "With high contrast there is no picture."
+msgstr "При высокой контрастности изображение не показывается."
+
+msgid "other picture"
+msgstr "другое изображение"
+
+msgid "choose a picture"
+msgstr "выбрать изображение"
+
+msgid "no picture"
+msgstr "без изображения"
+
+msgid "Looking for pictures…"
+msgstr "Поиск изображений…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "Изображений пока нет. Здесь отображаются изображения из папок «Изображения» и «Загрузки»."
+
+msgid "The picture behind the tiles"
+msgstr "Изображение за плитками"
+
+msgid "Colour of the tiles, {}%"
+msgstr "Непрозрачность плиток, {}%"
+
+msgid "Colour of the tiles"
+msgstr "Цвет плиток"
+
+msgid "The picture on the lock screen"
+msgstr "Изображение на экране блокировки"
+
+msgid "That's the new picture"
+msgstr "Новое изображение установлено"
+
+msgid "The phone couldn't use this picture"
+msgstr "Телефону не удалось использовать это изображение"
+
+msgid "SIM locked"
+msgstr "SIM заблокирована"
+
+msgid "SIM PIN"
+msgstr "PIN-код SIM"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "Слишком много неверных PIN-кодов заблокировали эту SIM-карту. Её может разблокировать только PUK-код от оператора (он может быть на карточке от SIM). Этот телефон пока не поддерживает ввод PUK-кода."
+
+msgid "Checking. This can take some seconds."
+msgstr "Проверка. Это может занять несколько секунд."
+
+msgid "How many tries are left isn't known."
+msgstr "Неизвестно, сколько попыток осталось."
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "Осталась {n} попытка"
+msgstr[1] "Осталось {n} попытки"
+msgstr[2] "Осталось {n} попыток"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} цифра"
+msgstr[1] "{n} цифры"
+msgstr[2] "{n} цифр"
+
+msgid "ok"
+msgstr "ок"
+
+msgid "skip"
+msgstr "пропустить"
+
+msgid "Try the last time?"
+msgstr "Попробовать в последний раз?"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Телефон не знает, сколько попыток осталось. Если это последняя и PIN-код окажется неверным, SIM-карта заблокируется до ввода PUK-кода от оператора."
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Если этот PIN-код тоже неверен, SIM-карта заблокируется до ввода PUK-кода от оператора."
+
+msgid "try it"
+msgstr "попробовать"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "Осталась всего одна попытка. Введите PIN-код ещё раз."
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "SIM-карта не ответила. Эта попытка могла засчитаться."
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "Требуется PIN-код. Нажмите, чтобы ввести."
+
+msgid "SIM locked: it wants its PUK"
+msgstr "SIM заблокирована: требуется PUK-код"

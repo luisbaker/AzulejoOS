@@ -1,0 +1,204 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Files"
+msgstr "फ़ाइलें"
+
+msgid "files"
+msgstr "फ़ाइलें"
+
+msgid "Go to {}"
+msgstr "{} पर जाएं"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} चयनित"
+msgstr[1] "{n} चयनित"
+
+msgid "cancel"
+msgstr "रद्द करें"
+
+msgid "This folder is empty"
+msgstr "यह फ़ोल्डर खाली है"
+
+msgid "No folders in here"
+msgstr "यहाँ कोई फ़ोल्डर नहीं है"
+
+msgid "sort by name"
+msgstr "नाम से क्रमबद्ध करें"
+
+msgid "sort by date"
+msgstr "तिथि से क्रमबद्ध करें"
+
+msgid "sort by size"
+msgstr "आकार से क्रमबद्ध करें"
+
+msgid "new folder"
+msgstr "नया फ़ोल्डर"
+
+msgid "search"
+msgstr "खोजें"
+
+msgid "choose"
+msgstr "चुनें"
+
+msgid "choose all"
+msgstr "सभी चुनें"
+
+msgid "details"
+msgstr "विवरण"
+
+msgid "rename"
+msgstr "नाम बदलें"
+
+msgid "copy"
+msgstr "कॉपी करें"
+
+msgid "move"
+msgstr "स्थानांतरित करें"
+
+msgid "delete"
+msgstr "हटाएं"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "{n} आइटम हटाएं?"
+msgstr[1] "{n} आइटम हटाएं?"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "फ़ोल्डर में मौजूद सब कुछ हट जाएगा। इसे पूर्ववत नहीं किया जा सकता।"
+
+msgid "put here"
+msgstr "यहाँ रखें"
+
+msgid "part of a name"
+msgstr "नाम का हिस्सा"
+
+msgid "Searching…"
+msgstr "खोजा जा रहा है…"
+
+msgid "Nothing is called that"
+msgstr "इस नाम से कुछ भी नहीं है"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "save"
+msgstr "सहेजें"
+
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+msgid "Picture"
+msgstr "तस्वीर"
+
+msgid "Video"
+msgstr "वीडियो"
+
+msgid "Music"
+msgstr "संगीत"
+
+msgid "Contact"
+msgstr "संपर्क"
+
+msgid "Text"
+msgstr "टेक्स्ट"
+
+msgid "File"
+msgstr "फ़ाइल"
+
+msgid "this phone"
+msgstr "यह फ़ोन"
+
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+msgid "Downloads"
+msgstr "डाउनलोड"
+
+msgid "Pictures"
+msgstr "तस्वीरें"
+
+msgid "Videos"
+msgstr "वीडियो"
+
+msgid "This folder can't be opened"
+msgstr "यह फ़ोल्डर खोला नहीं जा सकता"
+
+msgid "{free} free of {all}"
+msgstr "{all} में से {free} खाली"
+
+msgid "Where should the copy of {} go?"
+msgstr "{} की कॉपी कहाँ रखी जाए?"
+
+msgid "Where should {} go?"
+msgstr "{} को कहाँ ले जाया जाए?"
+
+msgid "Where should the copies of {} items go?"
+msgstr "{} आइटम की कॉपी कहाँ रखी जाएं?"
+
+msgid "Where should these {} items go?"
+msgstr "इन {} आइटम को कहाँ ले जाया जाए?"
+
+msgid "{} can't be read"
+msgstr "{} को पढ़ा नहीं जा सकता"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "इस फ़ोन का कोई भी ऐप इस प्रकार की फ़ाइल नहीं खोलता।"
+
+msgid "Kind"
+msgstr "प्रकार"
+
+msgid "Size"
+msgstr "आकार"
+
+msgid "Changed"
+msgstr "संशोधित"
+
+msgid "Copying…"
+msgstr "कॉपी किया जा रहा है…"
+
+msgid "Moving…"
+msgstr "स्थानांतरित किया जा रहा है…"
+
+msgid "Deleting…"
+msgstr "हटाया जा रहा है…"
+
+msgid "Stopped"
+msgstr "रोका गया"
+
+msgid "There is no room left on the phone"
+msgstr "फ़ोन में अब जगह नहीं बची है"
+
+msgid "A folder can't go into itself"
+msgstr "एक फ़ोल्डर अपने ही भीतर नहीं जा सकता"
+
+msgid "{} couldn't be copied"
+msgstr "{} को कॉपी नहीं किया जा सका"
+
+msgid "{} couldn't be moved"
+msgstr "{} को स्थानांतरित नहीं किया जा सका"
+
+msgid "{} couldn't be deleted"
+msgstr "{} को हटाया नहीं जा सका"
+
+msgid "Write a name"
+msgstr "एक नाम लिखें"
+
+msgid "Something here is already called that"
+msgstr "यहाँ इस नाम से पहले से ही कुछ मौजूद है"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "नाम बिंदु से शुरू नहीं हो सकता या इसमें / नहीं हो सकता"
+
+msgid "The phone didn't accept this name"
+msgstr "फ़ोन ने यह नाम स्वीकार नहीं किया"
+
+msgid "This folder belongs to the phone"
+msgstr "यह फ़ोल्डर फ़ोन का है"
+
+msgid "The setting couldn't be saved"
+msgstr "सेटिंग सहेजी नहीं जा सकी"
