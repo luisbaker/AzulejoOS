@@ -19,12 +19,15 @@ mod daemon {
     use std::{
         env, fs,
         io::{self, BufRead, BufReader, Read, Write},
-        os::unix::{
-            fs::PermissionsExt,
-            net::{UnixListener, UnixStream},
+        os::{
+            fd::{AsRawFd, RawFd},
+            unix::{
+                fs::PermissionsExt,
+                net::{UnixListener, UnixStream},
+            },
         },
         path::{Path, PathBuf},
-        sync::atomic::{AtomicBool, Ordering},
+        sync::atomic::{AtomicBool, AtomicI32, Ordering},
         time::Duration,
     };
 
@@ -39,8 +42,61 @@ mod daemon {
     const IO_TIMEOUT: Duration = Duration::from_secs(5);
 
     static STOP: AtomicBool = AtomicBool::new(false);
+    static WAKE_FD: AtomicI32 = AtomicI32::new(-1);
+
     extern "C" fn handle_signal(_: i32) {
         STOP.store(true, Ordering::Relaxed);
+        let fd = WAKE_FD.load(Ordering::Relaxed);
+        if fd >= 0 {
+            let b: u8 = 1;
+            // SAFETY: `libc::write` to a non-blocking pipe fd is async-signal-safe.
+            unsafe {
+                let _ = libc::write(fd, (&raw const b).cast(), 1);
+            }
+        }
+    }
+
+    struct WakePipe {
+        read_fd: RawFd,
+        write_fd: RawFd,
+    }
+
+    impl WakePipe {
+        fn new() -> io::Result<Self> {
+            let mut fds = [-1 as libc::c_int; 2];
+            // SAFETY: `fds` is a valid 2-element array for `pipe(2)`.
+            if unsafe { libc::pipe(fds.as_mut_ptr()) } != 0 {
+                return Err(io::Error::last_os_error());
+            }
+            for fd in fds {
+                // SAFETY: `fd` is a valid pipe descriptor just created above.
+                unsafe {
+                    let flags = libc::fcntl(fd, libc::F_GETFL);
+                    if flags >= 0 {
+                        libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK);
+                    }
+                    let fd_flags = libc::fcntl(fd, libc::F_GETFD);
+                    if fd_flags >= 0 {
+                        libc::fcntl(fd, libc::F_SETFD, fd_flags | libc::FD_CLOEXEC);
+                    }
+                }
+            }
+            Ok(Self {
+                read_fd: fds[0],
+                write_fd: fds[1],
+            })
+        }
+    }
+
+    impl Drop for WakePipe {
+        fn drop(&mut self) {
+            WAKE_FD.store(-1, Ordering::Relaxed);
+            // SAFETY: both descriptors are owned exclusively by `WakePipe`.
+            unsafe {
+                libc::close(self.read_fd);
+                libc::close(self.write_fd);
+            }
+        }
     }
 
     fn runtime_dir() -> PathBuf {
@@ -116,6 +172,9 @@ mod daemon {
     }
 
     pub fn run() -> io::Result<()> {
+        let wake_pipe = WakePipe::new()?;
+        WAKE_FD.store(wake_pipe.write_fd, Ordering::Relaxed);
+
         unsafe {
             libc::signal(libc::SIGTERM, handle_signal as *const () as libc::sighandler_t);
             libc::signal(libc::SIGINT, handle_signal as *const () as libc::sighandler_t);
@@ -153,16 +212,60 @@ mod daemon {
         let mut last_event = event_line(&service);
 
         while !STOP.load(Ordering::Relaxed) {
-            match listener.accept() {
-                Ok((stream, _)) => {
-                    let _ = handle_client(stream, &mut service, &mut subscribers, &mut last_event);
+            let mut fds: Vec<libc::pollfd> = Vec::with_capacity(2 + subscribers.len());
+            fds.push(libc::pollfd {
+                fd: listener.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            });
+            fds.push(libc::pollfd {
+                fd: wake_pipe.read_fd,
+                events: libc::POLLIN,
+                revents: 0,
+            });
+            for sub in &subscribers {
+                fds.push(libc::pollfd {
+                    fd: sub.as_raw_fd(),
+                    events: libc::POLLIN,
+                    revents: 0,
+                });
+            }
+
+            // Block indefinitely until a client connects, a subscriber closes, or a signal arrives.
+            // SAFETY: `fds` is a valid contiguous slice of `pollfd` for the duration of `poll`.
+            let rc = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
+            if rc < 0 {
+                let e = io::Error::last_os_error();
+                if e.kind() == io::ErrorKind::Interrupted {
+                    continue;
                 }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                    subscribers.retain(|s| !matches!((&*s).read(&mut [0; 64]), Ok(0)));
-                    std::thread::sleep(Duration::from_millis(25));
+                return Err(e);
+            }
+
+            if fds[1].revents != 0 || STOP.load(Ordering::Relaxed) {
+                break;
+            }
+
+            if fds[2..].iter().any(|f| f.revents != 0) {
+                subscribers.retain(|s| !matches!((&*s).read(&mut [0; 64]), Ok(0)));
+            }
+
+            if fds[0].revents != 0 {
+                loop {
+                    match listener.accept() {
+                        Ok((stream, _)) => {
+                            let _ = handle_client(
+                                stream,
+                                &mut service,
+                                &mut subscribers,
+                                &mut last_event,
+                            );
+                        }
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                        Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                        Err(e) => return Err(e),
+                    }
                 }
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(e),
             }
         }
 

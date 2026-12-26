@@ -3,7 +3,12 @@
 
 pub mod model;
 
-use std::{cell::RefCell, rc::Rc, sync::mpsc, time::Duration};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
 
 use azulejo::{alarms::{self, Alarms}, dates, phone::now_ms, tr, Tile};
 use chrono::{Datelike, Local};
@@ -14,6 +19,41 @@ use crate::model::{
 };
 
 slint::include_modules!();
+
+/// Maximum single-shot delay for the alarm-settle timer (1 hour) so wall-clock
+/// or timezone shifts are still noticed without idle spinning.
+const MAX_SETTLE_DELAY: Duration = Duration::from_secs(3600);
+/// Minimum single-shot delay when an alarm is due right now or slightly overdue.
+const MIN_SETTLE_DELAY: Duration = Duration::from_millis(100);
+
+static NEXT_WINDOW_ID: AtomicU64 = AtomicU64::new(1);
+
+thread_local! {
+    static WINDOW_STATES: RefCell<Vec<(u64, slint::Weak<MainWindow>, Rc<RefCell<State>>)>> =
+        const { RefCell::new(Vec::new()) };
+}
+
+/// Returns whether the 50ms (20 Hz) live UI ticker should run.
+/// When neither the stopwatch nor the countdown timer is running, the ticker
+/// must remain stopped so the app idles at 0 Hz.
+pub fn should_run_live_ticker(stopwatch_running: bool, timer_running: bool) -> bool {
+    stopwatch_running || timer_running
+}
+
+/// Computes the single-shot delay until the next scheduled alarm needs settling.
+/// Returns `None` when no alarm is enabled so no timer runs at all.
+pub fn next_settle_delay(
+    next_alarm: Option<chrono::DateTime<Local>>,
+    now: chrono::DateTime<Local>,
+) -> Option<Duration> {
+    let at = next_alarm?;
+    let delta_ms = (at - now).num_milliseconds();
+    if delta_ms <= 0 {
+        return Some(MIN_SETTLE_DELAY);
+    }
+    let ms = (delta_ms as u64).min(MAX_SETTLE_DELAY.as_millis() as u64);
+    Some(Duration::from_millis(ms).max(MIN_SETTLE_DELAY))
+}
 
 struct Editor {
     id: Option<String>,
@@ -193,6 +233,82 @@ fn repeat_summary(days: &[bool; 7]) -> String {
         .join(", ")
 }
 
+fn sync_live_ticker(
+    ticker: &Rc<Timer>,
+    weak: &slint::Weak<MainWindow>,
+    state: &Rc<RefCell<State>>,
+) {
+    let active = {
+        let s = state.borrow();
+        should_run_live_ticker(s.store.data.stopwatch.running, s.store.data.timer.running)
+    };
+    if !active {
+        ticker.stop();
+        return;
+    }
+    if ticker.running() {
+        return;
+    }
+    let ticker_cb = ticker.clone();
+    let weak_cb = weak.clone();
+    let state_cb = state.clone();
+    ticker.start(TimerMode::Repeated, Duration::from_millis(50), move || {
+        let Some(ui) = weak_cb.upgrade() else {
+            ticker_cb.stop();
+            return;
+        };
+        let still_active = {
+            let mut s = state_cb.borrow_mut();
+            if !should_run_live_ticker(s.store.data.stopwatch.running, s.store.data.timer.running) {
+                false
+            } else {
+                let finished = s.store.data.timer.tick(now_ms());
+                if finished {
+                    let _ = s.store.save();
+                    ui.global::<App>().invoke_say(tr("Time's up").into());
+                }
+                s.sync_live(&ui);
+                should_run_live_ticker(s.store.data.stopwatch.running, s.store.data.timer.running)
+            }
+        };
+        if !still_active {
+            ticker_cb.stop();
+        }
+    });
+}
+
+fn sync_settle_timer(
+    settle_timer: &Rc<Timer>,
+    weak: &slint::Weak<MainWindow>,
+    state: &Rc<RefCell<State>>,
+) {
+    let delay = {
+        let s = state.borrow();
+        let now = Local::now();
+        next_settle_delay(s.store.next_alarm(now).map(|(_, at)| at), now)
+    };
+    let Some(delay) = delay else {
+        settle_timer.stop();
+        return;
+    };
+    let timer_cb = settle_timer.clone();
+    let weak_cb = weak.clone();
+    let state_cb = state.clone();
+    settle_timer.start(TimerMode::SingleShot, delay, move || {
+        let Some(ui) = weak_cb.upgrade() else {
+            return;
+        };
+        {
+            let mut s = state_cb.borrow_mut();
+            if s.store.settle(Local::now()) {
+                let _ = s.store.save();
+                s.show_alarms(&ui);
+            }
+        }
+        sync_settle_timer(&timer_cb, &weak_cb, &state_cb);
+    });
+}
+
 pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
@@ -207,44 +323,43 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         let _ = store.save();
     }
 
-    let (tell, told) = mpsc::channel();
+    let window_id = NEXT_WINDOW_ID.fetch_add(1, Ordering::Relaxed);
+    let weak_for_alarms = ui.as_weak();
     let state = Rc::new(RefCell::new(State {
-        alarms: Alarms::open("azulejo.clock", move |e| { let _ = tell.send(e); }),
+        alarms: Alarms::open("azulejo.clock", move |event| {
+            let weak = weak_for_alarms.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(ui) = weak.upgrade() else { return };
+                let target = WINDOW_STATES.with(|list| {
+                    let mut list = list.borrow_mut();
+                    list.retain(|(_, w, _)| w.upgrade().is_some());
+                    list.iter()
+                        .find(|(id, _, _)| *id == window_id)
+                        .map(|(_, _, st)| st.clone())
+                });
+                if let Some(st) = target {
+                    st.borrow_mut().heard(&ui, event);
+                }
+            });
+        }),
         store,
         tile: Tile::new("azulejo.clock"),
         editor: Editor::default(),
     }));
+    WINDOW_STATES.with(|list| {
+        let mut list = list.borrow_mut();
+        list.retain(|(_, w, _)| w.upgrade().is_some());
+        list.push((window_id, ui.as_weak(), state.clone()));
+    });
     state.borrow().sync_all(&ui);
 
-    // Periodic refresh for active stopwatch / countdown timer.
+    // On-demand 50ms refresh: only runs while stopwatch or countdown timer is active.
     let ticker = Rc::new(Timer::default());
+    // Single-shot alarm settle timer: only scheduled when an alarm is enabled.
+    let settle_timer = Rc::new(Timer::default());
     let weak = ui.as_weak();
-    let state_tick = state.clone();
-    let turns = std::cell::Cell::new(0);
-    ticker.start(TimerMode::Repeated, Duration::from_millis(50), move || {
-        let Some(ui) = weak.upgrade() else { return };
-        let mut s = state_tick.borrow_mut();
-        for event in told.try_iter() { s.heard(&ui, event) }
-        // One that rang just now, with the app open. Once a second will do.
-        turns.set((turns.get() + 1) % 20);
-        if turns.get() == 0 && s.store.settle(Local::now()) {
-            let _ = s.store.save();
-            s.show_alarms(&ui);
-        }
-        let active = s.store.data.stopwatch.running || s.store.data.timer.running;
-        if !active {
-            return;
-        }
-        let finished = s.store.data.timer.tick(now_ms());
-        if finished {
-            let _ = s.store.save();
-            ui.global::<App>().invoke_say(tr("Time's up").into());
-        }
-        s.sync_live(&ui);
-    });
-
-    // Keep the timer alive as long as the window lives via a callback capture.
-    let _keep_ticker = ticker.clone();
+    sync_live_ticker(&ticker, &weak, &state);
+    sync_settle_timer(&settle_timer, &weak, &state);
 
     ui.on_open_alarm({
         let (weak, state) = (ui.as_weak(), state.clone());
@@ -272,15 +387,18 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
 
     ui.on_toggle_alarm({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, settle_timer) = (ui.as_weak(), state.clone(), settle_timer.clone());
         move |id, enabled| {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            if !enabled { s.end(&id) }
-            if !s.store.toggle_alarm(id.as_str(), enabled) {
-                ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
+            {
+                let mut s = state.borrow_mut();
+                if !enabled { s.end(&id) }
+                if !s.store.toggle_alarm(id.as_str(), enabled) {
+                    ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
+                }
+                s.sync_alarms(&ui);
             }
-            s.sync_alarms(&ui);
+            sync_settle_timer(&settle_timer, &weak, &state);
         }
     });
 
@@ -332,37 +450,44 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
 
     ui.on_save_alarm({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, settle_timer) = (ui.as_weak(), state.clone(), settle_timer.clone());
         move || {
             let ui = weak.unwrap();
             let label = ui.get_edit_label().trim().to_string();
-            let mut s = state.borrow_mut();
-            let id = s.editor.id.clone().unwrap_or_else(|| now_ms().to_string());
-            let mut alarm = Alarm::new(id, s.editor.hour, s.editor.minute);
-            alarm.label = label;
-            alarm.days = s.editor.days;
-            alarm.snooze_minutes = s.editor.snooze_minutes;
-            alarm.enabled = true;
-            s.end(&alarm.id);
-            if !s.store.upsert_alarm(alarm) {
-                ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
+            {
+                let mut s = state.borrow_mut();
+                let id = s.editor.id.clone().unwrap_or_else(|| now_ms().to_string());
+                let mut alarm = Alarm::new(id, s.editor.hour, s.editor.minute);
+                alarm.label = label;
+                alarm.days = s.editor.days;
+                alarm.snooze_minutes = s.editor.snooze_minutes;
+                alarm.enabled = true;
+                s.end(&alarm.id);
+                if !s.store.upsert_alarm(alarm) {
+                    ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
+                }
+                s.sync_alarms(&ui);
             }
-            s.sync_alarms(&ui);
+            sync_settle_timer(&settle_timer, &weak, &state);
             ui.global::<App>().set_page(0);
         }
     });
 
     ui.on_delete_alarm({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, settle_timer) = (ui.as_weak(), state.clone(), settle_timer.clone());
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            let Some(id) = s.editor.id.clone() else { return };
-            s.end(&id);
-            let saved = s.store.delete_alarm(&id);
-            s.sync_alarms(&ui);
+            let (saved, has_deleted) = {
+                let mut s = state.borrow_mut();
+                let Some(id) = s.editor.id.clone() else { return };
+                s.end(&id);
+                let saved = s.store.delete_alarm(&id);
+                s.sync_alarms(&ui);
+                (saved, s.store.has_deleted())
+            };
+            sync_settle_timer(&settle_timer, &weak, &state);
             ui.global::<App>().set_page(0);
-            if saved && s.store.has_deleted() {
+            if saved && has_deleted {
                 ui.global::<App>().invoke_offer(tr("Alarm deleted").into(), tr("undo").into());
             } else if !saved {
                 ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
@@ -371,15 +496,19 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
 
     ui.on_snooze_editing({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, settle_timer) = (ui.as_weak(), state.clone(), settle_timer.clone());
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            let Some(id) = s.editor.id.clone() else { return };
-            let mins = s.editor.snooze_minutes;
-            s.end(&id);
-            let saved = s.store.snooze_alarm(&id, now_ms());
-            s.sync_alarms(&ui);
+            let (mins, saved) = {
+                let mut s = state.borrow_mut();
+                let Some(id) = s.editor.id.clone() else { return };
+                let mins = s.editor.snooze_minutes;
+                s.end(&id);
+                let saved = s.store.snooze_alarm(&id, now_ms());
+                s.sync_alarms(&ui);
+                (mins, saved)
+            };
+            sync_settle_timer(&settle_timer, &weak, &state);
             ui.global::<App>().set_page(0);
             if saved {
                 ui.global::<App>().invoke_say(
@@ -392,14 +521,17 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
 
     ui.global::<App>().on_acted({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, settle_timer) = (ui.as_weak(), state.clone(), settle_timer.clone());
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            if !s.store.undo_delete() {
-                ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
+            {
+                let mut s = state.borrow_mut();
+                if !s.store.undo_delete() {
+                    ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
+                }
+                s.sync_alarms(&ui);
             }
-            s.sync_alarms(&ui);
+            sync_settle_timer(&settle_timer, &weak, &state);
         }
     });
 
@@ -422,49 +554,58 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
 
     ui.on_timer_toggle({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, ticker) = (ui.as_weak(), state.clone(), ticker.clone());
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            let now = now_ms();
-            if s.store.data.timer.running {
-                s.store.data.timer.pause(now);
-            } else {
-                s.store.data.timer.start(now);
+            {
+                let mut s = state.borrow_mut();
+                let now = now_ms();
+                if s.store.data.timer.running {
+                    s.store.data.timer.pause(now);
+                } else {
+                    s.store.data.timer.start(now);
+                }
+                let _ = s.store.save();
+                s.alarms.cancel(TIMER);
+                s.hand_over();
+                s.sync_live(&ui);
             }
-            let _ = s.store.save();
-            s.alarms.cancel(TIMER);
-            s.hand_over();
-            s.sync_live(&ui);
+            sync_live_ticker(&ticker, &weak, &state);
         }
     });
 
     ui.on_timer_reset({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, ticker) = (ui.as_weak(), state.clone(), ticker.clone());
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            s.store.data.timer.reset();
-            let _ = s.store.save();
-            s.alarms.cancel(TIMER);
-            s.hand_over();
-            s.sync_live(&ui);
+            {
+                let mut s = state.borrow_mut();
+                s.store.data.timer.reset();
+                let _ = s.store.save();
+                s.alarms.cancel(TIMER);
+                s.hand_over();
+                s.sync_live(&ui);
+            }
+            sync_live_ticker(&ticker, &weak, &state);
         }
     });
 
     ui.on_stopwatch_toggle({
-        let (weak, state, _ticker) = (ui.as_weak(), state.clone(), _keep_ticker);
+        let (weak, state, ticker) = (ui.as_weak(), state.clone(), ticker.clone());
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            let now = now_ms();
-            if s.store.data.stopwatch.running {
-                s.store.data.stopwatch.pause(now);
-            } else {
-                s.store.data.stopwatch.start(now);
+            {
+                let mut s = state.borrow_mut();
+                let now = now_ms();
+                if s.store.data.stopwatch.running {
+                    s.store.data.stopwatch.pause(now);
+                } else {
+                    s.store.data.stopwatch.start(now);
+                }
+                let _ = s.store.save();
+                s.sync_live(&ui);
             }
-            let _ = s.store.save();
-            s.sync_live(&ui);
+            sync_live_ticker(&ticker, &weak, &state);
         }
     });
 
@@ -481,15 +622,49 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
 
     ui.on_stopwatch_reset({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, ticker) = (ui.as_weak(), state.clone(), ticker);
         move || {
             let ui = weak.unwrap();
-            let mut s = state.borrow_mut();
-            s.store.data.stopwatch.reset();
-            let _ = s.store.save();
-            s.sync_live(&ui);
+            {
+                let mut s = state.borrow_mut();
+                s.store.data.stopwatch.reset();
+                let _ = s.store.save();
+                s.sync_live(&ui);
+            }
+            sync_live_ticker(&ticker, &weak, &state);
         }
     });
 
     Ok(ui)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_ticker_only_runs_when_stopwatch_or_timer_active() {
+        assert!(!should_run_live_ticker(false, false));
+        assert!(should_run_live_ticker(true, false));
+        assert!(should_run_live_ticker(false, true));
+        assert!(should_run_live_ticker(true, true));
+    }
+
+    #[test]
+    fn settle_delay_is_none_without_alarms_and_bounded_otherwise() {
+        let now = Local::now();
+        assert_eq!(next_settle_delay(None, now), None);
+
+        let past = now - chrono::Duration::seconds(5);
+        assert_eq!(next_settle_delay(Some(past), now), Some(MIN_SETTLE_DELAY));
+
+        let soon = now + chrono::Duration::seconds(30);
+        assert_eq!(
+            next_settle_delay(Some(soon), now),
+            Some(Duration::from_secs(30))
+        );
+
+        let far = now + chrono::Duration::hours(8);
+        assert_eq!(next_settle_delay(Some(far), now), Some(MAX_SETTLE_DELAY));
+    }
 }

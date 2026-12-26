@@ -25,6 +25,41 @@ pub fn now_epoch_s() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
+pub fn now_epoch_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis().min(u64::MAX as u128) as u64)
+}
+
+/// Computes the `poll(2)` timeout in milliseconds until the next scheduled alarm.
+///
+/// - When `next_trigger_s` is `None` and `max_interval` is `None`, returns `-1`
+///   (sleep indefinitely at 0 Hz until a socket request or shutdown signal arrives).
+/// - When an alarm is already due (`next_trigger_s * 1000 <= now_ms`), returns `0`.
+/// - Otherwise returns `(next_trigger_s * 1000 - now_ms)` clamped to `i32::MAX`,
+///   optionally capped by `max_interval` when a caller requests bounded polling.
+pub fn compute_poll_timeout_ms(
+    next_trigger_s: Option<u64>,
+    now_ms: u64,
+    max_interval: Option<Duration>,
+) -> i32 {
+    let cap_ms = max_interval
+        .filter(|d| !d.is_zero())
+        .map(|d| d.as_millis().clamp(1, i32::MAX as u128) as i32);
+
+    match next_trigger_s {
+        None => cap_ms.unwrap_or(-1),
+        Some(target_s) => {
+            let target_ms = target_s.saturating_mul(1000);
+            let remaining = target_ms.saturating_sub(now_ms).min(i32::MAX as u64) as i32;
+            match cap_ms {
+                Some(cap) => remaining.min(cap),
+                None => remaining,
+            }
+        }
+    }
+}
+
 /// Reply outcome for a single IPC request.
 pub enum Reply {
     Json(Value),
@@ -234,6 +269,8 @@ pub struct ServerConfig {
     pub run_dir: PathBuf,
     pub store_path: PathBuf,
     pub rtc_path: PathBuf,
+    /// Optional upper bound on `poll(2)` timeout. `Duration::ZERO` (the default)
+    /// sleeps dynamically until the next scheduled alarm (or indefinitely when none).
     pub tick_interval: Duration,
 }
 
@@ -243,7 +280,7 @@ impl Default for ServerConfig {
             run_dir: PathBuf::from(DEFAULT_RUN_DIR),
             store_path: PathBuf::from(DEFAULT_STORE_PATH),
             rtc_path: PathBuf::from(DEFAULT_RTC_WAKEALARM),
-            tick_interval: Duration::from_millis(500),
+            tick_interval: Duration::ZERO,
         }
     }
 }
@@ -252,6 +289,15 @@ impl Default for ServerConfig {
 pub fn run_server(
     config: ServerConfig,
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> std::io::Result<()> {
+    run_server_with_wake(config, stop, None)
+}
+
+#[cfg(unix)]
+pub fn run_server_with_wake(
+    config: ServerConfig,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    wake_fd: Option<std::os::fd::RawFd>,
 ) -> std::io::Result<()> {
     use std::{
         fs,
@@ -290,7 +336,7 @@ pub fn run_server(
     let mut last_broadcast = String::new();
     replace(&state_path, public(&last_snapshot).to_string().as_bytes(), 0o644)?;
 
-    let tick_ms = config.tick_interval.as_millis().clamp(20, 1000) as i32;
+    let max_interval = (!config.tick_interval.is_zero()).then_some(config.tick_interval);
 
     while !stop.load(Ordering::Relaxed) {
         let now = now_epoch_s();
@@ -311,16 +357,37 @@ pub fn run_server(
             }
         }
 
-        let mut fds: Vec<libc::pollfd> = std::iter::once(listener.as_raw_fd())
-            .chain(subscribers.iter().map(AsRawFd::as_raw_fd))
-            .map(|fd: RawFd| libc::pollfd {
+        let mut fds: Vec<libc::pollfd> = Vec::with_capacity(2 + subscribers.len());
+        fds.push(libc::pollfd {
+            fd: listener.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        });
+        let wake_idx = wake_fd.map(|fd: RawFd| {
+            let idx = fds.len();
+            fds.push(libc::pollfd {
                 fd,
                 events: libc::POLLIN,
                 revents: 0,
-            })
-            .collect();
+            });
+            idx
+        });
+        let subs_start = fds.len();
+        for sub in &subscribers {
+            fds.push(libc::pollfd {
+                fd: sub.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            });
+        }
 
-        let rc = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as _, tick_ms) };
+        let timeout_ms = compute_poll_timeout_ms(
+            service.scheduler.next_trigger_epoch_s(),
+            now_epoch_ms(),
+            max_interval,
+        );
+
+        let rc = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as _, timeout_ms) };
         if rc < 0 {
             let e = std::io::Error::last_os_error();
             if e.kind() == std::io::ErrorKind::Interrupted {
@@ -329,7 +396,12 @@ pub fn run_server(
             return Err(e);
         }
 
-        if fds[1..].iter().any(|f| f.revents != 0) {
+        if wake_idx.is_some_and(|i| fds[i].revents != 0) {
+            stop.store(true, Ordering::Relaxed);
+            break;
+        }
+
+        if fds[subs_start..].iter().any(|f| f.revents != 0) {
             subscribers.retain(|c| !matches!((&*c).read(&mut [0u8; 64]), Ok(0)));
         }
 
@@ -456,5 +528,52 @@ fn set_socket_group(path: &std::path::Path) {
         if !grp.is_null() {
             libc::chown(cpath.as_ptr(), u32::MAX, (*grp).gr_gid);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dynamic_poll_timeout_blocks_indefinitely_when_no_alarms() {
+        assert_eq!(compute_poll_timeout_ms(None, 1_000_000, None), -1);
+        assert_eq!(
+            compute_poll_timeout_ms(None, 1_000_000, Some(Duration::ZERO)),
+            -1
+        );
+        assert_eq!(
+            compute_poll_timeout_ms(None, 1_000_000, Some(Duration::from_millis(40))),
+            40
+        );
+    }
+
+    #[test]
+    fn dynamic_poll_timeout_computes_exact_remaining_ms() {
+        // Target at 1005s, now at 1000.250s -> 4750ms remaining.
+        assert_eq!(compute_poll_timeout_ms(Some(1005), 1_000_250, None), 4_750);
+        // Already due or overdue -> 0ms.
+        assert_eq!(compute_poll_timeout_ms(Some(1000), 1_000_000, None), 0);
+        assert_eq!(compute_poll_timeout_ms(Some(999), 1_000_500, None), 0);
+        // Far future -> clamped safely to i32::MAX without overflow.
+        assert_eq!(
+            compute_poll_timeout_ms(Some(10_000_000), 1_000_000, None),
+            i32::MAX
+        );
+        // Optional cap limits long waits while keeping short waits exact.
+        assert_eq!(
+            compute_poll_timeout_ms(Some(1010), 1_000_000, Some(Duration::from_millis(500))),
+            500
+        );
+        assert_eq!(
+            compute_poll_timeout_ms(Some(1000), 999_800, Some(Duration::from_millis(500))),
+            200
+        );
+    }
+
+    #[test]
+    fn default_server_config_uses_unbounded_dynamic_timeout() {
+        let cfg = ServerConfig::default();
+        assert!(cfg.tick_interval.is_zero());
     }
 }
