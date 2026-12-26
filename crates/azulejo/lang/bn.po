@@ -249,3 +249,9 @@ msgstr "বার্তাটি পাঠানো হয়েছে কি �
 
 msgid "It wasn't possible"
 msgstr "এটি সম্ভব হয়নি"
+
+msgid "Missed call"
+msgstr "মিসড কল"
+
+msgid "Private number"
+msgstr "ব্যক্তিগত নম্বর"

@@ -5,7 +5,7 @@
 
 use std::{cell::{Cell, RefCell}, collections::VecDeque, env, fs, io::{BufRead, BufReader, Read, Write}, path::{Path, PathBuf}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
-use azulejo_shell::{Device, Held, MainWindow, Theme};
+use azulejo_shell::{Device, MainWindow, Theme};
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
 use slint::{
     platform::{software_renderer::{MinimalSoftwareWindow, RepaintBufferType}, EventLoopProxy, Platform, PointerEventButton, WindowAdapter, WindowEvent},
@@ -311,6 +311,85 @@ impl Service {
     }
 }
 
+/// The phone's own notification service, in a folder of the test's.
+fn notifyd(home: &Path) {
+    let dir = home.join("notifications");
+    env::set_var("AZULEJO_NOTIFICATIONS_DIR", &dir);
+    let config = azulejo_notifications::daemon::DaemonConfig { store_path: dir.join("kept.json"), runtime_dir: dir, cap: 200 };
+    std::thread::spawn(move || azulejo_notifications::daemon::run(config, Arc::new(azulejo_notifications::hooks::NoopAlertHook)).unwrap());
+}
+/// Asks it, as a program of the phone would, and waits until Start has heard.
+#[track_caller]
+fn asks(p: &Phone, request: serde_json::Value) {
+    let ask = |r: &serde_json::Value| azulejo::service::ask("notifications", r, 5).unwrap();
+    ask(&request);
+    p.until("Start shows what the service has", || {
+        ask(&serde_json::json!({ "action": "status" }))["notifications"].as_array().unwrap().len() == p.ui().get_notices().row_count()
+    });
+    p.wait(0);
+}
+/// Another program than the phone's apps, unless `app_id` is one of them. The same tag takes the same place.
+#[track_caller]
+fn notify(p: &Phone, tag: &str, app: &str, app_id: &str, title: &str, text: &str) {
+    let newest = || p.ui().get_notices().iter().map(|n| n.id).max().unwrap_or(0);
+    let before = newest();
+    asks(p, serde_json::json!({ "action": "post", "tag": tag, "app_name": app, "app_id": if app_id.is_empty() { "org.example.update" } else { app_id }, "title": title, "body": text }));
+    p.until("the new one", || newest() > before);
+}
+
+/// The modem's service: a text came while no app was open, and a call that nobody took.
+fn texts(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    let place = home.join("sit/socket");
+    let service = std::os::unix::net::UnixListener::bind(&place).unwrap();
+    let deleted = Arc::new(Mutex::new(Vec::<String>::new()));
+    std::thread::spawn({
+        let deleted = deleted.clone();
+        move || {
+            let mut kept = Vec::new();
+            for mut client in service.incoming().flatten() {
+                let mut asked = String::new();
+                BufReader::new(&client).read_line(&mut asked).unwrap();
+                let asked: serde_json::Value = serde_json::from_str(&asked).unwrap();
+                let status = serde_json::json!({ "modem": { "present": false }, "sms": { "received": ["t1"] },
+                    "calls": [{ "id": "c1", "number": "+351900000008", "direction": "incoming", "state": "terminated", "since": 1_800_000_000 }] });
+                let answer = match asked["action"].as_str().unwrap() {
+                    "status" => status.clone(),
+                    "sms-list" => serde_json::json!([{ "id": "t1", "number": "+351900000009", "text": "Dinner at eight?", "timestamp": "2026-12-25T19:00:00Z" }]),
+                    _ => serde_json::json!({}),
+                };
+                writeln!(client, "{}", serde_json::json!({ "ok": true, "result": answer })).unwrap();
+                if asked["action"] == "subscribe" {
+                    writeln!(client, "{}", serde_json::json!({ "event": "status", "status": status })).unwrap();
+                    kept.push(client);
+                } else if asked["action"].as_str().unwrap().contains("delete") {
+                    deleted.lock().unwrap().push(asked["id"].as_str().unwrap().into());
+                }
+                if deleted.lock().unwrap().len() == 2 { return }
+            }
+        }
+    });
+    azulejo_shell::show(&ui, "lock");
+    p.until("they are counted on the lock", || p.shows("Messages, 1 new") && p.shows("Phone, 1 new"));
+    assert!(p.all("Dinner at eight?").is_empty(), "never what it says");
+    p.until("the modem lets go of them", || deleted.lock().unwrap().len() == 2);
+    fs::remove_file(place).unwrap();
+    p.unlock("Unlock");
+    assert!(p.shows("Messages, 1 new") && p.shows("Phone, 1 new"), "and on the tiles");
+    p.swipe((100., 20.), (110., 300.));
+    p.wait(400);
+    assert!(p.shows("+351900000009, Dinner at eight?, Messages") && p.shows("+351900000008, Missed call, Phone"));
+    p.shot("en-06-texts");
+    // Read in the app: it leaves the panel by itself.
+    azulejo::Phone::start(false).mark_read(1);
+    p.until("read", || ui.get_notices().row_count() == 1);
+    p.tap("Clear all");
+    p.back();
+    // The clearing went to the service too.
+    p.until("gone for good", || azulejo::service::ask("notifications", &serde_json::json!({ "action": "status" }), 5).unwrap()["notifications"].as_array().unwrap().is_empty());
+    assert!(p.all("Messages, 1 new").is_empty());
+}
+
 const WPA2: &str = "uma casa azul";
 const WPA3: &str = "novo: 3?";
 
@@ -368,10 +447,12 @@ fn main() {
         rings.retain(|a| a["id"] != asked["id"]);
         if rings.len() == before { Err("No ringing alarm with that id".into()) } else { Ok(serde_json::json!({})) }
     });
+    notifyd(home.path());
     let p = Phone::new();
     p.boot();
     lock(&p);
     rings(&p, &alarms);
+    texts(&p, home.path());
     navigation(&p);
     tiles(&p);
     apps(&p);
@@ -736,9 +817,8 @@ fn panel(p: &Phone, home: &Path) {
     assert!(p.shows("Casa") && p.shows("Mobile data") && p.shows("All settings") && p.shows("Brightness"));
     assert!(!p.shows("Bluetooth"), "what the phone lacks isn't there");
     assert!(!p.shows("Phone"), "nothing under the panel can be touched");
-    let n = |id, app: &str, app_id: &str, title: &str, text: &str| Held { id, app: app.into(), app_id: app_id.into(), title: title.into(), text: text.into(), at: "14:32".into(), tap: false };
-    azulejo_shell::notify(&ui, n(1, "Notes", "azulejo.notes", "Shopping", "Milk, bread and a very long line that has to go on to the next one, and then some more of it to be cut"));
-    azulejo_shell::notify(&ui, n(2, "Update", "", "The system is up to date", ""));
+    notify(p, "", "Notes", "azulejo.notes", "Shopping", "Milk, bread and a very long line that has to go on to the next one, and then some more of it to be cut");
+    notify(p, "", "Update", "", "The system is up to date", "");
     p.wait(200);
     assert_eq!(ui.get_notices().row_count(), 2);
     p.wait(5200);
@@ -764,7 +844,10 @@ fn panel(p: &Phone, home: &Path) {
     p.shot("en-30-panel-expanded");
     p.tap("Quiet hours");
     assert!(ui.global::<Device>().get_quiet_hours() && settings()["quietHours"] == true);
+    let quiet = |on: bool| p.until("the service knows of the quiet hours", || azulejo::service::ask("notifications", &serde_json::json!({ "action": "status" }), 5).unwrap()["quiet_hours"] == on);
+    quiet(true);
     p.tap("Quiet hours");
+    quiet(false);
     assert!(!ui.global::<Device>().get_quiet_hours());
     p.tap("Battery saver");
     assert!(ui.global::<Device>().get_battery_saver() && settings()["batterySaver"] == true);
@@ -775,13 +858,13 @@ fn panel(p: &Phone, home: &Path) {
     p.wait(5200);
     p.shot("en-31-panel-light");
     // Per-item dismiss button works too.
-    azulejo_shell::notify(&ui, n(3, "Update", "", "A secret", "to keep"));
+    notify(p, "secret", "Update", "", "A secret", "to keep");
     p.wait(200);
     assert_eq!(ui.get_notices().row_count(), 2);
     p.tap("Dismiss");
     assert_eq!(ui.get_notices().row_count(), 1, "dismiss button removes one item");
     // What waits shows on the lock as a number only by default.
-    azulejo_shell::notify(&ui, n(3, "Update", "", "A secret", "to keep"));
+    notify(p, "secret", "Update", "", "A secret", "to keep");
     azulejo_shell::show(&ui, "lock");
     p.wait(400);
     assert!(p.shows("Update, 1 new") && p.all("A secret").is_empty());
@@ -828,9 +911,15 @@ fn panel(p: &Phone, home: &Path) {
     assert_eq!((ui.get_panel(), ui.get_page(), ui.get_place().as_str()), (false, 2, ""));
     p.back();
     // By app, the one with the newest first.
-    for (id, app) in [(4, "Update"), (5, "Notes"), (6, "Update")] { azulejo_shell::notify(&ui, n(id, app, "", "x", "")) }
-    let order: Vec<_> = ui.get_notices().iter().map(|n| (n.id, n.first)).collect();
-    assert_eq!(order, [(6, true), (4, false), (5, true)]);
+    for (app, title) in [("Update", "4"), ("Notes", "5"), ("Update", "6")] { notify(p, "", app, if app == "Notes" { "azulejo.notes" } else { "" }, title, "") }
+    let order: Vec<_> = ui.get_notices().iter().map(|n| (n.title.to_string(), n.first)).collect();
+    assert_eq!(order, [("6".into(), true), ("4".into(), false), ("5".into(), true)]);
+    // They are the service's: a restart of Start loses none.
+    p.boot();
+    let ui = p.ui();
+    p.unlock("Unlock");
+    p.until("still there", || ui.get_notices().row_count() == 3);
+    assert!(ui.get_banner().id == 0, "and none is told as new");
     ui.invoke_clear_notices();
     p.wait(300);
 }
@@ -1183,17 +1272,17 @@ fn ease(p: &Phone) {
 
 fn banner(p: &Phone) {
     let ui = p.ui();
-    let n = |id| Held { id, app: "Update".into(), app_id: String::new(), title: "Ready".into(), text: "To install".into(), at: "14:32".into(), tap: false };
+    let ready = |tag| notify(p, tag, "Update", "", "Ready", "To install");
     let label = "Ready, To install, Update";
     p.tap("Start");
-    azulejo_shell::notify(&ui, n(21));
+    ready("21");
     p.wait(300);
     assert!(p.shows(label));
     p.shot("en-90-banner");
     let y = p.middle(label).1;
     p.swipe((100., y), (400., y));
     assert!(!p.shows(label) && ui.get_notices().row_count() == 1, "put away, but on the panel");
-    azulejo_shell::notify(&ui, n(22));
+    ready("22");
     p.wait(5000);
     assert!(p.shows(label));
     p.wait(1500);
@@ -1201,7 +1290,7 @@ fn banner(p: &Phone) {
     p.settings(&["System", "Notifications"]);
     p.tap("Show new ones over Start");
     p.tap("Show how many wait on the lock screen");
-    azulejo_shell::notify(&ui, n(23));
+    ready("23");
     p.wait(300);
     assert!(!p.shows(label));
     azulejo_shell::show(&ui, "lock");

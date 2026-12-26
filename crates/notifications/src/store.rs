@@ -11,6 +11,13 @@ use serde::{Deserialize, Serialize};
 
 /// Default maximum number of notifications retained across reboots.
 pub const DEFAULT_CAP: usize = 200;
+/// The most one app may have, so that it can't push out all the others.
+pub const MOST_OF_APP: usize = 50;
+const MOST_NAME: usize = 128;
+const MOST_TITLE: usize = 200;
+const MOST_BODY: usize = 2000;
+/// The year 2100. Later than that is a mistake.
+const LAST_EPOCH_S: u64 = 4_102_444_800;
 
 /// Logical notification category used for grouping and quiet-hours policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -40,6 +47,12 @@ pub enum Priority {
 pub struct Notification {
     pub id: u64,
     pub app_id: String,
+    /// What to call an app that isn't one of the phone's own kind.
+    #[serde(default)]
+    pub app_name: String,
+    /// The app's own name for it: a later one with the same takes its place.
+    #[serde(default)]
+    pub tag: String,
     pub title: String,
     pub body: String,
     #[serde(default)]
@@ -54,15 +67,37 @@ pub struct Notification {
 }
 
 /// Input parameters for posting a new notification.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NewNotification {
     pub app_id: String,
+    pub app_name: String,
+    pub tag: String,
     pub title: String,
     pub body: String,
     pub category: Category,
     pub priority: Priority,
     pub timestamp_s: Option<u64>,
     pub private_on_lock: bool,
+}
+
+impl NewNotification {
+    /// Refuses what makes no sense or would fill the memory.
+    pub fn check(&self) -> Result<(), &'static str> {
+        let name = |s: &str| s.len() <= MOST_NAME && !s.chars().any(char::is_control);
+        if self.app_id.trim().is_empty() || self.title.trim().is_empty() {
+            return Err("Notification app_id and title must not be empty");
+        }
+        if !name(&self.app_id) || !name(&self.app_name) || !name(&self.tag) {
+            return Err("Notification app_id, app_name or tag is not valid");
+        }
+        if self.title.chars().count() > MOST_TITLE || self.body.chars().count() > MOST_BODY {
+            return Err("Notification is too long");
+        }
+        if self.timestamp_s.is_some_and(|t| t > LAST_EPOCH_S) {
+            return Err("Notification timestamp_s is too far away");
+        }
+        Ok(())
+    }
 }
 
 /// Output of the alert policy for a newly posted notification.
@@ -193,17 +228,24 @@ impl NotificationStore {
         };
         let bytes = serde_json::to_vec_pretty(&persisted)
             .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
-        write_atomic(path, &bytes)
+        write_atomic(path, &bytes, 0o600)
     }
 
-    /// Writes the public `state.json` snapshot atomically to `path`.
+    /// Writes the public `state.json` atomically to `path`: anyone on the phone
+    /// can read it, so it says how many wait and never what they say.
     pub fn write_snapshot_atomic(&self, path: &Path) -> io::Result<()> {
-        let bytes = serde_json::to_vec_pretty(&self.snapshot())
+        let mut public = self.snapshot();
+        for n in &mut public.notifications {
+            n.title.clear();
+            n.body.clear();
+            n.tag.clear();
+        }
+        let bytes = serde_json::to_vec_pretty(&public)
             .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
-        write_atomic(path, &bytes)
+        write_atomic(path, &bytes, 0o644)
     }
 
-    /// Adds a new notification, enforces the capacity cap, and returns the stored
+    /// Adds a new notification in the place of one with the same tag, enforces the capacity cap, and returns the stored
     /// record along with the computed alert action.
     pub fn post(&mut self, input: NewNotification) -> (Notification, AlertAction) {
         let id = self.next_id;
@@ -211,6 +253,8 @@ impl NotificationStore {
         let notification = Notification {
             id,
             app_id: input.app_id,
+            app_name: input.app_name,
+            tag: input.tag,
             title: input.title,
             body: input.body,
             category: input.category,
@@ -220,7 +264,14 @@ impl NotificationStore {
             private_on_lock: input.private_on_lock,
         };
         let alert = alert_for(&notification, self.quiet_hours);
+        self.notifications
+            .retain(|n| n.tag.is_empty() || n.tag != notification.tag || n.app_id != notification.app_id);
         self.notifications.insert(0, notification.clone());
+        let mut of_app = 0;
+        self.notifications.retain(|n| {
+            of_app += usize::from(n.app_id == notification.app_id);
+            n.app_id != notification.app_id || of_app <= MOST_OF_APP
+        });
         if self.notifications.len() > self.cap {
             self.notifications.truncate(self.cap);
         }
@@ -232,6 +283,21 @@ impl NotificationStore {
         let before = self.notifications.len();
         self.notifications.retain(|n| n.id != id);
         self.notifications.len() != before
+    }
+
+    /// Removes those of `ids`. Returns how many were there.
+    pub fn dismiss_all(&mut self, ids: &[u64]) -> usize {
+        let before = self.notifications.len();
+        self.notifications.retain(|n| !ids.contains(&n.id));
+        before - self.notifications.len()
+    }
+
+    /// Removes those of an app that have one of its `tags`.
+    pub fn dismiss_tags(&mut self, app_id: &str, tags: &[String]) -> usize {
+        let before = self.notifications.len();
+        self.notifications
+            .retain(|n| n.app_id != app_id || n.tag.is_empty() || !tags.contains(&n.tag));
+        before - self.notifications.len()
     }
 
     /// Clears all notifications, or only those belonging to `app_id` when specified.
@@ -313,7 +379,7 @@ impl NotificationStore {
 }
 
 /// Atomically writes `bytes` to `path` via a sibling temporary file and rename.
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
@@ -325,7 +391,14 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         .unwrap_or("state");
     let tmp_name = format!(".{file_name}.tmp.{}", std::process::id());
     let tmp_path = path.with_file_name(tmp_name);
-    let mut file = fs::File::create(&tmp_path)?;
+    let _ = fs::remove_file(&tmp_path);
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, mode);
+    #[cfg(not(unix))]
+    let _ = mode;
+    let mut file = options.open(&tmp_path)?;
     file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
@@ -345,6 +418,7 @@ mod tests {
             priority,
             timestamp_s: Some(1_700_000_000),
             private_on_lock: false,
+            ..Default::default()
         }
     }
 
@@ -374,6 +448,7 @@ mod tests {
                 priority: Priority::Normal,
                 timestamp_s: Some(100 + idx),
                 private_on_lock: false,
+            ..Default::default()
             });
         }
         let ids: Vec<u64> = store.notifications().iter().map(|n| n.id).collect();
@@ -441,6 +516,49 @@ mod tests {
     }
 
     #[test]
+    fn a_tag_takes_the_place_of_the_same_apps_earlier_one() {
+        let mut store = NotificationStore::default();
+        let tagged = |app: &str, tag: &str, title: &str| NewNotification {
+            tag: tag.into(),
+            ..sample(app, title, Category::App, Priority::Normal)
+        };
+        store.post(tagged("mail", "sync", "1 of 2"));
+        store.post(tagged("files", "sync", "Copied"));
+        let (second, _) = store.post(tagged("mail", "sync", "2 of 2"));
+        let titles: Vec<_> = store.notifications().iter().map(|n| n.title.as_str()).collect();
+        assert_eq!(titles, ["2 of 2", "Copied"]);
+        assert_eq!(second.id, 3, "a new number, so that it is seen as new");
+        assert_eq!(store.dismiss_tags("mail", &["other".into()]), 0);
+        assert_eq!(store.dismiss_tags("mail", &["sync".into()]), 1);
+        assert_eq!(store.dismiss_all(&[2, 99]), 1);
+        assert!(store.notifications().is_empty());
+    }
+
+    #[test]
+    fn one_app_cannot_push_out_the_others_and_bad_ones_are_refused() {
+        let mut store = NotificationStore::default();
+        store.post(sample("mail", "Keep me", Category::App, Priority::Normal));
+        for i in 0..MOST_OF_APP + 5 {
+            store.post(sample("noisy", &i.to_string(), Category::App, Priority::Normal));
+        }
+        assert_eq!(store.unread_by_app(), BTreeMap::from([("mail".into(), 1), ("noisy".into(), MOST_OF_APP)]));
+
+        let good = sample("a", "b", Category::App, Priority::Normal);
+        assert!(good.check().is_ok());
+        for bad in [
+            NewNotification { app_id: " ".into(), ..good.clone() },
+            NewNotification { title: String::new(), ..good.clone() },
+            NewNotification { app_id: "a\nb".into(), ..good.clone() },
+            NewNotification { tag: "x".repeat(MOST_NAME + 1), ..good.clone() },
+            NewNotification { title: "x".repeat(MOST_TITLE + 1), ..good.clone() },
+            NewNotification { body: "x".repeat(MOST_BODY + 1), ..good.clone() },
+            NewNotification { timestamp_s: Some(u64::MAX), ..good.clone() },
+        ] {
+            assert!(bad.check().is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
     fn dismiss_and_clear_update_store() {
         let mut store = NotificationStore::default();
         let (n1, _) = store.post(sample("messages", "A", Category::Message, Priority::Normal));
@@ -475,6 +593,7 @@ mod tests {
             priority: Priority::High,
             timestamp_s: Some(1_700_000_123),
             private_on_lock: true,
+            ..Default::default()
         });
         store.save_atomic(&store_path).unwrap();
         store.write_snapshot_atomic(&state_path).unwrap();
@@ -493,5 +612,6 @@ mod tests {
         assert_eq!(snap.unread_total, 1);
         assert_eq!(snap.unread_by_app.get("messages"), Some(&1));
         assert!(snap.notifications[0].private_on_lock);
+        assert!(snap.notifications[0].title.is_empty() && snap.notifications[0].body.is_empty(), "never what it says");
     }
 }

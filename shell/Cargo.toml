@@ -24,6 +24,10 @@ azulejo = { workspace = true, features = ["testing"] }
 i-slint-backend-testing = "=1.19.1"
 tempfile.workspace = true
 
+# The real service, with a store of its own.
+[target.'cfg(unix)'.dev-dependencies]
+azulejo-notifications = { path = "../crates/notifications" }
+
 # Its program also stands in for the system's PIN check and tools.
 [[test]]
 name = "shell"

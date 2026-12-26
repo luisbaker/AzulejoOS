@@ -7,6 +7,7 @@ pub mod alarms;
 pub mod contacts;
 pub mod dates;
 pub mod lang;
+pub mod notifications;
 pub mod packages;
 pub mod paths;
 pub mod phone;

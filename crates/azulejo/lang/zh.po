@@ -249,3 +249,9 @@ msgstr "尚不确定信息是否已发送"
 
 msgid "It wasn't possible"
 msgstr "无法完成"
+
+msgid "Missed call"
+msgstr "未接来电"
+
+msgid "Private number"
+msgstr "私人号码"

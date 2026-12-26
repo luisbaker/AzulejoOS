@@ -249,3 +249,9 @@ msgstr "ليس من الواضح ما إذا تم إرسال الرسالة"
 
 msgid "It wasn't possible"
 msgstr "لم يكن ذلك ممكناً"
+
+msgid "Missed call"
+msgstr "مكالمة فائتة"
+
+msgid "Private number"
+msgstr "رقم خاص"

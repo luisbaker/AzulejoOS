@@ -249,3 +249,9 @@ msgstr "यह स्पष्ट नहीं है कि संदेश भ
 
 msgid "It wasn't possible"
 msgstr "यह संभव नहीं था"
+
+msgid "Missed call"
+msgstr "मिस्ड कॉल"
+
+msgid "Private number"
+msgstr "निजी नंबर"

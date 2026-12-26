@@ -249,3 +249,9 @@ msgstr "No está claro si el mensaje se envió"
 
 msgid "It wasn't possible"
 msgstr "No fue posible"
+
+msgid "Missed call"
+msgstr "Llamada perdida"
+
+msgid "Private number"
+msgstr "Número privado"

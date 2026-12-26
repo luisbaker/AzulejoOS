@@ -1,27 +1,37 @@
 // SPDX-License-Identifier: MIT
 //! The desktop's notifications (org.freedesktop.Notifications), so an app
-//! that sends one the usual way reaches the panel. Text only: no pictures,
-//! no buttons, and nothing in it is read as markup.
+//! that sends one the usual way reaches azulejo-notifyd, and so the panel.
+//! Text only: no pictures, no buttons, and nothing in it is read as markup.
 
-use std::{collections::HashMap, sync::atomic::{AtomicU32, Ordering}};
+use std::{collections::HashMap, sync::{atomic::{AtomicU32, Ordering}, Mutex}};
 
 use zbus::{blocking::{connection::Builder, Connection}, zvariant::OwnedValue};
 
 const NAME: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
 
+use azulejo::notifications::{Notification, Notifications, Priority};
+
 pub enum Event {
-    New { id: u32, app: String, app_id: String, title: String, text: String, tap: bool },
+    /// Whether its app wants to know of a tap.
+    New { id: u32, tap: bool },
     /// The app took it back.
     Gone(u32),
 }
 
-/// One notification can't fill the memory or the screen.
-fn short(text: &str, most: usize) -> String {
-    text.chars().filter(|c| !c.is_control() || *c == '\n').take(most).collect::<String>().trim().into()
+/// A name in one line, of at most as many bytes as the service takes.
+fn name(text: &str) -> String {
+    let mut s = String::new();
+    for c in text.chars().filter(|c| !c.is_control()) {
+        if s.len() + c.len_utf8() > 120 { break }
+        s.push(c);
+    }
+    s.trim().into()
 }
 
-struct Server { last: AtomicU32, say: Box<dyn Fn(Event) + Send + Sync> }
+/// How many are remembered, to be taken back.
+const MOST: u32 = 500;
+struct Server { last: AtomicU32, from: Mutex<HashMap<u32, String>>, say: Box<dyn Fn(Event) + Send + Sync> }
 
 #[zbus::interface(name = "org.freedesktop.Notifications")]
 impl Server {
@@ -30,13 +40,23 @@ impl Server {
         // Only an id that was given out can be replaced.
         let id = if replaces_id != 0 && replaces_id <= self.last.load(Ordering::Relaxed) { replaces_id } else { self.last.fetch_add(1, Ordering::Relaxed) + 1 };
         let app_id = hints.get("desktop-entry").and_then(|v| <&str>::try_from(v).ok()).unwrap_or("");
-        (self.say)(Event::New {
-            id, app: short(app_name, 60), app_id: short(app_id, 200), title: short(summary, 200), text: short(body, 1000),
-            tap: actions.iter().step_by(2).any(|a| a == "default"),
-        });
+        (self.say)(Event::New { id, tap: actions.iter().step_by(2).any(|a| a == "default") });
+        let (app, app_id) = (name(app_name), name(app_id));
+        let from = if !app_id.is_empty() { app_id } else if !app.is_empty() { app.clone() } else { crate::SYSTEM.into() };
+        let from = {
+            let mut all = self.from.lock().unwrap();
+            all.retain(|i, _| *i + MOST > id);
+            all.entry(id).or_insert(from).clone() // one that is replaced stays with the same app
+        };
+        let priority = match hints.get("urgency").and_then(|v| u8::try_from(v).ok()) { Some(0) => Priority::Low, Some(2) => Priority::Urgent, _ => Priority::Normal };
+        Notifications::named(&from, &app).post(Notification { tag: crate::news::bus_tag(id), title: summary.into(), text: body.into(), priority, ..Default::default() });
         id
     }
-    fn close_notification(&self, id: u32) { (self.say)(Event::Gone(id)) }
+    fn close_notification(&self, id: u32) {
+        let Some(from) = self.from.lock().unwrap().remove(&id) else { return };
+        Notifications::open(&from).dismiss(&crate::news::bus_tag(id));
+        (self.say)(Event::Gone(id))
+    }
     fn get_capabilities(&self) -> Vec<&'static str> { vec!["body", "persistence"] }
     fn get_server_information(&self) -> (&'static str, &'static str, &'static str, &'static str) { ("AzulejoOS", "AzulejoOS", env!("CARGO_PKG_VERSION"), "1.2") }
 }
@@ -49,7 +69,7 @@ impl Notices {
         Ok(Notices(Self::serve(Builder::session()?, say)?.name(NAME)?.build()?))
     }
     fn serve<'a>(b: Builder<'a>, say: impl Fn(Event) + Send + Sync + 'static) -> zbus::Result<Builder<'a>> {
-        b.serve_at(PATH, Server { last: AtomicU32::new(0), say: Box::new(say) })
+        b.serve_at(PATH, Server { last: AtomicU32::new(0), from: Default::default(), say: Box::new(say) })
     }
     fn tell(&self, signal: &'static str, body: impl serde::Serialize + zbus::zvariant::DynamicType + Send + 'static) {
         let bus = self.0.clone();

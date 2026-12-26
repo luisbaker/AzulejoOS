@@ -117,7 +117,7 @@ What nobody sees, and most of what separates an operating system from a set of a
 | **App life** | to do | Starting, pausing in the background, saving what was open, closing when memory runs out |
 | Work in the background | to do | Set times, "when there is Wi-Fi", "when charging", with a limit for each app |
 | Alarms and wake-ups | written | Clock, timers and Calendar's reminders use it, and apps through the SDK; waking the phone isn't proven |
-| Notifications | written | Kept after a restart. Groups, buttons and replies in them are missing |
+| Notifications | written | One place for the panel, the lock, the tiles, texts, missed calls and the SDK; kept after a restart. Buttons and replies in them are missing |
 | Push messages | to do | One connection for all apps instead of one each; an open protocol, such as UnifiedPush |
 | Accounts and passwords | to do | One place to sign in, a safe store for secrets, filling in passwords, passkeys |
 | Contacts, calendar, messages and call history | to do | One shared, private store for each, with import and sync (CardDAV, CalDAV) |

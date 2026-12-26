@@ -240,3 +240,40 @@ fn full_notification_lifecycle_subscribe_and_reboot_persistence() {
     );
     assert_eq!(empty_app["ok"], false);
 }
+
+#[test]
+fn tags_limits_private_files_and_a_broken_store() {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let dir: PathBuf = tmp.path().join("run");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("notifications.json"), "{\"next_id\": 4, \"notif").unwrap();
+    let _daemon = spawn_daemon(&dir, None, None);
+    assert!(dir.join("notifications.bad").exists(), "set aside, not lost");
+
+    let post = |tag: &str, title: &str| ask(&dir, json!({ "action": "post", "app_id": "org.example.a", "tag": tag, "title": title, "body": "a secret" }));
+    assert_eq!(post("one", "First")["ok"], true);
+    assert_eq!(post("one", "Second")["ok"], true);
+    assert_eq!(post("two", "Third")["ok"], true);
+    let state = ask(&dir, json!({ "action": "status" }))["result"].clone();
+    assert_eq!(state["unread_by_app"]["org.example.a"], 2);
+    assert_eq!(state["notifications"][1]["title"], "Second");
+
+    let public = fs::read_to_string(dir.join("state.json")).unwrap();
+    assert!(!public.contains("secret") && !public.contains("Second"), "{public}");
+    let mode = fs::metadata(dir.join("notifications.json")).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600, "what they say is for the service alone");
+
+    let gone = ask(&dir, json!({ "action": "dismiss", "app_id": "org.example.a", "tags": ["one", "none"] }));
+    assert_eq!(gone["result"]["count"], 1);
+    for bad in [
+        json!({ "action": "dismiss" }),
+        json!({ "action": "dismiss", "app_id": "org.example.a" }),
+        json!({ "action": "post", "app_id": "org.example.a", "title": "x".repeat(500) }),
+        json!({ "action": "post", "app_id": "org.example.a", "title": "x", "tag": "a\nb" }),
+        json!({ "action": "post", "app_id": "org.example.a", "title": "x", "category": "nonsense" }),
+    ] {
+        assert_eq!(ask(&dir, bad.clone())["ok"], false, "{bad}");
+    }
+    assert_eq!(read_state(&dir)["unread_total"], 1);
+}

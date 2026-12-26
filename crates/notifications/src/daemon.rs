@@ -73,6 +73,10 @@ enum Request {
     Subscribe,
     Post {
         app_id: String,
+        #[serde(default)]
+        app_name: String,
+        #[serde(default)]
+        tag: String,
         title: String,
         #[serde(default)]
         body: String,
@@ -85,8 +89,16 @@ enum Request {
         #[serde(default)]
         private_on_lock: bool,
     },
+    /// One by its `id`, several by their `ids`, or an app's own by its `tags`.
     Dismiss {
-        id: u64,
+        #[serde(default)]
+        id: Option<u64>,
+        #[serde(default)]
+        ids: Vec<u64>,
+        #[serde(default)]
+        app_id: Option<String>,
+        #[serde(default)]
+        tags: Vec<String>,
     },
     Clear {
         #[serde(default)]
@@ -192,6 +204,8 @@ fn handle_connection(mut stream: UnixStream, state: Arc<Mutex<SharedState>>) {
         }
         Request::Post {
             app_id,
+            app_name,
+            tag,
             title,
             body,
             category,
@@ -199,24 +213,24 @@ fn handle_connection(mut stream: UnixStream, state: Arc<Mutex<SharedState>>) {
             timestamp_s,
             private_on_lock,
         } => {
-            if app_id.trim().is_empty() || title.trim().is_empty() {
-                let _ = write_json_line(
-                    &mut stream,
-                    &err_reply("Notification app_id and title must not be empty"),
-                );
+            let new = NewNotification {
+                app_id,
+                app_name,
+                tag,
+                title,
+                body,
+                category,
+                priority,
+                timestamp_s,
+                private_on_lock,
+            };
+            if let Err(why) = new.check() {
+                let _ = write_json_line(&mut stream, &err_reply(why));
                 return;
             }
             let (notification, alert, hook) = {
                 let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
-                let (notification, alert) = guard.store.post(NewNotification {
-                    app_id,
-                    title,
-                    body,
-                    category,
-                    priority,
-                    timestamp_s,
-                    private_on_lock,
-                });
+                let (notification, alert) = guard.store.post(new);
                 if let Err(err) = guard.persist_and_broadcast() {
                     let _ = write_json_line(
                         &mut stream,
@@ -233,9 +247,18 @@ fn handle_connection(mut stream: UnixStream, state: Arc<Mutex<SharedState>>) {
             // Fire audio/haptic hook after responding so IPC latency stays minimal.
             hook.trigger(&notification, alert);
         }
-        Request::Dismiss { id } => {
+        Request::Dismiss { id, mut ids, app_id, tags } => {
+            if id.is_none() && ids.is_empty() && (app_id.is_none() || tags.is_empty()) {
+                let _ = write_json_line(&mut stream, &err_reply("Missing 'id', 'ids', or 'app_id' with 'tags'"));
+                return;
+            }
+            ids.extend(id);
             let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
-            let dismissed = guard.store.dismiss(id);
+            let mut gone = guard.store.dismiss_all(&ids);
+            if let Some(app) = &app_id {
+                gone += guard.store.dismiss_tags(app, &tags);
+            }
+            let dismissed = gone > 0;
             if dismissed {
                 if let Err(err) = guard.persist_and_broadcast() {
                     let _ = write_json_line(
@@ -247,7 +270,7 @@ fn handle_connection(mut stream: UnixStream, state: Arc<Mutex<SharedState>>) {
             }
             let _ = write_json_line(
                 &mut stream,
-                &ok_reply(json!({ "dismissed": dismissed, "id": id })),
+                &ok_reply(json!({ "dismissed": dismissed, "count": gone, "id": id })),
             );
         }
         Request::Clear { app_id } => {
@@ -317,7 +340,15 @@ fn prepare_runtime_dir(dir: &Path) -> io::Result<()> {
 /// Runs the notification daemon accept loop until an unrecoverable error occurs.
 pub fn run(config: DaemonConfig, hook: Arc<dyn AlertHook>) -> io::Result<()> {
     prepare_runtime_dir(&config.runtime_dir)?;
-    let store = NotificationStore::load_from_path(&config.store_path, config.cap)?;
+    let store = match NotificationStore::load_from_path(&config.store_path, config.cap) {
+        // A broken file must not keep the service from ever starting again.
+        Err(err) if err.kind() == io::ErrorKind::InvalidData => {
+            eprintln!("azulejo-notifyd: the kept notifications can't be read; starting with none");
+            fs::rename(&config.store_path, config.store_path.with_extension("bad"))?;
+            NotificationStore::new(config.cap)
+        }
+        store => store?,
+    };
     store.write_snapshot_atomic(&config.state_path())?;
 
     let socket_path = config.socket_path();

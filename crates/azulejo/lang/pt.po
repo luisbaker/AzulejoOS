@@ -327,3 +327,9 @@ msgstr "Não se sabe se a mensagem foi enviada"
 
 msgid "It wasn't possible"
 msgstr "Não foi possível"
+
+msgid "Missed call"
+msgstr "Chamada não atendida"
+
+msgid "Private number"
+msgstr "Número privado"

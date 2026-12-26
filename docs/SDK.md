@@ -157,6 +157,22 @@ alarms.set(vec![Alarm { id: "tea".into(), at, label: "Tea".into(), ..Default::de
 
 `set` gives all the app's alarms at once, 128 at most: one that is left out is gone. `cancel(id)` also ends one that rings. With `repeat` it comes back on some days of the week. The answers come from another thread. On a PC nothing rings.
 
+## Notifications
+
+On the panel, counted on the lock and on the app's tile, and kept after a restart. A tap opens the app.
+
+```rust
+use azulejo::notifications::{Kind, Notification, Notifications, Priority};
+let news = Notifications::open("org.example.tea");
+news.post(Notification { tag: "tea".into(), title: "Tea".into(), text: "It's ready".into(), ..Default::default() });
+news.post(Notification { tag: "tea".into(), title: "Tea".into(), text: "It's getting cold".into(), ..Default::default() });   // takes its place
+news.dismiss("tea");
+```
+
+`Kind` says what it is about; calls and alarms are told in quiet hours too. `Priority::Low` only goes on the panel, for example for how far something is. With `private`, the text is never on the lock. `clear()` takes all of the app's away. None of these waits: while the service isn't there, they are kept and sent later. On a PC they do nothing.
+
+An app that sets no text on its tile gets the newest notification there.
+
 ## Tests
 
 With the `testing` feature, `azulejo::testing` runs an app with no screen, touches it and takes pictures. See [`apps/notes/tests/app.rs`](../apps/notes/tests/app.rs).
@@ -169,7 +185,7 @@ cargo test -p azulejo-cli -- --ignored          # builds and packages a new app;
 
 ## Not there yet
 
-Background tasks, permissions, push notifications, signed packages and a store.
+Background tasks, permissions, push messages, buttons and replies in notifications, signed packages and a store.
 
 ## Built-in app identifiers
 

@@ -110,3 +110,21 @@ Defined in `crates/alarms/`. It keeps every alarm, timer and reminder, sets the 
 At most 128 for each owner and 512 in all. A repeating alarm that is more than an hour late isn't rung: the phone was off. `azulejo-power` lights the screen when one begins to ring, and keeps the phone awake for ten minutes at most if nobody answers.
 
 There is no sound yet: see [AUDIO.md](AUDIO.md).
+
+## 6. Notifications (`azulejo-notifyd`)
+
+Defined in `crates/notifications/`. The only place where notifications are kept, also after a restart (`/var/lib/azulejo/notifications.json`, for root alone). The panel, the lock's counts and the tiles show what it says.
+
+- **Socket:** `/run/azulejo-notifications/socket`, for root and the group `wheel` only.
+- **State:** `/run/azulejo-notifications/state.json`, for everybody: how many wait and from which app, never what they say.
+- **In an app:** `azulejo::notifications` ([SDK.md](SDK.md#notifications)). What programs send over the desktop's bus (`org.freedesktop.Notifications`) is handed to it by the start screen. So are texts and missed calls: the start screen follows the modem's service, so they come with Messages and Phone closed.
+
+| Action | Purpose |
+| --- | --- |
+| `status`, `subscribe` | `notifications` (the newest first), `unread_by_app`, `unread_total`, `quiet_hours` |
+| `post` | `app_id`, `title`, `body`, `tag`, `app_name`, `category` (`message`, `call`, `alarm`, `system`, `app`), `priority` (`low`, `normal`, `high`, `urgent`), `timestamp_s`, `private_on_lock`. The same `tag` of the same app takes the earlier one's place, with a new `id` |
+| `dismiss` | One `id`, several `ids`, or an app's `tags` |
+| `clear`, `mark-read` | All, or those of an `app_id` |
+| `set-quiet-hours` | Follows the owner's setting, which the start screen keeps |
+
+At most 50 for each app and 200 in all. In quiet hours only calls, alarms and what is urgent show as they come. Any program of the owner's session can still say that it is another app; that ends with the sandbox.

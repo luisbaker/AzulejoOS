@@ -2,6 +2,7 @@
 //! The start screen, with the lock over it.
 
 mod behind;
+mod news;
 #[cfg(target_os = "linux")]
 mod notices;
 mod ring;
@@ -14,6 +15,7 @@ use std::{cell::{Cell, RefCell}, collections::HashMap, fs, io::{self, Write}, pa
 
 use azulejo::{packages, paths, tr};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+use news::Held;
 use start::{Grid, Pinned, Size};
 
 slint::include_modules!();
@@ -243,10 +245,10 @@ fn rows(apps: &[Shown], search: &str) -> Vec<AppRow> {
     out
 }
 
-/// A notification on the panel.
-#[derive(Clone, PartialEq)]
-pub struct Held { pub id: u32, pub app: String, pub app_id: String, pub title: String, pub text: String, pub at: String, pub tap: bool }
-const MOST_HELD: usize = 50;
+/// Who sends what no app sends.
+const SYSTEM: &str = "system";
+/// The number the screen has for a notification; 0 is none.
+fn notice_of(id: u64) -> i32 { (id % i32::MAX as u64) as i32 + 1 }
 
 /// What the start screen holds, all on the window's own thread.
 struct Shell {
@@ -258,7 +260,7 @@ struct Shell {
     before: RefCell<Option<Vec<Pinned>>>,
     model: Rc<VecModel<TileData>>,
     running: RefCell<HashMap<String, Child>>,
-    held: RefCell<Vec<Held>>,
+    news: news::News,
     system: RefCell<system::State>,
     jobs: RefCell<Option<mpsc::Sender<system::Job>>>,
     /// The Wi-Fi network that is being joined.
@@ -270,6 +272,8 @@ struct Shell {
     rings: ring::Rings,
     /// The app that was opened last.
     last: RefCell<Option<String>>,
+    /// Keeps texts and missed calls, and tells of them, while their apps are closed.
+    _phone: Option<azulejo::Phone>,
     #[cfg(target_os = "linux")]
     notices: RefCell<Option<notices::Notices>>,
 }
@@ -329,14 +333,19 @@ impl Shell {
             if t.is_folder() {
                 let kids: Vec<&Shown> = t.children.iter().filter_map(|cid| apps.iter().find(|a| &a.id == cid)).collect();
                 if kids.is_empty() { return None }
-                let count = kids.iter().map(|k| k.count).sum::<i32>().clamp(0, 999);
+                let count = kids.iter().map(|k| k.count.max(self.news_of(k).0)).sum::<i32>().clamp(0, 999);
                 let name = if t.folder_name.is_empty() { tr("Folder") } else { t.folder_name.clone() };
                 Some((t.clone(), Shown {
                     id: t.app.clone(), name, icon: kids[0].icon.clone(), own: false, recent: false, count,
                     title: String::new(), body: String::new(), pictures: Vec::new(),
                 }))
             } else {
-                Some((t.clone(), apps.iter().find(|a| a.id == t.app)?.clone()))
+                let mut app = apps.iter().find(|a| a.id == t.app)?.clone();
+                let (count, last) = self.news_of(&app);
+                app.count = app.count.max(count.min(999));
+                // An app with nothing of its own to say shows the newest.
+                if let (true, Some(h)) = (app.title.is_empty() && app.pictures.is_empty(), last) { (app.title, app.body) = (h.title, h.text) }
+                Some((t.clone(), app))
             }
         }).collect()
     }
@@ -355,7 +364,7 @@ impl Shell {
             if let Some(idx) = there.iter().position(|(t, _)| t.app == open_id && t.is_folder()) {
                 let folder = &there[idx].0;
                 drawer_items = folder.children.iter().filter_map(|cid| apps.iter().find(|a| &a.id == cid)).map(|a| FolderItem {
-                    id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), count: a.count,
+                    id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), count: a.count.max(self.news_of(a).0),
                 }).collect();
                 let rows = ((drawer_items.len().max(1) + 3) / 4) as f32;
                 drawer_y = at[idx].y + at[idx].h + 8.;
@@ -572,9 +581,9 @@ impl Shell {
 
     /// The panel, and what waits on the lock: how many, never what.
     fn panel(&self) {
-        let (ui, apps, held, s) = (self.ui(), self.apps.borrow(), self.held.borrow(), self.system.borrow());
-        let app = |h: &Held| apps.iter().find(|a| a.id == h.app_id || a.name == h.app);
-        let name = |h: &Held| app(h).map_or(if h.app.is_empty() { tr("System") } else { h.app.clone() }, |a| a.name.clone());
+        let (ui, apps, held, s) = (self.ui(), self.apps.borrow(), self.news.held.borrow(), self.system.borrow());
+        let app = |h: &Held| apps.iter().find(|a| a.sent(h));
+        let name = |h: &Held| app(h).map_or_else(|| Self::stranger(h), |a| a.name.clone());
         let icon = |h: &Held| app(h).map(|a| a.icon.clone()).unwrap_or_default();
         // By app, the one with the newest first.
         let mut notices: Vec<Notice> = Vec::new();
@@ -582,7 +591,7 @@ impl Shell {
             let app: slint::SharedString = name(h).into();
             let after = notices.iter().rposition(|n| n.app == app);
             notices.insert(after.map_or(notices.len(), |i| i + 1), Notice {
-                id: h.id as i32, first: after.is_none(), app, icon: icon(h), title: h.title.as_str().into(), text: h.text.as_str().into(), at: h.at.as_str().into(),
+                id: notice_of(h.id), first: after.is_none(), app, icon: icon(h), title: h.title.as_str().into(), text: h.text.as_str().into(), at: h.at.as_str().into(),
             });
         }
         put(ui.get_notices(), notices, |n| ui.set_notices(n));
@@ -606,7 +615,7 @@ impl Shell {
         let detail = if show_preview {
             if let Some(h) = held.last() {
                 let body = if !h.title.is_empty() { h.title.as_str() } else { h.text.as_str() };
-                if body.is_empty() { name(h) } else { format!("{}: {body}", name(h)) }
+                if body.is_empty() || h.private { name(h) } else { format!("{}: {body}", name(h)) }
             } else if let Some(a) = apps.iter().find(|a| a.count > 0 && !a.title.is_empty()) {
                 format!("{}: {}", a.name, a.title)
             } else if bat.level >= 0 && bat.charging {
@@ -671,10 +680,7 @@ impl Shell {
             }
             "quiet" => {
                 drop(s);
-                let on = !self.ui().global::<Device>().get_quiet_hours();
-                self.ui().global::<Device>().set_quiet_hours(on);
-                self.setting("quietHours", on.into());
-                return self.panel();
+                return self.set_quiet(!self.ui().global::<Device>().get_quiet_hours());
             }
             "saver" => {
                 drop(s);
@@ -735,38 +741,6 @@ impl Shell {
         self.ui().global::<Theme>().set_light(on);
         self.setting("light", on.into());
         self.panel();
-    }
-
-    fn notice(&self, h: Held) {
-        let mut held = self.held.borrow_mut();
-        held.retain(|o| o.id != h.id);
-        if held.len() >= MOST_HELD { held.remove(0); }
-        let id = h.id as i32;
-        held.push(h);
-        drop(held);
-        self.panel();
-        let ui = self.ui();
-        if ui.get_locked() || ui.get_panel() || !ui.global::<Device>().get_show_banners() || ui.global::<Device>().get_quiet_hours() { return }
-        if let Some(mut n) = ui.get_notices().iter().find(|n| n.id == id) {
-            n.text = n.text.replace('\n', " ").into();
-            ui.set_banner(n)
-        }
-    }
-    fn dismiss(&self, id: Option<u32>, _by_user: bool) {
-        let gone: Vec<u32> = self.held.borrow().iter().map(|h| h.id).filter(|i| id.is_none_or(|id| id == *i)).collect();
-        self.held.borrow_mut().retain(|h| !gone.contains(&h.id));
-        if gone.contains(&(self.ui().get_banner().id as u32)) { self.ui().set_banner(Notice::default()) }
-        #[cfg(target_os = "linux")]
-        if let Some(n) = &*self.notices.borrow() { gone.iter().for_each(|i| n.closed(*i, _by_user)) }
-        self.panel();
-    }
-    fn open_notice(&self, id: u32) {
-        let Some(h) = self.held.borrow().iter().find(|h| h.id == id).cloned() else { return };
-        #[cfg(target_os = "linux")]
-        if let (true, Some(n)) = (h.tap, &*self.notices.borrow()) { n.tapped(id) }
-        self.dismiss(Some(id), true);
-        let app = self.apps.borrow().iter().find(|a| a.id == h.app_id || a.name == h.app).map(|a| a.id.clone());
-        if let Some(app) = app { self.open(&app) }
     }
 
     /// Text of another size, and the tiles that go with it.
@@ -892,9 +866,6 @@ fn flip(s: std::rc::Weak<Shell>, tick: usize) {
     });
 }
 
-/// Puts a notification on the panel, as the bus does.
-pub fn notify(ui: &MainWindow, h: Held) { with(ui, |s| s.notice(h)) }
-
 thread_local! { static SHELL: RefCell<Option<Rc<Shell>>> = const { RefCell::new(None) }; }
 /// For what comes from other threads: the shell belongs to the window's.
 fn with(_ui: &MainWindow, f: impl FnOnce(&Shell)) {
@@ -936,7 +907,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         before: Default::default(),
         model: Default::default(),
         running: Default::default(),
-        held: Default::default(),
+        news: Default::default(),
         system: Default::default(),
         jobs: Default::default(),
         joining: Default::default(),
@@ -946,6 +917,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         asking: Default::default(),
         rings: Default::default(),
         last: Default::default(),
+        _phone: (!azulejo::simulated()).then(|| azulejo::Phone::start(false)),
         #[cfg(target_os = "linux")]
         notices: Default::default(),
     });
@@ -963,8 +935,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let to = weak.clone();
             let n = notices::Notices::start(move |e| {
                 let _ = to.upgrade_in_event_loop(move |ui| with(&ui, |s| match e {
-                    notices::Event::New { id, app, app_id, title, text, tap } => s.notice(Held { id, app, app_id, title, text, tap, at: chrono::Local::now().format("%H:%M").to_string() }),
-                    notices::Event::Gone(id) => s.dismiss(Some(id), false),
+                    notices::Event::New { id, tap } => { if tap { s.news.taps.borrow_mut().insert(id); } else { s.news.taps.borrow_mut().remove(&id); } }
+                    notices::Event::Gone(id) => s.took_back(id),
                 }));
             });
             match n {
@@ -975,6 +947,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     }
 
     ring::follow(&ui);
+    news::follow(&ui);
 
     let every = |ms: u64, f: Box<dyn Fn(&Shell)>| {
         let (timer, weak) = (Timer::default(), Rc::downgrade(&s));
@@ -1046,9 +1019,9 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         }
         s.refresh()
     });
-    on!(on_open_notice, |s, id| s.open_notice(id as u32));
-    on!(on_dismiss, |s, id| s.dismiss(Some(id as u32), true));
-    on!(on_clear_notices, |s| s.dismiss(None, true));
+    on!(on_open_notice, |s, id| s.open_notice(id));
+    on!(on_dismiss, |s, id| s.dismiss(Some(id)));
+    on!(on_clear_notices, |s| s.dismiss(None));
     on!(on_toggle, |s, id| s.switch(&id));
     on!(on_lighten, |s, to| s.ask(system::Job::Light(to)));
     on!(on_erase, |s| { let mut p = s.ui().get_pin().to_string(); p.pop(); s.ui().set_pin(p.into()) });
@@ -1119,7 +1092,7 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
     on!(on_banners, |s, on| { s.ui().global::<Device>().set_show_banners(on); s.setting("showBanners", on.into()) });
     on!(on_lock_preview, |s, on| { s.ui().global::<Device>().set_show_lock_preview(on); s.setting("showLockPreview", on.into()); s.panel() });
     on!(on_hide_keys, |s, on| { s.ui().global::<Device>().set_hide_pin_keys(on); s.setting("hidePinKeys", on.into()) });
-    on!(on_quiet, |s, on| { s.ui().global::<Device>().set_quiet_hours(on); s.setting("quietHours", on.into()); s.panel() });
+    on!(on_quiet, |s, on| s.set_quiet(on));
     on!(on_saver, |s, on| { s.ui().global::<Device>().set_battery_saver(on); s.setting("batterySaver", on.into()); s.panel() });
     on!(on_auto_saver, |s, on| { s.ui().global::<Device>().set_auto_battery_saver(on); s.setting("autoBatterySaver", on.into()); s.panel() });
     on!(on_more, |s, on| { s.ui().global::<Device>().set_more_tiles(on); s.setting("moreTiles", on.into()); s.place() });

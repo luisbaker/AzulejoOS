@@ -249,3 +249,9 @@ msgstr "Tidak jelas apakah pesan terkirim"
 
 msgid "It wasn't possible"
 msgstr "Tidak memungkinkan"
+
+msgid "Missed call"
+msgstr "Panggilan tak terjawab"
+
+msgid "Private number"
+msgstr "Nomor pribadi"

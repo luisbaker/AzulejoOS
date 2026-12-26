@@ -20,7 +20,7 @@ use std::{
 
 use serde_json::{json, Value};
 
-use crate::{lang::tr, paths, service::{talk, NO_SERVICE}};
+use crate::{lang::tr, notifications::{Kind, Notification, Notifications}, paths, service::{talk, NO_SERVICE}};
 
 /// All emergency numbers refused here (matches azulejo-modemd).
 const EMERGENCY: [&str; 35] = [
@@ -417,6 +417,23 @@ fn open_write(data_dir: &Path) -> rusqlite::Result<rusqlite::Connection> {
     Ok(con)
 }
 
+/// All of `f` or nothing, with no other program in between.
+fn whole<T>(con: &rusqlite::Connection, f: impl FnOnce(&rusqlite::Connection) -> rusqlite::Result<T>) -> Option<T> {
+    con.execute_batch("BEGIN IMMEDIATE").ok()?;
+    match f(con).and_then(|v| con.execute_batch("COMMIT").map(|()| v)) {
+        Ok(v) => Some(v),
+        Err(_) => { let _ = con.execute_batch("ROLLBACK"); None }
+    }
+}
+
+const PHONE: &str = "azulejo.phone";
+const MESSAGES: &str = "azulejo.messages";
+fn text_tag(id: i64) -> String { format!("text/{id}") }
+fn missed_tag(id: i64) -> String { format!("missed/{id}") }
+fn ids(con: &rusqlite::Connection, query: &str, with: &[&dyn rusqlite::ToSql]) -> Vec<i64> {
+    con.prepare(query).and_then(|mut q| q.query_map(with, |r| r.get(0)).map(|rows| rows.filter_map(Result::ok).collect())).unwrap_or_default()
+}
+
 fn find_or_create_conversation(con: &rusqlite::Connection, number: &str, at: i64) -> rusqlite::Result<i64> {
     let mut q = con.prepare("SELECT id, number FROM conversations")?;
     let existing = q.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
@@ -528,7 +545,18 @@ impl Phone {
         if self.0.fake.is_some() {
             self.fake_end();
         } else {
-            self.0.seen_calls.lock().unwrap().entry(id.to_string()).or_default().declined = true;
+            let started = {
+                let mut seen = self.0.seen_calls.lock().unwrap();
+                let call = seen.entry(id.to_string()).or_default();
+                call.declined = true;
+                call.started_ms
+            };
+            // At once: another program that follows the calls would take it for a missed one.
+            let number = self.0.calls.lock().unwrap().calls.iter().find(|c| c.id == id && c.direction == "incoming").map(|c| c.number.clone());
+            if let (Some(number), Ok(con)) = (number, open_write(&self.0.data_dir)) {
+                let at = if started > 0 { started } else { now_ms() };
+                let _ = con.execute("INSERT OR IGNORE INTO calls (modem_id, number, incoming, outcome, started_at) VALUES (?, ?, 1, 'rejected', ?)", rusqlite::params![id, number, at]);
+            }
             self.ask_call(json!({ "action": "hangup", "id": id }), 15);
         }
     }
@@ -551,7 +579,9 @@ impl Phone {
         if self.0.fake.is_some() { return }
         if db_path(&self.0.data_dir).is_file() {
             if let Ok(con) = open_write(&self.0.data_dir) {
+                let missed = ids(&con, "SELECT id FROM calls WHERE seen = 0 AND outcome = 'missed'", &[]);
                 let _ = con.execute("UPDATE calls SET seen = 1 WHERE seen = 0", []);
+                Notifications::open(PHONE).dismiss_all(missed.into_iter().map(missed_tag));
             }
         }
     }
@@ -627,6 +657,8 @@ impl Phone {
             }
             None => {
                 if let Ok(con) = open_write(&self.0.data_dir) {
+                    let unread = ids(&con, "SELECT id FROM messages WHERE conversation_id = ? AND outgoing = 0 AND read = 0", &[&conversation]);
+                    Notifications::open(MESSAGES).dismiss_all(unread.into_iter().map(text_tag));
                     if con.execute("UPDATE messages SET read = 1 WHERE conversation_id = ? AND outgoing = 0 AND read = 0", [conversation]).unwrap_or(0) > 0 {
                         self.0.emit(Event::Data);
                     }
@@ -683,13 +715,14 @@ impl Phone {
         let req_id = request_id();
         let at = now_ms();
         if let Ok(con) = open_write(&self.0.data_dir) {
-            if let Ok(conv) = find_or_create_conversation(&con, &number, at) {
-                let _ = con.execute(
+            let kept = whole(&con, |con| {
+                let conv = find_or_create_conversation(con, &number, at)?;
+                con.execute(
                     "INSERT INTO messages (conversation_id, request_id, outgoing, body, at, state, read) VALUES (?, ?, 1, ?, ?, 'sending', 1)",
                     rusqlite::params![conv, req_id, text, at],
-                );
-                self.0.emit(Event::Data);
-            }
+                )
+            });
+            if kept.is_some() { self.0.emit(Event::Data) }
         }
         let inner = Arc::downgrade(&self.0);
         let _ = self.0.texts.send(Box::new(move || {
@@ -847,6 +880,7 @@ impl Inner {
                         rusqlite::params![id, number, incoming as i64, outcome, started_at],
                     ).unwrap_or(0) > 0 {
                         added = true;
+                        if outcome == "missed" { self.tell(PHONE, missed_tag(con.last_insert_rowid()), &number, tr("Missed call"), Kind::Call) }
                     }
                     to_delete.push(id);
                 }
@@ -868,6 +902,14 @@ impl Inner {
         if need_sms { self.ingest_sms() }
     }
 
+    /// A notification from somebody, by name when they are a contact.
+    fn tell(&self, app: &str, tag: String, number: &str, text: String, kind: Kind) {
+        let known = self.contacts.lock().unwrap().get_or_insert_with(|| read_contacts(&self.data_dir.join("contacts")))
+            .iter().find(|c| !number.is_empty() && same_number(&c.number, number)).map(|c| c.name.clone());
+        let title = known.unwrap_or_else(|| if number.is_empty() { tr("Private number") } else { number.into() });
+        Notifications::open(app).post(Notification { tag, title, text, kind, ..Default::default() });
+    }
+
     fn ingest_sms(&self) {
         let Ok(list) = talk(&self.modem_dir, &json!({ "action": "sms-list" }), 10) else { return };
         let Some(items) = list.as_array() else { return };
@@ -879,12 +921,19 @@ impl Inner {
             let text = item["text"].as_str().unwrap_or("");
             let at = item["timestamp"].as_str().map(parse_time_ms).unwrap_or_else(now_ms);
             if let Ok(con) = open_write(&self.data_dir) {
-                if let Ok(conv) = find_or_create_conversation(&con, number, at) {
-                    if con.execute(
+                // Only the program that kept it tells the owner, so it's told once.
+                let new = whole(&con, |con| {
+                    let conv = find_or_create_conversation(con, number, at)?;
+                    let n = con.execute(
                         "INSERT OR IGNORE INTO messages (conversation_id, modem_id, outgoing, body, at, state, read) VALUES (?, ?, 0, ?, ?, 'received', 0)",
                         rusqlite::params![conv, id, text, at],
-                    ).unwrap_or(0) > 0 {
+                    )?;
+                    Ok((n > 0).then(|| con.last_insert_rowid()))
+                });
+                if let Some(new) = new {
+                    if let Some(row) = new {
                         added = true;
+                        self.tell(MESSAGES, text_tag(row), number, text.to_string(), Kind::Message);
                     }
                     self.ingested_sms.lock().unwrap().insert(id.to_string());
                     to_delete.push(id.to_string());

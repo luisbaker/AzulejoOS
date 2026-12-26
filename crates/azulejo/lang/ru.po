@@ -249,3 +249,9 @@ msgstr "Неизвестно, было ли отправлено сообщен�
 
 msgid "It wasn't possible"
 msgstr "Не удалось выполнить"
+
+msgid "Missed call"
+msgstr "Пропущенный вызов"
+
+msgid "Private number"
+msgstr "Скрытый номер"
