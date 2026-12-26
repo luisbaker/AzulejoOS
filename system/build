@@ -2,21 +2,16 @@
 # SPDX-License-Identifier: MIT
 # Builds AzulejoOS's system image. Needs an ARM computer with root,
 # systemd-nspawn, gpg, lz4 and zstd: GitHub's do (.github/workflows/system.yml).
-#   system/build PROGRAMS PACKAGES OUT
+#   system/build PROGRAMS PACKAGES OUT KERNEL
 # PROGRAMS: the built Rust programs. PACKAGES: what system/package built.
+# KERNEL: the folder unpacked from our kernel workflow artifact.
 set -euo pipefail
 src=$(cd -- "$(dirname -- "$0")/.." && pwd)
-programs=$(realpath "$1") packages=$(realpath "$2") out=$(realpath -m "$3")
+programs=$(realpath "$1") packages=$(realpath "$2") out=$(realpath -m "$3") kernel=$(realpath "$4")
 mkdir -p "$out/work" && cd "$out/work"
-# The recovery's boot files start this kernel; the drivers must be its own.
-base=https://pkgs.omamobile.org/releases/cheetah/2026.11.24
-sums=ffbef68167efea549454e721224f0997e665ed6fafb33edc2480f776cd81e350
-mkdir -p images
-curl -sSfO "$base/SHA256SUMS"; echo "$sums  SHA256SUMS" | sha256sum -c
-curl -sSf -o images/boot.img "$base/images/boot.img"
-sha256sum -c --ignore-missing SHA256SUMS | grep -x 'images/boot.img: OK'
-size=$(od -An -tu4 -j8 -N4 images/boot.img | tr -d ' ')
-dd if=images/boot.img of=kernel.lz4 iflag=skip_bytes,count_bytes skip=4096 count="$size" bs=1M status=none
+(cd "$kernel" && sha256sum -c --quiet SHA256SUMS)
+size=$(od -An -tu4 -j8 -N4 "$kernel/images/boot.img" | tr -d ' ')
+dd if="$kernel/images/boot.img" of=kernel.lz4 iflag=skip_bytes,count_bytes skip=4096 count="$size" bs=1M status=none
 lz4 -dcq kernel.lz4 > kernel || true   # the padding after it is no lz4
 release=$(grep -aoE -m1 'Linux version [^ ]+' kernel | cut -d' ' -f3)
 echo "the phone's kernel: ${release:?not found in boot.img}"
