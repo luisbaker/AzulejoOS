@@ -93,7 +93,7 @@ fn wants(m: &Manifest) {
 }
 
 fn permissions(id: &str) -> Result<()> {
-    let Some((m, _)) = packages::outside(id) else { return bad(format!("not an installed app: {id}")) };
+    let Some((m, _)) = packages::sandboxed(id) else { return bad(format!("not a sandboxed app: {id}")) };
     let answers = Answers::load()?;
     for p in m.permissions() {
         println!("{}\t{}", p.key(), match answers.state(id, &m.permissions(), p) { State::Allowed => "on", State::Ask => "asks", _ => "off" });
@@ -103,7 +103,7 @@ fn permissions(id: &str) -> Result<()> {
 
 /// Through the service, so that it counts at once.
 fn permit(id: &str, what: &str, allow: bool) -> Result<()> {
-    let Some((m, _)) = packages::outside(id) else { return bad(format!("not an installed app: {id}")) };
+    let Some((m, _)) = packages::sandboxed(id) else { return bad(format!("not a sandboxed app: {id}")) };
     match Permission::from_key(what) {
         Some(p) if m.permissions().contains(&p) => {}
         _ => return bad(format!("{id} doesn't declare {what:?}")),

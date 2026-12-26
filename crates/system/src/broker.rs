@@ -45,7 +45,7 @@ pub fn ended(process: &OwnedFd, wait_ms: i64) -> bool {
 }
 
 fn state(app: &str, p: Permission) -> Result<State, String> {
-    let Some((m, _)) = packages::outside(app) else { return no("The app isn't installed") };
+    let Some((m, _)) = packages::sandboxed(app) else { return no("The app isn't installed") };
     // Answers that can't be read allow nothing.
     let answers = Answers::load().map_err(|_| "The owner's answers can't be read".to_string())?;
     Ok(answers.state(app, &m.permissions(), p))
@@ -95,14 +95,14 @@ impl Broker {
         Ok(answer == State::Allowed)
     }
 
-    /// Lets an installed app start: what its sandbox may have, and its socket.
+    /// Lets a sandboxed app start: what its sandbox may have, and its socket.
     pub fn start(&self, app: &str, process: OwnedFd) -> Result<Started, String> {
-        let Some((m, _)) = packages::outside(app) else { return no("The app isn't installed") };
+        let Some((m, _)) = packages::sandboxed(app) else { return no("The app isn't installed") };
         for p in m.permissions().into_iter().filter(|p| p.sensitive() && p.at_start()) { self.may(app, p, None)?; }
         let failed = |e: io::Error| format!("The app can't be given a place: {e}");
         // Held until the run is known, so that nothing is taken back in between.
         let mut now = self.now();
-        let Some((m, folder)) = packages::outside(app) else { return no("The app isn't installed") };
+        let Some((m, folder)) = packages::sandboxed(app) else { return no("The app isn't installed") };
         let answers = Answers::load().map_err(|_| "The owner's answers can't be read".to_string())?;
         let allowed: serde_json::Map<_, _> = Permission::ALL.into_iter().filter(|p| p.at_start())
             .map(|p| (p.key().to_string(), (answers.state(app, &m.permissions(), p) == State::Allowed).into())).collect();
@@ -143,7 +143,7 @@ impl Broker {
     /// What the owner's own programs ask. `start` and `questions` keep the
     /// connection, and are handled where that is.
     pub fn owner(&self, r: &Owner) -> Value {
-        let known = |app: &Option<String>| app.as_deref().filter(|a| packages::outside(a).is_some()).map(String::from).ok_or("The app isn't installed".to_string());
+        let known = |app: &Option<String>| app.as_deref().filter(|a| packages::sandboxed(a).is_some()).map(String::from).ok_or("The app isn't installed".to_string());
         let done = match (r.action.as_str(), r) {
             ("set", Owner { app, permission: Some(p), allow: Some(allow), id: None, .. }) => known(app).and_then(|app| match Permission::from_key(p) {
                 Some(p) => self.set(&mut self.now(), &app, p, *allow),

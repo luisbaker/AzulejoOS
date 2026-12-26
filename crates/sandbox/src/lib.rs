@@ -178,6 +178,41 @@ mod tests {
     }
 
     #[test]
+    fn browser_sandbox_arguments() {
+        let t = tempfile::tempdir().unwrap();
+        for d in ["root/etc/ssl", "root/etc/fonts", "root/usr/lib/firmware", "Documents", "Pictures"] {
+            fs::create_dir_all(t.path().join(d)).unwrap();
+        }
+        fs::write(t.path().join("root/etc/resolv.conf"), "nameserver 1.1.1.1\n").unwrap();
+        let s = Start {
+            id: "azulejo.browser".into(),
+            folder: "/usr/lib/azulejo/apps/browser".into(),
+            exec: "azulejo-browser".into(),
+            data: "/h/data/azulejo.browser".into(),
+            home: t.path().into(),
+            run: "/r/9".into(),
+            allowed: Allowed { internet: true, ..Default::default() },
+        };
+        let made = Made { look: 10, people: 11, groups: 12, filters: vec![13, 14], alive: 15 };
+        let host = Host { root: t.path().join("root") };
+        let cmd = arguments(&s, &host, &made, &[], Some("https://example.com"))
+            .iter().map(|a| a.to_string_lossy().replace('\\', "/")).collect::<Vec<_>>().join(" ");
+        for has in [
+            "--unshare-user --disable-userns",
+            "--ro-bind /usr/lib/azulejo/apps/browser /app",
+            "--bind /h/data/azulejo.browser /home/app/.local/share/azulejo/data/azulejo.browser",
+            "--ro-bind /etc/resolv.conf /etc/resolv.conf",
+            "--setenv AZULEJO_SANDBOX 1",
+            "-- /app/bin/azulejo-browser https://example.com",
+        ] {
+            assert!(cmd.contains(has), "{has} in {cmd}");
+        }
+        for not in ["--unshare-net", "azulejo-system/owner", "Documents", "Pictures"] {
+            assert!(!cmd.contains(not), "{not} in {cmd}");
+        }
+    }
+
+    #[test]
     fn names() {
         assert!(plain("org.example.a_b") && plain("a-b"));
         for n in ["", "..", ".a", "a/b", "a b", "a\0"] { assert!(!plain(n), "{n:?}") }

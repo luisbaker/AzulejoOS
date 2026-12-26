@@ -128,6 +128,9 @@ pub fn manifest(folder: &Path) -> Result<Manifest> {
 /// what a built-in app stored, and take its place.
 fn reserved(id: &str) -> bool { id == "azulejo" || id.starts_with("azulejo.") }
 
+/// Built-in apps that run inside `azulejo-sandbox`.
+const SANDBOXED_BUILT_INS: &[&str] = &["azulejo.browser"];
+
 /// Whether the app in this folder came with the system. Every other one runs
 /// in the sandbox, or not at all.
 pub fn built_in(folder: &Path) -> bool { folder.starts_with(paths::system_apps()) && !folder.starts_with(paths::apps()) }
@@ -135,10 +138,14 @@ pub fn built_in(folder: &Path) -> bool { folder.starts_with(paths::system_apps()
 /// How `azulejo-sandbox` ends when it started nothing.
 pub const NOT_STARTED: i32 = 70;
 
-/// How an app is started: a built-in one by itself, any other by
-/// `azulejo-sandbox`, which starts nothing when it can't close the app in.
+/// How an app is started: a built-in one by itself (unless it runs in the
+/// sandbox), any other by `azulejo-sandbox`, which starts nothing when it can't
+/// close the app in.
 pub fn command(id: &str, m: &Manifest, folder: &Path) -> std::process::Command {
-    if built_in(folder) { return std::process::Command::new(folder.join("bin").join(&m.exec)) }
+    let id = canonical_id(id);
+    if built_in(folder) && !SANDBOXED_BUILT_INS.contains(&id) {
+        return std::process::Command::new(folder.join("bin").join(&m.exec))
+    }
     let mut c = std::process::Command::new("azulejo-sandbox");
     c.arg(id);
     c
@@ -149,6 +156,20 @@ pub fn outside(id: &str) -> Option<(Manifest, PathBuf)> {
     if !valid_id(id) || reserved(id) { return None }
     let dir = paths::apps().join(id);
     manifest(&dir).ok().filter(|m| m.id == id).map(|m| (m, dir))
+}
+
+/// An app that runs inside `azulejo-sandbox`: any app the owner installed, or a
+/// built-in app that is sandboxed. Built-in IDs are loaded only from the system
+/// apps folder so an installed app can never take their place.
+pub fn sandboxed(id: &str) -> Option<(Manifest, PathBuf)> {
+    let id = canonical_id(id);
+    if !valid_id(id) { return None }
+    if SANDBOXED_BUILT_INS.contains(&id) {
+        return fs::read_dir(paths::system_apps()).into_iter().flatten().flatten()
+            .map(|d| d.path())
+            .find_map(|dir| manifest(&dir).ok().filter(|m| m.id == id).map(|m| (m, dir)));
+    }
+    outside(id)
 }
 
 /// Makes a signed package from an app folder and its built program.
