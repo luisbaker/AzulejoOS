@@ -1,0 +1,21 @@
+[package]
+name = "azulejo-alarms"
+description = "AzulejoOS's RTC wake alarm scheduler for Clock alarms and Calendar reminders"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "azulejo-alarmd"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = { workspace = true }

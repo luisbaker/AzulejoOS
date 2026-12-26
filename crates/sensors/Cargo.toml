@@ -1,0 +1,21 @@
+[package]
+name = "azulejo-sensors"
+description = "AzulejoOS's sensors and haptics service: proximity, auto-brightness, orientation and vibration"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "azulejo-sensord"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = { workspace = true }
