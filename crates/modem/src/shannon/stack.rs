@@ -41,6 +41,10 @@ struct Pending { id: u16, asked: Vec<u8>, token: u32, until: Duration }
 
 /// How long an answer may take; the slow ones wait for the network, and
 /// nothing else waits for them.
+/// 5, 15, 45 and 135 seconds after a refusal, then no more.
+const NR_AGAIN: Duration = Duration::from_secs(5);
+const NR_TRIES: u32 = 4;
+
 fn limit(id: u16) -> Duration { Duration::from_secs(match id { sit::IMS_TEXT => 90, sit::DATA_START => 45, sit::NR_MODE => 30, _ => 10 }) }
 fn slow(id: u16) -> bool { matches!(id, sit::IMS_TEXT | sit::DATA_START | sit::NR_MODE) }
 
@@ -69,6 +73,10 @@ pub struct Stack {
     /// Whether 5G was asked for, and whether the modem knows what it can do
     /// there: without that no data comes through.
     nr_on: bool,
+    /// Only one SIM has 5G: after a change the other may still hold it, and
+    /// this one is refused for a while. When to ask again, and how often it was.
+    nr_wait: Option<Duration>,
+    nr_tries: u32,
     /// Whether the 4G cell says it offers 5G beside it.
     nr_offered: bool,
     /// Megahertz of 5G in use now, beside 4G.
@@ -98,7 +106,7 @@ impl Stack {
     pub fn new(token: u32, wanted: Wanted) -> Stack {
         let mut stack = Stack {
             wanted, now: Duration::ZERO, token, todo: VecDeque::new(), sent: vec![], power_asked: None, power_again: None,
-            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false, nr_on: false, nr_offered: false, nr_width: 0, files_given: Arc::default(),
+            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false, nr_on: false, nr_wait: None, nr_tries: 0, nr_offered: false, nr_width: 0, files_given: Arc::default(),
             internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, pin_app: vec![], records: (0, 0, 0),
             servers: vec![], names: vec![], dial: None, text: None, line: Line::default(), heard: vec![], log: vec![],
         };
@@ -154,6 +162,11 @@ impl Stack {
     pub fn want(&mut self, wanted: Wanted) {
         if wanted == self.wanted { return }
         let was_radio = self.wanted.radio;
+        if wanted.data != self.wanted.data || wanted.radio != was_radio {
+            (self.nr_on, self.nr_wait, self.nr_tries) = (false, None, 0);
+            // Given up at once, for the SIM that takes the internet over.
+            if !wanted.data && self.access.is_some() { self.ask(sit::NR_MODE, vec![NR_OFF]) }
+        }
         self.wanted = wanted;
         if !wanted.radio {
             self.power_again = None;
@@ -215,7 +228,8 @@ impl Stack {
             self.failed(id, &asked, Sent::Unknown);
         }
         // The files come a little after the start.
-        if !self.nr_on && self.profile_until.is_none() && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
+        if self.nr_wait.is_some_and(|at| now >= at) { self.nr_wait = None }
+        if !self.nr_on && self.nr_wait.is_none() && self.nr_tries < NR_TRIES && self.profile_until.is_none() && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
         if self.profile_until.is_some_and(|at| now >= at) { self.profile_used() }
         if self.power_again.is_some_and(|at| now >= at) {
             self.power_asked = None;
@@ -268,6 +282,11 @@ impl Stack {
             sit::NR_MODE if self.line.radio != Some(true) || self.profile_until.is_some() || !self.line.packet.reach.on_network() => {
                 self.nr_on = false;
                 self.nr_again = true;
+            }
+            sit::NR_MODE if asked == [NR_ON] && self.wanted.data => {
+                self.nr_on = false;
+                self.nr_wait = Some(self.now + NR_AGAIN * 3u32.pow(self.nr_tries));
+                self.nr_tries += 1;
             }
             sit::DATA_START if asked[0] == INTERNET => self.internet_failed(),
             sit::DATA_START | sit::SIM_FILE | sit::IMS_JOIN => self.ims_failed(),
@@ -910,10 +929,21 @@ mod tests {
         assert_eq!(nr(refused), [3]);
         event(&mut s, sit::NETWORK_CHANGED, &[]);
         assert_eq!(nr(reply(&mut s, 1, "", &|id, _| (id == sit::NR_MODE).then(|| (2, vec![])))), [3]);
-        for second in 1..20 {
+        // The other SIM may still hold it: a few times more, further and further apart.
+        let mut when = vec![];
+        for second in 1..600 {
             s.tick(Duration::from_secs(second));
-            assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty(), "never in a loop");
+            if !nr(reply(&mut s, 1, "", &|id, _| (id == sit::NR_MODE).then(|| (2, vec![])))).is_empty() { when.push(second) }
         }
+        assert_eq!(when, [5, 20, 65], "never in a loop");
+        // The internet goes to the other SIM, and comes back.
+        s.want(Wanted { data: false, ..ALL });
+        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [0]);
+        s.want(ALL);
+        s.tick(Duration::from_secs(601));
+        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
+        s.tick(Duration::from_secs(700));
+        assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty());
         // Late PIN with a carrier's profile: off, rest, on, then 5G.
         let mut s = Stack::new(0, ALL).choosing(|imsi| imsi.starts_with("20801").then_some([7; 20]), given);
         let mut locked = sim(2);
