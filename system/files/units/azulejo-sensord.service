@@ -6,8 +6,33 @@ StartLimitIntervalSec=0
 
 [Service]
 ExecStart=/usr/bin/azulejo-sensord
+SupplementaryGroups=wheel
+RuntimeDirectory=azulejo-sensors
+RuntimeDirectoryMode=0755
 Restart=on-failure
 RestartSec=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Writes discovered /sys/class/backlight/* and /sys/class/leds/* nodes.
+ProtectKernelTunables=no
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=64M
 
 [Install]
 WantedBy=multi-user.target
