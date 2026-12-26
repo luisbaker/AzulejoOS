@@ -65,8 +65,9 @@ After=azulejo-firstboot.service
 Type=oneshot
 TimeoutStartSec=420
 # The container covers parts of /proc, and then the kernel gives no sandbox a
-# new one unless a whole one is somewhere. A phone's is whole.
-ExecStartPre=/bin/bash -c 'mkdir /run/whole-proc && mount -t proc proc /run/whole-proc'
+# new one unless a whole one is somewhere; it also makes /proc/sys read only.
+# A phone has it whole.
+ExecStartPre=/bin/bash -c 'mkdir /run/whole-proc && mount -t proc proc /run/whole-proc && mount -o bind,remount,rw /proc/sys'
 ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test && mv /usr/bin/bwrap /usr/bin/no-bwrap && runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test-apps no-bwrap >> /shots/apps.txt 2>&1 && touch /shots/passed-apps'
 ExecStopPost=/bin/bash -c 'journalctl -b --no-pager > /shots/journal.txt; systemctl --failed --no-pager > /shots/failed.txt; systemctl poweroff --no-block'
 EOF
@@ -77,6 +78,7 @@ sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 timeout 540 systemd-nspawn -q --system-call-filter="@sandbox" -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
 cat "$out/shots/failed.txt" || true
 grep -E "azulejo|labwc|squeekboard|azulejo-power" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
+grep -E "azulejo-session\[" "$out/shots/journal.txt" | tail -n 40 || true
 cat "$out/shots/apps.txt" || true
 [[ -e $out/shots/passed-apps ]] || { echo "::error::installed apps: see apps.txt above"; exit 1; }
 [[ -e $out/shots/passed ]] || { echo "::error::the system didn't get to the start screen and an app"; exit 1; }
