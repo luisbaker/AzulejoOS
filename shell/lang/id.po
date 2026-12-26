@@ -940,8 +940,8 @@ msgstr "Izin tidak dapat diubah"
 msgid "Nothing allowed"
 msgstr "Tidak ada yang diizinkan"
 
-msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
-msgstr "Aplikasi yang kamu pasang bertanya sebelum memakai milikmu. Internet dan notifikasi langsung didapatnya, sampai kamu mematikannya di sini. Aplikasi bawaan ponsel tidak dibatasi."
+msgid "Review or change permissions for the apps listed here."
+msgstr "Lihat atau ubah izin aplikasi yang tercantum di sini."
 
 msgid "This app asks for nothing."
 msgstr "Aplikasi ini tidak meminta apa pun."

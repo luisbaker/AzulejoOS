@@ -651,7 +651,7 @@ export component Settings inherits Rectangle {
         }
         if root.place == "permissions": Scroll {
             Fact { name: @tr("Installed apps"); value: Device.app-count + ""; }
-            Note { text: @tr("An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."); }
+            Note { text: @tr("Review or change permissions for the apps listed here."); }
             for a in Device.limited: Row { icon: a.icon; name: a.name; about: a.about; tapped => { Device.open-limits(a); root.go("limits"); } }
         }
         if root.place == "limits": Scroll {

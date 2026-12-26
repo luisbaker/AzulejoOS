@@ -940,8 +940,8 @@ msgstr "无法更改权限"
 msgid "Nothing allowed"
 msgstr "未允许任何权限"
 
-msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
-msgstr "你安装的应用在使用你的内容之前会先询问。它会立即获得互联网和通知权限，直到你在这里关闭。手机自带的应用不受限制。"
+msgid "Review or change permissions for the apps listed here."
+msgstr "查看或更改此列表中应用的权限。"
 
 msgid "This app asks for nothing."
 msgstr "此应用不请求任何权限。"

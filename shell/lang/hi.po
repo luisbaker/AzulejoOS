@@ -943,8 +943,8 @@ msgstr "अनुमति नहीं बदली जा सकी"
 msgid "Nothing allowed"
 msgstr "कुछ भी अनुमत नहीं"
 
-msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
-msgstr "आपका इंस्टॉल किया ऐप आपकी चीज़ें इस्तेमाल करने से पहले पूछता है। इंटरनेट और सूचनाएँ उसे तुरंत मिलती हैं, जब तक आप उन्हें यहाँ बंद न करें। फ़ोन के साथ आए ऐप सीमित नहीं हैं।"
+msgid "Review or change permissions for the apps listed here."
+msgstr "यहाँ सूचीबद्ध ऐप्स की अनुमतियाँ देखें या बदलें।"
 
 msgid "This app asks for nothing."
 msgstr "यह ऐप कुछ नहीं माँगता।"

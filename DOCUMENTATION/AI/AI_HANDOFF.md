@@ -1,8 +1,12 @@
 # AI Handoff — AzulejoOS
 
-## Recorder capture errors
+## Current implementation handoff
 
-Branch `fix/recorder-capture` started from `2deb737` for `TSK-001`. The app reports capture startup and unexpected exit errors and rejects empty capture output. Silent WAV output is limited to simulation. Real microphone pause and graceful WAV finalization still need implementation and Linux verification.
+The [agent work board](AGENT_STATUS.md) tracks merged work for recorder capture, shell restart, the built-in browser sandbox, systemd hardening, Maps, brightness, and idle wakeups. The [backlog](../TASKS/BACKLOG.md) tracks remaining acceptance criteria, including a real-device microphone check.
+
+The [system run at `ee0ee90`](https://github.com/luisbaker/AzulejoOS/actions/runs/51989134326) built and booted the image. Its shell test still expected only the installed test app on the App permissions page. The sandboxed built-in Browser also belongs on that page.
+
+## Initial audit handoff
 
 - **Date:** 2026-12-26
 - **Branch / Worktree:** `audit-docs` (branched from `d99d782`; `origin/main` is at `e27aae1`)

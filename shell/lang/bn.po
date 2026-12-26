@@ -943,8 +943,8 @@ msgstr "অনুমতি বদলানো যায়নি"
 msgid "Nothing allowed"
 msgstr "কিছুই অনুমোদিত নয়"
 
-msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
-msgstr "আপনার ইনস্টল করা অ্যাপ আপনার জিনিস ব্যবহারের আগে জিজ্ঞেস করে। ইন্টারনেট ও বিজ্ঞপ্তি সে সঙ্গে সঙ্গেই পায়, যতক্ষণ না আপনি এখানে বন্ধ করেন। ফোনের সঙ্গে আসা অ্যাপগুলো সীমিত নয়।"
+msgid "Review or change permissions for the apps listed here."
+msgstr "এখানে তালিকাভুক্ত অ্যাপগুলোর অনুমতি দেখুন বা পরিবর্তন করুন।"
 
 msgid "This app asks for nothing."
 msgstr "এই অ্যাপ কিছুই চায় না।"

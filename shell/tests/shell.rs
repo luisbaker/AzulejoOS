@@ -752,7 +752,21 @@ fn asks(p: &Phone, broker: &Broker) {
     p.wait(100);
 
     p.settings(&["Privacy & security", "App permissions"]);
-    assert_eq!(ui.global::<Device>().get_limited().iter().map(|a| a.about.to_string()).collect::<Vec<_>>(), ["Internet"], "only what was installed");
+    let mut limited: Vec<_> = ui
+        .global::<Device>()
+        .get_limited()
+        .iter()
+        .map(|app| (app.id.to_string(), app.about.to_string()))
+        .collect();
+    limited.sort_unstable();
+    assert_eq!(
+        limited,
+        [
+            ("azulejo.browser".to_owned(), "Internet".to_owned()),
+            ("org.example.agua".to_owned(), "Internet".to_owned()),
+        ],
+        "only sandboxed apps"
+    );
     p.row("Água");
     p.until("its page", || p.shows("org.example.agua"));
     p.shot("en-16-permissions");
@@ -1106,7 +1120,7 @@ fn pages(p: &Phone, home: &Path) {
         ("Time & language", &[("Date & time", "Time zone"), ("Language", "Português")]),
         ("Ease of access", &[("Text size", "100%"), ("High contrast", "High contrast"), ("Less motion", "Less motion")]),
         ("Update & security", &[("Phone update", "Version, AzulejoOS 0.2"), ("Restart and turn off", "restart")]),
-        ("Privacy & security", &[("Lock PIN", "Hide pressed PIN keys"), ("App permissions", "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited.")]),
+        ("Privacy & security", &[("Lock PIN", "Hide pressed PIN keys"), ("App permissions", "Review or change permissions for the apps listed here.")]),
     ];
     for (i, (category, inside)) in all.iter().enumerate() {
         p.row(category);

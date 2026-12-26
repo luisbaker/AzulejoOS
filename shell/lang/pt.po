@@ -943,8 +943,8 @@ msgstr "Não foi possível mudar a permissão"
 msgid "Nothing allowed"
 msgstr "Nada permitido"
 
-msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
-msgstr "Uma aplicação que instalas pergunta antes de usar as tuas coisas. A internet e as notificações tem-nas logo, até as desligares aqui. As aplicações que vieram com o telemóvel não têm limites."
+msgid "Review or change permissions for the apps listed here."
+msgstr "Consulta ou altera as permissões das aplicações nesta lista."
 
 msgid "This app asks for nothing."
 msgstr "Esta aplicação não pede nada."

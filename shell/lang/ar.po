@@ -955,8 +955,8 @@ msgstr "تعذر تغيير الإذن"
 msgid "Nothing allowed"
 msgstr "لا شيء مسموح"
 
-msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
-msgstr "التطبيق الذي تثبته يسأل قبل أن يستخدم أشياءك. يحصل على الإنترنت والإشعارات فورًا إلى أن توقفها هنا. التطبيقات التي جاءت مع الهاتف ليست مقيدة."
+msgid "Review or change permissions for the apps listed here."
+msgstr "راجع أذونات التطبيقات المدرجة هنا أو غيّرها."
 
 msgid "This app asks for nothing."
 msgstr "هذا التطبيق لا يطلب شيئًا."
