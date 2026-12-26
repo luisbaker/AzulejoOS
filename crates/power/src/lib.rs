@@ -4,6 +4,7 @@
 
 #[cfg(target_os = "linux")]
 pub mod phone;
+pub mod thermal;
 
 use std::time::Duration;
 

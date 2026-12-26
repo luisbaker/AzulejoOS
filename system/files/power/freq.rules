@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Let the session's power service cap GPU and CPU frequencies when hot or dark.
+# Never touch power/control on the GPU (20-omamobile-gpu-always-on.rules keeps it "on").
+ACTION=="add|change", SUBSYSTEM=="devfreq", TEST=="max_freq", RUN+="/usr/bin/chgrp video /sys%p/max_freq", RUN+="/usr/bin/chmod g+w /sys%p/max_freq"
+ACTION=="add|change", SUBSYSTEM=="cpu", TEST=="cpufreq/scaling_max_freq", RUN+="/usr/bin/chgrp video /sys%p/cpufreq/scaling_max_freq", RUN+="/usr/bin/chmod g+w /sys%p/cpufreq/scaling_max_freq"
