@@ -1,0 +1,16 @@
+{
+  "name": "AzulejoOS",
+  "short_name": "AzulejoOS",
+  "description": "An open-source Linux mobile operating system with live tiles, written in Rust and Slint.",
+  "start_url": "/AzulejoOS/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#0072CE",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

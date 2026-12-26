@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://luisbaker.github.io/AzulejoOS/sitemap.xml
