@@ -10,6 +10,7 @@ pub mod paths;
 pub mod phone;
 #[cfg(feature = "pictures")]
 pub mod pictures;
+pub mod system;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod tile;
