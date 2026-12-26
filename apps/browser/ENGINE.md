@@ -1,31 +1,34 @@
-# Browser Engine Architecture
+# How the browser draws pages
 
-`azulejo-browser` separates the shell-native Slint UI and tab/history state from
-page fetching and rendering through the `WebEngine` trait in `src/html.rs`.
+The app (`azulejo-browser`) has the address bar, tabs, favourites, reading list
+and history. The pages are drawn by another program, `azulejo-web`
+(`crates/web`), which loads the system's web engine, WPE WebKit: scripts,
+styles, video, forms, sign-ins.
 
-## Current backends
+```
+azulejo-browser ──lines of JSON──▶ azulejo-web ──▶ WebKit's own programs
+      ▲                                │             (page, network, graphics)
+      └──── pictures, in shared memory ┘
+```
 
-- **`CurlEngine`**: fetches HTTPS/HTTP pages via `curl` with strict TLS
-  certificate verification, a 15-second timeout, and a 2 MiB size cap, then
-  renders the document through the pure-Rust HTML-to-blocks parser (`parse_html`).
-  This keeps build times small and works cleanly on both x86_64 and ARM64 with
-  zero heavy C/C++ browser runtime dependencies.
-- **`MockEngine`**: deterministic in-memory engine used by unit tests and
-  headless Slint UI tests.
+- **Two programs.** A page that breaks the engine doesn't take the browser with
+  it, and all of the engine's memory goes when the browser closes.
+- **What they say** is in `crates/web/src/lib.rs`: `Ask` one way, `Tell` the
+  other. A page's picture is copied to one of two places in memory; the engine
+  writes there again once the app has taken it.
+- **Fingers and keyboard.** The app sends each touch, and the engine decides
+  what is a tap or a scroll. When something to write in gets the focus, the
+  engine says so and the app opens our keyboard, if a finger just asked for it.
+- **Private tabs** have a session in memory, shared by them alone and gone with
+  the last of them. The others keep cookies in the app's own folder;
+  "Clear browsing data" empties it.
+- **Certificates** are the engine's strict check: a site that fails it isn't
+  opened, and there is no way past.
+- **Loaded while running.** Nothing links with WebKit when we build. Where it
+  isn't installed, the browser reads pages as text (`CurlEngine` in
+  `src/html.rs`), as reader mode does everywhere.
 
-## Plugging in Servo or Gecko later
+## Not yet
 
-Both Servo (pure-Rust layout/WebRender engine) and Gecko (open-source
-layout/JS engine) can be integrated behind the same `WebEngine` boundary
-without rewriting the bottom address bar, tab switcher, private mode, or Hub
-(favourites, reading list, history):
-
-1. **Content & navigation**: implement `WebEngine` for an embedded Servo
-   webview or a Gecko session process, forwarding navigation requests,
-   redirects, TLS security state, and load errors into `BrowserState`.
-2. **Surface compositing**: present the engine's RGBA texture or Wayland
-   subsurface in the page viewport slot above the bottom address bar while
-   keeping the Reader-mode block view as a lightweight fallback.
-3. **Process isolation**: run the full JS/CSS engine in a sandboxed content
-   process brokered by `azulejo-system`, with private tabs using an ephemeral
-   in-memory profile directory that is discarded on tab close.
+Zoom with two fingers, choosing files to send, a page's dialogs and
+permissions (camera, position), and pictures handed over without a copy.

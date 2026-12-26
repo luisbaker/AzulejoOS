@@ -138,6 +138,10 @@ pub struct Tab {
     pub error: Option<String>,
     pub blocks: Vec<PageBlock>,
     pub request_id: u64,
+    /// The web engine has this tab: it keeps the pages gone back to.
+    pub live: bool,
+    pub live_back: bool,
+    pub live_forward: bool,
 }
 
 impl Tab {
@@ -154,6 +158,9 @@ impl Tab {
             error: None,
             blocks: Vec::new(),
             request_id: 0,
+            live: false,
+            live_back: false,
+            live_forward: false,
         }
     }
 
@@ -162,10 +169,12 @@ impl Tab {
     }
 
     pub fn can_go_back(&self) -> bool {
+        if self.live { return self.live_back }
         self.history_index.is_some_and(|i| i > 0)
     }
 
     pub fn can_go_forward(&self) -> bool {
+        if self.live { return self.live_forward }
         self.history_index
             .is_some_and(|i| i + 1 < self.history_stack.len())
     }

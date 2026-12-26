@@ -9,7 +9,7 @@ use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use azulejo_vendor::{modem, sha256_hex};
+use azulejo_vendor::{modem, position, sha256_hex};
 use common::*;
 
 fn ready() -> bool {
@@ -26,7 +26,7 @@ fn file(root: &Path, path: &str, data: impl AsRef<[u8]>) {
     let path = root.join(path);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(&path, data).unwrap();
-    let run = path.parent().unwrap().ends_with("bin");
+    let run = path.parent().unwrap().ends_with("bin") || path.parent().unwrap().ends_with("bin/hw");
     fs::set_permissions(path, fs::Permissions::from_mode(if run { 0o755 } else { 0o644 })).unwrap();
 }
 
@@ -47,12 +47,16 @@ impl Original {
         let (v, s, r) = (dir.join("vendor"), dir.join("system"), dir.join("runtime"));
         file(&v, "bin/cbd", elf(&["libc.so", "libjson.so", "libshared.so"], "CP Boot Daemon"));
         file(&v, "bin/rfsd", elf(&["libc.so"], "/dev/umts_rfs0"));
+        file(&v, "bin/hw/lhd", elf(&["libc.so"], ""));
+        file(&v, "bin/hw/gpsd", elf(&["libshared.so", "libcom.android.tethering.connectivity_native.so"], "$pglirm"));
         file(&v, "lib64/libjson.so", elf(&["libdeep.so", "libjson.so"], ""));
         file(&v, "lib64/libshared.so", elf(&[], "the vendor's"));
         file(&v, "lib64/libunused.so", elf(&[], ""));
-        for f in ["build.prop", "etc/fstab.modem", "etc/init/cbd.rc", "etc/init/rfsd.rc", "firmware/carrierconfig/cfg.db", "firmware/carrierconfig/manifests/one", "firmware/uecapconfig/one.bin"] {
+        for f in ["build.prop", "etc/fstab.modem", "etc/init/cbd.rc", "etc/init/rfsd.rc", "firmware/carrierconfig/cfg.db", "firmware/carrierconfig/manifests/one", "firmware/uecapconfig/one.bin", "firmware/SensorHub.patch", "etc/gnss/lhd.conf", "etc/gnss/gps.xml"] {
             file(&v, f, f);
         }
+        file(&s, "system/bin/servicemanager", elf(&["libdeep.so"], ""));
+        file(&s, "system/etc/hosts", "h");
         file(&s, "system/lib64/libdeep.so", elf(&[], ""));
         file(&s, "system/lib64/libshared.so", elf(&[], "the system's"));
         file(&s, "system/bin/mksh", elf(&["libshared.so"], "a shell"));
@@ -110,6 +114,15 @@ fn makes_the_modems_folder() {
     assert_eq!((mode("vendor/bin/cbd"), mode("system/bin/sh"), mode("vendor/build.prop")), (0o755, 0o755, 0o644));
     let mounts = fs::read_to_string("/proc/mounts").unwrap();
     assert!(!mounts.contains(&format!("azulejo-vendor-{}-", std::process::id())), "{mounts}");
+
+    // The position chip's, with a library that the image has its own for.
+    let place = original.0.join("place/root");
+    fs::create_dir_all(place.parent().unwrap()).unwrap();
+    position(&sup, &place).unwrap();
+    for f in ["vendor/bin/hw/lhd", "vendor/bin/hw/gpsd", "vendor/lib64/libshared.so", "vendor/firmware/SensorHub.patch", "system/bin/servicemanager", "system/bin/linker64", "system/lib64/libdeep.so", "system/etc/hosts"] {
+        assert!(fs::symlink_metadata(place.join(f)).is_ok(), "{f}");
+    }
+    assert_eq!(fs::read_to_string(place.with_file_name("STUBS")).unwrap(), "libcom.android.tethering.connectivity_native.so\n");
 
     // What fails leaves the folder that was there.
     let refused = |why: &str| {

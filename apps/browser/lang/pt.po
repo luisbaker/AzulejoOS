@@ -183,3 +183,9 @@ msgstr "O site devolveu um erro ({})."
 
 msgid "A network error prevented this page from loading. Try again."
 msgstr "Um erro de rede impediu o carregamento desta página. Tenta outra vez."
+
+msgid "This page stopped working. Try again."
+msgstr "Esta página deixou de funcionar. Tenta outra vez."
+
+msgid "Saving {} in Downloads"
+msgstr "A guardar {} nas Transferências"

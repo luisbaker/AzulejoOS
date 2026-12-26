@@ -138,7 +138,7 @@ fn copies_the_firmware_and_cleans_up() {
             0 => fs::create_dir(&clm).unwrap(),
             1 => {
                 fs::remove_dir(&clm).unwrap();
-                fs::File::create(&clm).and_then(|f| f.set_len((8 << 20) + 1)).unwrap();
+                fs::File::create(&clm).and_then(|f| f.set_len((64 << 20) + 1)).unwrap();
             }
             2 => fs::write(&clm, "").unwrap(),
             _ => {}

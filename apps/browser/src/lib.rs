@@ -4,6 +4,7 @@
 
 pub mod html;
 pub mod model;
+pub mod web;
 
 use std::{cell::{Cell, RefCell}, collections::HashMap, rc::Rc, sync::Arc, thread};
 
@@ -13,10 +14,13 @@ use slint::ComponentHandle;
 use crate::{
     html::{CurlEngine, FetchError, FetchResult, PageBlock, WebEngine},
     model::{display_host, is_secure_url, normalize_input, BrowserState},
+    web::{Heard, Web},
 };
+use azulejo_web::{Ask, Finger, Key, Tell, Why};
 
 slint::include_modules!();
 
+type Hears = Box<dyn Fn(&MainWindow, Heard)>;
 type Finish = Box<dyn FnOnce(MainWindow, Result<FetchResult, FetchError>)>;
 
 thread_local! {
@@ -24,16 +28,23 @@ thread_local! {
     /// state, which can't go to the thread that fetches: only its number does.
     static WAITING: RefCell<HashMap<u64, Finish>> = RefCell::default();
     static LAST: Cell<u64> = const { Cell::new(0) };
+    /// What to do with what the web engine says, for the same reason.
+    static HEARD: RefCell<Option<Hears>> = RefCell::default();
 }
 
-/// Opens the browser with the default HTTPS `CurlEngine`.
+/// Opens the browser: with the system's web engine, or reading pages as text
+/// where there is none.
 pub fn open() -> Result<MainWindow, slint::PlatformError> {
-    open_with_engine(Arc::new(CurlEngine))
+    open_with(Arc::new(CurlEngine), true)
 }
 
 /// Opens the browser with a custom `WebEngine` (used by offline tests and
 /// future engine backends).
 pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint::PlatformError> {
+    open_with(engine, false)
+}
+
+fn open_with(engine: Arc<dyn WebEngine>, full: bool) -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
 
@@ -44,8 +55,14 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     let initial_url = azulejo::asked();
     sync_ui(&ui, &state.borrow());
 
+    let web = if full {
+        let weak = ui.as_weak();
+        Web::start(move |heard| { let _ = weak.upgrade_in_event_loop(move |ui| HEARD.with_borrow(|h| if let Some(h) = h { h(&ui, heard) })); })
+    } else { None };
+    ui.set_web_live(web.is_some());
+
     let load_url: Rc<dyn Fn(u64, String, bool)> = {
-        let (weak, state, engine, tile) = (ui.as_weak(), state.clone(), engine.clone(), tile.clone());
+        let (weak, state, engine, tile, web) = (ui.as_weak(), state.clone(), engine.clone(), tile.clone(), web.clone());
         Rc::new(move |tab_id: u64, url: String, push_history: bool| {
             let Some(ui) = weak.upgrade() else { return };
             if url == "about:start" || url.is_empty() {
@@ -59,7 +76,23 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
                     tab.loading = false;
                 }
                 sync_ui(&ui, &st);
+                if let Some(w) = &web { w.ask(Ask::Show { tab: 0 }) }
                 return;
+            }
+            if let Some(w) = &web {
+                let mut st = state.borrow_mut();
+                let active = st.active().id == tab_id;
+                let Some(tab) = st.tab_by_id_mut(tab_id) else { return };
+                if !tab.reader_mode {
+                    tab.live = true;
+                    tab.url = url.clone();
+                    tab.loading = true;
+                    tab.error = None;
+                    w.ask(Ask::Open { tab: tab_id, url, private: tab.private });
+                    if active { w.ask(Ask::Show { tab: tab_id }) }
+                    sync_ui(&ui, &st);
+                    return;
+                }
             }
 
             let req_id = {
@@ -138,18 +171,29 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
         })
     };
 
+    if let Some(web) = &web { join(&ui, web, &state, &tile, &load_url) }
+
     ui.on_navigate({
         let (state, load_url) = (state.clone(), load_url.clone());
         move |raw| {
             let Some(url) = normalize_input(&raw) else { return };
+            // a page asked for is the whole page again
+            state.borrow_mut().active_mut().reader_mode &= !full;
             let tab_id = state.borrow().active().id;
             load_url(tab_id, url, true);
         }
     });
 
     ui.on_reload_or_stop({
-        let (weak, state, load_url) = (ui.as_weak(), state.clone(), load_url.clone());
+        let (weak, state, load_url, web) = (ui.as_weak(), state.clone(), load_url.clone(), web.clone());
         move || {
+            if let Some(w) = &web {
+                let st = state.borrow();
+                let t = st.active();
+                if t.live && !t.reader_mode && t.error.is_none() {
+                    return w.ask(if t.loading { Ask::Stop { tab: t.id } } else { Ask::Reload { tab: t.id } });
+                }
+            }
             let (tab_id, loading, url) = {
                 let mut st = state.borrow_mut();
                 let tab = st.active_mut();
@@ -186,8 +230,17 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     });
 
     ui.on_go_back_page({
-        let (state, load_url) = (state.clone(), load_url.clone());
+        let (weak, state, load_url, web) = (ui.as_weak(), state.clone(), load_url.clone(), web.clone());
         move || {
+            if let (Some(w), Some(ui)) = (&web, weak.upgrade()) {
+                let mut st = state.borrow_mut();
+                let t = st.active_mut();
+                if t.live {
+                    (t.reader_mode, t.error) = (false, None);
+                    w.ask(Ask::Back { tab: t.id });
+                    return sync_ui(&ui, &st);
+                }
+            }
             let next = {
                 let mut st = state.borrow_mut();
                 let tab = st.active_mut();
@@ -200,8 +253,17 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     });
 
     ui.on_go_forward_page({
-        let (state, load_url) = (state.clone(), load_url.clone());
+        let (weak, state, load_url, web) = (ui.as_weak(), state.clone(), load_url.clone(), web.clone());
         move || {
+            if let (Some(w), Some(ui)) = (&web, weak.upgrade()) {
+                let mut st = state.borrow_mut();
+                let t = st.active_mut();
+                if t.live {
+                    (t.reader_mode, t.error) = (false, None);
+                    w.ask(Ask::Forward { tab: t.id });
+                    return sync_ui(&ui, &st);
+                }
+            }
             let next = {
                 let mut st = state.borrow_mut();
                 let tab = st.active_mut();
@@ -214,13 +276,14 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     });
 
     ui.on_new_tab({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, web) = (ui.as_weak(), state.clone(), web.clone());
         move |private| {
             let Some(ui) = weak.upgrade() else { return };
             {
                 let mut st = state.borrow_mut();
                 st.new_tab(private);
                 sync_ui(&ui, &st);
+                show(&ui, &st, web.as_deref());
             }
             ui.set_find_open(false);
             ui.set_find_query("".into());
@@ -229,7 +292,7 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     });
 
     ui.on_switch_tab({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, web) = (ui.as_weak(), state.clone(), web.clone());
         move |id| {
             let Some(ui) = weak.upgrade() else { return };
             {
@@ -238,6 +301,7 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
                     st.switch_tab(tab_id);
                 }
                 sync_ui(&ui, &st);
+                show(&ui, &st, web.as_deref());
             }
             ui.set_find_open(false);
             ui.set_find_query("".into());
@@ -246,14 +310,16 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     });
 
     ui.on_close_tab({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, web) = (ui.as_weak(), state.clone(), web.clone());
         move |id| {
             let Some(ui) = weak.upgrade() else { return };
             let mut st = state.borrow_mut();
             if let Ok(tab_id) = u64::try_from(id) {
+                if let Some(w) = web.as_ref().filter(|_| st.tabs.iter().any(|t| t.id == tab_id && t.live)) { w.ask(Ask::Close { tab: tab_id }) }
                 st.close_tab(tab_id);
             }
             sync_ui(&ui, &st);
+            show(&ui, &st, web.as_deref());
         }
     });
 
@@ -318,30 +384,40 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
     });
 
     ui.on_toggle_reader({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, load_url, web) = (ui.as_weak(), state.clone(), load_url.clone(), web.clone());
         move || {
             let Some(ui) = weak.upgrade() else { return };
             let mut st = state.borrow_mut();
             let tab = st.active_mut();
             tab.reader_mode = !tab.reader_mode;
+            // the text comes from the page itself, fetched again
+            let read = (web.is_some() && tab.reader_mode).then(|| (tab.id, tab.url.clone()));
             sync_ui(&ui, &st);
+            drop(st);
+            if let Some((id, url)) = read { load_url(id, url, false) }
         }
     });
 
     ui.on_update_find({
-        let (weak, state) = (ui.as_weak(), state.clone());
+        let (weak, state, web) = (ui.as_weak(), state.clone(), web.clone());
         move || {
             let Some(ui) = weak.upgrade() else { return };
-            sync_ui(&ui, &state.borrow());
+            let st = state.borrow();
+            if let Some(w) = web.as_ref().filter(|_| !st.active().reader_mode) {
+                ui.set_find_matches(0);
+                return w.ask(Ask::Find { tab: st.active().id, words: ui.get_find_query().trim().into() });
+            }
+            sync_ui(&ui, &st);
         }
     });
 
     ui.global::<App>().on_agreed({
-        let (weak, state, tile) = (ui.as_weak(), state.clone(), tile.clone());
+        let (weak, state, tile, web) = (ui.as_weak(), state.clone(), tile.clone(), web.clone());
         move || {
             let Some(ui) = weak.upgrade() else { return };
             let mut st = state.borrow_mut();
             st.clear_browsing_data();
+            if let Some(w) = &web { w.ask(Ask::Forget) }
             tile.clear();
             sync_ui(&ui, &st);
             ui.global::<App>().invoke_say(tr("Browsing data cleared").into());
@@ -357,6 +433,113 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
 
     Ok(ui)
 }
+
+/// Puts the tab the owner looks at in front of the engine too.
+fn show(ui: &MainWindow, st: &BrowserState, web: Option<&Web>) {
+    let Some(w) = web else { return };
+    ui.set_web_picture(slint::Image::default());
+    ui.set_web_writing(false);
+    let t = st.active();
+    w.ask(Ask::Show { tab: if t.live && !t.is_start_page() { t.id } else { 0 } })
+}
+
+/// Joins the page on the screen with the engine that draws it.
+fn join(ui: &MainWindow, web: &Arc<Web>, state: &Rc<RefCell<BrowserState>>, tile: &Rc<Tile>, load_url: &Rc<dyn Fn(u64, String, bool)>) {
+    ui.on_web_sized({
+        let (web, weak) = (web.clone(), ui.as_weak());
+        move |width, height| {
+            let Some(ui) = weak.upgrade() else { return };
+            if width >= 1. && height >= 1. {
+                web.ask(Ask::Size { width: width as i32, height: height as i32, scale: ui.window().scale_factor().into() })
+            }
+        }
+    });
+    ui.on_web_touched({
+        let web = web.clone();
+        move |finger, x, y| {
+            let finger = match finger { 0 => Finger::Down, 1 => Finger::Move, 2 => Finger::Up, _ => Finger::Cancel };
+            web.ask(Ask::Touch { finger, id: 0, x: x.into(), y: y.into() })
+        }
+    });
+    ui.on_web_typed({
+        let web = web.clone();
+        move |now| {
+            let (gone, new) = web::typed(&now);
+            for _ in 0..gone { web.ask(Ask::Key { key: Key::Backspace }) }
+            if !new.is_empty() { web.ask(Ask::Text { text: new.into() }) }
+        }
+    });
+    ui.on_web_entered({ let web = web.clone(); move || web.ask(Ask::Key { key: Key::Enter }) });
+    ui.on_web_chosen({
+        let (web, weak) = (web.clone(), ui.as_weak());
+        move |index| {
+            if let Some(ui) = weak.upgrade() { ui.set_web_choices(Default::default()) }
+            web.ask(Ask::Chosen { index: u32::try_from(index).ok() })
+        }
+    });
+
+    let (web, state, tile, load_url) = (web.clone(), state.clone(), tile.clone(), load_url.clone());
+    HEARD.set(Some(Box::new(move |ui, heard| match heard {
+        Heard::Picture { tab, slot, picture } => {
+            if state.borrow().active().id == tab { ui.set_web_picture(slint::Image::from_rgba8(picture)) }
+            web.ask(Ask::Taken { slot })
+        }
+        Heard::Gone => {
+            // The engine's program ended: what is on the screen can't answer any more.
+            let mut st = state.borrow_mut();
+            for t in st.tabs.iter_mut().filter(|t| t.live) { t.loading = false; t.error = Some(stopped()) }
+            sync_ui(ui, &st)
+        }
+        Heard::Said(Tell::Page { tab, url, title, loading, progress, back, forward }) => {
+            let mut st = state.borrow_mut();
+            if st.active().id == tab { ui.set_web_progress(progress as f32) }
+            let Some(t) = st.tab_by_id_mut(tab) else { return };
+            if t.reader_mode { return }
+            let before = (t.url.clone(), t.title.clone(), t.loading, t.live_back, t.live_forward);
+            let after = (if url.is_empty() { t.url.clone() } else { url }, title, loading, back, forward);
+            if before == after { return }
+            (t.url, t.title, t.loading, t.live_back, t.live_forward) = after.clone();
+            if loading { t.error = None }
+            if !loading && t.error.is_none() && !t.private {
+                let title = if after.1.is_empty() { display_host(&after.0) } else { after.1 };
+                st.record_visit(tab, &after.0, &title, now_ms());
+                tile.update(0, &title, &display_host(&after.0));
+            }
+            sync_ui(ui, &st)
+        }
+        Heard::Said(Tell::Failed { tab, url, why }) => {
+            let mut st = state.borrow_mut();
+            let Some(t) = st.tab_by_id_mut(tab) else { return };
+            t.loading = false;
+            if !url.is_empty() { t.url = url }
+            t.error = Some(match why {
+                Why::Offline => format_error(&FetchError::Offline(String::new())),
+                Why::Certificate => format_error(&FetchError::Certificate(String::new())),
+                Why::Crashed => stopped(),
+                Why::Other => format_error(&FetchError::Network(String::new())),
+            });
+            sync_ui(ui, &st)
+        }
+        Heard::Said(Tell::Keyboard { on }) => ui.set_web_writing(on),
+        Heard::Said(Tell::New { url, private }) => {
+            let id = {
+                let mut st = state.borrow_mut();
+                let id = st.new_tab(private);
+                show(ui, &st, Some(&web));
+                id
+            };
+            load_url(id, url, true)
+        }
+        Heard::Said(Tell::Matches { tab, count }) => if state.borrow().active().id == tab { ui.set_find_matches(count as i32) },
+        Heard::Said(Tell::Choose { items }) => ui.set_web_choices(azulejo::list(items.into_iter().map(|i| WebChoice {
+            index: i.index as i32, text: i.text.into(), enabled: i.enabled, chosen: i.chosen,
+        }))),
+        Heard::Said(Tell::Saved { name }) => ui.global::<App>().invoke_say(tr("Saving {} in Downloads").replace("{}", &name).into()),
+        Heard::Said(Tell::Frame { .. }) => {}
+    })));
+}
+
+fn stopped() -> String { tr("This page stopped working. Try again.") }
 
 fn format_error(err: &FetchError) -> String {
     match err {
@@ -382,7 +565,7 @@ fn sync_ui(ui: &MainWindow, st: &BrowserState) {
     let tab = st.active();
     let find_q = ui.get_find_query().trim().to_lowercase();
 
-    ui.set_address(tab.url.as_str().into());
+    if !ui.get_address_editing() { ui.set_address(tab.url.as_str().into()) }
     ui.set_page_title(tab.title.as_str().into());
     ui.set_page_host(display_host(&tab.url).into());
     ui.set_page_error(tab.error.as_deref().unwrap_or("").into());
@@ -396,7 +579,7 @@ fn sync_ui(ui: &MainWindow, st: &BrowserState) {
     ui.set_is_bookmarked(st.is_bookmarked(&tab.url));
     ui.set_is_in_reading(st.is_in_reading_list(&tab.url));
     ui.set_tab_count(st.tabs.len() as i32);
-    ui.set_find_matches(tab.count_matches(&find_q) as i32);
+    if !tab.live || tab.reader_mode { ui.set_find_matches(tab.count_matches(&find_q) as i32) }
 
     ui.set_blocks(azulejo::list(tab.blocks.iter().map(|b| {
         let matched = !find_q.is_empty() && b.text().to_lowercase().contains(&find_q);

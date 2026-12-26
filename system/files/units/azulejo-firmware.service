@@ -1,11 +1,12 @@
 [Unit]
-Description=AzulejoOS: the Wi-Fi, Bluetooth and sound files of this phone
+Description=AzulejoOS: the Wi-Fi, Bluetooth, sound and position files of this phone
 After=local-fs.target
 Before=omamobile-wifi.service bluetooth.service omamobile-aoc.service omamobile-speaker-protection.service
 # Whatever is missing: a phone with an older system has only some of them.
 ConditionPathExists=|!/usr/lib/firmware/brcm/brcmfmac4389c1-pcie.google,gs201-cheetah.bin
 ConditionPathExists=|!/usr/lib/firmware/aoc.bin
 ConditionPathExists=|!/usr/lib/firmware/cirrus
+ConditionPathExists=|!/usr/lib/omamobile-vendor/gnss/root
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/azulejo-firmware

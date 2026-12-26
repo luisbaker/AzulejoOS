@@ -17,6 +17,9 @@ omamobile-audio pipewire pipewire-audio pipewire-alsa pipewire-pulse wireplumber
 # fonts (e.g. noto-fonts, noto-fonts-cjk) can be added when image size allows.
 labwc wlr-randr wlrctl squeekboard libbsd dconf gsettings-desktop-schemas
 fontconfig libxkbcommon ttf-opensans
+# The browser's engine: azulejo-web draws pages with it. Sound and video in
+# pages go through gst-plugins-good and gst-libav.
+wpewebkit gst-plugins-good gst-libav
 # Closes installed apps in: docs/SECURITY.md
 bubblewrap
 # Debugging over the cable, off until the owner allows a computer: docs/DEBUG.md

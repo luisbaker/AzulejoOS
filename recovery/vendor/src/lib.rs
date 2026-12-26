@@ -15,6 +15,8 @@ mod linux;
 mod lp;
 #[cfg(target_os = "linux")]
 mod modem;
+#[cfg(target_os = "linux")]
+mod position;
 #[cfg(any(target_os = "linux", test))]
 mod speakers;
 
@@ -24,5 +26,7 @@ pub use linux::{collect, inspect};
 pub use lp::{PartitionInfo, Region, Super};
 #[cfg(target_os = "linux")]
 pub use modem::modem;
+#[cfg(target_os = "linux")]
+pub use position::position;
 #[cfg(target_os = "linux")]
 pub use speakers::speakers;

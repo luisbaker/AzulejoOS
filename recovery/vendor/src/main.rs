@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! azulejo-vendor PATH_TO_SUPER [OUT_DIR]
 //! azulejo-vendor --modem PATH_TO_SUPER OUT_DIR
+//! azulejo-vendor --position PATH_TO_SUPER OUT_DIR
 //! azulejo-vendor --speakers PATH_TO_SUPER OUT_DIR
 //!
 //! Lists the partitions in `super` and the Wi-Fi firmware in the vendor
@@ -18,6 +19,7 @@ fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let (path, out) = match args.as_slice() {
         [what, path, out] if what == "--modem" => return end(modem(Path::new(path), Path::new(out))),
+        [what, path, out] if what == "--position" => return end(position(Path::new(path), Path::new(out))),
         [what, path, out] if what == "--speakers" => return end(speakers(Path::new(path), Path::new(out))),
         [what, ..] if what == "--speakers" => {
             eprintln!("usage: azulejo-vendor --speakers PATH_TO_SUPER OUT_DIR");
@@ -26,7 +28,7 @@ fn main() -> ExitCode {
         [path] => (Path::new(path), None),
         [path, out] => (Path::new(path), Some(Path::new(out))),
         _ => {
-            eprintln!("usage: azulejo-vendor PATH_TO_SUPER [OUT_DIR]\n       azulejo-vendor --modem PATH_TO_SUPER OUT_DIR\n       azulejo-vendor --speakers PATH_TO_SUPER OUT_DIR");
+            eprintln!("usage: azulejo-vendor PATH_TO_SUPER [OUT_DIR]\n       azulejo-vendor --modem PATH_TO_SUPER OUT_DIR\n       azulejo-vendor --position PATH_TO_SUPER OUT_DIR\n       azulejo-vendor --speakers PATH_TO_SUPER OUT_DIR");
             return ExitCode::from(2);
         }
     };
@@ -86,6 +88,17 @@ fn files(path: &Path, out: Option<&Path>) -> io::Result<()> {
 fn modem(path: &Path, out: &Path) -> io::Result<()> {
     println!("{} files", azulejo_vendor::modem(path, out)?);
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn position(path: &Path, out: &Path) -> io::Result<()> {
+    println!("{} files", azulejo_vendor::position(path, out)?);
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn position(_: &Path, _: &Path) -> io::Result<()> {
+    Err(io::Error::new(io::ErrorKind::Unsupported, "reading the files needs Linux"))
 }
 
 #[cfg(not(target_os = "linux"))]

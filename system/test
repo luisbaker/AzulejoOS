@@ -53,6 +53,14 @@ grep -q azulejo.calendar /shots/typed.txt || { echo "what was typed didn't arriv
 /usr/lib/azulejo/apps/notes/bin/azulejo-notes & sleep 5
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
+# A whole page in the browser: a script paints it green, which text alone can't
+mkdir -p ~/site && printf '<title>Green</title><body><script>document.body.style.background="#00c000"</script>' > ~/site/index.html
+python3 -m http.server -d ~/site -b 127.0.0.1 8000 > /dev/null 2>&1 & server=$!
+/usr/lib/azulejo/apps/browser/bin/azulejo-browser http://localhost:8000/ & sleep 15
+grim /shots/4a-browser.png
+[[ $(grim -s 1 -g "200,400 1x1" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' ') == 00c000 ]] || { echo "the browser doesn't draw pages"; exit 1; }
+wlrctl toplevel close app_id:azulejo.browser; kill $server; sleep 1
+pgrep azulejo-web && { echo "the web engine stays after the browser"; exit 1; }
 azulejo-shell home; sleep 1; grim /shots/5-home.png
 # Installed apps, with the screen kept on
 mkdir -p ~/.config/azulejo && printf '{"screenOff": 600}\n' > ~/.config/azulejo/start.json; azulejo-power settings
@@ -96,7 +104,7 @@ cat > merged/etc/systemd/system/azulejo-test.service <<'EOF'
 After=azulejo-firstboot.service
 [Service]
 Type=oneshot
-TimeoutStartSec=500
+TimeoutStartSec=540
 # The container covers parts of /proc, and then the kernel gives no sandbox a
 # new one unless a whole one is somewhere; it also makes /proc/sys read only.
 # A phone has it whole.
@@ -108,7 +116,7 @@ ln -sfn ../azulejo-test.service merged/etc/systemd/system/multi-user.target.want
 chmod 777 "$out/shots"
 # Ubuntu keeps user namespaces from most programs. The phone's kernel has no such rule.
 sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-timeout 620 systemd-nspawn -q --system-call-filter="@sandbox" -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
+timeout 660 systemd-nspawn -q --system-call-filter="@sandbox" -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
 cat "$out/shots/failed.txt" || true
 grep -E "azulejo|labwc|squeekboard|azulejo-power" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
 grep -E "azulejo-session\[" "$out/shots/journal.txt" | tail -n 40 || true

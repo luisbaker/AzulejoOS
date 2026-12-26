@@ -5,6 +5,7 @@ export { App, Theme }
 
 export struct ContentBlock { kind: int, text: string, href: string, matched: bool }
 export struct TabItem { id: int, title: string, host: string, private-mode: bool, active: bool }
+export struct WebChoice { index: int, text: string, enabled: bool, chosen: bool }
 export struct SavedItem { title: string, url: string, detail: string }
 
 export component MainWindow inherits AppWindow {
@@ -33,6 +34,19 @@ export component MainWindow inherits AppWindow {
     in property <int> find-matches: 0;
     in-out property <bool> browser-menu-open: false;
 
+    // The web engine's page: its picture, and what the owner does on it.
+    in property <bool> web-live;
+    in property <image> web-picture;
+    in property <float> web-progress;
+    in-out property <bool> web-writing;
+    in property <[WebChoice]> web-choices;
+    in-out property <bool> address-editing;
+    callback web-sized(length, length);
+    callback web-touched(int, length, length);
+    callback web-typed(string);
+    callback web-entered();
+    callback web-chosen(int);
+
     callback navigate(string);
     callback reload-or-stop();
     callback go-back-page();
@@ -56,7 +70,8 @@ export component MainWindow inherits AppWindow {
     title: @tr("Browser");
     fixed-bottom: root.address-bar-height + root.find-bar-height;
     back => {
-        if (root.browser-menu-open) { root.browser-menu-open = false; }
+        if (root.web-choices.length > 0) { root.web-chosen(-1); }
+        else if (root.browser-menu-open) { root.browser-menu-open = false; }
         else if (root.find-open) { root.find-open = false; root.find-query = ""; root.update-find(); }
         else if (root.page != 0) { root.page = 0; }
         else if (root.can-go-back) { root.go-back-page(); }
@@ -76,7 +91,7 @@ export component MainWindow inherits AppWindow {
 
             // Thin loading bar at the very top of the viewport.
             if root.loading: Rectangle {
-                x: 0; y: 0; width: parent.width; height: 4px;
+                x: 0; y: 0; width: root.web-live && !root.reader-mode ? parent.width * max(0.05, root.web-progress) : parent.width; height: 4px;
                 background: Theme.fill;
             }
 
@@ -166,8 +181,59 @@ export component MainWindow inherits AppWindow {
                 }
             }
 
+            // The page as the web engine draws it. It stays in place under the
+            // start page and errors, so that the engine always knows its size.
+            if root.web-live && !root.reader-mode: web-page := Rectangle {
+                x: 0; y: private-bar.y + private-bar.height;
+                width: parent.width; height: parent.height - self.y;
+                visible: !root.is-start-page && root.page-error == "";
+                background: white;
+                clip: true;
+                init => { root.web-sized(self.width, self.height); }
+                changed width => { root.web-sized(self.width, self.height); }
+                changed height => { root.web-sized(self.width, self.height); }
+
+                // Where the keyboard writes: seen by nobody, it always holds two
+                // spaces, so that what comes and what goes both show.
+                writer := TextInput {
+                    x: 0; y: parent.height - 1px; width: 1px; height: 1px; opacity: 0;
+                    text: "  "; single-line: true; accessible-role: none;
+                    edited => { root.web-typed(self.text); self.text = "  "; self.set-selection-offsets(2, 2); }
+                    accepted => { root.web-entered(); }
+                }
+                property <bool> writing: root.web-writing;
+                // Only a finger brings the keyboard: a page that puts itself in
+                // its search box doesn't cover the screen.
+                property <bool> touched-now;
+                changed writing => {
+                    if (!self.writing) { writer.clear-focus(); }
+                    else if (self.touched-now) { writer.focus(); writer.set-selection-offsets(2, 2); }
+                }
+                Timer {
+                    interval: 400ms; running: web-page.touched-now && !finger.pressed;
+                    triggered => {
+                        web-page.touched-now = false;
+                        if (root.web-writing && !writer.has-focus) { writer.focus(); writer.set-selection-offsets(2, 2); }
+                    }
+                }
+                Image {
+                    x: 0; y: 0;
+                    width: self.source.width * 1phx; height: self.source.height * 1phx;
+                    source: root.web-picture;
+                    accessible-role: image; accessible-label: root.page-title;
+                }
+                finger := TouchArea {
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down) { web-page.touched-now = true; root.web-touched(0, self.mouse-x, self.mouse-y); }
+                        else if (e.kind == PointerEventKind.up) { root.web-touched(2, self.mouse-x, self.mouse-y); }
+                        else if (e.kind == PointerEventKind.cancel) { root.web-touched(3, self.mouse-x, self.mouse-y); }
+                    }
+                    moved => { if (self.pressed) { root.web-touched(1, self.mouse-x, self.mouse-y); } }
+                }
+            }
+
             // Rendered web page (Reader-mode friendly typography & clickable links).
-            if !root.is-start-page && root.page-error == "": Rectangle {
+            if !root.is-start-page && root.page-error == "" && !(root.web-live && !root.reader-mode): Rectangle {
                 x: 0; y: private-bar.y + private-bar.height;
                 width: parent.width; height: parent.height - self.y;
                 Flickable {
@@ -383,6 +449,36 @@ export component MainWindow inherits AppWindow {
             }
         }
 
+        // One of a list, for the page that asks.
+        if root.web-choices.length > 0: Rectangle {
+            background: Theme.dim;
+            TouchArea { clicked => { root.web-chosen(-1); } }
+            Rectangle {
+                x: 0; width: parent.width;
+                height: min(parent.height - Theme.bar-height, root.web-choices.length * Theme.row + 2 * Theme.gap);
+                y: parent.height - self.height;
+                background: Theme.chrome;
+                TouchArea { }
+                ListView {
+                    y: Theme.gap; height: parent.height - 2 * Theme.gap;
+                    for c[i] in root.web-choices: Touchable {
+                        height: Theme.row;
+                        background: self.pressed ? Theme.pressed : transparent;
+                        accessible-role: list-item; accessible-label: c.text;
+                        accessible-item-selected: c.chosen;
+                        accessible-action-default => { self.tapped(); }
+                        tapped => { if (c.enabled) { root.web-chosen(c.index); } }
+                        Text {
+                            x: Theme.margin; width: parent.width - 2 * Theme.margin;
+                            text: c.text; overflow: elide;
+                            color: !c.enabled ? Theme.subtle : c.chosen ? Theme.accent-text : Theme.foreground;
+                            font-size: Theme.text-subheading;
+                        }
+                    }
+                }
+            }
+        }
+
         // Iconic Bottom Address Bar for effortless one-handed thumb reach.
         Rectangle {
             x: 0; y: parent.height - root.address-bar-height;
@@ -428,7 +524,8 @@ export component MainWindow inherits AppWindow {
                                 vertical-alignment: center;
                                 accessible-role: text-input;
                                 accessible-label: @tr("Address or search");
-                                accepted => { root.navigate(root.address); }
+                                accepted => { self.clear-focus(); root.navigate(root.address); }
+                                changed has-focus => { root.address-editing = self.has-focus; if (self.has-focus) { self.select-all(); } }
                             }
                             if root.address == "" && !addr-input.has-focus: Text {
                                 width: parent.width; height: parent.height;

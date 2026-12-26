@@ -1,0 +1,14 @@
+[package]
+name = "azulejo-web"
+description = "Draws web pages for AzulejoOS's apps, in a process of its own"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

@@ -112,9 +112,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p packages
-          make -C base/packages/omamobile-gnss/bionic NDK="$ANDROID_NDK_LATEST_HOME" OUT="$PWD/packages" "$PWD/packages/omamobile-fp-shim.so"
-          file packages/omamobile-fp-shim.so | grep "ARM aarch64"
-          tar -cf packages-shim.tar packages/omamobile-fp-shim.so
+          make -C base/packages/omamobile-gnss/bionic NDK="$ANDROID_NDK_LATEST_HOME" OUT="$PWD/packages" "$PWD/packages/omamobile-fp-shim.so" "$PWD"/packages/stubs/lib{com.android.tethering.connectivity_native,omamobile-sitril-gps}.so
+          for f in packages/*.so packages/stubs/*.so; do file "$f" | grep "ARM aarch64"; done
+          tar -cf packages-shim.tar packages/omamobile-fp-shim.so packages/stubs
       - uses: actions/upload-artifact@v4
         with:
           name: packages-shim

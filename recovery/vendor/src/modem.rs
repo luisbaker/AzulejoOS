@@ -17,8 +17,8 @@ const RUNTIME: &str = "apex/com.android.runtime";
 const LOADER: &str = "apex/com.android.runtime/bin/linker64";
 /// Their own C library: always from the runtime.
 const BIONIC: [&str; 4] = ["libc.so", "libm.so", "libdl.so", "libdl_android.so"];
-const FROM_VENDOR: [&str; 3] = ["vendor/lib64", "vendor/lib64/hw", "system/lib64"];
-const FROM_SYSTEM: [&str; 2] = ["system/lib64", "vendor/lib64"];
+pub(crate) const FROM_VENDOR: [&str; 3] = ["vendor/lib64", "vendor/lib64/hw", "system/lib64"];
+pub(crate) const FROM_SYSTEM: [&str; 2] = ["system/lib64", "vendor/lib64"];
 const FILES: [&str; 5] = [
     "vendor/build.prop",
     "system/build.prop",
@@ -35,7 +35,7 @@ const TOYBOX: [&str; 8] = ["tar", "timeout", "gunzip", "mkdir", "chmod", "rm", "
 const MAX_FILE: u64 = 64 << 20;
 
 /// The three partitions, unmounted in this order.
-struct Original {
+pub(crate) struct Original {
     runtime: Mount,
     system: Mount,
     vendor: Mount,
@@ -43,7 +43,7 @@ struct Original {
 
 impl Original {
     /// Where a path of the folder is on this system, after its links.
-    fn find(&self, path: &str) -> io::Result<PathBuf> {
+    pub(crate) fn find(&self, path: &str) -> io::Result<PathBuf> {
         let mut path = PathBuf::from(path);
         for _ in 0..8 {
             let (root, rest) = if let Ok(rest) = path.strip_prefix(RUNTIME) {
@@ -67,7 +67,7 @@ impl Original {
         Err(bad("too many links"))
     }
 
-    fn read(&self, path: &str) -> io::Result<(Vec<u8>, bool)> {
+    pub(crate) fn read(&self, path: &str) -> io::Result<(Vec<u8>, bool)> {
         let get = || {
             let real = self.find(path)?;
             let about = fs::metadata(&real)?;
@@ -95,15 +95,16 @@ fn plain(path: &Path) -> io::Result<PathBuf> {
 }
 
 /// The folder's files: path, content, and whether it is a program.
-type Files = BTreeMap<String, (Vec<u8>, bool)>;
+pub(crate) type Files = BTreeMap<String, (Vec<u8>, bool)>;
 
-/// A program and every library that it needs, and those need.
-fn program(original: &Original, path: &str, places: &[&str], files: &mut Files) -> io::Result<()> {
+/// A program and every library that it needs, and those need, but for the
+/// ones that we have a stand-in for.
+pub(crate) fn program(original: &Original, path: &str, places: &[&str], ours: &[&str], files: &mut Files) -> io::Result<()> {
     let (mut todo, mut seen) = (vec![path.to_string()], BTreeSet::new());
     while let Some(path) = todo.pop() {
         let (data, run) = original.read(&path)?;
         for name in elf::needs(&data).map_err(|e| context(&path, e))?.libraries {
-            if !seen.insert(name.clone()) || BIONIC.contains(&name.as_str()) {
+            if !seen.insert(name.clone()) || BIONIC.contains(&name.as_str()) || ours.contains(&name.as_str()) {
                 continue;
             }
             if name.contains('/') {
@@ -135,10 +136,10 @@ fn folder(original: &Original, path: &str, files: &mut Files) -> io::Result<()> 
 fn gather(original: &Original) -> io::Result<Files> {
     let mut files = Files::new();
     for path in ["vendor/bin/cbd", "vendor/bin/rfsd"] {
-        program(original, path, &FROM_VENDOR, &mut files)?;
+        program(original, path, &FROM_VENDOR, &[], &mut files)?;
     }
     for path in ["system/bin/sh", "system/bin/toybox"] {
-        program(original, path, &FROM_SYSTEM, &mut files)?;
+        program(original, path, &FROM_SYSTEM, &[], &mut files)?;
     }
     let has = |path: &str, what: &[u8]| files[path].0.windows(what.len()).any(|w| w == what);
     if !has("vendor/bin/cbd", b"CP Boot Daemon") || !has("vendor/bin/rfsd", b"/dev/umts_rfs0") {
@@ -152,16 +153,22 @@ fn gather(original: &Original) -> io::Result<Files> {
     if original.find(ABILITIES).is_ok() {
         folder(original, ABILITIES, &mut files)?;
     }
+    runtime(original, &mut files)?;
+    Ok(files)
+}
+
+/// What every program of theirs starts with.
+pub(crate) fn runtime(original: &Original, files: &mut Files) -> io::Result<()> {
     files.insert(LOADER.into(), original.read(LOADER)?);
     for name in BIONIC {
         let path = format!("{RUNTIME}/lib64/bionic/{name}");
         let data = original.read(&path)?;
         files.insert(path, data);
     }
-    Ok(files)
+    Ok(())
 }
 
-fn write(files: &Files, out: &Path) -> io::Result<()> {
+pub(crate) fn write(files: &Files, out: &Path) -> io::Result<()> {
     for (path, (data, run)) in files {
         let to = out.join(path);
         fs::create_dir_all(to.parent().unwrap_or(out))?;
@@ -170,24 +177,32 @@ fn write(files: &Files, out: &Path) -> io::Result<()> {
     }
     fs::create_dir_all(out.join("system/bin/bootstrap"))?;
     fs::create_dir_all(out.join("system/lib64"))?;
-    // There even when empty: it says that they were looked for.
-    fs::create_dir_all(out.join(ABILITIES))?;
     let loader = format!("/{LOADER}");
     symlink(&loader, out.join("system/bin/linker64"))?;
     symlink(&loader, out.join("system/bin/bootstrap/linker64"))?;
-    for name in TOYBOX {
-        symlink("toybox", out.join("system/bin").join(name))?;
-    }
-    symlink("/system/bin/toybox", out.join("vendor/bin/tar"))?;
     for name in BIONIC {
         symlink(format!("/{RUNTIME}/lib64/bionic/{name}"), out.join("system/lib64").join(name))?;
     }
     Ok(())
 }
 
+fn finish(out: &Path) -> io::Result<()> {
+    // There even when empty: it says that they were looked for.
+    fs::create_dir_all(out.join(ABILITIES))?;
+    for name in TOYBOX {
+        symlink("toybox", out.join("system/bin").join(name))?;
+    }
+    symlink("/system/bin/toybox", out.join("vendor/bin/tar"))
+}
+
 /// Makes the folder at `out`, whole or not at all, and says how many files
 /// it has. Needs root. `super` is only read.
 pub fn modem(super_path: &Path, out: &Path) -> io::Result<usize> {
+    make(super_path, out, gather, finish)
+}
+
+/// A folder of `gather`'s files, from the first side of `super` that has them.
+pub(crate) fn make(super_path: &Path, out: &Path, gather: fn(&Original) -> io::Result<Files>, finish: fn(&Path) -> io::Result<()>) -> io::Result<usize> {
     let back = File::open(super_path).map_err(|e| context("super", e))?;
     let sup = Super::open(&back)?;
     let mut errors = Vec::new();
@@ -209,6 +224,7 @@ pub fn modem(super_path: &Path, out: &Path) -> io::Result<usize> {
                     let part = out.with_extension("part");
                     let _ = fs::remove_dir_all(&part);
                     write(&files, &part)?;
+                    finish(&part)?;
                     if out.exists() {
                         fs::remove_dir_all(out)?;
                     }
@@ -219,5 +235,5 @@ pub fn modem(super_path: &Path, out: &Path) -> io::Result<usize> {
             }
         }
     }
-    Err(io::Error::new(io::ErrorKind::NotFound, format!("no modem programs: {}", errors.join("; "))))
+    Err(io::Error::new(io::ErrorKind::NotFound, format!("the programs aren't there: {}", errors.join("; "))))
 }

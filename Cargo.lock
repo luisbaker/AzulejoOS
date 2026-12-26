@@ -484,6 +484,7 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "azulejo-build",
+ "azulejo-web",
  "serde",
  "serde_json",
  "slint",
@@ -813,6 +814,15 @@ dependencies = [
  "serde_json",
  "slint",
  "tempfile",
+]
+
+[[package]]
+name = "azulejo-web"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

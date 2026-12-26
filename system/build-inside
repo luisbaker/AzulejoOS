@@ -37,13 +37,22 @@ depmod -b "$T" -a "$RELEASE"
 modinfo -b "$T" -k "$RELEASE" -n brcmfmac pcie-gs201-cp cpif shm_ipc f2fs
 done_
 
-step "The modem"
-# From the position package only what runs the modem's programs; no position yet.
+step "The modem and the position chip"
+g=/src/base/packages/omamobile-gnss
 v=$T/usr/lib/omamobile-vendor
-install -Dm755 -t "$v" /src/base/packages/omamobile-gnss/lib/omamobile-vendor-chroot
+for p in vendor-chroot gnss-start gnss-nmea gnss-lto; do install -Dm755 -t "$v" $g/lib/omamobile-$p; done
+install -Dm644 -t "$v" $g/lib/omamobile-gnss-conf
+install -Dm644 -t "$v/profiles" $g/profiles/gnss.conf
+install -Dm644 -t "$v/stubs" /packages/stubs/*.so
+# No names are asked from in there: what it needs is looked up outside, where
+# the network says.
+grep -v '^net\.dns' $g/gnss/props.conf | install -Dm644 /dev/stdin "$v/gnss/props.conf"
+install -Dm644 -t "$T/etc/omamobile" $g/etc/omamobile/gnss.conf
+install -Dm644 -t "$T/usr/lib/modprobe.d" $g/vendor/modprobe.d/omamobile-gnss.conf
+install -Dm644 -t "$T/usr/lib/systemd/system" $g/vendor/systemd/system/omamobile-gnss{,-lto,-nmea}.service $g/vendor/systemd/system/omamobile-gnss-{lto.timer,nmea.socket}
 install -Dm644 -t "$v" /packages/omamobile-fp-shim.so
 bash -n "$v/omamobile-vendor-chroot"
-systemd-analyze --root="$T" verify omamobile-modem.service || true
+systemd-analyze --root="$T" verify omamobile-modem.service omamobile-gnss-nmea.service || true
 done_
 
 step "The graphics chip's firmware"
@@ -65,9 +74,10 @@ ls -l "$T/$gpu" "$T/usr/share/licenses/mali-firmware" || true
 done_
 
 step "Every program finds its libraries"
-missing=$(for p in labwc bwrap squeekboard wlrctl wlr-randr grim NetworkManager sshd pipewire wireplumber wpctl pw-play amixer; do
+missing=$(for p in labwc bwrap squeekboard wlrctl wlr-randr grim NetworkManager sshd pipewire wireplumber wpctl pw-play amixer ../lib/wpe-webkit-2.0/WPEWebProcess ../lib/wpe-webkit-2.0/WPENetworkProcess; do
   chroot "$T" /usr/bin/env LD_TRACE_LOADED_OBJECTS=1 "/usr/bin/$p" 2>/dev/null | sed -n "s/ => not found/ for $p/p"
 done)
+[[ -e $T/usr/lib/libWPEWebKit-2.0.so.1 ]] || missing="the web engine"
 [[ -z $missing ]] || { echo "::error::missing: $missing"; exit 1; }
 done_
 
@@ -91,6 +101,7 @@ install -Dm755 /programs/azulejo-keyboard "$T/usr/bin/azulejo-keyboard"
 install -Dm755 /programs/azulejo-sensord "$T/usr/bin/azulejo-sensord"
 install -Dm755 /programs/azulejo-alarmd "$T/usr/bin/azulejo-alarmd"
 install -Dm755 /programs/azulejo-updated "$T/usr/bin/azulejo-updated"
+install -Dm755 /programs/azulejo-web "$T/usr/bin/azulejo-web"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 /src/device/cheetah/audio.json "$T/usr/share/azulejo/device/audio.json"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
@@ -103,6 +114,7 @@ install -Dm644 "$f/power/suspend.conf" "$T/usr/lib/systemd/system/systemd-suspen
 install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
 install -Dm644 "$f/debug/sshd_config" "$T/usr/lib/azulejo/debug/sshd_config"
 install -Dm644 "$f/network/modem.conf" "$T/usr/lib/NetworkManager/conf.d/90-azulejo-modem.conf"
+install -Dm644 "$f/network/dns.conf" "$T/usr/lib/systemd/resolved.conf.d/azulejo.conf"
 install -Dm644 "$f/network/azulejo.conf" "$T/usr/lib/systemd/network/20-usb-gadget.network.d/azulejo.conf"
 for app in /src/apps/*/; do
   to=$T/usr/lib/azulejo/apps/$(basename "$app")
@@ -124,7 +136,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod omamobile-speaker-protection azulejo-sensord azulejo-alarmd azulejo-notifyd bluetooth azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod omamobile-speaker-protection azulejo-sensord azulejo-alarmd azulejo-notifyd bluetooth azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket omamobile-gnss-nmea.socket omamobile-gnss-lto.timer
 # The owner's sound, in the owner's session.
 systemctl --root="$T" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
