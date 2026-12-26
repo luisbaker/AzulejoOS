@@ -1,8 +1,0 @@
-{
-  "id": "azulejo.ficheiros",
-  "name": "Files",
-  "names": { "pt": "Ficheiros" },
-  "version": "0.2.0",
-  "exec": "azulejo-ficheiros",
-  "icon": "icon.svg"
-}

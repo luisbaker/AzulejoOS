@@ -10,6 +10,32 @@ use crate::{lang, paths};
 const MAX_FILES: usize = 2000;
 const MAX_BYTES: u64 = 200 * 1024 * 1024;
 
+const BUILT_INS: &[(&str, &str)] = &[
+    ("azulejo.telefone", "azulejo.phone"),
+    ("azulejo.mensagens", "azulejo.messages"),
+    ("azulejo.notas", "azulejo.notes"),
+    ("azulejo.fotos", "azulejo.photos"),
+    ("azulejo.ficheiros", "azulejo.files"),
+    ("azulejo.contactos", "azulejo.contacts"),
+];
+
+/// Resolve old launcher requests without changing third-party IDs.
+pub fn canonical_id(id: &str) -> &str {
+    BUILT_INS.iter().find(|(old, _)| *old == id).map_or(id, |&(_, new)| new)
+}
+
+/// Keep existing files in place so an older system can still read them.
+pub(crate) fn existing_path(id: &str, path: impl Fn(&str) -> PathBuf) -> PathBuf {
+    let id = canonical_id(id);
+    let current = path(id);
+    if !matches!(current.try_exists(), Ok(false)) { return current }
+    if let Some(&(old, _)) = BUILT_INS.iter().find(|(_, new)| *new == id) {
+        let previous = path(old);
+        if previous.exists() { return previous }
+    }
+    current
+}
+
 #[derive(Debug)]
 pub struct Invalid(pub String);
 impl fmt::Display for Invalid {
@@ -180,12 +206,13 @@ fn desktop_file(id: &str) -> PathBuf { paths::data().join("applications").join(f
 
 /// Uninstalls an app. What it stored is kept.
 pub fn remove(id: &str) -> Result<()> {
-    let dir = paths::apps().join(id);
+    let dir = if canonical_id(id) == id { existing_path(id, |key| paths::apps().join(key)) } else { paths::apps().join(id) };
     if !valid_id(id) || !dir.is_dir() {
         return Err(Invalid(format!("not installed: {id}")));
     }
-    fs::remove_dir_all(dir)?;
-    for f in [desktop_file(id), paths::tiles().join(format!("{id}.json"))] {
+    let installed_id = dir.file_name().and_then(|s| s.to_str()).ok_or_else(|| Invalid("invalid app folder".into()))?;
+    fs::remove_dir_all(&dir)?;
+    for f in [desktop_file(installed_id), paths::tiles().join(format!("{installed_id}.json"))] {
         match fs::remove_file(f) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
             _ => {}
@@ -200,7 +227,12 @@ pub fn installed() -> BTreeMap<String, (Manifest, PathBuf)> {
     for base in [paths::system_apps(), paths::apps()] {
         for dir in fs::read_dir(base).into_iter().flatten().flatten().map(|d| d.path()) {
             if let Ok(m) = manifest(&dir) {
-                found.insert(m.id.clone(), (m, dir));
+                let id = canonical_id(&m.id).to_owned();
+                if m.id == id {
+                    found.insert(id, (m, dir));
+                } else {
+                    found.entry(id).or_insert((m, dir));
+                }
             }
         }
     }

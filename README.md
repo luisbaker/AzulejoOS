@@ -28,7 +28,7 @@
 | Area | Evidence | What remains |
 | --- | --- | --- |
 | Boot and recovery | The [device log](device/cheetah/README.md) records display, touch, USB installation, radio backup and the first boot of our system. | Validate upgrades from older layouts and recovery after interrupted installs. |
-| Shell and apps | Start and touch work on the phone. The repository includes [Phone](apps/telefone), [Messages](apps/mensagens), [Notes](apps/notas), [Files](apps/ficheiros) and [Photos](apps/fotos). | Verify navigation, lock and unlock, persistence and Settings on hardware. |
+| Shell and apps | Start and touch work on the phone. The repository includes [Phone](apps/phone), [Messages](apps/messages), [Notes](apps/notes), [Files](apps/files), [Photos](apps/photos) and [Contacts](apps/contacts). | Verify navigation, lock and unlock, persistence and Settings on hardware. |
 | Connectivity | Wi-Fi and network time work. [Modem tests](docs/MODEM.md) recorded LTE internet on a physical SIM and registration on an eSIM. | 5G is disabled following data failures. Bluetooth and full [eSIM management](docs/ESIM.md) remain open. |
 | Voice and messaging | The apps and modem service implement call and SMS operations. | Verify two-way SMS and voice on a real network. Speaker, earpiece and microphone bring-up is [pending](docs/AUDIO.md). |
 | Power | [Power management](docs/POWER.md) covers the power key, display blanking, idle timeout and sleep policy. | Measure idle drain and prove wake-up on calls, messages and alarms. |
@@ -50,8 +50,8 @@ Use a Linux desktop with a graphical session, stable [Rust](https://rustup.rs/),
 git clone https://github.com/luisbaker/AzulejoOS.git
 cd AzulejoOS
 sudo apt-get install build-essential pkg-config libfontconfig-dev fonts-open-sans
-cargo run --locked -p azulejo-cli -- check apps/telefone
-cargo run --locked -p azulejo-cli -- run apps/telefone --sim
+cargo run --locked -p azulejo-cli -- check apps/phone
+cargo run --locked -p azulejo-cli -- run apps/phone --sim
 ```
 
 The simulator supplies a pretend modem. To build your own app, follow the [SDK guide](docs/SDK.md) for the manifest, Slint components, translations, tiles and `.azl` packages. The [design guide](docs/DESIGN.md) covers layout, gestures and accessibility.
@@ -72,7 +72,7 @@ For a focused Rust test, run one of these commands from the repository root in a
 ```sh
 cargo test --locked -p azulejo-modem
 cargo test --locked -p azulejo-power
-cargo test --locked -p azulejo-ficheiros --test app
+cargo test --locked -p azulejo-files --test app
 cargo test --locked -p azulejo-shell --test shell
 ```
 

@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.photos",
+  "name": "Photos",
+  "names": { "pt": "Fotos" },
+  "version": "0.2.0",
+  "exec": "azulejo-photos",
+  "icon": "icon.svg"
+}

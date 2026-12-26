@@ -10,7 +10,12 @@ use crate::paths;
 pub struct Tile { id: String, file: PathBuf }
 
 impl Tile {
-    pub fn new(app_id: &str) -> Self { Tile { id: app_id.into(), file: paths::tiles().join(format!("{app_id}.json")) } }
+    pub fn new(app_id: &str) -> Self {
+        let file = crate::packages::existing_path(app_id, |id| paths::tiles().join(format!("{id}.json")));
+        Tile { id: crate::packages::canonical_id(app_id).into(), file }
+    }
+
+    pub fn path(&self) -> &std::path::Path { &self.file }
 
     pub fn update(&self, count: u32, title: &str, body: &str) {
         let v = serde_json::json!({ "id": self.id, "count": count, "title": title, "body": body });
@@ -37,7 +42,7 @@ pub struct Storage { file: PathBuf, values: BTreeMap<String, String> }
 
 impl Storage {
     pub fn open(app_id: &str) -> Self {
-        let file = paths::app_data().join(app_id).join("storage.json");
+        let file = crate::packages::existing_path(app_id, |id| paths::app_data().join(id).join("storage.json"));
         let values = match fs::read_to_string(&file) {
             Ok(text) => serde_json::from_str(&text).unwrap_or_else(|_| {
                 report("storage", fs::rename(&file, file.with_extension("bad"))); // kept, not overwritten

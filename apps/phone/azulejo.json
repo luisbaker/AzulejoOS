@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.phone",
+  "name": "Phone",
+  "names": { "pt": "Telefone" },
+  "version": "0.2.0",
+  "exec": "azulejo-phone",
+  "icon": "icon.svg"
+}

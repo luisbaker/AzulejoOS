@@ -123,13 +123,13 @@ Motion is part of the components: what is tapped gives way, pages slide and turn
 | `Storage` | `get(key)`, `set(key, value)`: text that stays between runs. `set` says whether it was saved |
 | `Phone` | `start(simulated())`, `listen(…)` for changes; `dial`, `answer`, `decline`, `hangup`, `tones`, `set_muted`, `set_speaker`; `calls`, `muted`, `speaker`, `network`; `log`, `contacts`, `conversations`, `thread`, `send_text`, `reply`, `mark_read` |
 
-`listen` calls you from another thread. Use `upgrade_in_event_loop` on a weak handle of the window, as [`apps/telefone`](../apps/telefone/src/lib.rs) does.
+`listen` calls you from another thread. Use `upgrade_in_event_loop` on a weak handle of the window, as [`apps/phone`](../apps/phone/src/lib.rs) does.
 
 `Phone` refuses emergency numbers, with a message, because the base can't place those calls. Don't remove that check until calls to them are proven to work.
 
 ## Tests
 
-With the `testing` feature, `azulejo::testing` runs an app with no screen, touches it and takes pictures. See [`apps/notas/tests/app.rs`](../apps/notas/tests/app.rs).
+With the `testing` feature, `azulejo::testing` runs an app with no screen, touches it and takes pictures. See [`apps/notes/tests/app.rs`](../apps/notes/tests/app.rs).
 
 ```sh
 cargo test --workspace
@@ -140,3 +140,17 @@ cargo test -p azulejo-cli -- --ignored          # builds and packages a new app;
 ## Not there yet
 
 Background tasks, permissions, push notifications, signed packages and a store. Old Windows Phone apps (`.xap`) can't run: they need Microsoft's system.
+
+## Built-in app identifiers
+
+Use an English folder name, a matching package and executable, and a stable
+app ID. For example, `apps/phone` builds `azulejo-phone` with ID
+`azulejo.phone`. Localize display names in the manifest and UI text in
+the language catalogs.
+
+The SDK resolves the six earlier Portuguese IDs for launch requests, saved
+tiles and storage. Existing storage and tile files stay in place. If both
+versions exist, the English file wins and the older file stays intact.
+Start saves English IDs the next time the layout changes. The launcher
+prefers a current package over an older alias, even for an older user copy.
+External scripts that invoke binaries directly need the new executable names.

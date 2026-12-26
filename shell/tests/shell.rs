@@ -304,14 +304,14 @@ fn main() {
     // An app of the user's own, which can be uninstalled.
     let own = azulejo::paths::apps().join("org.example.agua");
     fs::create_dir_all(&own).unwrap();
-    let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/notas/azulejo.json")).unwrap();
+    let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/notes/azulejo.json")).unwrap();
     let mut m: serde_json::Value = serde_json::from_str(&manifest).unwrap();
     m["id"] = "org.example.agua".into();
     m["name"] = "Água".into();
     m.as_object_mut().unwrap().remove("names");
     fs::write(own.join("azulejo.json"), m.to_string()).unwrap();
-    fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/notas/icon.svg"), own.join("icon.svg")).unwrap();
-    let exec = own.join("bin").join(format!("azulejo-notas{}", env::consts::EXE_SUFFIX));
+    fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/notes/icon.svg"), own.join("icon.svg")).unwrap();
+    let exec = own.join("bin").join(format!("azulejo-notes{}", env::consts::EXE_SUFFIX));
     fs::create_dir_all(exec.parent().unwrap()).unwrap();
     if fs::hard_link(&me, &exec).is_err() { fs::copy(&me, &exec).unwrap(); }
     let power = home.path().join("power_supply/battery");
@@ -320,7 +320,7 @@ fn main() {
     env::set_var("AZULEJO_POWER", home.path().join("power_supply"));
 
     azulejo::lang::set("en_US.UTF-8");
-    azulejo::Tile::new("azulejo.notas").update(2, "Shopping", "Milk, bread");
+    azulejo::Tile::new("azulejo.notes").update(2, "Shopping", "Milk, bread");
     let p = Phone::new();
     p.boot();
     lock(&p);
@@ -462,34 +462,34 @@ fn navigation(p: &Phone) {
 fn tiles(p: &Phone) {
     let ui = p.ui();
     assert_eq!(p.tile("live:clock"), Some((12., 12., 302., 148.)));
-    assert_eq!(p.tile("azulejo.telefone"), Some((320., 12., 148., 148.)));
+    assert_eq!(p.tile("azulejo.phone"), Some((320., 12., 148., 148.)));
     p.hold("Phone");
-    assert!(ui.get_editing() && ui.get_chosen().id == "azulejo.telefone");
+    assert!(ui.get_editing() && ui.get_chosen().id == "azulejo.phone");
     p.shot("en-12-edit");
     p.tap("Change the size of Phone");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().2, 302., "medium, then wide");
+    assert_eq!(p.tile("azulejo.phone").unwrap().2, 302., "medium, then wide");
     p.tap("Change the size of Phone");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().2, 71., "then small");
+    assert_eq!(p.tile("azulejo.phone").unwrap().2, 71., "then small");
     p.tap("Change the size of Phone");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().2, 148.);
+    assert_eq!(p.tile("azulejo.phone").unwrap().2, 148.);
     // The phone's tile goes to where the clock is.
     let from = p.middle("Phone");
     p.down(from.0, from.1);
     p.glide(from, (86., 134.));
     p.shot("en-13-drag");
     p.up(86., 134.);
-    assert_eq!(saved_order()[..2], ["azulejo.telefone", "live:clock"], "moved and saved");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().0, 12.);
+    assert_eq!(saved_order()[..2], ["azulejo.phone", "live:clock"], "moved and saved");
+    assert_eq!(p.tile("azulejo.phone").unwrap().0, 12.);
     p.tap("Unpin Phone");
-    assert!(p.tile("azulejo.telefone").is_none() && !saved_order().contains(&"azulejo.telefone".into()));
+    assert!(p.tile("azulejo.phone").is_none() && !saved_order().contains(&"azulejo.phone".into()));
     p.shot("en-14-unpinned");
     p.tap("undo");
-    assert_eq!(saved_order()[0], "azulejo.telefone", "undone");
+    assert_eq!(saved_order()[0], "azulejo.phone", "undone");
     p.back();
     assert!(!ui.get_editing());
     p.boot(); // the choice outlives a restart
     p.unlock("Unlock");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().0, 12.);
+    assert_eq!(p.tile("azulejo.phone").unwrap().0, 12.);
     // The news turn up on the medium tile, after 6 to 10 s.
     let turned = || p.ui().get_tiles().iter().any(|t| t.back);
     let was = turned();
@@ -645,7 +645,7 @@ fn panel(p: &Phone, home: &Path) {
     assert!(!p.shows("Bluetooth"), "what the phone lacks isn't there");
     assert!(!p.shows("Phone"), "nothing under the panel can be touched");
     let n = |id, app: &str, app_id: &str, title: &str, text: &str| Held { id, app: app.into(), app_id: app_id.into(), title: title.into(), text: text.into(), at: "14:32".into(), tap: false };
-    azulejo_shell::notify(&ui, n(1, "Notes", "azulejo.notas", "Shopping", "Milk, bread and a very long line that has to go on to the next one, and then some more of it to be cut"));
+    azulejo_shell::notify(&ui, n(1, "Notes", "azulejo.notes", "Shopping", "Milk, bread and a very long line that has to go on to the next one, and then some more of it to be cut"));
     azulejo_shell::notify(&ui, n(2, "Update", "", "The system is up to date", ""));
     p.wait(200);
     assert_eq!(ui.get_notices().row_count(), 2);
@@ -727,7 +727,7 @@ fn options(p: &Phone, home: &Path) {
     p.tap("Clock");
     assert!(p.tile("live:clock").is_some());
     p.tap("Start");
-    assert_eq!(p.tile("azulejo.telefone").unwrap().2, 224.);
+    assert_eq!(p.tile("azulejo.phone").unwrap().2, 224.);
     p.shot("en-42-larger");
     p.settings(&["Personalisation"]);
     p.row("Start");
@@ -1093,7 +1093,7 @@ fn broken(p: &Phone) {
     fs::write(&file, "{\"tiles\": [{\"app\"").unwrap();
     p.boot();
     p.unlock("Unlock");
-    assert!(p.tile("azulejo.telefone").is_some() && p.tile("live:clock").is_some(), "the first tiles");
+    assert!(p.tile("azulejo.phone").is_some() && p.tile("live:clock").is_some(), "the first tiles");
     p.hold("Phone");
     p.tap("Change the size of Phone");
     p.back();
@@ -1101,11 +1101,11 @@ fn broken(p: &Phone) {
     assert!(fs::read_to_string(file.with_extension("json.bad")).unwrap().starts_with("{\"tiles\": [{"), "the broken one is kept");
     // Entries that make no sense are passed over; an app that isn't
     // installed keeps its place.
-    fs::write(&file, r#"{"tiles":[{"app":"gone.app","size":"wide"},{"app":7},null,{"app":"azulejo.notas","size":"huge"},{"app":"azulejo.notas"}]}"#).unwrap();
+    fs::write(&file, r#"{"tiles":[{"app":"gone.app","size":"wide"},{"app":7},null,{"app":"azulejo.notas","size":"huge"},{"app":"azulejo.notes"}]}"#).unwrap();
     p.boot();
     p.unlock("Unlock");
     assert_eq!(p.ui().get_tiles().row_count(), 1);
-    assert_eq!(p.tile("azulejo.notas"), Some((12., 12., 148., 148.)));
+    assert_eq!(p.tile("azulejo.notes"), Some((12., 12., 148., 148.)));
     p.hold("Notes, 2 new");
     p.tap("Change the size of Notes");
     p.back();

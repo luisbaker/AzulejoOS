@@ -37,7 +37,7 @@ fn literals(source: &str, start: &str, found: &mut BTreeSet<String>) {
 #[test]
 fn every_text_is_translated() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for app in ["crates/azulejo", "apps/telefone", "apps/mensagens", "apps/notas", "apps/ficheiros", "apps/fotos", "shell", "crates/cli/template"] {
+    for app in ["crates/azulejo", "apps/phone", "apps/messages", "apps/notes", "apps/files", "apps/photos", "apps/contacts", "shell", "crates/cli/template"] {
         let dir = root.join(app);
         let mut texts = BTreeSet::new();
         for file in ["src", "ui"].iter().flat_map(|d| fs::read_dir(dir.join(d)).unwrap()).map(|f| f.unwrap().path()) {

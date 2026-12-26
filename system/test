@@ -38,7 +38,7 @@ tap 240 600; tap 240 688; tap 240 776; tap 240 864; tap 392 864; sleep 2
 grim /shots/3-start.png
 tap 394 134; sleep 1   # the first app: the phone
 wlrctl toplevel list | tee /shots/windows.txt
-/usr/lib/azulejo/apps/notas/bin/azulejo-notas & sleep 5
+/usr/lib/azulejo/apps/notes/bin/azulejo-notes & sleep 5
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 azulejo-shell home; sleep 1; grim /shots/5-home.png
@@ -49,7 +49,7 @@ grim /shots/6-locked.png
 mkdir -p ~/.config/azulejo && printf '{"screenOff": 5}\n' > ~/.config/azulejo/start.json
 azulejo-power settings; sleep 3; tap 240 20; sleep 3; [[ $(azulejo-power status) == on ]] || { echo "a touch didn't count"; exit 1; }
 sleep 4; [[ $(azulejo-power status) == off ]] || { echo "the time ran out and the screen stayed on"; exit 1; }
-grep -q azulejo.start /shots/windows.txt && grep -q azulejo.notas /shots/windows.txt && touch /shots/passed
+grep -q azulejo.start /shots/windows.txt && grep -q azulejo.notes /shots/windows.txt && touch /shots/passed
 EOF
 chmod 755 merged/usr/bin/azulejo-test
 cat > merged/etc/systemd/system/azulejo-test.service <<'EOF'

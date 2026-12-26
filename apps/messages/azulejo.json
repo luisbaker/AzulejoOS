@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.messages",
+  "name": "Messages",
+  "names": { "pt": "Mensagens" },
+  "version": "0.2.0",
+  "exec": "azulejo-messages",
+  "icon": "icon.svg"
+}

@@ -10,8 +10,8 @@ var ACCENTS = ["#0078D7", "#1BA1E2", "#00ABA9", "#008A00", "#60A917", "#E3A21A",
 
 // First run: the first installed app of each row. "live:" tiles need no app.
 var DEFAULTS = [
-  [["azulejo.telefone", "org.omamobile.Phone"], "medium"],
-  [["azulejo.mensagens", "org.omamobile.Messages"], "medium"],
+  [["azulejo.phone", "org.omamobile.Phone"], "medium"],
+  [["azulejo.messages", "org.omamobile.Messages"], "medium"],
   [["org.omamobile.Contacts"], "medium"],
   [["live:clock"], "wide"],
   [["omacam", "org.gnome.Snapshot"], "medium"],
@@ -23,7 +23,7 @@ var DEFAULTS = [
   [["live:battery"], "medium"],
   [["chromium", "firefox", "brave-browser"], "medium"],
   [["live:music"], "wide"],
-  [["azulejo.notas"], "medium"]
+  [["azulejo.notes"], "medium"]
 ]
 
 function normalizeId(id) { return String(id || "").replace(/\.desktop$/, "") }
@@ -134,7 +134,7 @@ function notifications(raw, seenMs) {
 }
 
 // Our apps whose notifications the base's agent sends under its own names.
-var SENDERS = { "azulejo.telefone": ["phone", "org.omamobile.phone"], "azulejo.mensagens": ["messages", "org.omamobile.messages"] }
+var SENDERS = { "azulejo.phone": ["phone", "org.omamobile.phone"], "azulejo.messages": ["messages", "org.omamobile.messages"] }
 
 function notificationsFor(list, id, name) {
   var tail = normalizeId(id).split(".").pop().toLowerCase(), n = String(name || "").toLowerCase()
@@ -201,7 +201,7 @@ var GLYPHS = {
   close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
 }
 var APP_GLYPHS = {
-  "azulejo.telefone": "phone", "azulejo.mensagens": "message", "azulejo.notas": "note",
+  "azulejo.phone": "phone", "azulejo.messages": "message", "azulejo.notes": "note",
   "org.omamobile.Phone": "phone", "org.omamobile.Messages": "message", "org.omamobile.Contacts": "people",
   "omacam": "camera", "org.gnome.Snapshot": "camera", "org.gnome.Loupe": "photo", "org.gnome.Maps": "map",
   "org.omamobile.Settings": "settings", "org.gnome.Nautilus": "folder",

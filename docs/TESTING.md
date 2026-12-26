@@ -21,7 +21,7 @@ Every phone tested helps, also when the answer is "it doesn't start".
 
 ```sh
 cargo run -p azulejo-shell       # the start screen in a window
-cargo run -p azulejo-telefone    # an app
+cargo run -p azulejo-phone    # an app
 cargo test --workspace           # everything
 ```
 

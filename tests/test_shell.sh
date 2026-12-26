@@ -21,7 +21,7 @@ for a in "${apps[@]}"; do
   grep -qxF "StartupWMClass=azulejo.$a" "$e"
 done
 ok "the apps and their desktop entries"
-e=$t/root/usr/share/applications/azulejo.telefone.desktop
+e=$t/root/usr/share/applications/azulejo.phone.desktop
 grep -qxF "Name=Phone" "$e"; grep -qxF "Name[pt]=Telefone" "$e"; ok "names in two languages"
 list() { env -u LC_MESSAGES LC_ALL="$1" AZULEJO_SYSTEM_APPS="$t/root/usr/lib/azulejo/apps" XDG_DATA_HOME="$t/data" "$t/root/usr/bin/azulejo" list; }
 [[ $(list C | wc -l) == "${#apps[@]}" ]]; ok "the azulejo command finds them"

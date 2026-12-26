@@ -129,7 +129,7 @@ fn picture(svg: &'static [u8]) -> slint::Image { slint::Image::load_from_svg_dat
 
 fn shown(icons: &mut HashMap<PathBuf, slint::Image>) -> Vec<Shown> {
     let mut apps: Vec<_> = packages::installed().into_iter().map(|(id, (m, dir))| {
-        let live: serde_json::Value = fs::read_to_string(paths::tiles().join(format!("{id}.json"))).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        let live: serde_json::Value = fs::read_to_string(azulejo::Tile::new(&id).path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         let text = |k: &str| live[k].as_str().unwrap_or("").to_string();
         let icon = dir.join(&m.icon);
         Shown {
@@ -571,7 +571,7 @@ fn launch(id: &str, what: Option<&str>, open: &mut HashMap<String, Child>) -> io
             return Ok(());
         }
     }
-    let (m, dir) = packages::installed().remove(id).ok_or(io::ErrorKind::NotFound)?;
+    let (m, dir) = packages::installed().remove(packages::canonical_id(id)).ok_or(io::ErrorKind::NotFound)?;
     if let Some(mut old) = open.insert(id.into(), Command::new(dir.join("bin").join(&m.exec)).args(what).stdin(Stdio::null()).spawn()?) {
         let _ = old.kill();
         let _ = old.wait();

@@ -19,7 +19,7 @@ AzulejoOS is built in small, working steps. Every change should leave the system
 | `crates/power/` | `azulejo-power` — power button, display blanking, timeout, and sleep |
 | `crates/splash/` | `azulejo-splash` — start-up animation (KMS and Wayland overlay) |
 | `shell/` | `azulejo-shell` — start screen, live tiles, lock screen, quick settings, Settings |
-| `apps/` | Built-in apps (`telefone`, `mensagens`, `notas`, and more) |
+| `apps/` | Built-in apps (`phone`, `messages`, `notes`, and more) |
 | `recovery/` | Standalone recovery image and installer |
 | `system/` | Root filesystem recipe, systemd units, polkit/udev rules, nspawn boot test |
 | `device/` | Per-phone descriptors (`device.json`) and test reports |

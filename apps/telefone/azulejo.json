@@ -1,8 +1,0 @@
-{
-  "id": "azulejo.telefone",
-  "name": "Phone",
-  "names": { "pt": "Telefone" },
-  "version": "0.2.0",
-  "exec": "azulejo-telefone",
-  "icon": "icon.svg"
-}

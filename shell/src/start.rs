@@ -64,6 +64,13 @@ pub fn load(apps: &[String]) -> Vec<Pinned> {
     let mut seen = HashSet::new();
     let tiles: Vec<_> = list.iter().filter_map(|t| {
         let app = t["app"].as_str().filter(|a| !a.is_empty())?;
+        let app = match app {
+            "azulejo.pessoas" => "azulejo.contacts",
+            "azulejo.relogio" => "azulejo.clock",
+            "azulejo.calendario" => "azulejo.calendar",
+            "azulejo.calculadora" => "azulejo.calculator",
+            id => azulejo::packages::canonical_id(id),
+        };
         seen.insert(app).then(|| pinned(app, Size::from(t["size"].as_str().unwrap_or(""))))
     }).collect();
     // An empty list is a choice; a list of nonsense isn't.
@@ -72,9 +79,9 @@ pub fn load(apps: &[String]) -> Vec<Pinned> {
 
 fn defaults(apps: &[String]) -> Vec<Pinned> {
     let first = [
-        (CLOCK, Size::Wide), ("azulejo.telefone", Size::Medium), ("azulejo.mensagens", Size::Wide), ("azulejo.notas", Size::Medium),
-        ("azulejo.fotos", Size::Wide), ("azulejo.calendario", Size::Medium), ("azulejo.pessoas", Size::Medium),
-        ("azulejo.relogio", Size::Small), ("azulejo.calculadora", Size::Small), ("azulejo.ficheiros", Size::Small),
+        (CLOCK, Size::Wide), ("azulejo.phone", Size::Medium), ("azulejo.messages", Size::Wide), ("azulejo.notes", Size::Medium),
+        ("azulejo.photos", Size::Wide), ("azulejo.calendar", Size::Medium), ("azulejo.contacts", Size::Medium),
+        ("azulejo.clock", Size::Small), ("azulejo.calculator", Size::Small), ("azulejo.files", Size::Small),
     ];
     let there = |id: &str| id == CLOCK || apps.iter().any(|a| a == id);
     let mut tiles: Vec<_> = first.iter().filter(|(id, _)| there(id)).map(|(id, s)| pinned(id, *s)).collect();

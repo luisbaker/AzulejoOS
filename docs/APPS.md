@@ -12,13 +12,13 @@ This is a proposed order for app work. Emergency calling, audio, power and data 
 
 | App | Next useful result |
 | --- | --- |
-| [Phone](../apps/telefone) | Verify incoming and outgoing calls on an approved test network, with two-way audio, mute, hang-up and proximity blanking. Emergency calls remain unavailable. |
-| [Messages](../apps/mensagens) | Verify SMS delivery in both directions. Keep a draft across restart and retry a failed send without duplicating it. Add attachments later. |
-| [Notes](../apps/notas) | Recover an interrupted edit, search by content and share a copy through the system picker. |
-| [Files](../apps/ficheiros) | Fix the [recursive search test](../apps/ficheiros/tests/app.rs). Searching for `TRAIN` must find `Trip/Tickets/train.pdf`. Add a picker that grants access to one selected file. |
-| [Photos](../apps/fotos) | Open a new camera capture, rotate it, share a copy and recover a deleted picture. Verify large albums on the phone. |
+| [Phone](../apps/phone) | Verify incoming and outgoing calls on an approved test network, with two-way audio, mute, hang-up and proximity blanking. Emergency calls remain unavailable. |
+| [Messages](../apps/messages) | Verify SMS delivery in both directions. Keep a draft across restart and retry a failed send without duplicating it. Add attachments later. |
+| [Notes](../apps/notes) | Recover an interrupted edit, search by content and share a copy through the system picker. |
+| [Files](../apps/files) | Fix the [recursive search test](../apps/files/tests/app.rs). Searching for `TRAIN` must find `Trip/Tickets/train.pdf`. Add a picker that grants access to one selected file. |
+| [Photos](../apps/photos) | Open a new camera capture, rotate it, share a copy and recover a deleted picture. Verify large albums on the phone. |
 
-**Contacts is in progress** on [feature/contacts at 2eb639d](https://github.com/luisbaker/AzulejoOS/tree/2eb639d/apps/contactos). That branch adds local vCard editing, search and undo. Before merging, reconcile the [Start screen](../shell/src/start.rs) entry `azulejo.pessoas` with the manifest ID `azulejo.contactos`. Test pinning on a fresh profile and an existing profile. Keep one address book when adding the People view.
+[Contacts](../apps/contacts) adds local vCard editing, search and undo. Verify the same contact appears in Phone and Messages. Keep one address book when adding the People view.
 
 ## First milestones
 

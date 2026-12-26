@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.contacts",
+  "name": "Contacts",
+  "names": { "pt": "Contactos" },
+  "version": "0.2.0",
+  "exec": "azulejo-contacts",
+  "icon": "icon.svg"
+}

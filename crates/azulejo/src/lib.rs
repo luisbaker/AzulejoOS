@@ -81,7 +81,7 @@ fn spawn(command: &mut std::process::Command) -> bool {
 /// PC, where there is none, the app is started here. Says whether it was asked.
 pub fn open_app(id: &str, with: &str) -> bool {
     if spawn(std::process::Command::new("azulejo-shell").args(["open", id, with])) { return true }
-    packages::installed().remove(id).is_some_and(|(m, dir)| spawn(std::process::Command::new(dir.join("bin").join(m.exec)).arg(with)))
+    packages::installed().remove(packages::canonical_id(id)).is_some_and(|(m, dir)| spawn(std::process::Command::new(dir.join("bin").join(m.exec)).arg(with)))
 }
 
 /// What another app asked this one to show.

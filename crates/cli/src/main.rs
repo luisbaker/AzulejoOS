@@ -127,7 +127,7 @@ fn run(app: &str, sim: bool) -> Result<()> {
         let mut c = cargo(folder, "run");
         c.args(["--bin", &m.exec, "--"]);
         c
-    } else if let Some((m, dir)) = packages::installed().remove(app) {
+    } else if let Some((m, dir)) = packages::installed().remove(packages::canonical_id(app)) {
         Command::new(dir.join("bin").join(m.exec))
     } else {
         return bad(format!("no such app: {app}"));
