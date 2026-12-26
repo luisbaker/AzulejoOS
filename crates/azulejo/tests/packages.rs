@@ -112,6 +112,31 @@ fn packages() {
     assert!(!installed().contains_key("azulejo.notes") && packages::outside("azulejo.notes").is_none());
     fs::remove_dir_all(&fake).unwrap();
 
+    // Built-in browser runs inside azulejo-sandbox and is loaded only from system apps.
+    let sys_browser = paths::system_apps().join("browser");
+    fs::create_dir_all(sys_browser.join("bin")).unwrap();
+    let browser_manifest = r#"{ "id": "azulejo.browser", "name": "Browser", "version": "0.2.0", "exec": "azulejo-browser", "permissions": ["internet"] }"#;
+    fs::write(sys_browser.join("azulejo.json"), browser_manifest).unwrap();
+    fs::write(sys_browser.join("icon.svg"), "<svg/>").unwrap();
+    let sys_notes = paths::system_apps().join("notes");
+    fs::create_dir_all(sys_notes.join("bin")).unwrap();
+    fs::write(sys_notes.join("azulejo.json"), GOOD.replace("org.example.notes", "azulejo.notes")).unwrap();
+    fs::write(sys_notes.join("icon.svg"), "<svg/>").unwrap();
+    let fake_browser = paths::apps().join("azulejo.browser");
+    fs::create_dir_all(&fake_browser).unwrap();
+    fs::write(fake_browser.join("azulejo.json"), browser_manifest).unwrap();
+    fs::write(fake_browser.join("icon.svg"), "<svg/>").unwrap();
+    let (bm, bdir) = packages::sandboxed("azulejo.browser").unwrap();
+    assert_eq!(bdir, sys_browser, "sandboxed built-in must come from system apps");
+    assert_eq!(packages::command(&bm.id, &bm, &bdir).get_program(), "azulejo-sandbox");
+    let (nm, ndir) = (manifest(&sys_notes).unwrap(), sys_notes.clone());
+    assert_ne!(packages::command(&nm.id, &nm, &ndir).get_program(), "azulejo-sandbox");
+    assert!(packages::sandboxed("azulejo.notes").is_none());
+    assert!(packages::outside("azulejo.browser").is_none());
+    fs::remove_dir_all(&fake_browser).unwrap();
+    fs::remove_dir_all(&sys_browser).unwrap();
+    fs::remove_dir_all(&sys_notes).unwrap();
+
     // Paths that leave the folder. The good files come first, so the bad one is reached.
     for evil in ["../evil.txt", "bin/../../../evil.txt", "/evil.txt", "C:/evil.txt", "..\\evil.txt"] {
         let bad = zip(&t.join("bad.azl"), &[("azulejo.json", GOOD), ("icon.svg", "x"), (evil, "x")]);

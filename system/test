@@ -58,7 +58,7 @@ wlrctl toplevel list | tee /shots/windows.txt
 mkdir -p ~/site && printf '<title>Green</title><body><script>document.body.style.background="#00c000"</script>' > ~/site/index.html
 python3 -m http.server -d ~/site -b 127.0.0.1 8000 > /dev/null 2>&1 & server=$!
 for i in {1..40}; do (: < /dev/tcp/127.0.0.1/8000) 2>/dev/null && break; sleep 0.5; done
-/usr/lib/azulejo/apps/browser/bin/azulejo-browser http://localhost:8000/ & sleep 15
+azulejo-sandbox azulejo.browser http://localhost:8000/ & sleep 15
 grim /shots/4a-browser.png
 [[ $(grim -s 1 -g "200,400 1x1" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' ') == 00c000 ]] || { echo "the browser doesn't draw pages"; exit 1; }
 wlrctl toplevel close app_id:azulejo.browser; kill $server; sleep 1

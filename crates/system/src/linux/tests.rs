@@ -155,6 +155,22 @@ fn what_an_app_gets() {
 
     // Never for a built-in's name, one that isn't there, or with answers that can't be read.
     for id in ["azulejo.fake", "org.example.none", "../a", ""] { refused(ask(&owner, json!({ "action": "start", "app": id })), "isn't installed"); refused(set(id, "contacts", true), "isn't installed") }
+
+    // Built-in browser starts in the sandbox when installed under AZULEJO_SYSTEM_APPS.
+    let sys_apps = t.path().join("sys-apps");
+    let sys_browser = sys_apps.join("browser");
+    fs::create_dir_all(&sys_browser).unwrap();
+    fs::write(sys_browser.join("icon.svg"), "x").unwrap();
+    fs::write(sys_browser.join("azulejo.json"), json!({ "id": "azulejo.browser", "name": "Browser", "version": "0.2.0", "exec": "azulejo-browser", "permissions": ["internet"] }).to_string()).unwrap();
+    env::set_var("AZULEJO_SYSTEM_APPS", &sys_apps);
+    let (mut browser, browser_door, browser_reply) = run(&b, "azulejo.browser");
+    assert_eq!(browser_reply["allowed"], json!({ "internet": true, "photos": false, "files": false, "camera": false, "microphone": false }));
+    assert_eq!(browser_reply["folder"], json!(sys_browser));
+    refused(ask(&browser_door, json!({ "action": "contacts" })), "azulejo.json");
+    assert_eq!(set("azulejo.browser", "internet", false)["ok"], true);
+    assert!(browser.try_wait().unwrap().is_some(), "browser stops when internet is revoked");
+    until("browser door is gone", || !browser_door.exists());
+
     refused(set(APP, "root", true), "No such permission");
     fs::write(paths::data().join("azulejo/permissions.json"), "{").unwrap();
     refused(ask(&other, json!({ "action": "contacts" })), "can't be read");

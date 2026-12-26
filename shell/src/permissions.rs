@@ -87,7 +87,7 @@ impl Shell {
         if was == is { return }
         ui.set_permission(first.map_or_else(PermissionAsk::default, |(id, app, p)| {
             // Its name, and the id beside it: a name can be anything.
-            let shown = packages::outside(&app).map_or_else(|| app.clone(), |(m, _)| m.local_name().to_string());
+            let shown = packages::sandboxed(&app).map_or_else(|| app.clone(), |(m, _)| m.local_name().to_string());
             PermissionAsk { id: id as i32, title: shown.as_str().into(), text: question(p).replace("{}", &shown).into(), app: app.into() }
         }));
         self.asks.soon.start(TimerMode::SingleShot, TOO_SOON, || {});
@@ -134,14 +134,14 @@ impl Shell {
         let d = ui.global::<Device>();
         let answers = Answers::load();
         let state = |app: &str, m: &packages::Manifest, p| answers.as_ref().map_or(State::Denied, |a| a.state(app, &m.permissions(), p));
-        let apps = self.apps.borrow().iter().filter(|a| a.own).filter_map(|a| {
-            let (m, _) = packages::outside(&a.id)?;
+        let apps = self.apps.borrow().iter().filter_map(|a| {
+            let (m, _) = packages::sandboxed(&a.id)?;
             let on: Vec<String> = m.permissions().into_iter().filter(|p| state(&a.id, &m, *p) == State::Allowed).map(name).collect();
             Some(AppLimits { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), about: if on.is_empty() { tr("Nothing allowed") } else { on.join(", ") }.into() })
         }).collect();
         put(d.get_limited(), apps, |a| d.set_limited(a));
         let id = d.get_limits_of().id;
-        let limits = packages::outside(&id).map(|(m, _)| m.permissions().into_iter().map(|p| {
+        let limits = packages::sandboxed(&id).map(|(m, _)| m.permissions().into_iter().map(|p| {
             Limit { key: p.key().into(), name: name(p).into(), on: state(&id, &m, p) == State::Allowed }
         }).collect()).unwrap_or_default();
         put(d.get_limits(), limits, |l| d.set_limits(l));
