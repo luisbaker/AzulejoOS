@@ -12,6 +12,7 @@ This `DOCUMENTATION/` directory is the **canonical shared engineering context** 
 ### 1. System Overview & Dashboards
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — Real-time inventory, audit coverage, defect counts, task status, CI status, and production-readiness assessment.
 - [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) — End-to-end architecture, Mermaid diagrams, `systemd` boot topology, IPC/broker, sandbox, and hardware boundaries.
+- [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) — Strategic ADRs (`fscrypt` v2, `cgroup v2` freezer/OOM, sandboxed PWAs with Live Tiles, broker portals, multi-modem abstraction, selective SQLite, CI gates, hardware-verified DoD).
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) — Complete directory and workspace crate map (including legacy directories).
 - [TECHNOLOGY_STACK.md](TECHNOLOGY_STACK.md) — Verified stack (Rust 2021, Slint 1.19, Wayland/`labwc`, PipeWire, Shannon S5300 SIT, `musl` recovery).
 - [FEATURE_MAP.md](FEATURE_MAP.md) — Feature-by-feature inventory with implementation status and source references.

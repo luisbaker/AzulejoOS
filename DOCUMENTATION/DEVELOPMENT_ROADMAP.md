@@ -39,11 +39,12 @@ flowchart TD
 - `TSK-016`: Hardware-validate `recovery/` single-system GPT layout and Wi-Fi installer on Pixel 7 Pro.
 
 ## PHASE 4 — Missing Essential Mobile Capabilities (P0/P1)
-- `TSK-005`: Disk encryption (`LUKS2` / `fscrypt`) for `data` partition + persistent PIN retry counter.
+- `TSK-005`: File-based encryption (**`fscrypt` v2** preferred over whole-disk LUKS2 so alarms/calls work before first unlock — see `ADR-001`) + persistent PIN retry counter.
 - `TSK-009`: Emergency calls (`112` / `911`) from LockScreen + CS fallback + AML.
 - `TSK-010`: Real `libcamera`/V4L2 capture & video recording in `apps/camera` + video playback in `apps/photos`.
 - `TSK-011`: Verify/complete GNSS location (`9419f8f` on `main`) + MMS support in `apps/messages`.
 - `TSK-017`: StatusBar privacy indicators (microphone, camera, location).
+- **WebApps (PWAs) with Live Tiles (`ADR-003`):** Pin HTTPS sites as isolated sandboxed apps on the Home screen after `TSK-002`.
 
 ## PHASE 5 — Cross-Application Integrations (P1)
 - `TSK-012`: Serve remaining 5 permissions in `crates/system/src/broker.rs` + decouple direct `calendar/events.json` read + enable sandboxed `open_app()`.
