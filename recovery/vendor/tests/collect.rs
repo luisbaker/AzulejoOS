@@ -95,7 +95,7 @@ fn copies_the_firmware_and_cleans_up() {
     let before = sha256_hex(&fs::read(&sup).unwrap());
     let out = dir.join("out");
     let found = collect(&sup, &out).unwrap();
-    assert_eq!(found.len(), 4);
+    assert_eq!(found.len(), FIRMWARE.len());
     for (i, f) in found.iter().enumerate() {
         let want = content(i);
         assert!(fs::read(out.join(f.name)).unwrap() == want, "{}", f.name);
@@ -127,7 +127,7 @@ fn copies_the_firmware_and_cleans_up() {
     symlink("/etc/passwd", root.join("brcm/BCM.hcd")).unwrap();
     let sup = write_super(&dir, &[Part("vendor_a", 1, vec![Ext::Data(&ext4(&dir))])]);
     let found = inspect(&sup).unwrap();
-    assert_eq!(found.iter().map(|f| f.source).collect::<Vec<_>>(), FIRMWARE[..3].iter().map(|f| f.source).collect::<Vec<_>>());
+    assert_eq!(found.iter().map(|f| f.source).collect::<Vec<_>>(), FIRMWARE.iter().map(|f| f.source).filter(|s| *s != "firmware/brcm/BCM.hcd").collect::<Vec<_>>());
     nothing_left(&sup);
 
     // A required file that is a folder, too large, empty or missing.
