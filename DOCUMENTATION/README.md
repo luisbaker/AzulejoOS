@@ -31,6 +31,7 @@ This `DOCUMENTATION/` directory is the **canonical shared engineering context** 
 - [AUDIT/TECHNICAL_DEBT.md](AUDIT/TECHNICAL_DEBT.md) — Architectural, SDK, persistence, i18n, and CI technical debt.
 
 ### 3. Security Engineering (`SECURITY/`)
+- [SECURITY/SECURITY_ARCHITECTURE.md](SECURITY/SECURITY_ARCHITECTURE.md) — Target end-to-end security blueprint (boot, `fscrypt` v2, hardware PIN, hardened daemons, full app sandbox, `SO_PEERCRED`/`SCM_RIGHTS` portals, Ed25519 OTA rollback).
 - [SECURITY/SECURITY_OVERVIEW.md](SECURITY/SECURITY_OVERVIEW.md) — Security posture, OWASP MASVS alignment, and risk matrix.
 - [SECURITY/SECURITY_AUDIT.md](SECURITY/SECURITY_AUDIT.md) — Detailed security findings (`SEC-001` through `SEC-010`), authentication, sandbox, daemon hardening, and privacy.
 - [SECURITY/THREAT_MODEL.md](SECURITY/THREAT_MODEL.md) — Assets, trust boundaries, attackers, and concrete attack paths.

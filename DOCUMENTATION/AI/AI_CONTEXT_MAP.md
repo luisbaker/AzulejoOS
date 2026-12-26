@@ -29,7 +29,7 @@ Load the skill matching your task **before** editing code:
 | **Feature & code symbol lookup** | `DOCUMENTATION/FEATURE_MAP.md`, `DOCUMENTATION/CODE_MAP.md`, `DOCUMENTATION/INTEGRATIONS.md` | `docs/SERVICES.md`, `docs/INTERNAL-API.md`, `docs/PLATFORM.md` |
 | **Per-app audit & defects** | `DOCUMENTATION/APPS/INDEX.md`, `DOCUMENTATION/AUDIT/DEFECTS_AND_FINDINGS.md` | `docs/APPS.md`, `docs/APPS-GAPS.md` |
 | **Mobile comparison & gaps** | `DOCUMENTATION/AUDIT/MOBILE_ANDROID_IOS_COMPARISON.md`, `DOCUMENTATION/AUDIT/MOBILE_FEATURE_GAPS.md` | `DOCUMENTATION/AUDIT/TECHNICAL_DEBT.md`, `docs/SYSTEM-GAPS.md`, `docs/SYSTEMS-AUDIT.md` |
-| **Security & threat model** | `DOCUMENTATION/SECURITY/SECURITY_OVERVIEW.md`, `SECURITY_AUDIT.md`, `THREAT_MODEL.md`, `SECURITY_REMEDIATION_PLAN.md` | `SECURITY.md`, `docs/SECURITY.md`, `DOCUMENTATION/SECURITY/CLOUD_INFRASTRUCTURE_SECURITY.md` |
+| **Security & threat model** | `DOCUMENTATION/SECURITY/SECURITY_ARCHITECTURE.md`, `SECURITY_OVERVIEW.md`, `SECURITY_AUDIT.md`, `THREAT_MODEL.md`, `SECURITY_REMEDIATION_PLAN.md` | `SECURITY.md`, `docs/SECURITY.md`, `DOCUMENTATION/SECURITY/CLOUD_INFRASTRUCTURE_SECURITY.md` |
 | **UI, SDK, Keyboard, Apps** | `docs/DESIGN.md`, `docs/SDK.md`, `docs/KEYBOARD.md` | `docs/SDK-API-PLAN.md`, `DOCUMENTATION/DEVELOPERS/README_DEVELOPERS.md` |
 | **Hardware daemons & protocols** | `docs/MODEM.md`, `docs/ESIM.md`, `docs/AUDIO.md`, `docs/POWER.md` | `docs/TESTING.md`, `docs/DEBUG.md` |
 | **Recovery, install & OTA** | `recovery/README.md`, `docs/UPDATES.md`, `docs/INSTALL.md`, `DOCUMENTATION/BACKEND_SERVICES.md` | `DOCUMENTATION/APPS/INDEX.md` |
