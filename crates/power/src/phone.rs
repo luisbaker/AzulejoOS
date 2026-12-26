@@ -277,11 +277,11 @@ pub fn run() -> Done {
     let _ = fs::remove_file(&path);
     let words = UnixDatagram::bind(&path)?;
     words.set_nonblocking(true)?;
-    let buttons = buttons(true);
-    let mut missing = buttons.is_empty();
+    let found = buttons(true);
+    let mut missing = found.is_empty();
     if missing { eprintln!("azulejo-power: no power button") }
     let mut last_button_try = Instant::now();
-    let mut s = Service { display, policy: Policy::default(), notifier, seat, idle: None, buttons, start: Instant::now() };
+    let mut s = Service { display, policy: Policy::default(), notifier, seat, idle: None, buttons: found, start: Instant::now() };
     s.light()?; // whatever an earlier one left
     let mut said = None;
     loop {
