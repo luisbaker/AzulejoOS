@@ -64,7 +64,15 @@ azulejo-shell search
 shown() { busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible; }
 for _ in $(seq 10); do [[ $(shown) == "b true" ]] && break; sleep 1; done
 sleep 1; grim /shots/5b-other-keyboard.png
-[[ $(shown) == "b true" ]] || { echo "the other keyboard doesn't show"; exit 1; }
+if [[ $(shown) != "b true" ]]; then
+  echo "the other keyboard doesn't show"
+  # What it is told, from its start on: with the box open, then with the box opened again
+  pkill -f '^/usr/bin/squeekboard'; sleep 1
+  WAYLAND_DEBUG=1 /usr/bin/squeekboard > /shots/other-keyboard.txt 2>&1 &
+  sleep 3; shown; azulejo-shell home; sleep 1; azulejo-shell search; sleep 2; shown; grim /shots/5c-other-again.png
+  busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true; sleep 1; shown; grim /shots/5d-other-asked.png
+  exit 1
+fi
 azulejo-shell home
 # The screen: off by hand, on again to the lock, then off by itself
 azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
