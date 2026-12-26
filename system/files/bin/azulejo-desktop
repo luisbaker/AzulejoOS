@@ -1,8 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Runs inside labwc: sizes the screen, then the keyboard, the bars over apps, the
-# permissions, the screen's timeout and the start screen. Ends when the start
-# screen can't stay up.
+# permissions, the screen's timeout and the start screen.
 set -u
 out=$(wlr-randr | awk 'NR == 1 {print $1}')
 wlr-randr --output "$out" ${AZULEJO_MODE:+--custom-mode "$AZULEJO_MODE"} --scale 3 || echo "azulejo-desktop: could not set the scale"
@@ -24,11 +23,15 @@ keep() {
 while kill -0 $$ 2>/dev/null; do azulejo-system; sleep 1; done &   # what installed apps may do
 while kill -0 $$ 2>/dev/null; do azulejo-power run; sleep 1; done &   # the button, the timeout and sleep
 fast=0
-while ((fast < 5)); do
+while :; do
   start=$SECONDS
   azulejo-shell
   echo "azulejo-desktop: the start screen ended ($?)"
-  if ((SECONDS - start < 10)); then fast=$((fast + 1)); else fast=0; fi
-  sleep 1
+  if ((SECONDS - start >= 10)); then
+    fast=0
+  elif ((fast < 5)); then
+    fast=$((fast + 1))
+  fi
+  # Exiting the desktop would also exit labwc and close the open apps.
+  if ((fast >= 5)); then sleep 5; else sleep 1; fi
 done
-exit 1
