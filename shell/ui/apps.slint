@@ -16,9 +16,9 @@ component LetterTile inherits Rectangle {
     height: 64px;
     Rectangle {
         x: Theme.margin; width: 48px; height: 48px;
-        background: touch.pressed ? Theme.pressed : transparent;
-        border-width: Theme.border; border-color: Theme.accent-text;
-        Text { text: root.letter; color: Theme.accent-text; font-size: 24px; font-weight: Theme.weight-light; }
+        background: touch.pressed ? Theme.fill : transparent;
+        border-width: Theme.border; border-color: touch.pressed ? Theme.fill : Theme.accent-text;
+        Text { text: root.letter; color: touch.pressed ? Theme.on-fill : Theme.accent-text; font-size: 24px; font-weight: Theme.weight-light; }
     }
     touch := TouchArea { clicked => { root.tapped(); } }
 }
@@ -105,16 +105,21 @@ export component Letters inherits Rectangle {
     in property <[Letter]> letters;
     callback jump(int);
     callback cancelled();
+    private property <float> shown;
+    init => { root.shown = 1; }
+    animate shown { duration: Pace.below; easing: Theme.ease-enter; }
     background: Theme.background;
+    opacity: root.shown;
     TouchArea { clicked => { root.cancelled(); } }
     private property <int> lines: ceil(root.letters.length / 4);
     private property <length> tall: min(96px, (root.height - 16px) / root.lines - 8px);
     for l[i] in root.letters: Rectangle {
         private property <bool> there: l.row >= 0;
         x: 12px + mod(i, 4) * (self.width + 8px);
-        y: root.height - 8px - (root.lines - floor(i / 4)) * (root.tall + 8px) + 8px;
+        y: root.height - 8px - (root.lines - floor(i / 4)) * (root.tall + 8px) + 8px + (1 - root.shown) * 24px * Pace.way;
         width: (root.width - 48px) / 4; height: root.tall;
         background: !self.there ? Theme.chrome : touch.pressed ? Theme.foreground : Theme.fill;
+        border-width: !self.there ? Theme.edge : 0px; border-color: Theme.foreground;
         accessible-role: button;
         accessible-label: @tr("Jump to {}", l.letter);
         accessible-enabled: self.there;

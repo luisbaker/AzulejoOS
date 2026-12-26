@@ -19,6 +19,7 @@ component Face inherits Rectangle {
     in property <string> time;
     in property <string> date;
     in property <bool> back;
+    in property <bool> selected;
     private property <bool> clock: root.data.id == "live:clock";
     private property <bool> news: root.data.title != "" && (root.data.size == 2 || root.back);
     private property <length> pad: 12px;
@@ -28,7 +29,7 @@ component Face inherits Rectangle {
     private property <float> at: root.data.picture-no;
     animate at { duration: Pace.flip; easing: ease-in-out; }
     background: Theme.tile.with-alpha(root.colour);
-    border-width: Theme.edge; border-color: Theme.foreground;
+    border-width: root.selected ? Theme.border : Theme.edge; border-color: Theme.foreground;
     clip: true;
     // Its middle stays while the tile turns.
     in property <length> tall: root.height;
@@ -128,6 +129,7 @@ component Tile inherits Rectangle {
         tall: parent.height * root.grown;
         height: parent.height * root.tall * root.grown;
         colour: root.colour;
+        selected: root.editing && root.chosen;
         data: root.data; back: root.turn > 0.5; time: root.time; date: root.date;
     }
     touch := Press {

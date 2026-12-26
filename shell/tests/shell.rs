@@ -669,18 +669,45 @@ fn panel(p: &Phone, home: &Path) {
     p.until("dimmer, never dark", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "20");
     assert!(!p.shows("Dark"));
     p.tap("Expand");
+    assert!(p.shows("Dark") && p.shows("Quiet hours") && p.shows("Battery saver") && p.shows("Brightness level"));
     p.shot("en-30-panel-expanded");
+    p.tap("Quiet hours");
+    assert!(ui.global::<Device>().get_quiet_hours() && settings()["quietHours"] == true);
+    p.tap("Quiet hours");
+    assert!(!ui.global::<Device>().get_quiet_hours());
+    p.tap("Battery saver");
+    assert!(ui.global::<Device>().get_battery_saver() && settings()["batterySaver"] == true);
+    p.tap("Battery saver");
+    assert!(!ui.global::<Device>().get_battery_saver());
     p.tap("Dark");
     assert!(ui.global::<Theme>().get_light() && settings()["light"] == true);
     p.wait(5200);
     p.shot("en-31-panel-light");
-    // What waits shows on the lock as a number only.
+    // Per-item dismiss button works too.
+    azulejo_shell::notify(&ui, n(3, "Update", "", "A secret", "to keep"));
+    p.wait(200);
+    assert_eq!(ui.get_notices().row_count(), 2);
+    p.tap("Dismiss");
+    assert_eq!(ui.get_notices().row_count(), 1, "dismiss button removes one item");
+    // What waits shows on the lock as a number only by default.
     azulejo_shell::notify(&ui, n(3, "Update", "", "A secret", "to keep"));
     azulejo_shell::show(&ui, "lock");
     p.wait(400);
     assert!(p.shows("Update, 1 new") && p.all("A secret").is_empty());
     p.shot("en-32-lock-waiting");
     p.unlock("Unlock");
+    // Opt-in lock screen preview shows the detailed status line on the lock screen.
+    p.settings(&["Personalisation", "Lock screen"]);
+    p.tap("Show notification text on the lock screen");
+    assert!(ui.global::<Device>().get_show_lock_preview() && settings()["showLockPreview"] == true);
+    azulejo_shell::show(&ui, "lock");
+    p.wait(400);
+    assert!(p.shows("Update: A secret"), "detailed status shows when preview is enabled");
+    p.unlock("Unlock");
+    p.settings(&["Personalisation", "Lock screen"]);
+    p.tap("Show notification text on the lock screen");
+    assert!(!ui.global::<Device>().get_show_lock_preview());
+    p.tap("Start");
     p.shot("en-33-start-light");
     p.swipe((100., 20.), (110., 300.));
     p.wait(300);
@@ -768,7 +795,7 @@ fn pages(p: &Phone, home: &Path) {
     let ui = p.ui();
     p.settings(&[]);
     p.shot("en-50-settings");
-    let all: [(&str, &[(&str, &str)]); 7] = [
+    let all: [(&str, &[(&str, &str)]); 8] = [
         ("System", &[("Display", "Brightness"), ("Notifications", "Show new ones over Start"), ("Battery", "68%"), ("Storage", "17.0 GB used of 115.0 GB"), ("About", "Model, Google Pixel 7 Pro")]),
         ("Devices", &[("Bluetooth", "Bluetooth isn't working on this phone yet.")]),
         ("Network & wireless", &[("Wi-Fi", "Café"), ("Mobile & SIM", "The mobile network isn't working on this phone yet."), ("Aeroplane mode", "Aeroplane mode")]),
@@ -776,6 +803,7 @@ fn pages(p: &Phone, home: &Path) {
         ("Time & language", &[("Date & time", "Time zone"), ("Language", "Português")]),
         ("Ease of access", &[("Text size", "100%"), ("High contrast", "High contrast"), ("Less motion", "Less motion")]),
         ("Update & security", &[("Phone update", "Version, AzulejoOS 0.2"), ("Restart and turn off", "restart")]),
+        ("Privacy & security", &[("Lock PIN", "Hide pressed PIN keys"), ("App permissions", "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet.")]),
     ];
     for (i, (category, inside)) in all.iter().enumerate() {
         p.row(category);

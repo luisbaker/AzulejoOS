@@ -25,6 +25,7 @@ export component MainWindow inherits Window {
     in-out property <int> seconds;
     in-out property <bool> emergency;
     in property <string> emergency-text;
+    in property <string> lock-detail;
     in property <[Waiting]> waiting;
     in-out property <string> after;     // the app to open once unlocked
     callback try(string);
@@ -370,7 +371,7 @@ export component MainWindow inherits Window {
                     dismiss(id) => { root.dismiss(id); }
                     clear => { root.clear-notices(); }
                     toggle(id) => { if (id == "settings") { root.settings(""); } else { root.toggle(id); } }
-                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "settings" ? "" : id); }
+                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "quiet" ? "notices" : id == "saver" ? "battery" : id == "bright" ? "display" : id == "settings" ? "" : id); }
                     lighten(to) => { root.light = to; root.lighten(to); }
                 }
                 if root.menu-app != "": Rectangle {
@@ -451,7 +452,7 @@ export component MainWindow inherits Window {
             width: 100%; height: 100%;
             y: (root.lock-in - 1) * self.height * Pace.way; opacity: Theme.reduced-motion ? root.lock-in : 1;
             live: root.locked;
-            time: root.time; date: root.date; status: root.status;
+            time: root.time; date: root.date; detail: root.lock-detail; hide-pin-keys: Device.hide-pin-keys; status: root.status;
             picture: Device.lock-picture;
             waiting: root.waiting; emergency-text: root.emergency-text;
             asking <=> root.asking; pin <=> root.pin; emergency <=> root.emergency;

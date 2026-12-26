@@ -618,3 +618,72 @@ msgstr "Pede o PIN. Toca para o escrever."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM bloqueado: pede o PUK"
+
+msgid "Swipe up to unlock"
+msgstr "Desliza para cima para desbloquear"
+
+msgid "Dismiss"
+msgstr "Dispensar"
+
+msgid "Privacy & security"
+msgstr "Privacidade e segurança"
+
+msgid "Lock PIN, app permissions"
+msgstr "PIN de bloqueio, permissões de apps"
+
+msgid "Lock PIN"
+msgstr "PIN de bloqueio"
+
+msgid "Keys hidden"
+msgstr "Teclas ocultas"
+
+msgid "PIN protection"
+msgstr "Proteção por PIN"
+
+msgid "App permissions"
+msgstr "Permissões de apps"
+
+msgid "Location, camera, microphone"
+msgstr "Localização, câmara, microfone"
+
+msgid "Show notification text on the lock screen"
+msgstr "Mostrar o texto das notificações no ecrã de bloqueio"
+
+msgid "Quiet hours"
+msgstr "Horas de silêncio"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "As horas de silêncio param os avisos por cima do Início."
+
+msgid "Battery saver"
+msgstr "Poupança de bateria"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "Pára a viragem dos mosaicos e reduz o movimento para poupar energia."
+
+msgid "Open-source licences"
+msgstr "Licenças de código aberto"
+
+msgid "Hide pressed PIN keys"
+msgstr "Ocultar as teclas do PIN ao tocar"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "O título da última notificação aparece no ecrã de bloqueio."
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "O teu PIN desbloqueia o telemóvel. Ainda não é possível mudar o PIN nas Definições."
+
+msgid "Installed apps"
+msgstr "Apps instaladas"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "As permissões são pedidas quando uma app precisa delas pela primeira vez. Ainda não há interruptores por app neste telemóvel."
+
+msgid "Charging, {}%"
+msgstr "A carregar, {}%"
+
+msgid "Battery low, {}%"
+msgstr "Bateria fraca, {}%"
+
+msgid "Brightness level"
+msgstr "Nível de brilho"

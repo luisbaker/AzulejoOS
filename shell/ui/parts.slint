@@ -130,7 +130,12 @@ export component NavButton inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.tapped(); }
-    Pic { source: root.glyph; colorize: white; }
+    if touch.pressed: Rectangle { y: 0; height: 2px; background: Theme.fill; }
+    Pic {
+        width: touch.pressed && !Theme.reduced-motion ? Theme.icon * 0.9 : Theme.icon;
+        animate width { duration: Theme.time-press; easing: Theme.ease-enter; }
+        source: root.glyph; colorize: white;
+    }
     touch := Press { tapped => { root.tapped(); } hold => { root.hold(); } }
 }
 

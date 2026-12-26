@@ -338,7 +338,7 @@ impl Shell {
     fn turn(&self, tick: usize) {
         let ui = self.ui();
         if ui.get_locked() || ui.get_away() || ui.get_editing() || ui.get_page() != 0 || ui.get_panel() { return }
-        let still = ui.global::<Theme>().get_reduced_motion();
+        let still = ui.global::<Theme>().get_reduced_motion() || ui.global::<Device>().get_battery_saver();
         let live: Vec<_> = (0..self.model.row_count()).filter(|&i| self.model.row_data(i).is_some_and(|t| t.live())).collect();
         // With less motion the news stays up.
         for i in live.iter().copied().filter(|i| still || Some(i) == live.get(tick % live.len().max(1))) {
@@ -394,8 +394,32 @@ impl Shell {
         }
         if !ui.global::<Device>().get_show_waiting() { waiting.clear() }
         put(ui.get_waiting(), waiting, |w| ui.set_waiting(w));
+        ui.global::<Device>().set_app_count(apps.iter().filter(|a| a.id != start::CLOCK).count() as i32);
 
         let battery = battery();
+        let show_preview = ui.global::<Device>().get_show_lock_preview();
+        let detail = if show_preview {
+            if let Some(h) = held.last() {
+                let body = if !h.title.is_empty() { h.title.as_str() } else { h.text.as_str() };
+                if body.is_empty() { name(h) } else { format!("{}: {body}", name(h)) }
+            } else if let Some(a) = apps.iter().find(|a| a.count > 0 && !a.title.is_empty()) {
+                format!("{}: {}", a.name, a.title)
+            } else if battery.0 >= 0 && battery.1 {
+                tr("Charging, {}%").replace("{}", &battery.0.to_string())
+            } else if (0..=15).contains(&battery.0) {
+                tr("Battery low, {}%").replace("{}", &battery.0.to_string())
+            } else {
+                String::new()
+            }
+        } else if battery.0 >= 0 && battery.1 {
+            tr("Charging, {}%").replace("{}", &battery.0.to_string())
+        } else if (0..=15).contains(&battery.0) {
+            tr("Battery low, {}%").replace("{}", &battery.0.to_string())
+        } else {
+            String::new()
+        };
+        if ui.get_lock_detail().as_str() != detail { ui.set_lock_detail(detail.into()) }
+
         let status = settings::status(&s, battery);
         if ui.get_status() != status { ui.set_status(status) }
         settings::show(&ui, &s, battery);
@@ -410,6 +434,11 @@ impl Shell {
         all.push(switch("dark", tr("Dark"), pic.get_dark(), !ui.global::<Theme>().get_light()));
         // Among the first four, which always show.
         all.insert(all.len().min(3), switch("settings", tr("All settings"), ui.global::<Icons>().get_settings(), false));
+        all.push(switch("quiet", tr("Quiet hours"), pic.get_notices(), ui.global::<Device>().get_quiet_hours()));
+        all.push(switch("saver", tr("Battery saver"), pic.get_battery(), ui.global::<Device>().get_battery_saver()));
+        if let Some(level) = s.light { all.push(switch("bright", tr("Brightness level"), pic.get_brightness(), level >= 0.55)) }
+        all.push(switch("contrast", tr("High contrast"), pic.get_contrast(), ui.global::<Theme>().get_high_contrast()));
+        all.push(switch("motion", tr("Less motion"), pic.get_motion(), ui.global::<Theme>().get_reduced_motion()));
         put(ui.get_switches(), all, |a| ui.set_switches(a));
     }
 
@@ -425,6 +454,40 @@ impl Shell {
             "data" => system::Job::Data(flip(&mut s.data)),
             "bluetooth" => system::Job::Bluetooth(flip(&mut s.bluetooth)),
             "plane" => { s.plane = !s.plane; system::Job::Plane(s.plane) }
+            "bright" => {
+                let next = match s.light.unwrap_or(0.5) { l if l < 0.4 => 0.6, l if l < 0.85 => 1.0, _ => 0.25 };
+                s.light = Some(next);
+                self.ui().set_light(next);
+                system::Job::Light(next)
+            }
+            "quiet" => {
+                drop(s);
+                let on = !self.ui().global::<Device>().get_quiet_hours();
+                self.ui().global::<Device>().set_quiet_hours(on);
+                self.setting("quietHours", on.into());
+                return self.panel();
+            }
+            "saver" => {
+                drop(s);
+                let on = !self.ui().global::<Device>().get_battery_saver();
+                self.ui().global::<Device>().set_battery_saver(on);
+                self.setting("batterySaver", on.into());
+                return self.panel();
+            }
+            "contrast" => {
+                drop(s);
+                let on = !self.ui().global::<Theme>().get_high_contrast();
+                self.ui().global::<Theme>().set_high_contrast(on);
+                self.setting("highContrast", on.into());
+                return self.panel();
+            }
+            "motion" => {
+                drop(s);
+                let on = !self.ui().global::<Theme>().get_reduced_motion();
+                self.ui().global::<Theme>().set_reduced_motion(on);
+                self.setting("reducedMotion", on.into());
+                return self.panel();
+            }
             _ => {
                 drop(s);
                 let light = !self.ui().global::<Theme>().get_light();
@@ -450,7 +513,7 @@ impl Shell {
         drop(held);
         self.panel();
         let ui = self.ui();
-        if ui.get_locked() || ui.get_panel() || !ui.global::<Device>().get_show_banners() { return }
+        if ui.get_locked() || ui.get_panel() || !ui.global::<Device>().get_show_banners() || ui.global::<Device>().get_quiet_hours() { return }
         if let Some(mut n) = ui.get_notices().iter().find(|n| n.id == id) {
             n.text = n.text.replace('\n', " ").into();
             ui.set_banner(n)
@@ -615,6 +678,10 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     device.set_show_waiting(start::setting("showWaiting") != false);
     device.set_tile_opacity(start::setting("tileOpacity").as_f64().unwrap_or(0.8).clamp(0., 1.) as f32);
     device.set_show_banners(start::setting("showBanners") != false);
+    device.set_show_lock_preview(start::setting("showLockPreview") == true);
+    device.set_hide_pin_keys(start::setting("hidePinKeys") == true);
+    device.set_quiet_hours(start::setting("quietHours") == true);
+    device.set_battery_saver(start::setting("batterySaver") == true);
     device.set_screen_off(start::setting("screenOff").as_u64().unwrap_or(60) as i32);
     ui.set_emergency_text(azulejo::phone::emergency_text().into());
 
@@ -788,6 +855,10 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
     on!(on_clock, |s, on| if on { s.pin(start::CLOCK, Size::Wide) } else { s.unpin(start::CLOCK) });
     on!(on_waiting, |s, on| { s.ui().global::<Device>().set_show_waiting(on); s.setting("showWaiting", on.into()); s.panel() });
     on!(on_banners, |s, on| { s.ui().global::<Device>().set_show_banners(on); s.setting("showBanners", on.into()) });
+    on!(on_lock_preview, |s, on| { s.ui().global::<Device>().set_show_lock_preview(on); s.setting("showLockPreview", on.into()); s.panel() });
+    on!(on_hide_keys, |s, on| { s.ui().global::<Device>().set_hide_pin_keys(on); s.setting("hidePinKeys", on.into()) });
+    on!(on_quiet, |s, on| { s.ui().global::<Device>().set_quiet_hours(on); s.setting("quietHours", on.into()); s.panel() });
+    on!(on_saver, |s, on| { s.ui().global::<Device>().set_battery_saver(on); s.setting("batterySaver", on.into()); s.panel() });
     on!(on_speak, |s, i| {
         let (ui, l) = (s.ui(), LANGUAGES[(i as usize).min(LANGUAGES.len() - 1)]);
         if let Err(e) = paths::write_atomic(&language_file(), l) { eprintln!("azulejo-shell: {e}") }

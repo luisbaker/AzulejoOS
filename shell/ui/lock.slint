@@ -11,9 +11,10 @@ export component Key inherits Rectangle {
     in property <string> letters;
     in property <image> glyph;
     in property <string> label: root.text;
+    in property <bool> hide-press;
     callback tapped();
     callback hold();
-    background: touch.pressed ? Theme.accent : Theme.high-contrast ? black : #1F1F1F;
+    background: touch.pressed && !root.hide-press ? Theme.accent : Theme.high-contrast ? black : #1F1F1F;
     border-width: Theme.edge; border-color: white;
     accessible-role: button;
     accessible-label: root.label;
@@ -31,6 +32,8 @@ export component Key inherits Rectangle {
 export component Lock inherits Rectangle {
     in property <string> time;
     in property <string> date;
+    in property <string> detail;        // detailed status line under the date
+    in property <bool> hide-pin-keys;
     in property <Status> status;
     in property <[Waiting]> waiting;
     in property <string> emergency-text;
@@ -88,6 +91,19 @@ export component Lock inherits Rectangle {
     StatusBar { y: 0; ink: white; status: root.status; }
     clock := Text { x: 20px; y: root.clock-y; text: root.time; color: white; font-size: Theme.text-display; font-weight: Theme.weight-light; }
     day := Text { x: 24px; y: root.clock-y + clock.preferred-height; width: parent.width - 48px; text: root.date; color: white; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; }
+    if root.detail != "" && !root.asking: Text {
+        x: 24px; y: root.clock-y + clock.preferred-height + day.preferred-height + 4px;
+        width: parent.width - 48px;
+        text: root.detail; color: Theme.high-contrast ? white : #D0D0D0; font-size: Theme.text-body;
+        opacity: 1 - root.up; overflow: elide;
+        accessible-role: text; accessible-label: root.detail;
+    }
+    if !root.asking: HorizontalLayout {
+        x: Theme.margin; y: root.height - Theme.nav-height - 40px; width: parent.width - 2 * Theme.margin;
+        alignment: center; spacing: 6px; opacity: 0.7 * (1 - root.up);
+        VerticalLayout { alignment: center; Pic { width: 14px; source: Pics.up; colorize: white; accessible-role: none; } }
+        Text { text: @tr("Swipe up to unlock"); color: white; font-size: Theme.text-caption; vertical-alignment: center; accessible-role: none; }
+    }
     // How many, not what: that is for after the PIN.
     if !root.asking: HorizontalLayout {
         x: Theme.margin; y: root.waiting-y; height: Theme.touch-large; spacing: Theme.gap; opacity: 1 - root.up;
@@ -140,6 +156,7 @@ export component Lock inherits Rectangle {
             y: 92px + floor(i / 3) * 88px;
             width: (parent.width - 2 * Theme.margin - 2 * Theme.gap) / 3; height: 80px;
             live: root.live;
+            hide-press: root.hide-pin-keys && k.k != "";
             text: k.k; letters: k.l;
             glyph: i == 9 ? Icons.backspace : i == 11 ? Icons.check : Icons.none;
             label: i == 9 ? @tr("Delete digit") : i == 11 ? @tr("Unlock") : k.k;

@@ -295,6 +295,7 @@ The first page has the gear and SETTINGS in capitals, *Find a setting*, and the 
 | Time & language | Date & time, Language |
 | Ease of access | Text size, High contrast, Less motion |
 | Update & security | Phone update, Restart and turn off |
+| Privacy & security | Lock PIN, App permissions |
 
 - **A control is there only when it works.** What the phone can't do yet is one plain line in the control's place: "Bluetooth isn't working on this phone yet." Never a switch that does nothing.
 - A new page goes in `Map` in `shell/ui/settings.slint`; the search finds it from there, by its name and by the line under it.
@@ -462,6 +463,19 @@ For `global Theme` in `crates/azulejo/ui/azulejo.slint`. Colours are dark / ligh
 | `time-stagger`, `time-flip`, `time-hold` | 20ms, 500ms, 500ms | new |
 | `ease-enter` | `cubic-bezier(0.33, 1, 0.68, 1)` | new name, value in use |
 | `ease-leave` | `cubic-bezier(0.32, 0, 0.67, 0)` | new |
+
+## Signature system features
+
+Beyond the core shell, these signature features define AzulejoOS's day-to-day character and guide future work under one cohesive specification:
+
+- **One-handed reachability (Reach):** Holding the Start button slides any screen down by 400 px so top headers, search boxes, and tiles come under one thumb; tapping the dark space above, pressing Back, or waiting 8 s restores it.
+- **Glance screen (Always-on clock):** When the screen is off, a low-power OLED view shows the time, date, charging state, and quick status icons in `#767676` on pure `#000000`, shifting by up to 8 px every minute to prevent burn-in. It turns off automatically in a pocket or during battery saver.
+- **Quiet hours with breakthrough contacts:** Silences non-urgent notification banners and sounds during scheduled or manual quiet hours, while allowing calls and messages from a chosen inner circle of breakthrough contacts (and repeated calls within 3 minutes) to ring through.
+- **Live tile folders:** Dropping one tile onto another and holding for 500 ms creates an in-place folder tile (showing a 3 × 3 grid of miniature icons). Tapping expands a full-width strip directly below its row without leaving Start.
+- **Tile transparency over wallpaper:** A personal Start background picture sits dimmed to 35 % brightness behind the grid, scrolling at half speed (parallax), while tile opacity adjusts from 100 % down to 0 % in 20 % steps so white icons and text always keep ≥ 4.5:1 contrast.
+- **People hub:** Contacts is not just an address book — each person's Pivot unites their details, recent calls, messages, and shared history in one place, with pinned people tiles on Start showing live updates.
+- **Swipe-to-type keyboard (Word-flow):** In addition to tap typing and long-press accents, gliding a thumb across letters traces words with a subtle accent trail and predicts Portuguese and English words in the 48 px suggestion strip above the keys.
+- **Phone-on-monitor desktop mode:** Connecting an external display (USB-C DisplayPort / HDMI) projects a full desktop workspace with a Start menu, taskbar, and resizable windows while the phone screen stays independent or acts as a touchpad and keyboard.
 
 ## Checklist for a new screen
 
