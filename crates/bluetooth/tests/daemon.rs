@@ -37,6 +37,7 @@ fn spawn_btd(runtime_dir: &Path, sysfs_dir: &Path, fake_btctl: Option<&Path>) ->
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_azulejo-btd"));
     cmd.env("AZULEJO_BLUETOOTH_DIR", runtime_dir)
         .env("AZULEJO_BLUETOOTH_SYSFS", sysfs_dir)
+        .env("AZULEJO_BLUETOOTH_STORE", runtime_dir.with_file_name("kept/power"))
         .env("AZULEJO_BLUETOOTH_POLL_MS", "60000");
     if let Some(bin) = fake_btctl {
         cmd.env("AZULEJO_BLUETOOTHCTL", bin);
@@ -106,7 +107,7 @@ EOF
   mv "$STATE.$$" "$STATE"
 }}
 
-if [ "${{1:-}}" = "--timeout" ]; then
+if [ "${{1:-}}" = "--timeout" ] || [ "${{1:-}}" = "--agent" ]; then
   shift 2
 fi
 
@@ -216,7 +217,7 @@ fn absent_adapter_is_safe_noop() {
     assert_eq!(snap["present"], false);
     assert_eq!(snap["powered"], false);
     assert_eq!(snap["discovering"], false);
-    assert_eq!(snap["devices"], json!([]));
+    assert_eq!(snap["connected"], 0);
 
     let status = ask(&runtime_dir, json!({ "action": "status" }));
     assert_eq!(status["ok"], true);
@@ -315,7 +316,11 @@ fn full_bluetooth_lifecycle_with_fake_bluez() {
 
     // Verify state.json reflects latest snapshot.
     let disk = read_state(&runtime_dir);
-    assert_eq!(disk["devices"].as_array().unwrap().len(), 1);
+    assert_eq!((&disk["powered"], &disk["connected"]), (&json!(true), &json!(0)));
+    let raw = fs::read_to_string(runtime_dir.join("state.json")).unwrap();
+    assert!(!raw.contains("AA:BB") && !raw.contains("Watch"), "everybody can read it: {raw}");
+    let mode = fs::metadata(runtime_dir.join("socket")).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o660);
 
     // Invalid MAC address is rejected cleanly.
     let bad_mac = ask(
@@ -323,4 +328,32 @@ fn full_bluetooth_lifecycle_with_fake_bluez() {
         json!({ "action": "pair", "address": "not-a-mac" }),
     );
     assert_eq!(bad_mac["ok"], false);
+}
+
+#[test]
+fn off_stays_off_over_a_restart() {
+    let tmp = tempfile::tempdir().unwrap();
+    let runtime_dir = tmp.path().join("run");
+    let sysfs_dir = tmp.path().join("sysfs");
+    fs::create_dir_all(sysfs_dir.join("hci0")).unwrap();
+    let fake_btctl = install_fake_bluetoothctl(tmp.path());
+    let kept = fs::read_to_string(tmp.path().join("fake-bt.env")).unwrap();
+
+    for on in [false, true] {
+        let daemon = spawn_btd(&runtime_dir, &sysfs_dir, Some(&fake_btctl));
+        let set = ask(&runtime_dir, json!({ "action": "power", "enabled": on }));
+        assert_eq!(set["result"]["powered"], on);
+        drop(daemon);
+        let _ = fs::remove_file(runtime_dir.join("socket"));
+        let _ = fs::remove_file(runtime_dir.join("state.json"));
+
+        // The adapter comes up the other way round.
+        let other = if on { "POWERED=no" } else { "POWERED=yes" };
+        fs::write(tmp.path().join("fake-bt.env"), kept.replace("POWERED=no", other)).unwrap();
+        let daemon = spawn_btd(&runtime_dir, &sysfs_dir, Some(&fake_btctl));
+        assert_eq!(ask(&runtime_dir, json!({ "action": "status" }))["result"]["powered"], on);
+        drop(daemon);
+        let _ = fs::remove_file(runtime_dir.join("socket"));
+        let _ = fs::remove_file(runtime_dir.join("state.json"));
+    }
 }

@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use crate::backend::BluetoothBackend;
 use crate::state::{
     classify_device, has_sysfs_adapter, normalize_mac, parse_controller_show, parse_device_info,
-    parse_devices_list, redact_mac, BluetoothDevice, BluetoothState,
+    parse_devices_list, BluetoothDevice, BluetoothState,
 };
 
 const CMD_TIMEOUT: Duration = Duration::from_secs(10);
@@ -28,6 +28,10 @@ pub struct LinuxBluezBackend {
     sysfs_dir: PathBuf,
     bluetoothctl: String,
     scan_child: Option<Child>,
+    /// Where the owner's last choice of on or off is kept, over a restart.
+    kept_power: PathBuf,
+    /// Whether that choice was put in place since the start.
+    power_restored: bool,
 }
 
 impl Default for LinuxBluezBackend {
@@ -50,6 +54,11 @@ impl LinuxBluezBackend {
             sysfs_dir,
             bluetoothctl,
             scan_child: None,
+            kept_power: env::var_os("AZULEJO_BLUETOOTH_STORE")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("/var/lib/azulejo-bluetooth/power")),
+            power_restored: false,
         }
     }
 
@@ -149,9 +158,24 @@ impl BluetoothBackend for LinuxBluezBackend {
         let Some(show_out) = self.run_cmd(&["show"], CMD_TIMEOUT)? else {
             return Ok(BluetoothState::absent());
         };
-        let controller = parse_controller_show(&show_out);
+        let mut controller = parse_controller_show(&show_out);
         if !controller.present {
             return Ok(BluetoothState::absent());
+        }
+        // BlueZ turns every adapter on as it starts, also when the owner had it off.
+        if !self.power_restored {
+            self.power_restored = true;
+            let wanted = match fs::read_to_string(&self.kept_power).as_deref().map(str::trim) {
+                Ok("on") => Some(true),
+                Ok("off") => Some(false),
+                _ => None,
+            };
+            if let Some(on) = wanted.filter(|on| *on != controller.powered) {
+                let arg = if on { "on" } else { "off" };
+                if matches!(self.run_cmd(&["power", arg], CMD_TIMEOUT), Ok(Some(_))) {
+                    controller.powered = on;
+                }
+            }
         }
 
         let mut devices = Vec::new();
@@ -198,7 +222,16 @@ impl BluetoothBackend for LinuxBluezBackend {
         }
         let arg = if enabled { "on" } else { "off" };
         match self.run_cmd(&["power", arg], CMD_TIMEOUT)? {
-            Some(_) => self.refresh(),
+            Some(_) => {
+                self.power_restored = true;
+                if let Some(dir) = self.kept_power.parent() {
+                    let _ = fs::create_dir_all(dir);
+                }
+                if let Err(err) = fs::write(&self.kept_power, arg) {
+                    eprintln!("azulejo-btd: on or off isn't kept for the next start: {err}");
+                }
+                self.refresh()
+            }
             None => Err("Bluetooth service tool is unavailable".to_string()),
         }
     }
@@ -239,8 +272,9 @@ impl BluetoothBackend for LinuxBluezBackend {
         if !self.has_adapter() {
             return Err("No Bluetooth adapter available".to_string());
         }
-        eprintln!("azulejo-btd: pairing device {}", redact_mac(&mac));
-        match self.run_cmd(&["pair", &mac], Duration::from_secs(20))? {
+        eprintln!("azulejo-btd: pairing a device");
+        // The owner asked for this one. A device that wants a code typed can't be paired yet.
+        match self.run_cmd(&["--agent", "NoInputNoOutput", "pair", &mac], Duration::from_secs(20))? {
             Some(_) => {
                 let _ = self.run_cmd(&["trust", &mac], CMD_TIMEOUT);
                 self.refresh()
@@ -254,7 +288,7 @@ impl BluetoothBackend for LinuxBluezBackend {
         if !self.has_adapter() {
             return Err("No Bluetooth adapter available".to_string());
         }
-        eprintln!("azulejo-btd: connecting device {}", redact_mac(&mac));
+        eprintln!("azulejo-btd: connecting a device");
         match self.run_cmd(&["connect", &mac], Duration::from_secs(15))? {
             Some(_) => self.refresh(),
             None => Err("Bluetooth service tool is unavailable".to_string()),
@@ -266,7 +300,7 @@ impl BluetoothBackend for LinuxBluezBackend {
         if !self.has_adapter() {
             return Err("No Bluetooth adapter available".to_string());
         }
-        eprintln!("azulejo-btd: disconnecting device {}", redact_mac(&mac));
+        eprintln!("azulejo-btd: disconnecting a device");
         match self.run_cmd(&["disconnect", &mac], CMD_TIMEOUT)? {
             Some(_) => self.refresh(),
             None => Err("Bluetooth service tool is unavailable".to_string()),
@@ -278,7 +312,7 @@ impl BluetoothBackend for LinuxBluezBackend {
         if !self.has_adapter() {
             return Err("No Bluetooth adapter available".to_string());
         }
-        eprintln!("azulejo-btd: removing device {}", redact_mac(&mac));
+        eprintln!("azulejo-btd: removing a device");
         match self.run_cmd(&["remove", &mac], CMD_TIMEOUT)? {
             Some(_) => self.refresh(),
             None => Err("Bluetooth service tool is unavailable".to_string()),

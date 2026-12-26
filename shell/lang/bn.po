@@ -354,9 +354,6 @@ msgstr "খোলা"
 msgid "Operator"
 msgstr "অপারেটর"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "এখানে এখনও নতুন ডিভাইস পেয়ার করা সম্ভব নয়।"
-
 msgid "Password"
 msgstr "পাসওয়ার্ড"
 
@@ -813,3 +810,36 @@ msgstr "{} মিনিট পরে আবার"
 
 msgid "dismiss"
 msgstr "বন্ধ করুন"
+
+msgid "Paired"
+msgstr "পেয়ার করা"
+
+msgid "Not paired"
+msgstr "পেয়ার করা নয়"
+
+msgid "Connected, battery {}%"
+msgstr "সংযুক্ত, ব্যাটারি {}%"
+
+msgid "Searching…"
+msgstr "খোঁজা হচ্ছে…"
+
+msgid "Nothing found nearby."
+msgstr "কাছাকাছি কিছু পাওয়া যায়নি।"
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "ডিভাইস পেয়ার করতে আগে সেটিকে পেয়ারিং মোডে রাখুন। যেটি কোড চায় সেটি এখনও পেয়ার করা যায় না।"
+
+msgid "Connecting. This can take a minute."
+msgstr "সংযোগ করা হচ্ছে। এক মিনিট লাগতে পারে।"
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "সংযোগ হয়নি। দেখুন সেটি চালু, কাছে এবং পেয়ারিং মোডে আছে কি না।"
+
+msgid "connect"
+msgstr "সংযোগ করুন"
+
+msgid "disconnect"
+msgstr "সংযোগ বিচ্ছিন্ন করুন"
+
+msgid "No name"
+msgstr "নাম নেই"

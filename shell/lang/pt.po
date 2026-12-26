@@ -354,9 +354,6 @@ msgstr "Aberta"
 msgid "Operator"
 msgstr "Operadora"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "Ainda não é possível emparelhar aqui um dispositivo novo."
-
 msgid "Password"
 msgstr "Palavra-passe"
 
@@ -813,3 +810,36 @@ msgstr "adiar {} min"
 
 msgid "dismiss"
 msgstr "dispensar"
+
+msgid "Paired"
+msgstr "Emparelhado"
+
+msgid "Not paired"
+msgstr "Não emparelhado"
+
+msgid "Connected, battery {}%"
+msgstr "Ligado, bateria a {}%"
+
+msgid "Searching…"
+msgstr "A procurar…"
+
+msgid "Nothing found nearby."
+msgstr "Nada encontrado por perto."
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "Para emparelhar um dispositivo, ponha-o primeiro em modo de emparelhamento. Os que pedem um código ainda não podem ser emparelhados."
+
+msgid "Connecting. This can take a minute."
+msgstr "A ligar. Pode demorar um minuto."
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "Não se ligou. Veja se está ligado, perto e em modo de emparelhamento."
+
+msgid "connect"
+msgstr "ligar"
+
+msgid "disconnect"
+msgstr "desligar"
+
+msgid "No name"
+msgstr "Sem nome"

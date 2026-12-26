@@ -354,9 +354,6 @@ msgstr "Abierta"
 msgid "Operator"
 msgstr "Operadora"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "Emparejar un dispositivo nuevo aún no es posible aquí."
-
 msgid "Password"
 msgstr "Contraseña"
 
@@ -813,3 +810,36 @@ msgstr "posponer {} min"
 
 msgid "dismiss"
 msgstr "descartar"
+
+msgid "Paired"
+msgstr "Vinculado"
+
+msgid "Not paired"
+msgstr "Sin vincular"
+
+msgid "Connected, battery {}%"
+msgstr "Conectado, batería al {}%"
+
+msgid "Searching…"
+msgstr "Buscando…"
+
+msgid "Nothing found nearby."
+msgstr "No se encontró nada cerca."
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "Para vincular un dispositivo, ponlo antes en modo de vinculación. Los que piden un código aún no se pueden vincular."
+
+msgid "Connecting. This can take a minute."
+msgstr "Conectando. Puede tardar un minuto."
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "No se conectó. Comprueba que esté encendido, cerca y en modo de vinculación."
+
+msgid "connect"
+msgstr "conectar"
+
+msgid "disconnect"
+msgstr "desconectar"
+
+msgid "No name"
+msgstr "Sin nombre"

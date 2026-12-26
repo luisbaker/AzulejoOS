@@ -354,9 +354,6 @@ msgstr "Ouvert"
 msgid "Operator"
 msgstr "Opérateur"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "L'appairage d'un nouvel appareil n'est pas encore possible ici."
-
 msgid "Password"
 msgstr "Mot de passe"
 
@@ -813,3 +810,36 @@ msgstr "répéter dans {} min"
 
 msgid "dismiss"
 msgstr "arrêter"
+
+msgid "Paired"
+msgstr "Associé"
+
+msgid "Not paired"
+msgstr "Non associé"
+
+msgid "Connected, battery {}%"
+msgstr "Connecté, batterie à {}%"
+
+msgid "Searching…"
+msgstr "Recherche…"
+
+msgid "Nothing found nearby."
+msgstr "Rien trouvé à proximité."
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "Pour associer un appareil, mettez-le d'abord en mode association. Ceux qui demandent un code ne peuvent pas encore être associés."
+
+msgid "Connecting. This can take a minute."
+msgstr "Connexion en cours. Cela peut prendre une minute."
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "La connexion a échoué. Vérifiez qu'il est allumé, proche et en mode association."
+
+msgid "connect"
+msgstr "connecter"
+
+msgid "disconnect"
+msgstr "déconnecter"
+
+msgid "No name"
+msgstr "Sans nom"

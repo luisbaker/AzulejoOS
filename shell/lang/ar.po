@@ -358,9 +358,6 @@ msgstr "مفتوحة"
 msgid "Operator"
 msgstr "شركة الاتصالات"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "إقران جهاز جديد غير ممكن هنا بعد."
-
 msgid "Password"
 msgstr "كلمة المرور"
 
@@ -825,3 +822,36 @@ msgstr "غفوة لمدة {} د"
 
 msgid "dismiss"
 msgstr "إيقاف"
+
+msgid "Paired"
+msgstr "مقترن"
+
+msgid "Not paired"
+msgstr "غير مقترن"
+
+msgid "Connected, battery {}%"
+msgstr "متصل، البطارية {}%"
+
+msgid "Searching…"
+msgstr "جارٍ البحث…"
+
+msgid "Nothing found nearby."
+msgstr "لم يُعثر على شيء قريب."
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "لإقران جهاز، ضعه أولًا في وضع الاقتران. لا يمكن بعد إقران جهاز يطلب رمزًا."
+
+msgid "Connecting. This can take a minute."
+msgstr "جارٍ الاتصال. قد يستغرق ذلك دقيقة."
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "لم يتم الاتصال. تأكد من أنه قيد التشغيل وقريب وفي وضع الاقتران."
+
+msgid "connect"
+msgstr "اتصال"
+
+msgid "disconnect"
+msgstr "قطع الاتصال"
+
+msgid "No name"
+msgstr "بلا اسم"

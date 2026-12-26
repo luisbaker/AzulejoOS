@@ -61,7 +61,7 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Calendar, calculator, files, music, tasks, voice recorder | written | |
 | Email, video | to do | |
 | Weather | written | With a live tile |
-| Bluetooth: headphones, car, watch | written | The service only; no phone's Bluetooth tried, no screen for it |
+| Bluetooth: headphones, car, watch | written | On and off, search, pair, connect, forget and battery, in Settings and on the panel. No phone's Bluetooth tried; no pairing with a code |
 | Rotation, brightness by itself | to do | The sensor service is written; the phone's sensors aren't on yet |
 | Taking a picture of the screen | to do | |
 | eSIM management | to do | [ESIM.md](ESIM.md) |

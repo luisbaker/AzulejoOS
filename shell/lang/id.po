@@ -353,9 +353,6 @@ msgstr "Terbuka"
 msgid "Operator"
 msgstr "Operator"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "Memasangkan perangkat baru belum tersedia di sini."
-
 msgid "Password"
 msgstr "Kata sandi"
 
@@ -810,3 +807,36 @@ msgstr "tunda {} mnt"
 
 msgid "dismiss"
 msgstr "tutup"
+
+msgid "Paired"
+msgstr "Tersanding"
+
+msgid "Not paired"
+msgstr "Belum disandingkan"
+
+msgid "Connected, battery {}%"
+msgstr "Tersambung, baterai {}%"
+
+msgid "Searching…"
+msgstr "Mencari…"
+
+msgid "Nothing found nearby."
+msgstr "Tidak ada yang ditemukan di sekitar."
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "Untuk menyandingkan perangkat, aktifkan dulu mode penyandingannya. Yang meminta kode belum bisa disandingkan."
+
+msgid "Connecting. This can take a minute."
+msgstr "Menyambungkan. Ini bisa memakan waktu satu menit."
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "Tidak tersambung. Pastikan perangkat menyala, dekat, dan dalam mode penyandingan."
+
+msgid "connect"
+msgstr "sambungkan"
+
+msgid "disconnect"
+msgstr "putuskan"
+
+msgid "No name"
+msgstr "Tanpa nama"

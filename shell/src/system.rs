@@ -12,6 +12,7 @@ use std::{env, fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering},
 use azulejo::paths;
 use serde_json::{json, Value};
 
+use crate::bluetooth;
 use modem::Cell;
 use tools::{busctl, fields, nmcli, run, timedatectl};
 use wifi::{Network, Way};
@@ -23,6 +24,7 @@ pub struct State {
     /// The mobile network, when the phone has a working modem.
     pub cell: Option<Cell>,
     pub data: Option<bool>,
+    /// From azulejo-btd: `bluetooth.rs` fills it in.
     pub bluetooth: Option<bool>,
     pub plane: bool,
     /// 0 to 1.
@@ -65,7 +67,6 @@ pub enum Event {
     Zones(Vec<String>),
 }
 
-const BLUETOOTH: [&str; 4] = ["org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered"];
 fn on_off(on: bool) -> &'static str { if on { "on" } else { "off" } }
 fn yes_no(on: bool) -> &'static str { if on { "yes" } else { "no" } }
 
@@ -108,10 +109,11 @@ fn set_plane(on: bool, s: &State) -> bool {
         let _ = fs::remove_file(plane_file());
         return back_from_plane(&was, s);
     }
-    let was = json!({ "wifi": s.wifi, "data": s.data, "bluetooth": s.bluetooth });
+    let bluetooth = bluetooth::is_on();
+    let was = json!({ "wifi": s.wifi, "data": s.data, "bluetooth": bluetooth });
     let off = (s.cell.is_none() || modem::radio(false))
         && (s.wifi.is_none() && s.data.is_none() || nmcli(&["radio", "all", "off"]).is_some())
-        && (s.bluetooth != Some(true) || set_bluetooth(false));
+        && (bluetooth != Some(true) || bluetooth::set(false));
     if off && paths::write_atomic(&plane_file(), &was.to_string()).is_ok() { return true }
     back_from_plane(&was, s);
     false
@@ -121,16 +123,11 @@ fn back_from_plane(was: &Value, s: &State) -> bool {
     if s.cell.is_some() { ok &= modem::radio(true) }
     if was["data"] == true && s.cell.is_none() { ok &= nmcli(&["radio", "wwan", "on"]).is_some() }
     if was["wifi"] == true { ok &= nmcli(&["radio", "wifi", "on"]).is_some() }
-    if was["bluetooth"] == true { ok &= set_bluetooth(true) }
+    if was["bluetooth"] == true { ok &= bluetooth::set(true) }
     ok
 }
 
 // ------------------------------------------------------------------- work
-fn set_bluetooth(on: bool) -> bool {
-    let [name, path, interface, property] = BLUETOOTH;
-    busctl(&["set-property", name, path, interface, property, "b", if on { "true" } else { "false" }]).is_some()
-}
-
 fn set_data(on: bool, s: &State) -> bool {
     if s.cell.is_some() { modem::data(on) }
     else { nmcli(&["radio", "wwan", on_off(on)]).is_some() }
@@ -154,8 +151,6 @@ fn read(saved: &[wifi::Saved]) -> State {
     if let (Some(devices), Some(radio)) = (nmcli(&["-t", "-f", "TYPE", "device"]), nmcli(&["-t", "-f", "WIFI,WWAN", "radio"])) { (s.wifi, s.data) = radios(&devices, &radio) }
     if s.wifi == Some(true) { s.networks = wifi::list(saved) }
     if let Some(cell) = &s.cell { s.data = cell.data }
-    let [name, path, interface, property] = BLUETOOTH;
-    s.bluetooth = busctl(&["get-property", name, path, interface, property]).map(|p| p.trim() == "b true");
     s.light = backlight().and_then(|d| Some(number(&d, "brightness")? as f32 / number(&d, "max_brightness")? as f32));
     s.clock = timedatectl(&["show", "-p", "Timezone", "-p", "NTP"]).and_then(|t| clock(&t));
     s.storage = run(("AZULEJO_DF", "df"), &["-B1", "--output=size,avail", &paths::data().to_string_lossy()]).and_then(|t| storage(&t));
@@ -202,7 +197,7 @@ pub fn start(say: impl Fn(Event) + Send + Sync + 'static) -> mpsc::Sender<Job> {
                     Job::Read => true,
                     Job::Wifi(on) => nmcli(&["radio", "wifi", on_off(on)]).is_some(),
                     Job::Data(on) => set_data(on, &state),
-                    Job::Bluetooth(on) => set_bluetooth(on),
+                    Job::Bluetooth(on) => bluetooth::set(on),
                     Job::Plane(on) => set_plane(on, &state),
                     Job::Scan => { wifi::scan(); renew.store(true, Ordering::Relaxed); true }
                     Job::Forget(name) => { renew.store(true, Ordering::Relaxed); wifi::forget(&name) }

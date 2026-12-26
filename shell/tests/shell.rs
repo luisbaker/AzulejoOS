@@ -248,11 +248,6 @@ fn stand_in(args: &[String]) -> Option<i32> {
         let way = home.join("ways").join(args.last()?);
         if fs::read_to_string(&way).ok()?.lines().next()? == text("on") { fs::remove_file(home.join("on")).unwrap() }
         fs::remove_file(way).unwrap();
-    } else if line.contains("get-property org.bluez") {
-        if !has("bluez") { return Some(1) }
-        println!("b {}", has("bluetooth"));
-    } else if line.contains("set-property org.bluez") {
-        set("bluetooth", line.ends_with("true"));
     } else if line.contains("show -p Timezone") {
         println!("Timezone={}\nNTP={}", text("zone"), if has("ntp") { "yes" } else { "no" });
     } else if line.contains("list-timezones") {
@@ -404,6 +399,7 @@ fn main() {
     let home = tempfile::tempdir().unwrap();
     for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] { env::set_var(var, home.path().join(var)) }
     env::set_var("AZULEJO_TEST_HOME", home.path());
+    env::set_var("AZULEJO_BLUETOOTH_DIR", home.path().join("bluetooth"));
     let me = env::current_exe().unwrap();
     for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF", "AZULEJO_POWER_CMD"] { env::set_var(var, &me) }
     env::set_var("USER", "ana");
@@ -461,7 +457,8 @@ fn main() {
     options(&p, home.path());
     pages(&p, home.path());
     wifi(&p, home.path());
-    aeroplane(&p, home.path());
+    let service = bluetooth(&p, home.path());
+    aeroplane(&p, home.path(), &service);
     mobile(&p, home.path());
     ease(&p);
     banner(&p);
@@ -1110,19 +1107,59 @@ fn wifi(p: &Phone, home: &Path) {
     for password in [WPA2, WPA3, "errada", "curta"] { assert!(!asked.contains(password), "a password on a command line") }
 }
 
-fn aeroplane(p: &Phone, home: &Path) {
+fn bluetooth(p: &Phone, home: &Path) -> Service {
     let ui = p.ui();
-    fs::write(home.join("bluez"), "").unwrap();
-    fs::write(home.join("bluetooth"), "").unwrap();
+    let speaker = |id: u32, name: &str| serde_json::json!({ "address": format!("02:00:00:00:00:{id:02}"), "name": name, "paired": false, "connected": false, "battery": null });
+    p.settings(&["Devices", "Bluetooth"]);
+    assert!(p.shows("Bluetooth isn't working on this phone yet."));
+    // The service finds an adapter, which is off.
+    let service = Service::start(home, "bluetooth", serde_json::json!({ "present": true, "powered": false, "discovering": false, "devices": [speaker(1, "Speaker"), speaker(2, "Old car"), speaker(3, "02-00-00-00-00-03")] }), |state, r| {
+        let i = state["devices"].as_array().unwrap().iter().position(|d| d["address"] == r["address"]);
+        match (r["action"].as_str().unwrap(), i) {
+            ("power", _) => state["powered"] = r["enabled"].clone(),
+            ("scan", _) => {}
+            ("pair", Some(0)) => state["devices"][0]["paired"] = true.into(),
+            ("connect", Some(0)) if state["devices"][0]["paired"] == true => { state["devices"][0]["connected"] = true.into(); state["devices"][0]["battery"] = 80.into(); }
+            ("disconnect", Some(i)) => state["devices"][i]["connected"] = false.into(),
+            ("forget", Some(i)) => { state["devices"].as_array_mut().unwrap().remove(i); }
+            _ => return Err("Bluetooth command failed".into()),
+        }
+        Ok(state.clone())
+    });
+    p.until("it is there", || ui.global::<Device>().get_has_bluetooth());
+    assert!(ui.global::<Device>().get_gadgets().row_count() == 0 && !ui.get_status().bluetooth);
+    p.row("Bluetooth");
+    p.until("on, and it searches", || ui.get_status().bluetooth && service.was_asked(serde_json::json!({ "action": "scan", "enabled": true })));
+    p.until("what is near", || p.shows("Speaker"));
+    assert!(!ui.global::<Device>().get_gadgets().iter().any(|g| g.name.contains("02")), "no address is shown");
+    p.shot("en-72-bluetooth");
+    p.row("Old car");
+    p.tap("connect");
+    p.until("it says so", || p.shows("It didn't connect. See that it's on, close, and set to pairing."));
+    p.back();
+    p.row("Speaker");
+    p.tap("connect");
+    p.until("paired and connected", || p.shows("disconnect") && p.shows("Battery, 80%"));
+    p.shot("en-73-gadget");
+    p.tap("disconnect");
+    p.until("not connected", || p.shows("connect") && p.shows("Paired"));
+    p.tap("forget");
+    p.until("forgotten", || ui.get_place() == "bluetooth" && ui.global::<Device>().get_gadgets().row_count() == 1);
+    service
+}
+
+fn aeroplane(p: &Phone, home: &Path, bluetooth: &Service) {
+    let ui = p.ui();
+    let powered = || bluetooth.state.lock().unwrap()["powered"] == true;
     p.settings(&["Network & wireless", "Aeroplane mode"]);
     p.until("Bluetooth", || ui.get_status().bluetooth);
     p.row("Aeroplane mode");
-    p.until("all off", || !home.join("wifi").exists() && !home.join("bluetooth").exists() && ui.get_status().plane && ui.get_status().wifi == 0);
+    p.until("all off", || !home.join("wifi").exists() && !powered() && ui.get_status().plane && ui.get_status().wifi == 0);
     p.shot("en-70-aeroplane");
     assert!(!ui.get_status().bluetooth);
     // Wi-Fi alone can be on again, and then stays as it was before.
     p.row("Aeroplane mode");
-    p.until("all back", || home.join("wifi").exists() && home.join("bluetooth").exists() && !ui.get_status().plane && ui.get_status().wifi == 4);
+    p.until("all back", || home.join("wifi").exists() && powered() && !ui.get_status().plane && ui.get_status().wifi == 4);
 }
 
 fn mobile(p: &Phone, home: &Path) {

@@ -8,6 +8,8 @@ import { Bar, Button, Pic, Pics, RadioRow, Slide, ToggleRow } from "parts.slint"
 
 export struct Net { name: string, bars: int, password: bool, can-join: bool, saved: bool, on: bool }
 
+// Something with Bluetooth. battery: less than 0: not known.
+export struct Gadget { id: string, name: string, paired: bool, on: bool, battery: int }
 export struct SimRow { name: string, about: string, asks: bool }
 export struct Shot { picture: image, name: string, broken: bool }
 export struct PictureRow { first: int, count: int }
@@ -38,6 +40,12 @@ export global Device {
     in-out property <bool> refused;     // it didn't let the phone in
     in property <bool> has-bluetooth;
     in property <bool> bluetooth;
+    in property <bool> searching;
+    in property <[Gadget]> gadgets;
+    in-out property <Gadget> gadget;    // the one whose page is open
+    in-out property <bool> pairing;
+    in-out property <bool> unpaired;    // it didn't connect
+    callback use-gadget(string);        // "connect", "disconnect", "forget"
     in property <bool> has-modem;
     in property <string> operator;
     in property <string> network;       // "4G", "Looking for a network"
@@ -147,6 +155,7 @@ global Map {
         { id: "pin", in: "privacy", name: @tr("Lock PIN"), about: Device.hide-pin-keys ? @tr("Keys hidden") : @tr("PIN protection"), icon: Pics.lock },
         { id: "permissions", in: "privacy", name: @tr("App permissions"), about: @tr("Location, camera, microphone"), icon: Pics.about },
         // Under a page, so not in a list or a search.
+        { id: "gadget", in: "bluetooth", name: Device.gadget.name, about: "", icon: Pics.bluetooth },
         { id: "net", in: "wifi", name: Device.net.name, about: "", icon: Pics.wifi },
         { id: "esim", in: "mobile", name: "eSIM", about: "", icon: Pics.sim },
         { id: "lock-pictures", in: "lock", name: @tr("Choose a picture"), about: "", icon: Pics.background },
@@ -226,6 +235,40 @@ component WifiPage inherits Scroll {
             about: n.on ? @tr("Connected") : n.saved ? @tr("Saved") : n.password ? @tr("Secured") : n.can-join ? @tr("Open") : @tr("Can't be joined here");
             tapped => { Device.net = n; Device.refused = false; root.go("net"); }
         }
+    }
+}
+
+component BluetoothPage inherits Scroll {
+    callback go(string);
+    // Looked for again while it is on the screen.
+    init => { Device.opened("bluetooth"); }
+    Timer { interval: 20s; running: Device.bluetooth; triggered => { Device.opened("bluetooth"); } }
+    if !Device.has-bluetooth: Note { text: @tr("Bluetooth isn't working on this phone yet."); }
+    if Device.has-bluetooth: ToggleRow { text: "Bluetooth"; on: Device.bluetooth; tapped => { Device.toggle("bluetooth"); } }
+    if Device.bluetooth: VerticalLayout {
+        // It has just been turned on.
+        init => { Device.opened("bluetooth"); }
+        for g in Device.gadgets: Row {
+            icon: Pics.bluetooth; name: g.name;
+            about: !g.paired ? @tr("Not paired") : !g.on ? @tr("Paired") : g.battery < 0 ? @tr("Connected") : @tr("Connected, battery {}%", g.battery);
+            tapped => { Device.gadget = g; Device.unpaired = false; root.go("gadget"); }
+        }
+        if Device.searching: Note { text: @tr("Searching…"); }
+        if !Device.searching && Device.gadgets.length == 0: Note { text: @tr("Nothing found nearby."); }
+        Note { text: @tr("To pair a device, set it to pairing first. One that asks for a code can't be paired yet."); }
+    }
+}
+
+component GadgetPage inherits Scroll {
+    callback done();
+    if !Device.pairing: Note { text: Device.gadget.on ? @tr("Connected") : Device.gadget.paired ? @tr("Paired") : @tr("Not paired"); }
+    if Device.gadget.battery >= 0: Fact { name: @tr("Battery"); value: Device.gadget.battery + "%"; }
+    if Device.pairing: Note { text: @tr("Connecting. This can take a minute."); }
+    if Device.unpaired && !Device.pairing: Note { text: @tr("It didn't connect. See that it's on, close, and set to pairing."); ink: Theme.danger; }
+    if !Device.pairing: Buttons {
+        if !Device.gadget.on: Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("connect"); fill: Theme.fill; enabled: Device.bluetooth; tapped => { Device.use-gadget("connect"); } }
+        if Device.gadget.on: Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("disconnect"); tapped => { Device.use-gadget("disconnect"); } }
+        if Device.gadget.paired: Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("forget"); tapped => { Device.use-gadget("forget"); root.done(); } }
     }
 }
 
@@ -466,11 +509,8 @@ export component Settings inherits Rectangle {
             if Device.model != "": Fact { name: @tr("Model"); value: Device.model; }
             Fact { name: @tr("Open-source licences"); value: "MIT, Apache-2.0, SIL OFL 1.1"; }
         }
-        if root.place == "bluetooth": Scroll {
-            if !Device.has-bluetooth: Note { text: @tr("Bluetooth isn't working on this phone yet."); }
-            if Device.has-bluetooth: ToggleRow { text: "Bluetooth"; on: Device.bluetooth; tapped => { Device.toggle("bluetooth"); } }
-            if Device.has-bluetooth: Note { text: @tr("Pairing a new device isn't possible here yet."); }
-        }
+        if root.place == "bluetooth": BluetoothPage { go(id) => { root.go(id); } }
+        if root.place == "gadget": GadgetPage { done => { root.back(); } }
         if root.place == "wifi": WifiPage { go(id) => { root.go(id); } }
         if root.place == "net": NetPage { done => { root.back(); } typed => { root.typed(); } }
         if root.place == "mobile": MobilePage { go(id) => { root.go(id); } }

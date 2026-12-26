@@ -2,6 +2,7 @@
 //! The start screen, with the lock over it.
 
 mod behind;
+mod bluetooth;
 mod news;
 #[cfg(target_os = "linux")]
 mod notices;
@@ -261,6 +262,7 @@ struct Shell {
     model: Rc<VecModel<TileData>>,
     running: RefCell<HashMap<String, Child>>,
     news: news::News,
+    bluetooth: Cell<Option<bool>>,
     system: RefCell<system::State>,
     jobs: RefCell<Option<mpsc::Sender<system::Job>>>,
     /// The Wi-Fi network that is being joined.
@@ -799,7 +801,7 @@ impl Shell {
             system::Event::State(state) => {
                 let ui = self.ui();
                 if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
-                *self.system.borrow_mut() = state;
+                *self.system.borrow_mut() = system::State { bluetooth: self.bluetooth.get(), ..state };
                 self.panel();
                 self.sims();
             }
@@ -908,6 +910,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         model: Default::default(),
         running: Default::default(),
         news: Default::default(),
+        bluetooth: Default::default(),
         system: Default::default(),
         jobs: Default::default(),
         joining: Default::default(),
@@ -948,6 +951,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
 
     ring::follow(&ui);
     news::follow(&ui);
+    bluetooth::follow(&ui);
 
     let every = |ms: u64, f: Box<dyn Fn(&Shell)>| {
         let (timer, weak) = (Timer::default(), Rc::downgrade(&s));
@@ -1056,7 +1060,8 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
     macro_rules! on { ($event:ident, |$s:ident $(, $a:ident)*| $do:expr) => { d.$event({ let $s = s.clone(); move |$($a),*| { $do; } }) } }
     d.on_matches(|text, search| start::matches(&text, &search));
     on!(on_toggle, |s, id| s.switch(&id));
-    on!(on_opened, |s, page| if page == "wifi" { s.ask(system::Job::Scan) });
+    on!(on_opened, |s, page| match page.as_str() { "wifi" => s.ask(system::Job::Scan), "bluetooth" => s.search(), _ => {} });
+    on!(on_use_gadget, |s, what| s.gadget(&what));
     on!(on_join, |s, password| s.join(&password));
     on!(on_forget, |s| s.ask(system::Job::Forget(s.ui().global::<Device>().get_net().name.into())));
     on!(on_auto, |s, on| s.ask(system::Job::AutoTime(on)));

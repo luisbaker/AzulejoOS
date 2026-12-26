@@ -355,9 +355,6 @@ msgstr "Открытая"
 msgid "Operator"
 msgstr "Оператор"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "Сопряжение нового устройства здесь пока недоступно."
-
 msgid "Password"
 msgstr "Пароль"
 
@@ -816,3 +813,36 @@ msgstr "отложить на {} мин"
 
 msgid "dismiss"
 msgstr "выключить"
+
+msgid "Paired"
+msgstr "Сопряжено"
+
+msgid "Not paired"
+msgstr "Не сопряжено"
+
+msgid "Connected, battery {}%"
+msgstr "Подключено, заряд {}%"
+
+msgid "Searching…"
+msgstr "Поиск…"
+
+msgid "Nothing found nearby."
+msgstr "Рядом ничего не найдено."
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "Чтобы подключить устройство, сначала включите на нём режим сопряжения. Устройства, которым нужен код, пока не поддерживаются."
+
+msgid "Connecting. This can take a minute."
+msgstr "Подключение. Это может занять минуту."
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "Не удалось подключиться. Проверьте, что устройство включено, рядом и в режиме сопряжения."
+
+msgid "connect"
+msgstr "подключить"
+
+msgid "disconnect"
+msgstr "отключить"
+
+msgid "No name"
+msgstr "Без имени"

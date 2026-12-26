@@ -9,6 +9,8 @@ StartLimitIntervalSec=0
 ExecStart=/usr/bin/azulejo-btd
 RuntimeDirectory=azulejo-bluetooth
 RuntimeDirectoryMode=0755
+StateDirectory=azulejo-bluetooth
+StateDirectoryMode=0700
 Restart=on-failure
 RestartSec=1
 

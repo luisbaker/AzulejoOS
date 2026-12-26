@@ -349,13 +349,22 @@ fn parse_yes_no(val: &str) -> bool {
 }
 
 /// Atomically writes `state.json` to `path` via a sibling temporary file and rename.
+///
+/// Everybody can read that file, so it says nothing of the devices but how many are connected:
+/// names and addresses are only told over the socket.
 pub fn write_state_atomic(path: &Path, state: &BluetoothState) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
         }
     }
-    let bytes = serde_json::to_vec_pretty(state)
+    let public = serde_json::json!({
+        "present": state.present,
+        "powered": state.powered,
+        "discovering": state.discovering,
+        "connected": state.devices.iter().filter(|d| d.connected).count(),
+    });
+    let bytes = serde_json::to_vec_pretty(&public)
         .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
     let file_name = path
         .file_name()

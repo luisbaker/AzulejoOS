@@ -128,3 +128,20 @@ Defined in `crates/notifications/`. The only place where notifications are kept,
 | `set-quiet-hours` | Follows the owner's setting, which the start screen keeps |
 
 At most 50 for each app and 200 in all. In quiet hours only calls, alarms and what is urgent show as they come. Any program of the owner's session can still say that it is another app; that ends with the sandbox.
+
+## 7. Bluetooth (`azulejo-btd`)
+
+Defined in `crates/bluetooth/`. It works BlueZ through its own tool, `bluetoothctl`. Settings (Devices, Bluetooth), the switch on the panel, the status icon and aeroplane mode all go through it.
+
+- **Socket:** `/run/azulejo-bluetooth/socket`, for root and the group `wheel` only.
+- **State:** `/run/azulejo-bluetooth/state.json`, for everybody: `present`, `powered`, `discovering`, and how many are `connected`. Names and addresses are only told over the socket, and never logged.
+- **Kept:** whether the owner had it on or off, in `/var/lib/azulejo-bluetooth/power`.
+
+| Action | Purpose |
+| --- | --- |
+| `status`, `subscribe` | `present`, `powered`, `discovering`, `devices` (`address`, `name`, `kind`, `paired`, `trusted`, `connected`, `battery`) |
+| `power` (`enabled`) | On or off; refused without an adapter |
+| `scan` (`enabled`) | Looks for what is near, for 15 seconds |
+| `pair`, `connect`, `disconnect`, `forget` (`address`) | One device. One that asks for a code can't be paired yet |
+
+Without an adapter, `present` is false and the screens say that Bluetooth isn't working. There is no SDK module for it: apps have no permission for Bluetooth yet.

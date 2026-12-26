@@ -4,6 +4,8 @@ bash coreutils util-linux systemd systemd-sysvcompat kmod e2fsprogs shadow
 grep sed gawk tar less iproute2 iputils tzdata polkit dbus
 # The network
 networkmanager wpa_supplicant wireless-regdb
+# Bluetooth, and the tool azulejo-btd works it with
+bluez bluez-utils
 # The phone's kernel, drivers and hardware services, from Omamobile
 linux-omamobile omamobile-device-cheetah mesa
 # The modem: calls, messages, mobile data and eSIM

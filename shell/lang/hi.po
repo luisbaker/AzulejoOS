@@ -354,9 +354,6 @@ msgstr "खुला"
 msgid "Operator"
 msgstr "ऑपरेटर"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "यहाँ अभी नया उपकरण जोड़ना संभव नहीं है।"
-
 msgid "Password"
 msgstr "पासवर्ड"
 
@@ -813,3 +810,36 @@ msgstr "{} मिनट के लिए टालें"
 
 msgid "dismiss"
 msgstr "बंद करें"
+
+msgid "Paired"
+msgstr "पेयर किया हुआ"
+
+msgid "Not paired"
+msgstr "पेयर नहीं किया"
+
+msgid "Connected, battery {}%"
+msgstr "कनेक्टेड, बैटरी {}%"
+
+msgid "Searching…"
+msgstr "खोजा जा रहा है…"
+
+msgid "Nothing found nearby."
+msgstr "आस-पास कुछ नहीं मिला।"
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "डिवाइस पेयर करने के लिए पहले उसे पेयरिंग मोड में रखें। कोड माँगने वाला डिवाइस अभी पेयर नहीं हो सकता।"
+
+msgid "Connecting. This can take a minute."
+msgstr "कनेक्ट हो रहा है। इसमें एक मिनट लग सकता है।"
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "कनेक्ट नहीं हुआ। देखें कि वह चालू, पास और पेयरिंग मोड में है।"
+
+msgid "connect"
+msgstr "कनेक्ट करें"
+
+msgid "disconnect"
+msgstr "डिस्कनेक्ट करें"
+
+msgid "No name"
+msgstr "कोई नाम नहीं"

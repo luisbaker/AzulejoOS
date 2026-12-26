@@ -353,9 +353,6 @@ msgstr "开放"
 msgid "Operator"
 msgstr "运营商"
 
-msgid "Pairing a new device isn't possible here yet."
-msgstr "此处暂不支持配对新设备。"
-
 msgid "Password"
 msgstr "密码"
 
@@ -810,3 +807,36 @@ msgstr "{} 分钟后再响"
 
 msgid "dismiss"
 msgstr "关闭"
+
+msgid "Paired"
+msgstr "已配对"
+
+msgid "Not paired"
+msgstr "未配对"
+
+msgid "Connected, battery {}%"
+msgstr "已连接，电量 {}%"
+
+msgid "Searching…"
+msgstr "正在搜索…"
+
+msgid "Nothing found nearby."
+msgstr "附近没有找到设备。"
+
+msgid "To pair a device, set it to pairing first. One that asks for a code can't be paired yet."
+msgstr "要配对设备，请先让它进入配对模式。需要输入代码的设备暂时无法配对。"
+
+msgid "Connecting. This can take a minute."
+msgstr "正在连接，可能需要一分钟。"
+
+msgid "It didn't connect. See that it's on, close, and set to pairing."
+msgstr "未能连接。请确认设备已开机、在附近并处于配对模式。"
+
+msgid "connect"
+msgstr "连接"
+
+msgid "disconnect"
+msgstr "断开连接"
+
+msgid "No name"
+msgstr "无名称"
