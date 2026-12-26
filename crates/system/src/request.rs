@@ -2,7 +2,7 @@
 //! One line of JSON, read strictly. What an app sends has no place for who it
 //! is: a request that names an app, a user or a permission it has is refused.
 
-use std::io::{self, BufRead, Read};
+use std::io::{self, BufRead};
 
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};

@@ -125,7 +125,9 @@ fn ready_pro_and_capture_flow(d: &Driver, language: &str, theme: &str) {
     assert_eq!(persisted.lens, Lens::Front);
     assert_eq!(persisted.grid.as_index(), 1);
 
-    // Closing the app releases the camera cleanly.
+    // Closing the app releases the camera cleanly. A window on the screen keeps
+    // itself alive: it's hidden first, as `run` does when the app ends.
+    ui.hide().unwrap();
     drop(ui);
     let m = mock.lock().unwrap();
     assert!(!m.open, "dropping the camera window must release hardware");

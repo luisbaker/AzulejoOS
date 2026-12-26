@@ -101,7 +101,7 @@ The unlocked device bootloader starts the kernel and recovery. The installed sys
 | [Shell](shell) and [apps](apps) | Provide Start, live tiles, lock, notifications, Settings and the built-in apps. |
 | [SDK](crates/azulejo), [build helpers](crates/build) and [CLI](crates/cli) | Share UI components, app storage, service clients, localization and packaging. |
 
-The [architecture guide](docs/ARCHITECTURE.md) traces boot and privileges. The [service contracts](docs/SERVICES.md) and [internal API rules](docs/INTERNAL-API.md) define resource ownership and Unix socket protocols. App clients belong in the SDK. Installed apps go through a permission service; built-in apps don't yet.
+The [architecture guide](docs/ARCHITECTURE.md) traces boot and privileges. The [platform design](docs/PLATFORM.md) plans Lumia phones, the SDK's growth and old Windows Phone apps; none of these run yet. The [service contracts](docs/SERVICES.md) and [internal API rules](docs/INTERNAL-API.md) define resource ownership and Unix socket protocols. App clients belong in the SDK. Installed apps go through a permission service; built-in apps don't yet.
 
 AzulejoOS started with [Omamobile](https://github.com/omamobile/omamobile) hardware support. The [dependency inventory](docs/OURS.md) tracks what remains and how each replacement is verified. The [kernel sources](https://github.com/luisbaker/linux-azulejo) are maintained separately. Device firmware and calibration stay on the owner's phone.
 

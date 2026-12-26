@@ -11,6 +11,8 @@ AzulejoOS is made for many phones, one folder each in [`device/`](../device). **
 | A way back: the original system's files | Every port goes wrong at some point |
 | 64-bit ARM | The image is built for it |
 
+Lumia phones have [their own plan](PLATFORM.md#lumia-phones). The easiest of them is 32-bit, so it needs an image of its own.
+
 Good first candidates are close to the Pixel 7 Pro. The **Pixel 7** has the same chip and the same modem, and the **Pixel 7a** and **Pixel Fold** the same chip. Next come the other Google Tensor phones (Pixel 6, 8 and 9). A phone with a Qualcomm chip needs another kernel, modem driver and graphics settings.
 
 ## The steps

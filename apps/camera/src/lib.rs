@@ -447,10 +447,13 @@ pub fn open_with_backend(
     }));
     ctrl.borrow().sync_ui();
 
+    // The window can outlive the page: it must not keep the camera.
     ui.window().on_close_requested({
-        let ctrl = ctrl.clone();
+        let ctrl = Rc::downgrade(&ctrl);
         move || {
-            ctrl.borrow_mut().backend.release();
+            if let Some(ctrl) = ctrl.upgrade() {
+                ctrl.borrow_mut().backend.release();
+            }
             slint::CloseRequestResponse::HideWindow
         }
     });
