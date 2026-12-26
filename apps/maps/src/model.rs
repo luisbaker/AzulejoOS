@@ -190,7 +190,7 @@ impl Viewport {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LocationOutcome {
     NeedsConsent,
-    HardwareUnavailable,
+    Allowed,
 }
 
 /// Built-in offline starter gazetteer (major Portuguese & world cities/landmarks).
@@ -595,7 +595,7 @@ impl MapsState {
         if !self.location_allowed {
             LocationOutcome::NeedsConsent
         } else {
-            LocationOutcome::HardwareUnavailable
+            LocationOutcome::Allowed
         }
     }
 
@@ -854,9 +854,9 @@ mod tests {
         assert!(!state.location_allowed);
         assert_eq!(state.request_location(), LocationOutcome::NeedsConsent);
 
-        // Grant consent -> honestly reports hardware unavailable (never fakes GPS).
+        // Once allowed, it may look.
         assert!(state.set_location_consent(true));
-        assert_eq!(state.request_location(), LocationOutcome::HardwareUnavailable);
+        assert_eq!(state.request_location(), LocationOutcome::Allowed);
 
         // Save a place, verify atomic places.json persistence, delete, and undo.
         let porto = search_local("Porto", &[]).into_iter().next().unwrap();

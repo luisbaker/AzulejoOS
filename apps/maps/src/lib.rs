@@ -7,12 +7,12 @@ pub mod model;
 
 use std::{cell::RefCell, rc::Rc};
 
-use azulejo::{tr, Tile};
+use azulejo::{position::{self, Position, Watch}, tr, Tile};
 use slint::ComponentHandle;
 
 use crate::geo::{
     format_coords, format_distance_km, format_duration_secs, lat_lon_to_frac_tile,
-    project_normalized, scale_bar_label,
+    project_normalized, scale_bar_label, Coord,
 };
 use crate::model::{
     fetch_nominatim, search_local, LocationOutcome, MapsState, Place, TravelMode, APP_ID,
@@ -39,6 +39,11 @@ struct Controller {
     tile: Tile,
     visible_places: Vec<Place>,
     pending: PendingDialog,
+    /// While it looks where the phone is. The chip rests when it is gone.
+    watch: Option<Watch>,
+    here: Option<Position>,
+    /// The map goes there with the first place found after asking.
+    follow: bool,
 }
 
 impl Controller {
@@ -50,7 +55,34 @@ impl Controller {
             tile: Tile::new(APP_ID),
             visible_places,
             pending: PendingDialog::None,
+            watch: None,
+            here: None,
+            follow: false,
         }
+    }
+
+    /// Starts looking, or goes back to where the phone already is.
+    fn locate(&mut self, ui: &MainWindow) {
+        self.follow = true;
+        if self.watch.is_none() {
+            let weak = ui.as_weak();
+            self.watch = position::watch(move |p| { let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_located(p.at.is_some(), p.at.map_or(0., |a| a.latitude) as f32, p.at.map_or(0., |a| a.longitude) as f32, p.at.map_or(0., |a| a.accuracy) as f32)); });
+        }
+        let say = match (&self.watch, self.here) {
+            (None, _) => tr("This phone can't find where it is."),
+            (_, None) => tr("Looking for satellites. Outside it is faster."),
+            (_, Some(_)) => return self.found(ui),
+        };
+        ui.global::<App>().invoke_say(say.into());
+    }
+
+    fn found(&mut self, ui: &MainWindow) {
+        if let Some(at) = self.here.filter(|_| self.follow) {
+            self.follow = false;
+            self.state.viewport.center_on(at.latitude, at.longitude, Some(self.state.viewport.zoom.max(15)));
+            let _ = self.state.save_viewport();
+        }
+        self.sync_ui(ui)
     }
 
     fn sync_ui(&self, ui: &MainWindow) {
@@ -84,6 +116,13 @@ impl Controller {
             }
         });
         ui.set_markers(azulejo::list(markers));
+
+        ui.set_here(self.here.is_some());
+        if let Some(at) = self.here {
+            let (x, y) = project_normalized(Coord::new(at.latitude, at.longitude), center, vp.zoom, CANVAS_W, CANVAS_H);
+            ui.set_here_x(x);
+            ui.set_here_y(y);
+        }
 
         // Selected place card.
         if let Some(sel) = &self.state.selected_place {
@@ -254,12 +293,20 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                         false,
                     );
                 }
-                LocationOutcome::HardwareUnavailable => {
-                    ui.global::<App>().invoke_say(
-                        tr("Location is allowed, but GNSS hardware is not active yet.").into(),
-                    );
-                }
+                LocationOutcome::Allowed => c.locate(&ui),
             }
+        }
+    });
+
+    ui.on_located({
+        let (weak, ctrl) = (ui.as_weak(), ctrl.clone());
+        move |found, latitude, longitude, accuracy| {
+            let ui = weak.unwrap();
+            let mut c = ctrl.borrow_mut();
+            // one that was on its way when it was turned off
+            if c.watch.is_none() || !found { return }
+            c.here = Some(Position { latitude: latitude.into(), longitude: longitude.into(), accuracy: accuracy.into(), ..Default::default() });
+            c.found(&ui)
         }
     });
 
@@ -269,11 +316,10 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let ui = weak.unwrap();
             let mut c = ctrl.borrow_mut();
             let _ = c.state.set_location_consent(allowed);
+            if !allowed { (c.watch, c.here) = (None, None) }
             c.sync_ui(&ui);
             if allowed {
-                ui.global::<App>().invoke_say(
-                    tr("Location is allowed, but GNSS hardware is not active yet.").into(),
-                );
+                c.locate(&ui)
             } else {
                 ui.global::<App>()
                     .invoke_say(tr("Location access turned off").into());
@@ -520,9 +566,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                     c.pending = PendingDialog::None;
                     let _ = c.state.set_location_consent(true);
                     c.sync_ui(&ui);
-                    ui.global::<App>().invoke_say(
-                        tr("Location is allowed, but GNSS hardware is not active yet.").into(),
-                    );
+                    c.locate(&ui)
                 }
                 PendingDialog::ClearCache => {
                     c.pending = PendingDialog::None;

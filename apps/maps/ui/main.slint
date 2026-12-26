@@ -68,6 +68,11 @@ export component MainWindow inherits AppWindow {
     in property <float> grid-offset-x: 0.0;
     in property <float> grid-offset-y: 0.0;
     in property <[MapMarker]> markers;
+    // Where the phone is
+    in property <bool> here;
+    in property <float> here-x;
+    in property <float> here-y;
+    callback located(bool, float, float, float);
 
     in property <string> selected-id;
     in property <string> selected-name;
@@ -188,6 +193,14 @@ export component MainWindow inherits AppWindow {
                             height: 14px;
                             background: Theme.subtle;
                             opacity: 0.6;
+                        }
+
+                        if root.here: Rectangle {
+                            x: root.here-x * canvas.width - self.width / 2;
+                            y: root.here-y * canvas.height - self.height / 2;
+                            width: 22px; height: 22px; border-radius: 11px;
+                            background: Theme.fill; border-width: 3px; border-color: white;
+                            accessible-role: image; accessible-label: @tr("You are here");
                         }
 
                         // Pinned place markers projected into the viewport.

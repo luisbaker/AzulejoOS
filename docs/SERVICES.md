@@ -27,6 +27,7 @@ Defined in `crates/modem/src/service.rs`; chip internals are in [MODEM.md](MODEM
 | `subscribe` | Stream state updates as JSON lines |
 | `radio` | Turn radio on/off (`on: bool`) |
 | `data` / `data_sim` | Toggle mobile data or choose the data SIM |
+| `sim` | Turn one SIM on or off (`sim: index`, `on: bool`); kept after a restart |
 | `sim-pin` | Unlock a PIN-locked SIM (`pin`, optional `sim` index) |
 | `dial`, `accept`, `hangup`, `delete-call`, `dtmf` | Call control (emergency numbers are refused until emergency calling is verified) |
 | `audio` | Call audio control (currently returns `"Calls have no sound yet"`) |

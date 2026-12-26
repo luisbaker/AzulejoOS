@@ -50,6 +50,11 @@ grep -v '^net\.dns' $g/gnss/props.conf | install -Dm644 /dev/stdin "$v/gnss/prop
 install -Dm644 -t "$T/etc/omamobile" $g/etc/omamobile/gnss.conf
 install -Dm644 -t "$T/usr/lib/modprobe.d" $g/vendor/modprobe.d/omamobile-gnss.conf
 install -Dm644 -t "$T/usr/lib/systemd/system" $g/vendor/systemd/system/omamobile-gnss{,-lto,-nmea}.service $g/vendor/systemd/system/omamobile-gnss-{lto.timer,nmea.socket}
+# Its own log is full of where the phone is: none is kept.
+install -Dm644 /dev/stdin "$T/usr/lib/systemd/system/omamobile-gnss.service.d/azulejo.conf" <<'EOF'
+[Service]
+Environment=OMAMOBILE_GNSS_LHD_LOG= OMAMOBILE_GNSS_GPSD_LOG=0
+EOF
 install -Dm644 -t "$v" /packages/omamobile-fp-shim.so
 bash -n "$v/omamobile-vendor-chroot"
 systemd-analyze --root="$T" verify omamobile-modem.service omamobile-gnss-nmea.service || true

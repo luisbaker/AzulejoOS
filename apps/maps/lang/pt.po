@@ -121,8 +121,14 @@ msgstr "Os Mapas nunca verificam a tua localização sem permissão."
 msgid "allow"
 msgstr "permitir"
 
-msgid "Location is allowed, but GNSS hardware is not active yet."
-msgstr "A localização está permitida, mas o hardware GNSS ainda não está ativo."
+msgid "This phone can't find where it is."
+msgstr "Este telemóvel não consegue saber onde está."
+
+msgid "Looking for satellites. Outside it is faster."
+msgstr "À procura de satélites. Na rua é mais rápido."
+
+msgid "You are here"
+msgstr "Estás aqui"
 
 msgid "Location access turned off"
 msgstr "Acesso à localização desligado"

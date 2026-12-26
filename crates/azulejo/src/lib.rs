@@ -13,6 +13,7 @@ pub mod packages;
 pub mod paths;
 pub mod permissions;
 pub mod phone;
+pub mod position;
 #[cfg(feature = "pictures")]
 pub mod pictures;
 pub mod service;

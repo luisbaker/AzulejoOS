@@ -55,7 +55,7 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Copy and paste, selecting text | to do | |
 | Switching between open apps, by holding Back | written | |
 | Camera and photos | written | The app is there; the phone's cameras don't work yet |
-| Browser | written | Reads pages as text. No scripts or full layout until it has a real engine |
+| Browser | written | Whole pages, with scripts, drawn by the system's web engine; tried on the phone with a real site. Zoom with two fingers, sending files and a page's questions are missing. [How it works](../apps/browser/ENGINE.md) |
 | Contacts | started | Search, add, edit and delete local vCards with undo. Other address books are read-only. Import and sync are still to do. |
 | Pictures and groups in Messages | to do | |
 | Calendar, calculator, files, music, tasks, voice recorder | written | |
@@ -92,9 +92,9 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 
 | Feature | State | Notes |
 | --- | --- | --- |
-| 5G, VoNR, Wi-Fi calling | written | Data passes with 5G allowed; a 5G carrier in use is still to be seen. [MODEM.md](MODEM.md) |
+| 5G, VoNR, Wi-Fi calling | written | Internet on 5G NSA seen on a phone, also where the operator gives only IPv6. 5G SA and calls on it are still to be seen. [MODEM.md](MODEM.md) |
 | Fingerprint | to do | |
-| Position and maps, with directions | written | Maps and directions; the phone doesn't know where it is yet |
+| Position and maps, with directions | written | The satellite chip runs on the phone and Maps shows where it is |
 | Hotspot, VPN, NFC tags | to do | |
 | Backup, find my phone, several users | to do | |
 | Screen reader | to do | Text size and high contrast are written |
@@ -123,10 +123,10 @@ What nobody sees, and most of what separates an operating system from a set of a
 | Contacts, calendar, messages and call history | to do | One shared, private store for each, with import and sync (CardDAV, CalDAV) |
 | Files and photos | to do | A picker, so that an app gets the one file chosen and not all of them |
 | Sharing between apps | to do | "Share with…", opening links and files with the right app, default apps |
-| Sound | written | The rules; no sound comes out of the phone yet |
+| Sound | written | Tunes, music and alarms go to the loudspeakers, which only play with their protection running. Calls and the microphone have no sound yet |
 | Our keyboard and bars | written | In the session, with squeekboard when our keyboard cannot run. Typed with and seen in the image test, not on a phone |
 | Camera and microphone | to do | Shared fairly, with a light in the status bar while in use |
-| Position | to do | Satellites, Wi-Fi and cells; exact or rough, once or always |
+| Position | written | Satellites, through the SDK (`azulejo::position`), for built-in apps. Wi-Fi and cells, exact or rough, and installed apps are missing |
 | Sensors and vibration | written | The service; the phone's sensors aren't on yet |
 | Network | to do | For each app: Wi-Fi only, data used, no internet at all |
 | Settings store | written | One format that is carried over from one version to the next |

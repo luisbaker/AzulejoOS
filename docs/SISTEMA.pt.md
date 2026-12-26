@@ -19,7 +19,8 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | PIN do SIM, com ecrã | escrito |
 | SMS, chamadas em 4G | escrito, por provar com um SIM de voz |
 | **Chamadas de emergência** | falta |
-| Som, microfone, toque, vibração, teclas de volume | falta |
+| Som, toque | escrito; toca no telemóvel com a proteção das colunas |
+| Microfone, som nas chamadas, vibração | falta |
 | Bloqueio com PIN | escrito |
 | Alarmes que acordam o telemóvel | escrito, por provar |
 | Bateria para o dia todo (suspensão) | escrito, por medir |
@@ -36,9 +37,9 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | Câmara | app escrita; as câmaras do telemóvel ainda não funcionam |
 | Vídeo | falta |
 | Calendário, contactos, relógio, calculadora, meteorologia, tarefas, gravador, mapas | escrito |
-| Browser | escrito, só lê páginas simples: falta um motor a sério |
+| Browser | escrito, com motor web completo; aberto no telemóvel com um site a sério |
 | Email | falta |
-| Bluetooth | serviço escrito, falta o ecrã |
+| Bluetooth | ligado no telemóvel, encontra aparelhos |
 | Hotspot, VPN, NFC | falta |
 | Teclado que corrige e sugere, com emojis | falta |
 | Gestão do eSIM | falta |
@@ -69,7 +70,8 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | Contactos, calendário, mensagens, chamadas | falta | Um só sítio privado para cada, com sincronização |
 | Fotos e ficheiros | falta | A app recebe só o que escolheres |
 | Partilhar entre apps, apps predefinidas | falta | |
-| Som, câmara, microfone, localização, sensores | falta | Com sinal no ecrã quando estão a ser usados |
+| Localização | escrita, por satélite, para as nossas apps |
+| Câmara, microfone, sensores | falta |
 | Rede por app | falta | Só Wi-Fi, dados gastos, sem internet |
 | Línguas e formatos | escrito | Inglês e português |
 
