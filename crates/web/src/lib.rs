@@ -79,10 +79,12 @@ pub enum Why { Offline, Certificate, Crashed, Other }
 /// Blue, green, red, opacity (what the engine draws) to red, green, blue,
 /// opacity (what the interface takes).
 pub fn to_rgba(from: &[u8], to: &mut [u8]) {
-    for (f, t) in from.chunks_exact(4).zip(to.chunks_exact_mut(4)) {
-        let p = u32::from_le_bytes([f[0], f[1], f[2], f[3]]);
-        let swapped = (p & 0xff00) | ((p >> 16) & 0xff) | ((p & 0xff) << 16) | 0xff00_0000;
-        t.copy_from_slice(&swapped.to_le_bytes());
+    let len = from.len().min(to.len()) & !3;
+    for (f, t) in from[..len].chunks_exact(4).zip(to[..len].chunks_exact_mut(4)) {
+        t[0] = f[2];
+        t[1] = f[1];
+        t[2] = f[0];
+        t[3] = 255;
     }
 }
 
@@ -103,6 +105,31 @@ mod tests {
         let mut out = [0; 8];
         to_rgba(&[1, 2, 3, 0, 10, 20, 30, 255], &mut out);
         assert_eq!(out, [3, 2, 1, 255, 30, 20, 10, 255]);
+    }
+
+    #[test]
+    fn to_rgba_handles_aligned_and_odd_lengths() {
+        // 16 pixels (64 bytes, vector-aligned)
+        let from: Vec<u8> = (0u8..64).collect();
+        let mut to = vec![0u8; 64];
+        to_rgba(&from, &mut to);
+        for px in 0..16 {
+            let i = px * 4;
+            assert_eq!(&to[i..i + 4], &[from[i + 2], from[i + 1], from[i], 255]);
+        }
+
+        // Odd length (11 bytes -> 2 full pixels converted, 3 trailing bytes untouched)
+        let odd_from = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        let mut odd_to = [0xAA; 11];
+        to_rgba(&odd_from, &mut odd_to);
+        assert_eq!(odd_to, [3, 2, 1, 255, 7, 6, 5, 255, 0xAA, 0xAA, 0xAA]);
+
+        // Short / empty buffers
+        let mut empty = [];
+        to_rgba(&[], &mut empty);
+        let mut short = [0x55; 3];
+        to_rgba(&[1, 2, 3], &mut short);
+        assert_eq!(short, [0x55; 3]);
     }
 
     #[test]

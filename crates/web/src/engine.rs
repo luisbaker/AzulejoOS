@@ -225,7 +225,9 @@ impl State {
 
 unsafe extern "C" fn on_changed(_: Obj, _: Obj, tab: Obj) { with(|s| s.page(tab as u64)); }
 
-unsafe extern "C" fn on_picture(_: Obj, buffer: Obj, tab: Obj) { with(|s| if s.shown == tab as u64 { s.picture(buffer) }); }
+unsafe extern "C" fn on_picture(_: Obj, buffer: Obj, tab: Obj) {
+    with(|s| if s.shown != 0 && s.shown == tab as u64 { s.picture(buffer) });
+}
 
 unsafe extern "C" fn on_failed(_: Obj, _: c_int, url: Str, error: *mut GError, tab: Obj) -> c_int {
     with(|s| {
@@ -342,6 +344,7 @@ unsafe fn view(tab: u64, private: bool) -> Option<Obj> {
     agent(settings(v), AGENT.as_ptr());
     set_input(v, input);
     let wpe = wpe_of(v);
+    if let Some(visible) = with(|s| s.api.wpe_view_set_visible) { visible(wpe, 0) }
     with(|s| {
         for n in [c"notify::uri", c"notify::title", c"notify::estimated-load-progress", c"notify::is-loading"] {
             (s.api.g_signal_connect_data)(v, n.as_ptr(), on_changed as *const c_void, tab as Obj, null_mut(), 0);
@@ -369,11 +372,14 @@ unsafe fn place(wpe: Obj) {
 
 unsafe fn show(tab: u64) {
     let Some((old, new, map, unmap, visible, focus, blur)) = with(|s| {
+        if s.shown == tab && (tab == 0 || s.tabs.contains_key(&tab)) {
+            return None;
+        }
         let old = s.tabs.get(&s.shown).filter(|_| s.shown != tab).map(|t| t.wpe);
         s.shown = tab;
         if !s.waiting.is_null() { (s.api.g_object_unref)(s.waiting); s.waiting = null_mut() }
-        (old, s.tabs.get(&tab).map(|t| t.wpe), s.api.wpe_view_map, s.api.wpe_view_unmap, s.api.wpe_view_set_visible, s.api.wpe_view_focus_in, s.api.wpe_view_focus_out)
-    }) else { return };
+        Some((old, s.tabs.get(&tab).map(|t| t.wpe), s.api.wpe_view_map, s.api.wpe_view_unmap, s.api.wpe_view_set_visible, s.api.wpe_view_focus_in, s.api.wpe_view_focus_out))
+    }).flatten() else { return };
     if let Some(v) = old { blur(v); visible(v, 0); unmap(v) }
     if let Some(v) = new { place(v); visible(v, 1); map(v); focus(v) }
 }
@@ -401,8 +407,30 @@ unsafe fn obey(ask: Ask) {
         }
         Ask::Show { tab } => show(tab),
         Ask::Close { tab } => {
-            if with(|s| s.shown == tab) == Some(true) { show(0) }
-            if let Some(Some((t, unref))) = with(|s| s.tabs.remove(&tab).map(|t| (t, s.api.g_object_unref))) { unref(t.view) }
+            let was_shown = with(|s| s.shown == tab) == Some(true);
+            if was_shown { show(0) }
+            if let Some(Some((t, stop, blur, visible, unmap, unref))) = with(|s| {
+                if s.shown == 0 && !s.waiting.is_null() {
+                    (s.api.g_object_unref)(s.waiting);
+                    s.waiting = null_mut();
+                }
+                s.tabs.remove(&tab).map(|t| (
+                    t,
+                    s.api.webkit_web_view_stop_loading,
+                    s.api.wpe_view_focus_out,
+                    s.api.wpe_view_set_visible,
+                    s.api.wpe_view_unmap,
+                    s.api.g_object_unref,
+                ))
+            }) {
+                stop(t.view);
+                if !was_shown {
+                    blur(t.wpe);
+                    visible(t.wpe, 0);
+                    unmap(t.wpe);
+                }
+                unref(t.view);
+            }
             // nothing of the private tabs stays once the last is closed
             if let Some(Some((p, unref))) = with(|s| (!s.private.is_null() && !s.tabs.values().any(|t| t.private)).then(|| (std::mem::replace(&mut s.private, null_mut()), s.api.g_object_unref))) { unref(p) }
         }
@@ -440,7 +468,10 @@ unsafe fn obey(ask: Ask) {
             with(|s| {
                 if let Some(f) = s.free.get_mut(slot) { *f = true }
                 let b = std::mem::replace(&mut s.waiting, null_mut());
-                if !b.is_null() { s.picture(b); (s.api.g_object_unref)(b) }
+                if !b.is_null() {
+                    if s.shown != 0 { s.picture(b) }
+                    (s.api.g_object_unref)(b)
+                }
             });
         }
         Ask::Forget => {
