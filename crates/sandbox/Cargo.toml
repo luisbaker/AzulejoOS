@@ -1,0 +1,30 @@
+[package]
+name = "azulejo-sandbox"
+description = "AzulejoOS: starts an installed app closed in, or not at all"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "azulejo-sandbox"
+path = "src/main.rs"
+
+# Tries to get out. Only the tests use it; the image doesn't have it.
+[[bin]]
+name = "azulejo-escape"
+path = "src/escape.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock = "0.4"
+libc = "0.2"
+seccompiler = "0.5"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+[dev-dependencies]
+tempfile.workspace = true
