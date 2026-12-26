@@ -5,7 +5,7 @@ How AzulejoOS is installed today, and how over-the-air (OTA) updates will work w
 ## Today
 
 - Installation runs through our own [recovery](../recovery/README.md) over USB, verifying the image's SHA-256 checksum before writing.
-- The owner's debug keys (`/home/.azulejo/debug/`) and home data are kept separate from the root filesystem where possible, but full seamless OTA updates do not exist yet.
+- The owner's debug keys (`/home/.azulejo/debug/`) and home data are kept separate from the root filesystem, and so are messages, alarms, networks, pairings and choices (`/home/.azulejo/kept/`, from the first system that has `azulejo-keep`). But full seamless OTA updates do not exist yet.
 
 ## Target OTA design
 

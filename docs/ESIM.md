@@ -53,7 +53,7 @@ The chip is reached with three requests: `020d` opens a channel to the ISD-R, `0
 | --- | --- | --- |
 | Talking to the server and the chip (LPA) | `lpac`, a separate program (AGPL-3.0) | Perhaps our own, in Rust |
 | Carrying commands to the chip | Nothing now | `azulejo-modemd` |
-| Settings > Network & wireless > Mobile & SIM | Not made | Ours |
+| Settings > Network & wireless > Mobile & SIM | Each SIM on or off, which gives the internet, which makes calls and sends texts, data abroad. Profiles: not made | Ours |
 
 Only one program may use a channel of the modem at a time, so the modem service has to carry the commands itself. It keeps other requests waiting during a download.
 

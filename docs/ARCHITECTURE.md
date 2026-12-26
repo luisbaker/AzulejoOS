@@ -55,6 +55,7 @@ Apps the owner installs run under the same account but in a sandbox, and reach t
 | `$XDG_RUNTIME_DIR/azulejo-power` | Unix datagram socket for screen/power commands |
 | `~/.config/azulejo/start.json` | User settings (accent, scale, language, `screenOff` timeout, tiles, lock picture) |
 | `/home/.azulejo/debug/` | Optional USB debug keys (`authorized_keys`, `host_key`), preserved across updates |
+| `/home/.azulejo/kept/` | Messages, alarms, Wi-Fi networks, Bluetooth pairings, SIM and sound choices. `azulejo-keep` shows them at their usual places before any service starts, so a new system finds them |
 
 ## What is ours vs external
 
