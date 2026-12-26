@@ -11,6 +11,9 @@ export struct Net { name: string, bars: int, password: bool, can-join: bool, sav
 export struct SimRow { name: string, about: string, asks: bool }
 export struct Shot { picture: image, name: string, broken: bool }
 export struct PictureRow { first: int, count: int }
+// An installed app, what one of them may do, and what it is asked for.
+export struct AppLimits { id: string, name: string, icon: image, about: string }
+export struct Limit { key: string, name: string, on: bool }
 
 // What the program knows and does. src/settings.rs fills it in.
 export global Device {
@@ -76,6 +79,12 @@ export global Device {
     in property <bool> finding;             // it looks for pictures
     in property <[Shot]> shots;             // to choose from
     in property <[PictureRow]> picture-rows;
+
+    in property <[AppLimits]> limited;
+    in-out property <AppLimits> limits-of;  // the one whose page is open
+    in property <[Limit]> limits;
+    callback open-limits(AppLimits);
+    callback limit(string, bool);
 
     callback toggle(string);            // "wifi", "data", "bluetooth", "plane"
     callback opened(string);
@@ -152,6 +161,7 @@ global Map {
         { id: "lock-pictures", in: "lock", name: @tr("Choose a picture"), about: "", icon: Pics.background },
         { id: "start-pictures", in: "tiles", name: @tr("Choose a picture"), about: "", icon: Pics.background },
         { id: "zones", in: "clock", name: @tr("Time zone"), about: "", icon: Pics.zone },
+        { id: "limits", in: "permissions", name: Device.limits-of.name, about: "", icon: Pics.about },
     ];
     out property <int> places: 30;      // those that are in a list
 }
@@ -545,7 +555,14 @@ export component Settings inherits Rectangle {
         }
         if root.place == "permissions": Scroll {
             Fact { name: @tr("Installed apps"); value: Device.app-count + ""; }
-            Note { text: @tr("Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."); }
+            Note { text: @tr("An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."); }
+            for a in Device.limited: Row { icon: a.icon; name: a.name; about: a.about; tapped => { Device.open-limits(a); root.go("limits"); } }
+        }
+        if root.place == "limits": Scroll {
+            if Device.limits.length == 0: Note { text: @tr("This app asks for nothing."); }
+            for l in Device.limits: ToggleRow { text: l.name; on: l.on; tapped => { Device.limit(l.key, !l.on); } }
+            if Device.limits.length > 0: Note { text: @tr("Turning something off counts at once, and can close the app."); }
+            Note { text: Device.limits-of.id; }
         }
     }
 }

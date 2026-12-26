@@ -11,6 +11,8 @@ import { SimAsk, SimPin } from "sim.slint";
 export { Theme, App, Icons, Pics, Device }
 
 export struct TaskCard { id: string, name: string, icon: image }
+// What an app wants to be allowed. No id: nothing.
+export struct PermissionAsk { id: int, app: string, title: string, text: string }
 
 export component MainWindow inherits Window {
     in property <string> time;
@@ -93,6 +95,10 @@ export component MainWindow inherits Window {
     callback close-task(string);
     callback close-all-tasks();
 
+    // ---- what an app may do
+    in-out property <PermissionAsk> permission;
+    callback answer-permission(bool);
+
     // ---- the panel
     in-out property <bool> panel;
     in property <[Notice]> notices;
@@ -172,6 +178,7 @@ export component MainWindow inherits Window {
             else if (root.emergency) { root.emergency = false; } else { root.rest(); }
         }
         else if (root.reach) { root.reach = false; }
+        else if (root.permission.id != 0) { root.answer-permission(false); }
         else if (root.switcher-open) { root.switcher-open = false; }
         else if (root.sim-ask.warning) { root.sim-unsure(); }
         else if (root.sim-ask.on) { root.sim-skip(); }
@@ -551,6 +558,14 @@ export component MainWindow inherits Window {
                         root.question = ""; root.menu-app = "";
                     }
                     cancelled => { root.question = ""; root.menu-app = ""; }
+                }
+                // Drawn here and never by the app, with the id that nobody can choose freely.
+                if root.permission.id != 0: Dialog {
+                    title: root.permission.title;
+                    text: root.permission.text + "\n" + root.permission.app;
+                    action: @tr("allow"); cancel: @tr("don't allow");
+                    done => { root.answer-permission(true); }
+                    cancelled => { root.answer-permission(false); }
                 }
             }
         }

@@ -676,9 +676,6 @@ msgstr "O teu PIN desbloqueia o telemóvel. Ainda não é possível mudar o PIN 
 msgid "Installed apps"
 msgstr "Apps instaladas"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "As permissões são pedidas quando uma app precisa delas pela primeira vez. Ainda não há interruptores por app neste telemóvel."
-
 msgid "Charging, {}%"
 msgstr "A carregar, {}%"
 
@@ -798,3 +795,96 @@ msgstr "A lanterna ainda não está disponível neste telemóvel"
 
 msgid "Mobile hotspot isn't working on this phone yet"
 msgstr "O ponto de acesso móvel ainda não funciona neste telemóvel"
+
+msgid "{} wants to use the internet."
+msgstr "A {} quer usar a internet."
+
+msgid "{} wants to make calls."
+msgstr "A {} quer fazer chamadas."
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "A {} quer enviar mensagens, o que pode custar dinheiro."
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "A {} quer ler os teus contactos: nomes e números."
+
+msgid "{} wants to read your calendar."
+msgstr "A {} quer ler o teu calendário."
+
+msgid "{} wants to see all your pictures."
+msgstr "A {} quer ver todas as tuas fotografias."
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "A {} quer ler, mudar e apagar os teus documentos, transferências, música, fotografias e vídeos."
+
+msgid "{} wants to take pictures and film."
+msgstr "A {} quer tirar fotografias e filmar."
+
+msgid "{} wants to record sound."
+msgstr "A {} quer gravar som."
+
+msgid "{} wants to know where you are."
+msgstr "A {} quer saber onde estás."
+
+msgid "{} wants to show notifications."
+msgstr "A {} quer mostrar notificações."
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "A {} quer pôr alarmes que acordam o telemóvel."
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "A {} quer continuar a trabalhar quando não está no ecrã."
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Calls"
+msgstr "Chamadas"
+
+msgid "Text messages"
+msgstr "Mensagens"
+
+msgid "Contacts"
+msgstr "Contactos"
+
+msgid "Calendar"
+msgstr "Calendário"
+
+msgid "Pictures"
+msgstr "Fotografias"
+
+msgid "Files"
+msgstr "Ficheiros"
+
+msgid "Camera"
+msgstr "Câmara"
+
+msgid "Microphone"
+msgstr "Microfone"
+
+msgid "Alarms"
+msgstr "Alarmes"
+
+msgid "Work in the background"
+msgstr "Trabalhar em segundo plano"
+
+msgid "The permission couldn't be changed"
+msgstr "Não foi possível mudar a permissão"
+
+msgid "Nothing allowed"
+msgstr "Nada permitido"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "Uma aplicação que instalas pergunta antes de usar as tuas coisas. A internet e as notificações tem-nas logo, até as desligares aqui. As aplicações que vieram com o telemóvel não têm limites."
+
+msgid "This app asks for nothing."
+msgstr "Esta aplicação não pede nada."
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "O que desligas conta logo, e pode fechar a aplicação."
+
+msgid "allow"
+msgstr "permitir"
+
+msgid "don't allow"
+msgstr "não permitir"

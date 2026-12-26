@@ -736,9 +736,6 @@ msgstr "Met en pause les vignettes dynamiques et réduit les animations pour éc
 msgid "Peek"
 msgstr "Aperçu"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "Les autorisations sont demandées quand une appli en a besoin pour la première fois. Les réglages par appli ne sont pas encore disponibles sur ce téléphone."
-
 msgid "Privacy & security"
 msgstr "Confidentialité et sécurité"
 
@@ -798,3 +795,96 @@ msgstr "nouveau"
 
 msgid "preview glance"
 msgstr "aperçu de l'écran coup d'œil"
+
+msgid "{} wants to use the internet."
+msgstr "{} veut utiliser Internet."
+
+msgid "{} wants to make calls."
+msgstr "{} veut passer des appels."
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "{} veut envoyer des messages, ce qui peut coûter de l'argent."
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "{} veut lire tes contacts : noms et numéros."
+
+msgid "{} wants to read your calendar."
+msgstr "{} veut lire ton calendrier."
+
+msgid "{} wants to see all your pictures."
+msgstr "{} veut voir toutes tes photos."
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "{} veut lire, modifier et supprimer tes documents, téléchargements, musiques, photos et vidéos."
+
+msgid "{} wants to take pictures and film."
+msgstr "{} veut prendre des photos et filmer."
+
+msgid "{} wants to record sound."
+msgstr "{} veut enregistrer du son."
+
+msgid "{} wants to know where you are."
+msgstr "{} veut savoir où tu es."
+
+msgid "{} wants to show notifications."
+msgstr "{} veut afficher des notifications."
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "{} veut mettre des alarmes qui réveillent le téléphone."
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "{} veut continuer à travailler quand elle n'est pas à l'écran."
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Calls"
+msgstr "Appels"
+
+msgid "Text messages"
+msgstr "Messages"
+
+msgid "Contacts"
+msgstr "Contacts"
+
+msgid "Calendar"
+msgstr "Calendrier"
+
+msgid "Pictures"
+msgstr "Photos"
+
+msgid "Files"
+msgstr "Fichiers"
+
+msgid "Camera"
+msgstr "Appareil photo"
+
+msgid "Microphone"
+msgstr "Micro"
+
+msgid "Alarms"
+msgstr "Alarmes"
+
+msgid "Work in the background"
+msgstr "Travailler en arrière-plan"
+
+msgid "The permission couldn't be changed"
+msgstr "L'autorisation n'a pas pu être changée"
+
+msgid "Nothing allowed"
+msgstr "Rien d'autorisé"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "Une application que tu installes demande avant d'utiliser tes affaires. Elle a Internet et les notifications tout de suite, jusqu'à ce que tu les coupes ici. Les applications fournies avec le téléphone ne sont pas limitées."
+
+msgid "This app asks for nothing."
+msgstr "Cette application ne demande rien."
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "Ce que tu coupes compte tout de suite, et peut fermer l'application."
+
+msgid "allow"
+msgstr "autoriser"
+
+msgid "don't allow"
+msgstr "refuser"
