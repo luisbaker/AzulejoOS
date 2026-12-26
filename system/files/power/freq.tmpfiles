@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Catch cpufreq/devfreq nodes that appear after early udev events.
+z- /sys/class/devfreq/*/max_freq 0664 root video -
+z- /sys/devices/system/cpu/cpufreq/policy*/scaling_max_freq 0664 root video -

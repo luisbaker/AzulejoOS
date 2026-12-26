@@ -87,6 +87,8 @@ install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
 install -Dm644 -t "$T/usr/share/polkit-1/rules.d" "$f"/polkit/*
 install -Dm644 "$f/power/touch.rules" "$T/usr/lib/udev/rules.d/71-azulejo-touch.rules"
+install -Dm644 "$f/power/freq.rules" "$T/usr/lib/udev/rules.d/71-azulejo-freq.rules"
+install -Dm644 "$f/power/freq.tmpfiles" "$T/usr/lib/tmpfiles.d/azulejo-power.conf"
 install -Dm644 "$f/power/suspend.conf" "$T/usr/lib/systemd/system/systemd-suspend.service.d/azulejo.conf"
 install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
 install -Dm644 "$f/debug/sshd_config" "$T/usr/lib/azulejo/debug/sshd_config"

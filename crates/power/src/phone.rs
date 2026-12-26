@@ -2,7 +2,11 @@
 //! The phone's side: the power button and the panel, through the kernel and
 //! the windows' program.
 
-use crate::{calls, has_bit, inhibitor, is_button, timeout, Do, Event, Facts, Policy, LOOK};
+use crate::{
+    calls, has_bit, inhibitor, is_button,
+    thermal::{classify_zones, cpu_pct, gpu_pct, parse_freqs, pick_freq, state_json, Temps, Thermal, THERMAL_POLL},
+    timeout, Do, Event, Facts, Policy, LOOK,
+};
 use std::{
     env, error::Error, fs::{self, File, OpenOptions}, io::Read, os::{fd::{AsRawFd, RawFd}, unix::{fs::OpenOptionsExt, net::UnixDatagram}},
     path::{Path, PathBuf}, process::{Command, Stdio}, thread, time::{Duration, Instant},
@@ -40,6 +44,7 @@ const RETRY_BUTTON: Duration = Duration::from_secs(5);
 fn read(path: impl AsRef<Path>) -> Option<String> { fs::read_to_string(path).ok() }
 fn list(dir: impl AsRef<Path>) -> impl Iterator<Item = PathBuf> { fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) }
 fn socket() -> Done<PathBuf> { Ok(PathBuf::from(env::var_os("XDG_RUNTIME_DIR").ok_or("no XDG_RUNTIME_DIR")?).join("azulejo-power")) }
+fn state_file() -> Option<PathBuf> { Some(PathBuf::from(env::var_os("XDG_RUNTIME_DIR")?).join("azulejo-power-state.json")) }
 
 pub fn tell(word: &str) -> Done {
     UnixDatagram::unbound()?.send_to(word.as_bytes(), socket()?).map_err(|e| format!("the service isn't there: {e}"))?;
@@ -72,8 +77,21 @@ impl Display {
     }
 }
 
-/// What the display itself says.
-pub fn status() -> Done<bool> { Display::open()?.state.on.ok_or_else(|| "the display doesn't say".into()) }
+/// What the display itself says: from the running service's state snapshot
+/// (which holds the exclusive wlr-output-power handle), or directly from the
+/// compositor when the service isn't running.
+pub fn status() -> Done<bool> {
+    if socket().is_ok_and(|s| s.exists()) {
+        if let Some(on) = state_file()
+            .and_then(read)
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .and_then(|v| match v["screen"].as_str() { Some("on") => Some(true), Some("off") => Some(false), _ => None })
+        {
+            return Ok(on);
+        }
+    }
+    Display::open()?.state.on.ok_or_else(|| "the display doesn't say".into())
+}
 
 impl Dispatch<WlRegistry, GlobalListContents> for State {
     fn event(_: &mut Self, _: &WlRegistry, _: <WlRegistry as Proxy>::Event, _: &GlobalListContents, _: &Connection, _: &QueueHandle<Self>) {}
@@ -211,6 +229,114 @@ fn sleep(buttons: &mut [File]) -> Event {
     Event::Refused
 }
 
+// ------------------------------------------------------ thermal & frequencies
+
+struct FreqDev {
+    max_path: PathBuf,
+    cur_path: Option<PathBuf>,
+    available: Vec<u64>,
+    min: u64,
+    max: u64,
+    is_little: bool,
+    last: Option<u64>,
+    warned: bool,
+}
+
+impl FreqDev {
+    fn apply(&mut self, pct: u32) {
+        let target = pick_freq(&self.available, self.min, self.max, pct);
+        if self.last == Some(target) { return }
+        match fs::write(&self.max_path, format!("{target}\n")) {
+            Ok(()) => self.last = Some(target),
+            Err(e) if !self.warned => {
+                eprintln!("azulejo-power: {}: {e}", self.max_path.display());
+                self.warned = true;
+            }
+            Err(_) => {}
+        }
+    }
+    fn current_hz(&self) -> Option<u64> {
+        self.cur_path.as_ref().and_then(|p| read(p)?.trim().parse::<u64>().ok()).or(self.last).or(Some(self.max))
+    }
+}
+
+struct Governor {
+    thermal: Thermal,
+    temps: Temps,
+    gpus: Vec<FreqDev>,
+    cpus: Vec<FreqDev>,
+}
+
+impl Governor {
+    fn open() -> Governor {
+        // GPU devfreq: NEVER touch power/control (must stay "on" on cheetah).
+        let gpus: Vec<FreqDev> = list("/sys/class/devfreq").filter_map(|d| {
+            let max_path = d.join("max_freq");
+            if !max_path.exists() { return None }
+            let available = parse_freqs(&read(d.join("available_frequencies")).unwrap_or_default());
+            let min = available.first().copied().or_else(|| read(d.join("min_freq"))?.trim().parse().ok())?;
+            let max = available.last().copied().or_else(|| read(&max_path)?.trim().parse().ok())?;
+            Some(FreqDev { max_path, cur_path: Some(d.join("cur_freq")), available, min, max, is_little: false, last: None, warned: false })
+        }).collect();
+
+        let mut cpus: Vec<FreqDev> = list("/sys/devices/system/cpu/cpufreq").filter_map(|p| {
+            let name = p.file_name()?.to_str()?;
+            if !name.starts_with("policy") { return None }
+            let max_path = p.join("scaling_max_freq");
+            if !max_path.exists() { return None }
+            let available = parse_freqs(&read(p.join("scaling_available_frequencies")).unwrap_or_default());
+            let min = read(p.join("cpuinfo_min_freq")).and_then(|s| s.trim().parse().ok()).or_else(|| available.first().copied())?;
+            let max = read(p.join("cpuinfo_max_freq")).and_then(|s| s.trim().parse().ok()).or_else(|| available.last().copied())?;
+            Some(FreqDev { max_path, cur_path: None, available, min, max, is_little: false, last: None, warned: false })
+        }).collect();
+        let min_cluster = cpus.iter().map(|c| c.max).min();
+        let max_cluster = cpus.iter().map(|c| c.max).max();
+        if let (Some(lo), Some(hi)) = (min_cluster, max_cluster) {
+            if lo < hi {
+                for c in &mut cpus { c.is_little = c.max == lo }
+            }
+        }
+        Governor { thermal: Thermal::default(), temps: Temps::default(), gpus, cpus }
+    }
+
+    fn sample(&mut self, dark: bool) {
+        let zones: Vec<(String, i32)> = list("/sys/class/thermal").filter_map(|z| {
+            let name = z.file_name()?.to_str()?;
+            if !name.starts_with("thermal_zone") { return None }
+            let kind = read(z.join("type"))?.trim().to_owned();
+            let mc = read(z.join("temp"))?.trim().parse::<i32>().ok()?;
+            Some((kind, mc))
+        }).collect();
+        self.temps = classify_zones(zones.iter().map(|(k, v)| (k.as_str(), *v)));
+        if self.thermal.update(self.temps) {
+            let fmt = |c: Option<i32>| c.map_or_else(|| "-".into(), |v| format!("{v} C"));
+            println!("azulejo-power: thermal {} (soc {}, battery {})", self.thermal.level().name(), fmt(self.temps.soc_c()), fmt(self.temps.battery_c()));
+        }
+        self.apply(dark);
+    }
+
+    fn apply_freqs(&mut self, dark: bool) {
+        let level = self.thermal.level();
+        let gp = gpu_pct(level, dark);
+        for g in &mut self.gpus { g.apply(gp) }
+        for c in &mut self.cpus { c.apply(cpu_pct(level, c.is_little)) }
+    }
+
+    fn apply(&mut self, dark: bool) {
+        self.apply_freqs(dark);
+        self.write_state(dark);
+    }
+
+    fn write_state(&self, dark: bool) {
+        let Some(path) = state_file() else { return };
+        let gpu_hz = self.gpus.first().and_then(FreqDev::current_hz);
+        let tmp = path.with_extension("json.tmp");
+        if fs::write(&tmp, state_json(dark, self.thermal.level(), self.temps, gpu_hz)).is_ok() {
+            let _ = fs::rename(&tmp, &path);
+        }
+    }
+}
+
 // ---------------------------------------------------------------- the service
 
 fn settings() -> Duration {
@@ -219,7 +345,7 @@ fn settings() -> Duration {
     timeout(&dir.and_then(|d| read(d.join("azulejo/start.json"))).unwrap_or_default())
 }
 
-struct Service { display: Display, policy: Policy, notifier: Notifier, seat: WlSeat, idle: Option<Idle>, buttons: Vec<File>, start: Instant }
+struct Service { display: Display, policy: Policy, notifier: Notifier, seat: WlSeat, idle: Option<Idle>, buttons: Vec<File>, governor: Governor, start: Instant }
 
 impl Service {
     fn now(&self) -> Duration { self.start.elapsed() }
@@ -232,10 +358,12 @@ impl Service {
         self.idle = Some(self.notifier.get_idle_notification(settings().as_millis() as u32, &self.seat, &self.display.queue.handle(), ()));
     }
     fn light(&mut self) -> Done {
+        self.governor.apply_freqs(false);
         self.display.set(true)?;
         panel("0");
         touch(false);
         self.count();
+        self.governor.write_state(false);
         Ok(())
     }
     fn darken(&mut self) -> Done {
@@ -246,7 +374,9 @@ impl Service {
         let locked = Command::new("azulejo-shell").arg("lock").stdin(Stdio::null()).status();
         if !locked.is_ok_and(|s| s.success()) { eprintln!("azulejo-power: the start screen didn't lock") }
         thread::sleep(DRAW);
-        self.display.set(false)
+        let done = self.display.set(false);
+        if done.is_ok() { self.governor.apply(true) }
+        done
     }
     fn hear(&mut self, event: Event) -> Done {
         let what = self.policy.hear(event, self.now());
@@ -281,7 +411,9 @@ pub fn run() -> Done {
     let mut missing = found.is_empty();
     if missing { eprintln!("azulejo-power: no power button") }
     let mut last_button_try = Instant::now();
-    let mut s = Service { display, policy: Policy::default(), notifier, seat, idle: None, buttons: found, start: Instant::now() };
+    let mut last_thermal = Instant::now();
+    let mut s = Service { display, policy: Policy::default(), notifier, seat, idle: None, buttons: found, governor: Governor::open(), start: Instant::now() };
+    s.governor.sample(false);
     s.light()?; // whatever an earlier one left
     let mut said = None;
     loop {
@@ -290,7 +422,7 @@ pub fn run() -> Done {
             if let Some(read) = s.display.queue.prepare_read() {
                 let mut fds = vec![read.connection_fd().as_raw_fd(), words.as_raw_fd()];
                 fds.extend(s.buttons.iter().map(|b| b.as_raw_fd()));
-                let wait_for = if s.policy.dark() { Some(LOOK) } else if s.buttons.is_empty() { Some(RETRY_BUTTON) } else { None };
+                let wait_for = if s.policy.dark() { Some(LOOK) } else { Some(THERMAL_POLL) };
                 wait(&fds, wait_for);
                 match read.read() {
                     Err(wayland_client::backend::WaylandError::Io(e)) if e.kind() == std::io::ErrorKind::WouldBlock => {}
@@ -298,6 +430,10 @@ pub fn run() -> Done {
                 }
             }
             s.display.queue.dispatch_pending(&mut s.display.state)?;
+        }
+        if last_thermal.elapsed() >= THERMAL_POLL {
+            last_thermal = Instant::now();
+            s.governor.sample(s.policy.dark());
         }
         if s.buttons.is_empty() && last_button_try.elapsed() >= RETRY_BUTTON {
             last_button_try = Instant::now();
