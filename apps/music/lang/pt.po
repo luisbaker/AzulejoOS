@@ -1,0 +1,119 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Music"
+msgstr "Música"
+
+msgid "music"
+msgstr "música"
+
+msgid "now playing"
+msgstr "a tocar"
+
+msgid "songs"
+msgstr "músicas"
+
+msgid "artists"
+msgstr "artistas"
+
+msgid "albums"
+msgstr "álbuns"
+
+msgid "playlists"
+msgstr "listas"
+
+msgid "previous"
+msgstr "anterior"
+
+msgid "play"
+msgstr "reproduzir"
+
+msgid "pause"
+msgstr "pausa"
+
+msgid "next"
+msgstr "seguinte"
+
+msgid "shuffle"
+msgstr "aleatório"
+
+msgid "repeat: off"
+msgstr "repetir: desligado"
+
+msgid "repeat: all"
+msgstr "repetir: tudo"
+
+msgid "repeat: one"
+msgstr "repetir: uma"
+
+msgid "Nothing playing"
+msgstr "Nada a tocar"
+
+msgid "Add audio files to your Music folder."
+msgstr "Adiciona ficheiros de áudio à pasta Música."
+
+msgid "Pick a song to start listening."
+msgstr "Escolhe uma música para começar a ouvir."
+
+msgid "No songs found"
+msgstr "Nenhuma música encontrada"
+
+msgid "No artists yet"
+msgstr "Ainda não há artistas"
+
+msgid "No albums yet"
+msgstr "Ainda não há álbuns"
+
+msgid "No playlists yet"
+msgstr "Ainda não há listas"
+
+msgid "Tap new playlist to create one."
+msgstr "Toca em nova lista para criar uma."
+
+msgid "new playlist"
+msgstr "nova lista"
+
+msgid "refresh"
+msgstr "atualizar"
+
+msgid "play all"
+msgstr "reproduzir tudo"
+
+msgid "No songs in this collection"
+msgstr "Sem músicas nesta coleção"
+
+msgid "Playlist name"
+msgstr "Nome da lista"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "add to playlist"
+msgstr "adicionar à lista"
+
+msgid "delete playlist"
+msgstr "apagar lista"
+
+msgid "Unknown artist"
+msgstr "Artista desconhecido"
+
+msgid "1 song"
+msgstr "1 música"
+
+msgid "{} songs"
+msgstr "{} músicas"
+
+msgid "Enter a playlist name."
+msgstr "Escreve o nome da lista."
+
+msgid "Couldn't save the playlist"
+msgstr "Não foi possível guardar a lista"
+
+msgid "Added to playlist"
+msgstr "Adicionada à lista"
+
+msgid "Playlist deleted"
+msgstr "Lista apagada"

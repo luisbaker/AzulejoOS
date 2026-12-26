@@ -524,6 +524,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-music"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-notes"
 version = "0.2.0"
 dependencies = [
@@ -605,6 +617,18 @@ dependencies = [
  "rustix 1.1.7",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "azulejo-tasks"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
 ]
 
 [[package]]

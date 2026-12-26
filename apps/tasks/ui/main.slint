@@ -1,0 +1,390 @@
+// SPDX-License-Identifier: MIT
+import {
+    App, AppBar, AppBarButton, AppWindow, Empty, Glyph, IconButton, Icons,
+    ListRow, MetroButton, Page, Pivot, PivotPage, TextBox, Theme, Tick,
+    Toggle, Touchable,
+} from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct TaskRowData {
+    id: string,
+    title: string,
+    subtitle: string,
+    due: string,
+    overdue: bool,
+    priority: bool,
+    completed: bool,
+}
+
+export struct ListSummary {
+    id: string,
+    name: string,
+    subtitle: string,
+}
+
+component TaskItem inherits Rectangle {
+    in property <TaskRowData> item;
+    in property <int> index;
+    callback toggled();
+    callback tapped();
+
+    private property <bool> has-sub: root.item.subtitle != "";
+    private property <length> right-pad: root.item.priority ? Theme.icon + Theme.margin : Theme.margin;
+    height: root.has-sub ? Theme.row : Theme.row-single;
+
+    check := Touchable {
+        x: 0;
+        y: 0;
+        width: Theme.margin + 24px + Theme.margin;
+        height: parent.height;
+        accessible-role: checkbox;
+        accessible-label: @tr("complete {}", root.item.title);
+        accessible-checkable: true;
+        accessible-checked: root.item.completed;
+        accessible-action-default => { root.toggled(); }
+        tapped => { root.toggled(); }
+        Tick {
+            x: Theme.margin;
+            y: (parent.height - self.height) / 2;
+            on: root.item.completed;
+        }
+    }
+
+    Touchable {
+        x: check.width;
+        y: 0;
+        width: parent.width - check.width;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: root.item.title;
+        accessible-description: root.item.subtitle;
+        accessible-action-default => { root.tapped(); }
+        tapped => { root.tapped(); }
+
+        name := Text {
+            x: 0;
+            y: root.has-sub ? 7px : (parent.height - self.height) / 2;
+            width: parent.width - self.x - root.right-pad - (root.item.due == "" ? 0px : due-lbl.width + Theme.gap);
+            text: root.item.title;
+            color: root.item.completed ? Theme.subtle : Theme.foreground;
+            font-size: Theme.text-heading;
+            font-weight: root.item.priority && !root.item.completed ? Theme.weight-strong : Theme.weight-light;
+            overflow: elide;
+        }
+
+        if root.has-sub: Text {
+            x: 0;
+            y: name.y + name.height + 1px;
+            width: parent.width - root.right-pad;
+            text: root.item.subtitle;
+            color: root.item.overdue && !root.item.completed ? Theme.danger : Theme.subtle;
+            font-size: Theme.text-secondary;
+            overflow: elide;
+        }
+
+        due-lbl := Text {
+            x: parent.width - self.width - root.right-pad;
+            y: name.y + (name.height - self.height) / 2;
+            text: root.item.due;
+            color: root.item.overdue && !root.item.completed ? Theme.danger : Theme.subtle;
+            font-size: Theme.text-caption;
+        }
+
+        if root.item.priority: Glyph {
+            x: parent.width - Theme.icon - Theme.margin / 2;
+            y: (parent.height - self.height) / 2;
+            source: Icons.flag;
+            colorize: root.item.completed ? Theme.subtle : Theme.accent-text;
+        }
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> tab;
+    in-out property <string> quick-title;
+
+    in property <[TaskRowData]> today-tasks;
+    in property <[TaskRowData]> all-tasks;
+    in property <[ListSummary]> lists;
+    in property <[TaskRowData]> done-tasks;
+
+    in property <string> selected-list-name;
+    in property <[TaskRowData]> list-tasks;
+    in property <bool> can-delete-list;
+
+    in property <bool> editing-existing;
+    in-out property <string> edit-title;
+    in-out property <string> edit-due;
+    in property <string> edit-list-name;
+    in-out property <bool> edit-priority;
+    in-out property <string> edit-notes;
+    in-out property <string> title-error;
+    in-out property <string> due-error;
+
+    in-out property <string> new-list-name;
+    in-out property <string> list-error;
+
+    callback quick-add();
+    callback toggle-task(string);
+    callback open-task(string);
+    callback open-task-in-list();
+    callback cycle-edit-list();
+    callback save-task();
+    callback delete-task();
+    callback open-list(string);
+    callback open-new-list();
+    callback save-list();
+    callback delete-selected-list();
+
+    private property <length> today-at;
+    private property <length> all-at;
+    private property <length> lists-at;
+    private property <length> done-at;
+
+    title: @tr("Tasks");
+    fixed-bottom: Theme.bar-height;
+
+    if root.page == 0: Page {
+        app-title: @tr("tasks");
+        bar: true;
+        VerticalLayout {
+            HorizontalLayout {
+                padding-left: Theme.margin;
+                padding-right: Theme.gap;
+                padding-bottom: Theme.gap;
+                spacing: Theme.gap;
+                TextBox {
+                    horizontal-stretch: 1;
+                    placeholder: @tr("add a task");
+                    text <=> root.quick-title;
+                    accepted => { root.quick-add(); }
+                }
+                IconButton {
+                    glyph: Icons.add;
+                    label: @tr("add");
+                    enabled: root.quick-title != "";
+                    tapped => { root.quick-add(); }
+                }
+            }
+
+            parts := Pivot {
+                vertical-stretch: 1;
+                headers: [@tr("today"), @tr("all"), @tr("lists"), @tr("done")];
+                current <=> root.tab;
+
+                PivotPage {
+                    index: 0;
+                    position: parts.position;
+                    ListView {
+                        content-y <=> root.today-at;
+                        for task[i] in root.today-tasks: TaskItem {
+                            index: i;
+                            item: task;
+                            toggled => { root.toggle-task(task.id); }
+                            tapped => { root.open-task(task.id); }
+                        }
+                    }
+                    if root.today-tasks.length == 0: Empty {
+                        text: @tr("Nothing due today");
+                        hint: @tr("Add a task above or set a due date.");
+                    }
+                }
+
+                PivotPage {
+                    index: 1;
+                    position: parts.position;
+                    ListView {
+                        content-y <=> root.all-at;
+                        for task[i] in root.all-tasks: TaskItem {
+                            index: i;
+                            item: task;
+                            toggled => { root.toggle-task(task.id); }
+                            tapped => { root.open-task(task.id); }
+                        }
+                    }
+                    if root.all-tasks.length == 0: Empty {
+                        text: @tr("No open tasks");
+                        hint: @tr("Type a task above and tap add.");
+                    }
+                }
+
+                PivotPage {
+                    index: 2;
+                    position: parts.position;
+                    ListView {
+                        content-y <=> root.lists-at;
+                        for l[i] in root.lists: ListRow {
+                            index: i;
+                            title: l.name;
+                            subtitle: l.subtitle;
+                            tapped => { root.open-list(l.id); }
+                        }
+                    }
+                }
+
+                PivotPage {
+                    index: 3;
+                    position: parts.position;
+                    ListView {
+                        content-y <=> root.done-at;
+                        for task[i] in root.done-tasks: TaskItem {
+                            index: i;
+                            item: task;
+                            toggled => { root.toggle-task(task.id); }
+                            tapped => { root.open-task(task.id); }
+                        }
+                    }
+                    if root.done-tasks.length == 0: Empty {
+                        text: @tr("No completed tasks");
+                    }
+                }
+            }
+        }
+    }
+    if root.page == 0: AppBar {
+        menu: root.done-tasks.length > 0 ? [@tr("clear completed")] : [];
+        chosen => { App.ask(@tr("Clear completed tasks?"), @tr("They can't be brought back."), @tr("delete"), true); }
+        AppBarButton {
+            glyph: Icons.add;
+            text: @tr("new task");
+            tapped => { root.open-task(""); }
+        }
+        AppBarButton {
+            glyph: Icons.new-folder;
+            text: @tr("new list");
+            tapped => { root.open-new-list(); }
+        }
+    }
+
+    if root.page == 1: Page {
+        app-title: @tr("tasks");
+        title: root.editing-existing ? @tr("edit task") : @tr("new task");
+        bar: true;
+        Flickable {
+            content-width: self.width;
+            content-height: form.preferred-height;
+            form := VerticalLayout {
+                width: parent.width;
+                padding: Theme.margin;
+                padding-top: 0;
+                spacing: Theme.margin;
+
+                title-box := TextBox {
+                    label: @tr("Title");
+                    text <=> root.edit-title;
+                    error: root.title-error;
+                    edited => { root.title-error = ""; }
+                    accepted => { due-box.focus(); }
+                }
+
+                due-box := TextBox {
+                    label: @tr("Due date (YYYY-MM-DD)");
+                    placeholder: "2026-12-26";
+                    text <=> root.edit-due;
+                    error: root.due-error;
+                    edited => { root.due-error = ""; }
+                }
+
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: @tr("List");
+                        color: Theme.subtle;
+                        font-size: Theme.text-secondary;
+                    }
+                    MetroButton {
+                        text: root.edit-list-name;
+                        label: @tr("List");
+                        tapped => { root.cycle-edit-list(); }
+                    }
+                }
+
+                Toggle {
+                    text: @tr("High priority");
+                    on <=> root.edit-priority;
+                }
+
+                TextBox {
+                    label: @tr("Notes");
+                    multiline: true;
+                    text <=> root.edit-notes;
+                }
+            }
+        }
+        Timer {
+            interval: 20ms;
+            running: self.interval == 20ms;
+            triggered => { self.running = false; title-box.focus(); }
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton {
+            glyph: Icons.check;
+            text: @tr("save");
+            tapped => { root.save-task(); }
+        }
+        if root.editing-existing: AppBarButton {
+            glyph: Icons.bin;
+            text: @tr("delete");
+            tapped => { root.delete-task(); }
+        }
+    }
+
+    if root.page == 2: Page {
+        app-title: @tr("tasks");
+        title: root.selected-list-name;
+        bar: true;
+        ListView {
+            for task[i] in root.list-tasks: TaskItem {
+                index: i;
+                item: task;
+                toggled => { root.toggle-task(task.id); }
+                tapped => { root.open-task(task.id); }
+            }
+        }
+        if root.list-tasks.length == 0: Empty {
+            text: @tr("No tasks in this list");
+        }
+    }
+    if root.page == 2: AppBar {
+        AppBarButton {
+            glyph: Icons.add;
+            text: @tr("new task");
+            tapped => { root.open-task-in-list(); }
+        }
+        if root.can-delete-list: AppBarButton {
+            glyph: Icons.bin;
+            text: @tr("delete list");
+            tapped => { root.delete-selected-list(); }
+        }
+    }
+
+    if root.page == 3: Page {
+        app-title: @tr("tasks");
+        title: @tr("new list");
+        bar: true;
+        list-box := TextBox {
+            x: Theme.margin;
+            y: 0;
+            width: parent.width - 2 * self.x;
+            label: @tr("List name");
+            text <=> root.new-list-name;
+            error: root.list-error;
+            edited => { root.list-error = ""; }
+            accepted => { root.save-list(); }
+        }
+        Timer {
+            interval: 20ms;
+            running: self.interval == 20ms;
+            triggered => { self.running = false; list-box.focus(); }
+        }
+    }
+    if root.page == 3: AppBar {
+        AppBarButton {
+            glyph: Icons.check;
+            text: @tr("save");
+            tapped => { root.save-list(); }
+        }
+    }
+}

@@ -1,0 +1,134 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Tasks"
+msgstr "Tarefas"
+
+msgid "tasks"
+msgstr "tarefas"
+
+msgid "add a task"
+msgstr "adicionar tarefa"
+
+msgid "add"
+msgstr "adicionar"
+
+msgid "today"
+msgstr "hoje"
+
+msgid "all"
+msgstr "todas"
+
+msgid "lists"
+msgstr "listas"
+
+msgid "done"
+msgstr "concluídas"
+
+msgid "complete {}"
+msgstr "concluir {}"
+
+msgid "Nothing due today"
+msgstr "Nada para hoje"
+
+msgid "Add a task above or set a due date."
+msgstr "Adiciona uma tarefa acima ou define uma data."
+
+msgid "No open tasks"
+msgstr "Sem tarefas abertas"
+
+msgid "Type a task above and tap add."
+msgstr "Escreve uma tarefa acima e toca em adicionar."
+
+msgid "No completed tasks"
+msgstr "Sem tarefas concluídas"
+
+msgid "clear completed"
+msgstr "limpar concluídas"
+
+msgid "Clear completed tasks?"
+msgstr "Limpar tarefas concluídas?"
+
+msgid "They can't be brought back."
+msgstr "Não é possível recuperá-las."
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "new task"
+msgstr "nova tarefa"
+
+msgid "edit task"
+msgstr "editar tarefa"
+
+msgid "new list"
+msgstr "nova lista"
+
+msgid "Title"
+msgstr "Título"
+
+msgid "Due date (YYYY-MM-DD)"
+msgstr "Data limite (AAAA-MM-DD)"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "High priority"
+msgstr "Alta prioridade"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "No tasks in this list"
+msgstr "Sem tarefas nesta lista"
+
+msgid "delete list"
+msgstr "apagar lista"
+
+msgid "List name"
+msgstr "Nome da lista"
+
+msgid "Personal"
+msgstr "Pessoal"
+
+msgid "Work"
+msgstr "Trabalho"
+
+msgid "Shopping"
+msgstr "Compras"
+
+msgid "1 open task"
+msgstr "1 tarefa aberta"
+
+msgid "{} open tasks"
+msgstr "{} tarefas abertas"
+
+msgid "Enter a task title."
+msgstr "Escreve o título da tarefa."
+
+msgid "Use YYYY-MM-DD format."
+msgstr "Usa o formato AAAA-MM-DD."
+
+msgid "Task not found"
+msgstr "Tarefa não encontrada"
+
+msgid "Couldn't save tasks"
+msgstr "Não foi possível guardar as tarefas"
+
+msgid "Task deleted"
+msgstr "Tarefa apagada"
+
+msgid "undo"
+msgstr "anular"
+
+msgid "Enter a list name."
+msgstr "Escreve o nome da lista."
+
+msgid "List deleted"
+msgstr "Lista apagada"
