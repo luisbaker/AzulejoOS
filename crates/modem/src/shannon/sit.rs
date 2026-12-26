@@ -30,6 +30,8 @@ pub const OPERATOR: u16 = 0x0702;
 pub const NETWORK_CHANGED: u16 = 0x070e;
 pub const PACKET_SERVICE: u16 = 0x0710;
 pub const DATA_STACK: u16 = 0x0740;
+/// The carriers in use, including 5G added to 4G.
+pub const CARRIERS: u16 = 0x0742;
 pub const NR_MODE: u16 = 0x0748;
 pub const REFUSED: u16 = 0x074a;
 pub const POWER: u16 = 0x0800;

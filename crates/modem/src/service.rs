@@ -7,7 +7,7 @@ use std::{collections::VecDeque, fs, hash::{DefaultHasher, Hash, Hasher}, io, ne
 
 use serde_json::{json, Value};
 
-use crate::{modem::{Ask, CallState, CallWay, Connection, Heard, Ims, Line, Modem, Sent, Sim, Wanted}, sms, store::{self, Store}};
+use crate::{modem::{Ask, CallState, CallWay, Connection, Heard, Ims, Line, Modem, Network, Sent, Sim, Wanted}, sms, store::{self, Store}};
 
 /// Said in the status; the second list is for a phone without a SIM.
 const EMERGENCY: [&str; 2] = ["112", "911"];
@@ -256,7 +256,7 @@ impl Service {
             json!({
                 "present": true, "stage": "running", "radio": match l.radio { Some(true) => "on", Some(false) => "off", None => "unknown" },
                 "sim": { "state": l.sim.name(), "pin_tries": l.pin_tries }, "registration": place.reach.name(), "state": if on { "registered" } else { "searching" },
-                "network": place.network.name(), "tech": place.tech, "signal": if on { l.signal } else { 0 },
+                "network": place.network.name(), "tech": place.tech, "nsa": on && place.network == Network::G4With5, "signal": if on { l.signal } else { 0 },
                 "plmn": l.plmn, "operator_name": l.operator, "operator": if l.operator.is_empty() { &l.plmn } else { &l.operator },
                 "data": l.connection.is_some(), "data_available": l.access,
                 "voice": l.calls != CallWay::Nothing, "ready": l.calls != CallWay::Nothing, "calls_by": l.calls.name(), "sms": l.texts,
@@ -462,6 +462,8 @@ mod tests {
                 "ready" => { (line.sim, line.access, line.radio) = (Sim::Ready, true, Some(true)); return }
                 "none" => { line.sim = Sim::Absent; return }
                 "off" => { line.radio = Some(false); return }
+                "4g" => { line.packet = Place { reach: Reach::Home, network: Network::G4, tech: "LTE" }; return }
+                "5g" => { line.packet = Place { reach: Reach::Home, network: Network::G5, tech: "NR" }; return }
                 "calls" => {
                     (line.calls, line.texts, line.ims) = (CallWay::VoNr, true, Ims::On);
                     line.packet = Place { reach: Reach::Home, network: Network::G4With5, tech: "LTE" };
@@ -717,11 +719,18 @@ mod tests {
         let s = b.ask(json!({ "action": "status" }))["result"].clone();
         let m = &s["modem"];
         // The exact network, and the technology that the shell reads.
-        assert_eq!([&m["network"], &m["tech"], &m["calls_by"], &m["registration"], &m["sim"]["state"], &m["audio"], &s["main"]], [&json!("5G NSA"), &json!("LTE"), &json!("vonr"), &json!("home"), &json!("ready"), &json!(false), &json!(1)]);
+        assert_eq!([&m["network"], &m["tech"], &m["nsa"], &m["calls_by"], &m["registration"], &m["sim"]["state"], &m["audio"], &s["main"]],
+            [&json!("5G NSA"), &json!("LTE"), &json!(true), &json!("vonr"), &json!("home"), &json!("ready"), &json!(false), &json!(1)]);
+        b.hear(&["1 4g"]);
+        let m = b.service.status(true)["modem"].clone();
+        assert_eq!([&m["network"], &m["tech"], &m["nsa"]], [&json!("4G"), &json!("LTE"), &json!(false)]);
+        b.hear(&["1 5g"]);
+        let m = b.service.status(true)["modem"].clone();
+        assert_eq!([&m["network"], &m["tech"], &m["nsa"]], [&json!("5G SA"), &json!("NR"), &json!(false)]);
         assert_eq!(b.ask(json!({ "action": "subscribe" })), "subscribed");
         assert_eq!(b.error(json!({ "action": "screen-state" })), "Unsupported phone action");
         let mut b = Bench::new();
         assert_eq!(b.error(json!({ "action": "dial", "number": "+12025550123" })), "Cellular service is not registered yet");
-        assert_eq!(b.service.status(true)["modem"]["registration"], "not-registered");
+        assert_eq!([&b.service.status(true)["modem"]["registration"], &b.service.status(true)["modem"]["nsa"]], [&json!("not-registered"), &json!(false)]);
     }
 }

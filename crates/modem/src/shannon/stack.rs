@@ -18,6 +18,7 @@ const PROFILE_WAIT: Duration = Duration::from_secs(25);
 /// 5G alone, and added to 4G.
 const NR_ON: u8 = 3;
 const NR_OFF: u8 = 0;
+const RADIO_REST: Duration = Duration::from_secs(4);
 const INTERNET: u8 = 1;
 /// Of the file that says where the calls server is.
 const RECORDS: u8 = 8;
@@ -68,6 +69,10 @@ pub struct Stack {
     /// Whether 5G was asked for, and whether the modem knows what it can do
     /// there: without that no data comes through.
     nr_on: bool,
+    /// Whether the 4G cell says it offers 5G beside it.
+    nr_offered: bool,
+    /// Megahertz of 5G in use now, beside 4G.
+    nr_width: u32,
     files_given: Arc<AtomicBool>,
     internet: Link,
     /// Connections that an earlier run left on.
@@ -93,7 +98,7 @@ impl Stack {
     pub fn new(token: u32, wanted: Wanted) -> Stack {
         let mut stack = Stack {
             wanted, now: Duration::ZERO, token, todo: VecDeque::new(), sent: vec![], power_asked: None, power_again: None,
-            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false, nr_on: false, files_given: Arc::default(),
+            sim_asked: Duration::ZERO, access: None, turn: 0, profiles: |_| None, profile_until: None, rat: 0, allowed: None, attached: false, nr_again: false, nr_on: false, nr_offered: false, nr_width: 0, files_given: Arc::default(),
             internet: Link::default(), left: vec![], ims: Link::default(), ims_answer: vec![], ims_app: None, pin_app: vec![], records: (0, 0, 0),
             servers: vec![], names: vec![], dial: None, text: None, line: Line::default(), heard: vec![], log: vec![],
         };
@@ -148,9 +153,14 @@ impl Stack {
 
     pub fn want(&mut self, wanted: Wanted) {
         if wanted == self.wanted { return }
+        let was_radio = self.wanted.radio;
         self.wanted = wanted;
-        if !wanted.radio { self.power(false) }
-        else if self.power_asked == Some(false) { self.power(true) }
+        if !wanted.radio {
+            self.power_again = None;
+            self.power(false);
+        } else if !was_radio || (self.power_asked == Some(false) && self.power_again.is_none()) {
+            self.power(true);
+        }
         self.step();
     }
 
@@ -205,7 +215,7 @@ impl Stack {
             self.failed(id, &asked, Sent::Unknown);
         }
         // The files come a little after the start.
-        if !self.nr_on && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
+        if !self.nr_on && self.profile_until.is_none() && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
         if self.profile_until.is_some_and(|at| now >= at) { self.profile_used() }
         if self.power_again.is_some_and(|at| now >= at) {
             self.power_asked = None;
@@ -254,8 +264,11 @@ impl Stack {
                 self.heard.push(Heard::Pin(how));
                 self.ask(sit::SIM_STATUS, vec![]);
             }
-            // Some take it only with the radio on.
-            sit::NR_MODE if self.line.radio != Some(true) => self.nr_again = true,
+            // Some take it only with the radio on, after the carrier's profile, or on a network.
+            sit::NR_MODE if self.line.radio != Some(true) || self.profile_until.is_some() || !self.line.packet.reach.on_network() => {
+                self.nr_on = false;
+                self.nr_again = true;
+            }
             sit::DATA_START if asked[0] == INTERNET => self.internet_failed(),
             sit::DATA_START | sit::SIM_FILE | sit::IMS_JOIN => self.ims_failed(),
             // Nothing was dialled yet.
@@ -320,10 +333,19 @@ impl Stack {
                 } else { self.off_network() }
             }
             sit::PACKET_STATE if data.len() >= 4 => {
-                let place = place(data[0], data[3]);
-                if place != self.line.packet { self.log.push(format!("data network: {}, reject {}, {}", place.reach.name(), data[1], place.tech)) }
+                let mut place = place(data[0], data[3]);
+                self.nr_offered = place.network == Network::G4 && place.reach.on_network() && offers_nr(data);
+                if place.network != Network::G4 || !place.reach.on_network() { self.nr_width = 0 }
+                if place.network == Network::G4 && place.reach.on_network() && (self.nr_offered || self.nr_width > 0) {
+                    place.network = Network::G4With5;
+                }
+                if place != self.line.packet {
+                    let kind = if place.network == Network::G4With5 { "5G NSA" } else { place.tech };
+                    self.log.push(format!("data network: {}, reject {}, {kind}", place.reach.name(), data[1]));
+                }
                 (self.line.packet, self.rat) = (place, data[3]);
                 if self.line.calls != CallWay::Nothing { self.line.calls = way(place.network) }
+                if place.reach.on_network() && self.profile_until.is_none() && std::mem::take(&mut self.nr_again) { self.ask_nr() }
                 self.step();
             }
             sit::VOICE_STATE if data.len() >= 3 => {
@@ -376,6 +398,15 @@ impl Stack {
             }
             sit::POWER_CHANGED => self.power_is(data),
             sit::SIGNAL => self.line.signal = signal(data),
+            sit::CARRIERS => {
+                let width = nr_width(data);
+                if width != self.nr_width { self.log.push(format!("5G beside 4G: {width} MHz")) }
+                self.nr_width = width;
+                if self.line.packet.reach.on_network() {
+                    if width > 0 && self.line.packet.network == Network::G4 { self.line.packet.network = Network::G4With5 }
+                    else if width == 0 && !self.nr_offered && self.line.packet.network == Network::G4With5 { self.line.packet.network = Network::G4 }
+                }
+            }
             // The network or the modem may end a connection by itself.
             sit::DATA_CHANGED => {
                 if self.internet.state == State::On && !listed(data, INTERNET) {
@@ -421,7 +452,7 @@ impl Stack {
     }
 
     fn off_network(&mut self) {
-        (self.line.packet, self.line.voice, self.line.signal, self.rat) = (Place::default(), Place::default(), 0, 0);
+        (self.line.packet, self.line.voice, self.line.signal, self.rat, self.nr_offered, self.nr_width) = (Place::default(), Place::default(), 0, 0, false, 0);
         self.line.plmn.clear();
         self.line.operator.clear();
         self.disconnected();
@@ -478,8 +509,12 @@ impl Stack {
         } else {
             self.log.push("no access point is known for this SIM".into());
         }
-        self.ask_nr();
-        if self.wanted.radio && self.profile_until.is_none() { self.power(true) }
+        if self.profile_until.is_some() {
+            self.nr_again = true;
+        } else {
+            self.ask_nr();
+            if self.wanted.radio { self.power(true) }
+        }
     }
 
     /// The radio starts with it, or again if it was on.
@@ -488,8 +523,12 @@ impl Stack {
         if self.line.radio == Some(true) && !self.line.packet.reach.on_network() {
             self.power_asked = Some(false);
             self.ask(sit::POWER, vec![1, 0, 0, 0, 0, 0]);
+            // Back on at once, as after a PIN typed late, it never joins.
+            self.power_again = Some(self.now + RADIO_REST);
+            return;
         }
         self.power(true);
+        if self.line.radio == Some(true) && std::mem::take(&mut self.nr_again) { self.ask_nr() }
     }
 
     /// The connections that are wanted, known and possible.
@@ -617,13 +656,22 @@ fn place(state: u8, rat: u8) -> Place {
         0 => (Network::Nothing, ""),
         1 => (Network::G2, "GPRS"), 2 => (Network::G2, "EDGE"), 16 => (Network::G2, "GSM"),
         3 => (Network::G3, "UMTS"), 9 => (Network::G3, "HSDPA"), 10 => (Network::G3, "HSUPA"), 11 => (Network::G3, "HSPA"), 15 => (Network::G3, "HSPA+"),
-        // With 5G added it says so elsewhere; 5G is off for now.
+        // With 5G added it says so elsewhere.
         14 => (Network::G4, "LTE"), 20 => (Network::G4, "LTE-CA"),
         21 => (Network::G5, "NR"), 22 => (Network::Unknown, "NR"),
         _ => (Network::Unknown, ""),
     };
     Place { reach, network, tech }
 }
+
+/// Of the carriers in use, how much is 5G.
+fn nr_width(data: &[u8]) -> u32 {
+    let count = u32_at(data, 0).unwrap_or(0) as usize;
+    data.get(4..).unwrap_or(&[]).as_chunks::<62>().0.iter().take(count).filter(|c| matches!(c[5], 21 | 22)).map(|c| u32_at(c, 1).unwrap_or(0) / 1000).sum()
+}
+
+/// Whether this 4G cell offers 5G beside it, and the modem may use it.
+fn offers_nr(packet_state: &[u8]) -> bool { packet_state.get(39) == Some(&1) && packet_state.get(41) == Some(&1) }
 
 /// How a call through IMS goes there.
 fn way(network: Network) -> CallWay {
@@ -799,12 +847,27 @@ mod tests {
         event(&mut s, sit::PROFILE_DONE, &[1, 0, 0, 0, 0, 0, 0, 0]);
         let sent = run(&mut s, 1, "");
         assert!(sent.contains(&sit::POWER) && !sent.contains(&sit::PROFILE) && s.line.connection.is_some());
-        // The radio is on already: off and on.
+        // The radio is on already: off, a rest, then on.
         let mut s = start();
         reply(&mut s, 0, FRANCE, &|id, _| (id == sit::POWER_STATE).then(|| (0, vec![2, 0, 0, 0])));
         event(&mut s, sit::PROFILE_DONE, &[1, 0, 0, 0, 0, 0, 0, 0]);
-        let power: Vec<u8> = reply(&mut s, 1, "", &|_, _| None).into_iter().filter(|(id, _)| *id == sit::POWER).map(|(_, a)| a[0]).collect();
-        assert_eq!(power, [1, 2]);
+        let powers = |sent: Vec<(u16, Vec<u8>)>| sent.into_iter().filter(|(id, _)| *id == sit::POWER).map(|(_, a)| a[0]).collect::<Vec<_>>();
+        assert_eq!(powers(reply(&mut s, 0, "", &|_, _| None)), [1]);
+        s.want(Wanted { data_abroad: true, ..ALL });
+        s.tick(Duration::from_secs(3));
+        assert!(powers(reply(&mut s, 0, "", &|_, _| None)).is_empty(), "still resting");
+        s.tick(RADIO_REST);
+        let after = reply(&mut s, 1, "", &|_, _| None);
+        assert_eq!(powers(after.clone()), [2]);
+        assert!(after.iter().any(|(id, _)| *id == sit::NR_MODE) && s.line.connection.is_some());
+        // Aeroplane mode during the rest cancels the restart.
+        let mut s = start();
+        reply(&mut s, 0, FRANCE, &|id, _| (id == sit::POWER_STATE).then(|| (0, vec![2, 0, 0, 0])));
+        event(&mut s, sit::PROFILE_DONE, &[1, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(powers(reply(&mut s, 0, "", &|_, _| None)), [1]);
+        s.want(Wanted { radio: false, ..ALL });
+        s.tick(RADIO_REST + Duration::from_secs(5));
+        assert!(powers(reply(&mut s, 0, "", &|_, _| None)).is_empty());
         // On a network it's left alone.
         let mut s = start();
         assert!(!ids(reply(&mut s, 1, FRANCE, &|id, _| (id == sit::POWER_STATE).then(|| (0, vec![2, 0, 0, 0])))).contains(&sit::PROFILE));
@@ -827,10 +890,92 @@ mod tests {
         for _ in 0..2 { s.tick(Duration::from_secs(9)) }
         assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
         // The other SIM stays without it.
-        let mut s = Stack::new(0, Wanted { data: false, ..ALL }).choosing(|_| None, given);
+        let mut s = Stack::new(0, Wanted { data: false, ..ALL }).choosing(|_| None, given.clone());
         assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
         s.tick(Duration::from_secs(9));
         assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty());
+        // Refused before radio on and before on a network: tried again on each, never in a loop.
+        let mut s = Stack::new(0, ALL).choosing(|_| None, given.clone());
+        let refused = reply(&mut s, 2, FRANCE, &|id, _| (id == sit::NR_MODE).then(|| (2, vec![])));
+        assert_eq!(nr(refused), [3, 3]);
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
+        // Radio already on, refused before registration, then still refused on network: stops cleanly.
+        let mut s = Stack::new(0, ALL).choosing(|_| None, given.clone());
+        let refused = reply(&mut s, 2, FRANCE, &|id, _| match id {
+            sit::POWER_STATE => Some((0, vec![2, 0, 0, 0])),
+            sit::NR_MODE => Some((2, vec![])),
+            _ => None,
+        });
+        assert_eq!(nr(refused), [3]);
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        assert_eq!(nr(reply(&mut s, 1, "", &|id, _| (id == sit::NR_MODE).then(|| (2, vec![])))), [3]);
+        for second in 1..20 {
+            s.tick(Duration::from_secs(second));
+            assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty(), "never in a loop");
+        }
+        // Late PIN with a carrier's profile: off, rest, on, then 5G.
+        let mut s = Stack::new(0, ALL).choosing(|imsi| imsi.starts_with("20801").then_some([7; 20]), given);
+        let mut locked = sim(2);
+        locked[3 + 59] = 3;
+        reply(&mut s, 0, "", &|id, _| (id == sit::SIM_STATUS).then(|| (0, locked.clone())));
+        assert_eq!(s.line.radio, Some(true));
+        s.tell(Ask::Pin("1234".into()));
+        let sent = reply(&mut s, 0, FRANCE, &|_, _| None);
+        assert!(sent.iter().any(|(id, _)| *id == sit::PROFILE) && nr(sent).is_empty());
+        event(&mut s, sit::PROFILE_DONE, &[1, 0, 0, 0, 0, 0, 0, 0]);
+        assert!(nr(reply(&mut s, 0, "", &|_, _| None)).is_empty());
+        s.tick(RADIO_REST);
+        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
+    }
+
+    #[test]
+    fn five_g_beside_four_g_and_alone() {
+        let packet = |state: u8, rat: u8, endc: u8, nr: u8| {
+            let mut d = vec![0; 42];
+            (d[0], d[3], d[39], d[41]) = (state, rat, endc, nr);
+            d
+        };
+        let carrier = |rat: u8, khz: u32| {
+            let mut d = vec![0; 4 + 62];
+            d[..4].copy_from_slice(&1u32.to_le_bytes());
+            (d[4], d[4 + 5]) = (2, rat);
+            d[5..9].copy_from_slice(&khz.to_le_bytes());
+            d
+        };
+        let mut s = on();
+        assert_eq!(s.line.packet, Place { reach: Reach::Home, network: Network::G4, tech: "LTE" });
+        // A 4G cell that offers 5G beside it shows 5G NSA before any 5G carrier is added.
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        reply(&mut s, 1, "", &|id, _| (id == sit::PACKET_STATE).then(|| (0, packet(1, 14, 1, 1))));
+        assert_eq!(s.line.packet, Place { reach: Reach::Home, network: Network::G4With5, tech: "LTE" });
+        // Adding and dropping a 5G carrier logs its width and keeps 5G NSA while the cell offers it.
+        event(&mut s, sit::CARRIERS, &carrier(21, 100_000));
+        assert!(s.log.iter().any(|l| l == "5G beside 4G: 100 MHz"));
+        assert_eq!(s.line.packet.network, Network::G4With5);
+        event(&mut s, sit::CARRIERS, &carrier(14, 20_000));
+        assert!(s.log.iter().any(|l| l == "5G beside 4G: 0 MHz"));
+        assert_eq!(s.line.packet.network, Network::G4With5);
+        // Without the offer, only an active 5G carrier makes it 5G NSA.
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        reply(&mut s, 1, "", &|id, _| (id == sit::PACKET_STATE).then(|| (0, packet(1, 20, 0, 0))));
+        assert_eq!(s.line.packet, Place { reach: Reach::Home, network: Network::G4, tech: "LTE-CA" });
+        event(&mut s, sit::CARRIERS, &carrier(21, 80_000));
+        assert_eq!(s.line.packet.network, Network::G4With5);
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        reply(&mut s, 1, "", &|id, _| (id == sit::PACKET_STATE).then(|| (0, packet(1, 20, 0, 0))));
+        assert_eq!(s.line.packet.network, Network::G4With5);
+        event(&mut s, sit::CARRIERS, &carrier(14, 20_000));
+        assert_eq!(s.line.packet.network, Network::G4);
+        // 5G alone, and off the network.
+        event(&mut s, sit::CARRIERS, &carrier(21, 100_000));
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        reply(&mut s, 1, "", &|id, _| (id == sit::PACKET_STATE).then(|| (0, packet(1, 21, 0, 0))));
+        assert_eq!(s.line.packet, Place { reach: Reach::Home, network: Network::G5, tech: "NR" });
+        assert_eq!(s.nr_width, 0);
+        event(&mut s, sit::NETWORK_CHANGED, &[]);
+        reply(&mut s, 2, "", &|id, _| (id == sit::PACKET_STATE).then(|| (0, packet(2, 14, 1, 1))));
+        assert_eq!(s.line.packet, Place { reach: Reach::Searching, network: Network::G4, tech: "LTE" });
     }
 
     #[test]
