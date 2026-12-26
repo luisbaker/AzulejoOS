@@ -290,15 +290,15 @@ footer p { max-width: 78ch }
       <div class="bar-card">
         <div class="bar-top"><strong data-pt="Modem e Conectividade">Modem &amp; Connectivity</strong><span>65%</span></div>
         <div class="track"><div class="fill" style="--p:65%"></div></div>
-        <p><b data-pt="Feito:">Done:</b> <span data-pt="Wi-Fi, PIN do SIM, dados móveis 4G e 5G NSA/SA através do nosso daemon Rust azulejo-modemd.">Wi-Fi, SIM PIN, 4G &amp; 5G NSA/SA mobile data through our own Rust daemon azulejo-modemd.</span></p>
-        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Áudio em chamadas VoLTE, SMS verificados ponta-a-ponta, chamadas de emergência (112/911 + posição), Bluetooth e gestão visual de eSIM.">VoLTE call audio, end-to-end verified SMS, emergency calls (112/911 + location), Bluetooth, and eSIM UI.</span></p>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Wi-Fi, PIN do SIM e dados móveis 4G através do nosso serviço Rust azulejo-modemd. Escrito, por provar no telemóvel: 5G e Bluetooth.">Wi-Fi, SIM PIN and 4G mobile data through our own Rust service azulejo-modemd. Written, not yet proven on a phone: 5G and Bluetooth.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Áudio em chamadas VoLTE, SMS verificados ponta-a-ponta, chamadas de emergência (112/911 + posição) e gestão visual de eSIM.">VoLTE call audio, end-to-end verified SMS, emergency calls (112/911 + location), and eSIM UI.</span></p>
       </div>
 
       <div class="bar-card">
         <div class="bar-top"><strong data-pt="Interface e Apps Nativas">Shell, UI &amp; Built-in Apps</strong><span>55%</span></div>
         <div class="track"><div class="fill" style="--p:55%"></div></div>
-        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã inicial, live tiles, bloqueio, Definições, Notas, Ficheiros, Fotos, Telefone e Mensagens (EN + PT).">Start screen, live tiles, lock screen, Settings, Notes, Files, Photos, Phone, and Messages (EN + PT).</span></p>
-        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Relógio com alarmes que acordam o telemóvel, Contactos, Calendário, Browser, teclado com correção, seletor de apps e hub Pessoas.">Clock with waking alarms, Contacts, Calendar, Browser, autocorrect keyboard, app switcher, People hub.</span></p>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã inicial, live tiles, bloqueio, Definições e 16 apps. Teclado, notificações e alarmes próprios, testados no computador e ainda não no telemóvel.">Start screen, live tiles, lock screen, Settings and 16 apps. Our own keyboard, notifications and alarms, tested on a computer and not yet on a phone.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Alarmes provados com o telemóvel a dormir, um browser completo, seletor de apps e hub Pessoas.">Alarms proven on a sleeping phone, a full browser, app switcher, People hub.</span></p>
       </div>
 
       <div class="bar-card">
@@ -311,8 +311,8 @@ footer p { max-width: 78ch }
       <div class="bar-card">
         <div class="bar-top"><strong data-pt="Segurança, Sandbox e SDK">Security, Sandbox &amp; SDK</strong><span>20%</span></div>
         <div class="track"><div class="fill" style="--p:20%"></div></div>
-        <p><b data-pt="Feito:">Done:</b> <span data-pt="SDK Rust + Slint com componentes, temas, tiles, traduções e testes automáticos no CI.">Rust + Slint SDK with components, themes, live tiles, localization, and automated CI tests.</span></p>
-        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Armazenamento encriptado (PIN + chip de segurança), sandbox por app, broker de permissões azulejo-system, pacotes assinados e sistema só de leitura.">Encrypted storage (PIN + security chip), per-app sandbox, azulejo-system permissions broker, signed packages, read-only rootfs.</span></p>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="SDK Rust + Slint com componentes, temas, tiles, traduções e testes automáticos. Apps instaladas isoladas, com permissões e pacotes assinados: testado no computador, ainda não no telemóvel.">Rust + Slint SDK with components, themes, live tiles, localization, and automated tests. Installed apps in a sandbox, with permissions and signed packages: tested on a computer, not yet on a phone.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Armazenamento encriptado (PIN + chip de segurança), sandbox também para as apps do sistema e sistema só de leitura.">Encrypted storage (PIN + security chip), the sandbox for built-in apps too, read-only rootfs.</span></p>
       </div>
     </div>
 
@@ -322,12 +322,12 @@ footer p { max-width: 78ch }
         <li data-pt="<b>Áudio completo e chamadas reais:</b> colunas com proteção, auricular, microfone, toque, teclas de volume e voz VoLTE."><b>Working audio &amp; voice calls:</b> protected speakers, earpiece, microphone, ringing, volume keys, and VoLTE voice.</li>
         <li data-pt="<b>Chamadas de emergência (112/911)</b> com localização e sensor de proximidade a apagar o ecrã na orelha."><b>Emergency calls (112/911)</b> with emergency location and proximity screen-off during calls.</li>
         <li data-pt="<b>Suspensão e autonomia de um dia:</b> s2idle estável a acordar para chamadas, SMS e alarmes RTC."><b>Full-day battery &amp; sleep:</b> proven s2idle waking reliably for calls, texts, and RTC alarms.</li>
-        <li data-pt="<b>Segurança real:</b> armazenamento encriptado, sandbox e permissões por app, e debug USB removido em versões normais."><b>Real security:</b> encrypted user data, per-app sandbox and permissions, and no USB debug in release images.</li>
+        <li data-pt="<b>Segurança real:</b> armazenamento encriptado, sandbox também nas apps do sistema, e debug USB removido em versões normais."><b>Real security:</b> encrypted user data, the sandbox for built-in apps too, and no USB debug in release images.</li>
         <li data-pt="<b>Atualizações OTA assinadas</b> com rollback automático se uma atualização falhar o arranque."><b>Signed OTA updates</b> with automatic rollback if an update fails to boot cleanly.</li>
       </ol>
     </div>
 
-    <p class="warn" data-pt="<b>Ainda não é para uso diário.</b> As chamadas de emergência (112, 911) não funcionam, os dados não estão encriptados e as apps ainda não correm em sandbox. Leva sempre outro telemóvel."><b>Not for daily use yet.</b> Emergency calls (112, 911) do not work, user data is not encrypted yet, and apps are not sandboxed. Always carry another phone.</p>
+    <p class="warn" data-pt="<b>Ainda não é para uso diário.</b> As chamadas de emergência (112, 911) não funcionam, os dados não estão encriptados e as apps do sistema ainda não correm em sandbox. Leva sempre outro telemóvel."><b>Not for daily use yet.</b> Emergency calls (112, 911) do not work, user data is not encrypted yet, and built-in apps are not sandboxed. Always carry another phone.</p>
   </div>
 </section>
 
@@ -361,9 +361,9 @@ footer p { max-width: 78ch }
         <h3 data-pt="Próximo no caminho">Still to build</h3>
         <ul>
           <li data-pt="Áudio (colunas, auricular, microfone, toque) e chamadas VoLTE/emergência">Audio (speakers, earpiece, mic, ringing) and VoLTE / emergency calls</li>
-          <li data-pt="Câmara, Bluetooth, GPS/GNSS, proximidade, rotação e impressão digital">Camera, Bluetooth, GPS/GNSS, proximity, rotation, and fingerprint</li>
-          <li data-pt="Armazenamento encriptado, broker azulejo-system e sandbox por app">Encrypted storage, azulejo-system broker, and per-app sandboxing</li>
-          <li data-pt="Relógio com alarmes, Contactos, Calendário, Browser e teclado melhorado">Clock with alarms, Contacts, Calendar, Browser, and improved keyboard</li>
+          <li data-pt="Câmara, GPS/GNSS, proximidade, rotação e impressão digital">Camera, GPS/GNSS, proximity, rotation, and fingerprint</li>
+          <li data-pt="Armazenamento encriptado e sandbox para as apps do sistema">Encrypted storage and the sandbox for built-in apps</li>
+          <li data-pt="Provar no telemóvel: 5G, Bluetooth, alarmes, notificações e teclado">Proof on a phone: 5G, Bluetooth, alarms, notifications, and keyboard</li>
           <li data-pt="Atualizações OTA A/B com rollback automático e suporte para mais telemóveis">Signed A/B OTA updates with automatic rollback and more phone models</li>
         </ul>
       </div>
