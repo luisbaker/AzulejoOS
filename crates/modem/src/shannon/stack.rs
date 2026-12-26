@@ -18,6 +18,9 @@ const PROFILE_WAIT: Duration = Duration::from_secs(25);
 /// 5G alone, and added to 4G.
 const NR_ON: u8 = 3;
 const NR_OFF: u8 = 0;
+/// NR + LTE + WCDMA + GSM preferred network type.
+const PREF_NR_ALL: u32 = 16;
+const SA_ON: &[u8] = br#"{"sa_mode":1}"#;
 const RADIO_REST: Duration = Duration::from_secs(4);
 const INTERNET: u8 = 1;
 /// Of the file that says where the calls server is.
@@ -60,7 +63,7 @@ pub struct Stack {
     access: Option<Access>,
     /// Which of the internet's access points is next.
     turn: usize,
-    profiles: fn(&str) -> Option<profile::Id>,
+    profiles: fn(&str) -> Option<profile::Choice>,
     /// The modem is changing to its carrier's profile, until then at most.
     profile_until: Option<Duration>,
     rat: u8,
@@ -118,10 +121,14 @@ impl Stack {
     }
 
     /// How a SIM's carrier profile is found; without it none is sent.
-    pub fn choosing(self, profiles: fn(&str) -> Option<profile::Id>, files_given: Arc<AtomicBool>) -> Stack { Stack { profiles, files_given, ..self } }
+    pub fn choosing(self, profiles: fn(&str) -> Option<profile::Choice>, files_given: Arc<AtomicBool>) -> Stack { Stack { profiles, files_given, ..self } }
 
     fn ask_nr(&mut self) {
         let mode = self.nr();
+        if mode == NR_ON {
+            self.ask(sit::PREF_NET_TYPE, PREF_NR_ALL.to_le_bytes().into());
+            self.ask(sit::SA_MODE, SA_ON.into());
+        }
         self.ask(sit::NR_MODE, vec![mode]);
     }
     /// 5G is for the SIM that has the internet.
@@ -229,7 +236,11 @@ impl Stack {
         }
         // The files come a little after the start.
         if self.nr_wait.is_some_and(|at| now >= at) { self.nr_wait = None }
-        if !self.nr_on && self.nr_wait.is_none() && self.nr_tries < NR_TRIES && self.profile_until.is_none() && self.line.packet.reach.on_network() && self.nr() == NR_ON { self.ask(sit::NR_MODE, vec![NR_ON]) }
+        if !self.nr_on && self.nr_wait.is_none() && self.nr_tries < NR_TRIES && self.profile_until.is_none() && self.line.packet.reach.on_network() && self.nr() == NR_ON {
+            self.ask(sit::PREF_NET_TYPE, PREF_NR_ALL.to_le_bytes().into());
+            self.ask(sit::SA_MODE, SA_ON.into());
+            self.ask(sit::NR_MODE, vec![NR_ON]);
+        }
         if self.profile_until.is_some_and(|at| now >= at) { self.profile_used() }
         if self.power_again.is_some_and(|at| now >= at) {
             self.power_asked = None;
@@ -324,9 +335,9 @@ impl Stack {
                 self.line.access = self.access.is_some();
                 self.turn = 0;
                 // One that is on a network has it already.
-                if let Some(id) = digits.filter(|_| !self.line.packet.reach.on_network()).and_then(self.profiles) {
+                if let Some(choice) = digits.filter(|_| !self.line.packet.reach.on_network()).and_then(self.profiles) {
                     self.profile_until = Some(self.now + PROFILE_WAIT);
-                    self.ask(sit::PROFILE, profile::request(&id));
+                    self.ask(sit::PROFILE, profile::request_in(&choice.folder, &choice.id));
                 }
                 self.set_up();
             }
@@ -859,7 +870,7 @@ mod tests {
     /// The modem sees every network and joins none until it has the profile.
     #[test]
     fn the_carriers_profile_comes_first() {
-        let start = || Stack { profiles: |imsi| imsi.starts_with("20801").then_some([7; 20]), ..Stack::new(0, ALL) };
+        let start = || Stack { profiles: |imsi| imsi.starts_with("20801").then(|| profile::Choice::stock([7; 20])), ..Stack::new(0, ALL) };
         let mut s = start();
         let sent = run(&mut s, 0, FRANCE);
         assert!(sent.contains(&sit::PROFILE) && !sent.contains(&sit::POWER), "{sent:04x?}");
@@ -907,7 +918,10 @@ mod tests {
         assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
         given.store(true, Ordering::Relaxed);
         for _ in 0..2 { s.tick(Duration::from_secs(9)) }
-        assert_eq!(nr(reply(&mut s, 1, "", &|_, _| None)), [3]);
+        let enabled = reply(&mut s, 1, "", &|_, _| None);
+        assert_eq!(nr(enabled.clone()), [3]);
+        assert!(enabled.contains(&(sit::PREF_NET_TYPE, PREF_NR_ALL.to_le_bytes().to_vec())));
+        assert!(enabled.contains(&(sit::SA_MODE, SA_ON.to_vec())));
         // The other SIM stays without it.
         let mut s = Stack::new(0, Wanted { data: false, ..ALL }).choosing(|_| None, given.clone());
         assert_eq!(nr(reply(&mut s, 1, FRANCE, &|_, _| None)), [0]);
@@ -945,7 +959,7 @@ mod tests {
         s.tick(Duration::from_secs(700));
         assert!(nr(reply(&mut s, 1, "", &|_, _| None)).is_empty());
         // Late PIN with a carrier's profile: off, rest, on, then 5G.
-        let mut s = Stack::new(0, ALL).choosing(|imsi| imsi.starts_with("20801").then_some([7; 20]), given);
+        let mut s = Stack::new(0, ALL).choosing(|imsi| imsi.starts_with("20801").then(|| profile::Choice::stock([7; 20])), given);
         let mut locked = sim(2);
         locked[3 + 59] = 3;
         reply(&mut s, 0, "", &|id, _| (id == sit::SIM_STATUS).then(|| (0, locked.clone())));

@@ -9,31 +9,199 @@ use std::{collections::HashMap, env, fs, path::PathBuf};
 /// Where the modem itself finds them.
 const FOLDER: &str = "/vendor/firmware/carrierconfig";
 const HERE: &str = "/usr/lib/omamobile-vendor/modem/root/vendor/firmware/carrierconfig";
+/// Writable carrierconfig overlay shared with the modem's file server.
+const OVERLAY_HOST: &str = "/var/lib/omamobile-vendor/modem/data/vendor/carrierconfig";
+const OVERLAY_MODEM: &str = "/data/vendor/carrierconfig";
 const SIZE: usize = 520;
 /// For a carrier that the database doesn't know.
 const EVERYBODY: &str = "0";
+/// Hashed NV items that gate 5G SA per SIM slot (0x01 = NSA only, 0x11 = NSA + SA).
+const SA_SIM1_ITEMS: [u32; 2] = [0x27d2_8f4e, 0x6ef0_974d];
+const SA_SIM2_ITEMS: [u32; 2] = [0x95ef_1f72, 0x4d21_9997];
+const SA_SIM1_ID: Id = *b"azulejo-5g-sa-sim1\0\0";
+const SA_SIM2_ID: Id = *b"azulejo-5g-sa-sim2\0\0";
+const SA_MODE_BOTH: u64 = 0x11;
 
 pub type Id = [u8; 20];
 
-pub fn request(id: &Id) -> Vec<u8> {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub folder: String,
+    pub id: Id,
+}
+
+impl Choice {
+    pub fn stock(id: Id) -> Self { Choice { folder: FOLDER.into(), id } }
+}
+
+#[cfg(test)]
+pub fn request(id: &Id) -> Vec<u8> { request_in(FOLDER, id) }
+
+pub fn request_in(folder: &str, id: &Id) -> Vec<u8> {
     let mut out = vec![0; SIZE];
-    out[..4].copy_from_slice(&(FOLDER.len() as u32).to_le_bytes());
-    out[4..4 + FOLDER.len()].copy_from_slice(FOLDER.as_bytes());
+    let bytes = folder.as_bytes();
+    let len = bytes.len().min(0x100);
+    out[..4].copy_from_slice(&(len as u32).to_le_bytes());
+    out[4..4 + len].copy_from_slice(&bytes[..len]);
     out[0x104..0x108].copy_from_slice(&(id.len() as u32).to_le_bytes());
     out[0x108..0x108 + id.len()].copy_from_slice(id);
     out
 }
-/// Exactly the request above.
-pub fn may_send(data: &[u8]) -> bool {
-    data.len() == SIZE && data.get(0x108..0x11c).and_then(|id| id.try_into().ok()).is_some_and(|id| data == request(id))
+
+fn safe_folder(folder: &str) -> bool {
+    !folder.is_empty()
+        && folder.len() <= 0x100
+        && folder.starts_with('/')
+        && folder.ends_with("/carrierconfig")
+        && !folder.contains("..")
+        && folder.bytes().all(|b| b.is_ascii_alphanumeric() || b"/_.-".contains(&b))
 }
 
+/// Exactly a carrier-profile request to a safe carrierconfig folder.
+pub fn may_send(data: &[u8]) -> bool {
+    if data.len() != SIZE { return false }
+    let len = u32::from_le_bytes(data[..4].try_into().unwrap_or([0; 4])) as usize;
+    let Some(folder) = data.get(4..4 + len).and_then(|b| std::str::from_utf8(b).ok()).filter(|f| safe_folder(f)) else { return false };
+    data.get(0x108..0x11c).and_then(|id| id.try_into().ok()).is_some_and(|id| data == request_in(folder, id))
+}
+
+fn hex_id(id: &Id) -> String { id.iter().map(|b| format!("{b:02x}")).collect() }
+
+fn put_varint(out: &mut Vec<u8>, mut value: u64) {
+    while value >= 0x80 { out.push(value as u8 | 0x80); value >>= 7 }
+    out.push(value as u8);
+}
+
+fn put_pb_varint(out: &mut Vec<u8>, field: u64, value: u64) {
+    put_varint(out, field << 3);
+    put_varint(out, value);
+}
+
+fn put_pb_bytes(out: &mut Vec<u8>, field: u64, data: &[u8]) {
+    put_varint(out, field << 3 | 2);
+    put_varint(out, data.len() as u64);
+    out.extend_from_slice(data);
+}
+
+/// Build a minimal carrierconfig confseq protobuf enabling 5G SA + NSA.
+pub fn sa_confseq(name: &str, items: &[u32]) -> Vec<u8> {
+    let mut out = vec![];
+    put_pb_bytes(&mut out, 1, b"v1.0");
+    put_pb_bytes(&mut out, 2, name.as_bytes());
+    let mut val = vec![];
+    put_pb_varint(&mut val, 3, SA_MODE_BOTH);
+    for &nv_id in items {
+        let mut entry = vec![];
+        put_pb_varint(&mut entry, 1, nv_id as u64);
+        put_pb_bytes(&mut entry, 2, &val);
+        put_pb_bytes(&mut out, 4, &entry);
+    }
+    out
+}
+
+/// Append SIM1 and SIM2 5G SA confseq entries to a carrier manifest.
+pub fn unlock_manifest(manifest: &[u8], sim1: &Id, sim2: &Id) -> Vec<u8> {
+    let mut out = manifest.to_vec();
+    for (slot, id) in [(1u64, sim1), (2u64, sim2)] {
+        let mut entry = vec![];
+        put_pb_varint(&mut entry, 1, slot);
+        put_pb_bytes(&mut entry, 2, id);
+        put_pb_varint(&mut entry, 8, 4);
+        put_pb_bytes(&mut out, 5, &entry);
+    }
+    out
+}
+
+/// Derive a distinct manifest ID so the modem applies the SA-unlocked overlay.
+pub fn unlocked_id(id: &Id) -> Id {
+    let mut out = *id;
+    for (b, mask) in out[16..20].iter_mut().zip(*b"AZ5G") { *b ^= mask }
+    out
+}
+
+fn read_varint(data: &mut &[u8]) -> Option<u64> {
+    let mut value = 0u64;
+    for shift in (0..64).step_by(7) {
+        let (&b, rest) = data.split_first()?;
+        *data = rest;
+        value |= ((b & 0x7f) as u64) << shift;
+        if b < 0x80 { return Some(value) }
+    }
+    None
+}
+
+/// Extract all 20-byte confseq IDs referenced by a carrier manifest.
+pub fn manifest_confseqs(mut data: &[u8]) -> Vec<Id> {
+    let mut out = vec![];
+    while !data.is_empty() {
+        let Some(key) = read_varint(&mut data) else { break };
+        match key & 7 {
+            0 => if read_varint(&mut data).is_none() { break },
+            1 => if let Some((_, rest)) = data.split_at_checked(8) { data = rest } else { break },
+            5 => if let Some((_, rest)) = data.split_at_checked(4) { data = rest } else { break },
+            2 => {
+                let Some(len) = read_varint(&mut data).and_then(|n| usize::try_from(n).ok()) else { break };
+                let Some((mut body, rest)) = data.split_at_checked(len) else { break };
+                data = rest;
+                if key >> 3 != 5 { continue }
+                while !body.is_empty() {
+                    let Some(skey) = read_varint(&mut body) else { break };
+                    match skey & 7 {
+                        0 => if read_varint(&mut body).is_none() { break },
+                        1 => if let Some((_, r)) = body.split_at_checked(8) { body = r } else { break },
+                        5 => if let Some((_, r)) = body.split_at_checked(4) { body = r } else { break },
+                        2 => {
+                            let Some(slen) = read_varint(&mut body).and_then(|n| usize::try_from(n).ok()) else { break };
+                            let Some((val, r)) = body.split_at_checked(slen) else { break };
+                            body = r;
+                            if skey >> 3 == 2 {
+                                if let Ok(id) = val.try_into() { out.push(id) }
+                            }
+                        }
+                        _ => break,
+                    }
+                }
+            }
+            _ => break,
+        }
+    }
+    out
+}
+
+#[cfg(unix)]
+fn stage_overlay(orig_manifest: &[u8], id: &Id, host_dir: &std::path::Path, modem_dir: &str) -> Option<Choice> {
+    if !safe_folder(modem_dir) { return None }
+    let manifests_dir = host_dir.join("manifests");
+    let confseqs_dir = host_dir.join("confseqs");
+    fs::create_dir_all(&manifests_dir).ok()?;
+    fs::create_dir_all(&confseqs_dir).ok()?;
+    fs::write(confseqs_dir.join(hex_id(&SA_SIM1_ID)), sa_confseq("azulejo_sa.sim1", &SA_SIM1_ITEMS)).ok()?;
+    fs::write(confseqs_dir.join(hex_id(&SA_SIM2_ID)), sa_confseq("azulejo_sa.sim2", &SA_SIM2_ITEMS)).ok()?;
+    for cid in manifest_confseqs(orig_manifest) {
+        let name = hex_id(&cid);
+        let link = confseqs_dir.join(&name);
+        if fs::symlink_metadata(&link).is_err() {
+            let target = format!("{FOLDER}/confseqs/{name}");
+            let _ = std::os::unix::fs::symlink(target, link);
+        }
+    }
+    let new_id = unlocked_id(id);
+    let patched = unlock_manifest(orig_manifest, &SA_SIM1_ID, &SA_SIM2_ID);
+    fs::write(manifests_dir.join(hex_id(&new_id)), patched).ok()?;
+    Some(Choice { folder: modem_dir.into(), id: new_id })
+}
+
+#[cfg(not(unix))]
+fn stage_overlay(_: &[u8], _: &Id, _: &std::path::Path, _: &str) -> Option<Choice> { None }
+
 /// By the start of the subscriber's number, which isn't kept.
-pub fn find(imsi: &str) -> Option<Id> {
+pub fn find(imsi: &str) -> Option<Choice> {
     let folder = env::var_os("AZULEJO_MODEM_PROFILES").map_or_else(|| HERE.into(), PathBuf::from);
     let id = choose(&File(fs::read(folder.join("cfg.db")).ok()?), imsi)?;
-    let name: String = id.iter().map(|b| format!("{b:02x}")).collect();
-    folder.join("manifests").join(name).is_file().then_some(id)
+    let orig = fs::read(folder.join("manifests").join(hex_id(&id))).ok()?;
+    let host_overlay = env::var_os("AZULEJO_MODEM_PROFILES_OVERLAY").map_or_else(|| OVERLAY_HOST.into(), PathBuf::from);
+    let modem_overlay = env::var("AZULEJO_MODEM_PROFILES_MODEM").unwrap_or_else(|_| OVERLAY_MODEM.into());
+    Some(stage_overlay(&orig, &id, &host_overlay, &modem_overlay).unwrap_or_else(|| Choice::stock(id)))
 }
 
 fn choose(file: &File, imsi: &str) -> Option<Id> {
@@ -168,8 +336,28 @@ mod tests {
     fn only_a_profile_is_sent() {
         let good = request(&[7; 20]);
         assert!(good.len() == 520 && may_send(&good));
+        let overlay = request_in(OVERLAY_MODEM, &[7; 20]);
+        assert!(overlay.len() == 520 && may_send(&overlay));
+        assert!(!may_send(&request_in("/etc/passwd", &[7; 20])));
+        assert!(!may_send(&request_in("/data/../carrierconfig", &[7; 20])));
         for at in [0, 4, 40, 0x104, 0x11c, 519] { let mut bad = good.clone(); bad[at] ^= 1; assert!(!may_send(&bad), "{at}") }
         assert!(!may_send(&[]) && !may_send(&good[1..]));
+    }
+
+    #[test]
+    fn sa_confseq_and_manifest_unlock() {
+        let sim1 = sa_confseq("azulejo_sa.sim1", &SA_SIM1_ITEMS);
+        let sim2 = sa_confseq("azulejo_sa.sim2", &SA_SIM2_ITEMS);
+        // Must contain both hashed NV items with 0x11 (NSA + SA) payload (18 11).
+        assert!(sim1.windows(2).filter(|w| *w == [0x18, 0x11]).count() == 2);
+        assert!(sim2.windows(2).filter(|w| *w == [0x18, 0x11]).count() == 2);
+        let orig = unlock_manifest(&[], &[0x11; 20], &[0x22; 20]);
+        assert_eq!(manifest_confseqs(&orig), vec![[0x11; 20], [0x22; 20]]);
+        let patched = unlock_manifest(&orig, &SA_SIM1_ID, &SA_SIM2_ID);
+        assert_eq!(manifest_confseqs(&patched), vec![[0x11; 20], [0x22; 20], SA_SIM1_ID, SA_SIM2_ID]);
+        let base_id = [0xaa; 20];
+        assert_ne!(unlocked_id(&base_id), base_id);
+        assert_eq!(unlocked_id(&unlocked_id(&base_id)), base_id);
     }
 
     #[test]

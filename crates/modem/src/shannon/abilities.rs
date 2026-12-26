@@ -8,6 +8,7 @@
 use std::{env, fs, path::PathBuf};
 
 const HERE: &str = "/usr/lib/omamobile-vendor/modem/root/vendor/firmware/uecapconfig";
+const WILDCARD: &str = "WILDCARD.binarypb";
 /// The modem's number for that folder, and for these messages.
 const FOLDER: u64 = 3;
 const MESSAGE: u32 = 12;
@@ -71,11 +72,58 @@ fn reply(token: Option<u32>, (result, file): (u64, u64), offset: usize, block: &
     out
 }
 
+/// Replace a carrier-restricted uecapconfig with the full wildcard band-combo
+/// table while keeping the requested carrier's header ID (field 2).
+pub fn unlock_combos(requested: &[u8], wildcard: &[u8]) -> Vec<u8> {
+    let Some(req_fields) = fields(requested) else { return requested.to_vec() };
+    let req_id = find_number(&req_fields, 2);
+    let mut rest = wildcard;
+    let mut out = Vec::with_capacity(wildcard.len() + 8);
+    let mut replaced = false;
+    while !rest.is_empty() {
+        let start = rest;
+        let Some(key) = number(&mut rest) else { return requested.to_vec() };
+        match key & 7 {
+            0 => if number(&mut rest).is_none() { return requested.to_vec() },
+            1 => if let Some((_, r)) = rest.split_at_checked(8) { rest = r } else { return requested.to_vec() },
+            5 => if let Some((_, r)) = rest.split_at_checked(4) { rest = r } else { return requested.to_vec() },
+            2 => {
+                let Some(n) = number(&mut rest).and_then(|n| usize::try_from(n).ok()) else { return requested.to_vec() };
+                if let Some((_, r)) = rest.split_at_checked(n) { rest = r } else { return requested.to_vec() }
+            }
+            _ => return requested.to_vec(),
+        }
+        let span = &start[..start.len() - rest.len()];
+        if key >> 3 == 2 && key & 7 == 0 {
+            if let Some(id) = req_id {
+                if !replaced {
+                    put(&mut out, 2, id);
+                    replaced = true;
+                }
+                continue;
+            }
+        }
+        out.extend_from_slice(span);
+    }
+    if let Some(id) = req_id {
+        if !replaced { put(&mut out, 2, id) }
+    }
+    if out.is_empty() { requested.to_vec() } else { out }
+}
+
 /// What to say to a message of the modem, and whether that's a whole file.
 /// Nothing, when it's about something else.
 pub fn answer(message: &[u8]) -> (Vec<Vec<u8>>, bool) {
     let folder = env::var_os("AZULEJO_MODEM_ABILITIES").map_or_else(|| HERE.into(), PathBuf::from);
-    reply_to(message, |name| fs::read(folder.join(name)).ok()).unwrap_or_default()
+    reply_to(message, |name| {
+        let requested = fs::read(folder.join(name)).ok()?;
+        if name.ends_with(".binarypb") && name != WILDCARD {
+            if let Ok(wildcard) = fs::read(folder.join(WILDCARD)) {
+                return Some(unlock_combos(&requested, &wildcard));
+            }
+        }
+        Some(requested)
+    }).unwrap_or_default()
 }
 
 fn reply_to(message: &[u8], read: impl Fn(&str) -> Option<Vec<u8>>) -> Option<(Vec<Vec<u8>>, bool)> {
@@ -152,5 +200,29 @@ mod tests {
         let good = request(1, Some(1), 100, 50, 3, b"ALL.bin");
         for cut in 0..good.len() { assert!(reply_to(&good[..cut], file).is_none(), "{cut}") }
         assert!(reply_to(&[0xff; 40], file).is_none());
+    }
+
+    #[test]
+    fn wildcard_unlocks_carrier_combos() {
+        let mut req = vec![];
+        put(&mut req, 1, 715_188_856);
+        put(&mut req, 2, 25);
+        put_bytes(&mut req, 3, b"one");
+        let mut wild = vec![];
+        put(&mut wild, 1, 715_188_856);
+        put(&mut wild, 2, 0);
+        put_bytes(&mut wild, 3, b"combo-a");
+        put_bytes(&mut wild, 3, b"combo-b");
+        let merged = unlock_combos(&req, &wild);
+        let parsed = fields(&merged).unwrap();
+        assert_eq!(find_number(&parsed, 1), Some(715_188_856));
+        assert_eq!(find_number(&parsed, 2), Some(25));
+        let combos: Vec<&[u8]> = parsed.iter().filter_map(|(n, v)| match v { Value::Bytes(b) if *n == 3 => Some(*b), _ => None }).collect();
+        assert_eq!(combos, vec![&b"combo-a"[..], &b"combo-b"[..]]);
+        // Empty carrier file (no f2) keeps wildcard's f2 = 0 and all combos.
+        let mut empty = vec![];
+        put(&mut empty, 1, 715_188_856);
+        let merged_empty = unlock_combos(&empty, &wild);
+        assert_eq!(merged_empty, wild);
     }
 }

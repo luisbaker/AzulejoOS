@@ -29,11 +29,13 @@ pub const PACKET_STATE: u16 = 0x0701;
 pub const OPERATOR: u16 = 0x0702;
 pub const NETWORK_CHANGED: u16 = 0x070e;
 pub const PACKET_SERVICE: u16 = 0x0710;
+pub const PREF_NET_TYPE: u16 = 0x070a;
 pub const DATA_STACK: u16 = 0x0740;
 /// The carriers in use, including 5G added to 4G.
 pub const CARRIERS: u16 = 0x0742;
 pub const NR_MODE: u16 = 0x0748;
 pub const REFUSED: u16 = 0x074a;
+pub const SA_MODE: u16 = 0x0754;
 pub const POWER: u16 = 0x0800;
 pub const POWER_STATE: u16 = 0x0801;
 pub const POWER_CHANGED: u16 = 0x0802;
@@ -61,11 +63,11 @@ pub const PROFILE_DONE: u16 = 0x4601;
 /// The only requests that ever leave this service. None of them changes the
 /// phone's identity, its calibration, a lock or a SIM; a SIM's PIN goes only
 /// when the owner types it, and of its files only one may be read (`isim`).
-const ALLOWED: [u16; 34] = [
+const ALLOWED: [u16; 36] = [
     CALLS, TEXT_STORED, TEXT_CENTRE, SIM_STATUS, SIM_PIN, SIM_FILE, IMSI, DATA_START, DATA_END, DATA_LIST, ATTACH_APN,
-    DATA_PROFILE, DATA_ALLOWED, VOICE_STATE, PACKET_STATE, OPERATOR, PACKET_SERVICE, DATA_STACK, NR_MODE, POWER,
-    POWER_STATE, STACKS, CLOCK, IMS_DIAL, IMS_ANSWER, IMS_HANG_UP, IMS_MENU, IMS_JOIN, IMS_TONE, IMS_TEXT,
-    IMS_TEXT_STORED, IMS_LEAVE, IMS_START, PROFILE,
+    DATA_PROFILE, DATA_ALLOWED, VOICE_STATE, PACKET_STATE, OPERATOR, PREF_NET_TYPE, PACKET_SERVICE, DATA_STACK,
+    NR_MODE, SA_MODE, POWER, POWER_STATE, STACKS, CLOCK, IMS_DIAL, IMS_ANSWER, IMS_HANG_UP, IMS_MENU, IMS_JOIN,
+    IMS_TONE, IMS_TEXT, IMS_TEXT_STORED, IMS_LEAVE, IMS_START, PROFILE,
 ];
 
 /// Its content may identify the owner, so `Debug` leaves it out.

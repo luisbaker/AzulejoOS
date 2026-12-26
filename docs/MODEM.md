@@ -30,11 +30,11 @@ What we know, where it comes from, and how to add another modem. The eSIM has [i
 - **A PIN typed late** leaves the radio on a cell without joining it. The service turns the radio off, waits 4 seconds, and turns it on again.
 - **Emergency calls** differ on each: CS on 2G and 3G, IMS on 4G and 5G, or a drop to an older network. All of them have to work before we say that 112 does.
 
-On this modem, `070a` sets which generations are allowed, `0748` the 5G mode (0 is off, 1 is NSA, 3 is both), `073d` EN-DC (for NSA) and `0754` SA. `0742` lists the carriers in use: the only place where the 5G of NSA shows.
+On this modem, `070a` sets which generations are allowed (`16` allows NR, LTE, WCDMA and GSM), `0748` the 5G mode (0 is off, 1 is NSA, 3 is both), `073d` EN-DC (for NSA) and `0754` SA (`{"sa_mode":1}`). `0742` lists the carriers in use: the only place where the 5G of NSA shows. When serving `/vendor/firmware/uecapconfig/*.binarypb` on `/dev/oem_ipc1`, our service replaces carrier-restricted band-combo tables in memory with `WILDCARD.binarypb` (keeping the requested carrier's header ID) so all hardware-supported CA and EN-DC combinations are available on every carrier.
 
 ## The carrier's profile
 
-The phone's own modem files have a database of carriers and a set of profiles for the modem: timers, bands, which services it may use. Our service reads the database ([`profile.rs`](../crates/modem/src/shannon/profile.rs)), finds the SIM's carrier by the start of its number, or else the profile for everybody, and sends its number with `4600`. The modem uses it and says so with `4601`, about 12 seconds later. Nothing is written on the phone: it's gone at the next start, and sent again. A SIM that is on a network already isn't sent one.
+The phone's own modem files have a database of carriers and a set of profiles for the modem: timers, bands, which services it may use. Our service reads the database ([`profile.rs`](../crates/modem/src/shannon/profile.rs)), finds the SIM's carrier by the start of its number, or else the profile for everybody, and sends its number with `4600`. Many carrier profiles disable 5G SA via two hashed NV items per slot (`0x01` instead of `0x11`); when a writable overlay folder is shared with the modem's file server, our service stages the chosen manifest with two small SA-enable confseqs appended (setting both slots to `0x11`) so every carrier keeps its own profile settings while unlocking 5G SA. The modem uses it and says so with `4601`, about 3-12 seconds later. Nothing is written to the phone's partitions: it's gone at the next start, and sent again. A SIM that is on a network already isn't sent one.
 
 ## Access points and addresses
 
