@@ -605,10 +605,15 @@ impl Dispatch<WlBuffer, (u32, usize)> for State {
 impl Dispatch<WlSeat, ()> for State {
     fn event(s: &mut Self, seat: &WlSeat, e: wl_seat::Event, _: &(), _: &Connection, qh: &QueueHandle<Self>) {
         if let wl_seat::Event::Capabilities { capabilities: WEnum::Value(has) } = e {
-            if has.contains(Capability::Touch) && s.touch.is_none() {
+            // What goes says nothing any more, also when another one comes.
+            if !has.contains(Capability::Touch) {
+                s.touch = None;
+            } else if s.touch.is_none() {
                 s.touch = Some(seat.get_touch(qh, ()));
             }
-            if has.contains(Capability::Pointer) && s.pointer.is_none() {
+            if !has.contains(Capability::Pointer) {
+                s.pointer = None;
+            } else if s.pointer.is_none() {
                 s.pointer = Some(seat.get_pointer(qh, ()));
             }
         }
