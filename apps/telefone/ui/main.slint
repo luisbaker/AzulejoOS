@@ -106,6 +106,8 @@ component CallScreen inherits Rectangle {
 
 export component MainWindow inherits AppWindow {
     in property <string> carrier;
+    in property <string> notice;
+    in property <bool> sim-pin;
     in property <[LogRow]> log;
     in property <[Person]> people;
     in property <Person> person;        // page 1
@@ -127,6 +129,7 @@ export component MainWindow inherits AppWindow {
     callback mute(bool);
     callback loud(bool);
     callback look-up(string);
+    callback open-sim-pin();
     // The call left with Back: it goes on, and a strip leads to it.
     private property <string> left;
     private property <bool> calling: root.call.on && (root.call.ringing || root.call.id != root.left);
@@ -145,35 +148,50 @@ export component MainWindow inherits AppWindow {
     if root.page == 0: Page {
         y: 0; height: root.content-height - root.strip;
         app-title: @tr("phone") + " · " + root.carrier;
-        parts := Pivot {
-            headers: [@tr("history"), @tr("keypad"), @tr("people")];
-            current <=> root.tab;
-            PivotPage {
-                index: 0; position: parts.position;
-                ListView {
-                    content-y <=> root.log-at;
-                    for r[i] in root.log: ListRow {
-                        index: i; person: true; title: r.title; subtitle: r.outcome; detail: r.at; subtitle-color: r.missed ? Theme.danger : Theme.subtle;
-                        action: r.number == "" ? @image-url("") : Icons.phone; action-label: @tr("call {}", r.title);
-                        tapped => { root.details(r.title, r.number); } acted => { root.dial(r.number); }
+        VerticalLayout {
+            if root.notice != "": Rectangle {
+                background: Theme.chrome;
+                border-width: Theme.edge; border-color: Theme.foreground;
+                VerticalLayout {
+                    padding-left: Theme.margin; padding-right: Theme.margin; padding-top: 10px; padding-bottom: 10px; spacing: 8px;
+                    Text { text: root.notice; color: Theme.foreground; font-size: Theme.text-secondary; wrap: word-wrap; }
+                    if root.sim-pin: MetroButton {
+                        height: Theme.control; filled: true; text: @tr("enter SIM PIN");
+                        tapped => { root.open-sim-pin(); }
                     }
                 }
-                if root.log.length == 0: Empty { text: @tr("No calls yet"); }
             }
-            PivotPage {
-                index: 1; position: parts.position;
-                DialPad { number <=> root.number; known: root.known; warning: root.warning; dial => { root.dial-typed(); } erase => { root.erase(); } }
-            }
-            PivotPage {
-                index: 2; position: parts.position;
-                ListView {
-                    content-y <=> root.people-at;
-                    for p[i] in root.people: ListRow {
-                        index: i; person: true; title: p.name; subtitle: p.number; action: Icons.phone; action-label: @tr("call {}", p.name);
-                        tapped => { root.details(p.name, p.number); } acted => { root.dial(p.number); }
+            parts := Pivot {
+                vertical-stretch: 1;
+                headers: [@tr("history"), @tr("keypad"), @tr("people")];
+                current <=> root.tab;
+                PivotPage {
+                    index: 0; position: parts.position;
+                    ListView {
+                        content-y <=> root.log-at;
+                        for r[i] in root.log: ListRow {
+                            index: i; person: true; title: r.title; subtitle: r.outcome; detail: r.at; subtitle-color: r.missed ? Theme.danger : Theme.subtle;
+                            action: r.number == "" ? @image-url("") : Icons.phone; action-label: @tr("call {}", r.title);
+                            tapped => { root.details(r.title, r.number); } acted => { root.dial(r.number); }
+                        }
                     }
+                    if root.log.length == 0: Empty { text: @tr("No calls yet"); }
                 }
-                if root.people.length == 0: Empty { text: @tr("No contacts yet"); }
+                PivotPage {
+                    index: 1; position: parts.position;
+                    DialPad { number <=> root.number; known: root.known; warning: root.warning; dial => { root.dial-typed(); } erase => { root.erase(); } }
+                }
+                PivotPage {
+                    index: 2; position: parts.position;
+                    ListView {
+                        content-y <=> root.people-at;
+                        for p[i] in root.people: ListRow {
+                            index: i; person: true; title: p.name; subtitle: p.number; action: Icons.phone; action-label: @tr("call {}", p.name);
+                            tapped => { root.details(p.name, p.number); } acted => { root.dial(p.number); }
+                        }
+                    }
+                    if root.people.length == 0: Empty { text: @tr("No contacts yet"); }
+                }
             }
         }
     }

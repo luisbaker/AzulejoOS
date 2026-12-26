@@ -40,23 +40,8 @@ msgstr "histórico"
 msgid "people"
 msgstr "pessoas"
 
-msgid "no modem"
-msgstr "sem modem"
-
-msgid "no SIM"
-msgstr "sem SIM"
-
-msgid "SIM locked by a PIN"
-msgstr "SIM bloqueado por PIN"
-
-msgid "radio off"
-msgstr "rádio desligado"
-
-msgid "looking for a network"
-msgstr "à procura de rede"
-
-msgid "modem error"
-msgstr "erro no modem"
+msgid "enter SIM PIN"
+msgstr "escrever PIN do SIM"
 
 msgid "dialling"
 msgstr "a marcar"
@@ -97,12 +82,6 @@ msgstr "sem resposta"
 msgid "Private number"
 msgstr "Número privado"
 
-msgid "connected"
-msgstr "rede ligada"
-
-msgid "{} network"
-msgstr "rede {}"
-
 msgid "key {}"
 msgstr "tecla {}"
 
@@ -129,6 +108,3 @@ msgstr "Histórico"
 
 msgid "Return to the call"
 msgstr "Voltar à chamada"
-
-msgid "{} (roaming)"
-msgstr "{} (roaming)"

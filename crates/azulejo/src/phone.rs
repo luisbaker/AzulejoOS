@@ -1,27 +1,35 @@
 // SPDX-License-Identifier: MIT
 //! Calls, texts, contacts and the SIM.
 //!
-//! On the phone this talks to omatel-agent (org.omamobile.Phone1 and
-//! Messages1), which owns the modem's calls and the stores; the stores are
-//! only read here. The simulator stands in on a PC: it places no call and
-//! sends no text.
+//! On the phone this talks to azulejo-modemd (`/run/azulejo-modem/state.json`
+//! and `/run/azulejo-modem/socket`), and keeps call history and message
+//! conversations in the user's own database (`azulejo/phone.db`). The
+//! simulator stands in on a PC: it places no call and sends no text.
 
 use std::{
-    fs,
-    io::{BufRead, BufReader},
-    path::Path,
-    process::{Command, Stdio},
-    sync::{mpsc, Arc, Mutex, Weak},
+    collections::{HashMap, HashSet},
+    env, fs,
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc, Arc, Mutex,
+    },
     thread,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use serde::Deserialize;
+use serde_json::{json, Value};
 
 use crate::{lang::tr, paths};
 
-const EMERGENCY: [&str; 10] = ["112", "911", "999", "000", "110", "118", "119", "08", "115", "117"];
-/// The base can't place these calls, so nobody may be left waiting for one.
+/// All emergency numbers refused here (matches azulejo-modemd).
+const EMERGENCY: [&str; 35] = [
+    "112", "911", "000", "08", "110", "118", "119", "999",
+    "15", "17", "18", "061", "062", "091", "092", "100", "101", "102", "103", "108",
+    "111", "113", "114", "115", "116", "117", "122", "190", "191", "192", "193", "194", "196", "197", "995",
+];
+
+/// The phone can't place these calls, so nobody may be left waiting for one.
 pub fn emergency_text() -> String { tr("Emergency calls (112, 911) don't work on this phone yet. Use another phone.") }
 
 /// What changed. Sent from any thread.
@@ -35,8 +43,7 @@ pub enum Event {
     Failed(String),
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default, rename_all = "camelCase")]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Call {
     pub id: String,
     pub number: String,
@@ -51,13 +58,137 @@ impl Call {
     pub fn ringing(&self) -> bool { self.state == "ringing-in" || self.state == "waiting" }
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
-struct Calls { calls: Vec<Call>, muted: bool, route: String }
+#[derive(Clone, Debug, Default)]
+struct Calls { calls: Vec<Call>, muted: bool, speaker: bool }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Network { pub modem: bool, pub state: String, pub tech: String, pub roaming: bool }
+/// What azulejo-modemd says of the modem, SIM and mobile network.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Network {
+    /// Whether azulejo-modemd is reachable (state file or socket).
+    pub service: bool,
+    pub modem: bool,
+    /// "running", "starting", etc.
+    pub stage: String,
+    /// "on", "off", "unknown"
+    pub radio: String,
+    /// "ready", "absent", "detected", "pin", "puk", "network-locked", "error", "unknown"
+    pub sim: String,
+    /// True if any SIM wants its PIN.
+    pub sim_pin: bool,
+    /// "home", "roaming", "searching", "not-registered", "denied", "unknown"
+    pub registration: String,
+    /// Short state key ("registered", "searching", "no-sim", "pin", "off", ...).
+    pub state: String,
+    /// "2G", "3G", "4G", "5G NSA", "5G SA", or ""
+    pub network: String,
+    /// Status-bar generation ("2G", "3G", "4G", "5G", "5G+"), or ""
+    pub tech: String,
+    pub operator: String,
+    pub roaming: bool,
+    /// Whether any SIM can place calls now.
+    pub voice: bool,
+    /// "none", "cs", "volte", "vonr", "fallback", "unknown"
+    pub calls_by: String,
+    /// Whether any SIM can send texts now.
+    pub sms: bool,
+    /// "off", "registering", "registered", "failed"
+    pub ims: String,
+    pub audio: bool,
+}
+
+impl Network {
+    pub fn registered(&self) -> bool { matches!(self.registration.as_str(), "home" | "roaming") }
+
+    /// Whether a SIM PIN button can help right now.
+    pub fn wants_pin(&self) -> bool { self.service && self.modem && self.radio != "off" && self.sim_pin }
+
+    fn starting(&self) -> bool {
+        (!self.stage.is_empty() && self.stage != "running")
+            || (matches!(self.sim.as_str(), "detected" | "unknown") && !self.registered())
+    }
+
+    /// Short status for a header bar.
+    pub fn summary(&self) -> String {
+        if !self.service { return tr("service off") }
+        if !self.modem { return tr("no modem") }
+        if self.radio == "off" { return tr("aeroplane mode") }
+        if !self.stage.is_empty() && self.stage != "running" { return tr("starting") }
+        match self.sim.as_str() {
+            "absent" => return tr("no SIM"),
+            "pin" => return tr("SIM wants PIN"),
+            "puk" => return tr("SIM wants PUK"),
+            "network-locked" => return tr("SIM not accepted"),
+            "error" => return tr("SIM error"),
+            "detected" | "unknown" if !self.registered() => return tr("starting"),
+            _ => {}
+        }
+        if self.registration == "denied" { return tr("network refused") }
+        if !self.registered() { return tr("looking for a network") }
+        let on = if !self.operator.is_empty() && !self.tech.is_empty() {
+            format!("{} · {}", self.operator, self.tech)
+        } else if !self.operator.is_empty() {
+            self.operator.clone()
+        } else if !self.tech.is_empty() {
+            tr("{} network").replace("{}", &self.tech)
+        } else {
+            tr("connected")
+        };
+        let on = if self.roaming { tr("{} (roaming)").replace("{}", &on) } else { on };
+        if !self.voice { tr("{} · no calls").replace("{}", &on) } else { on }
+    }
+
+    /// Plain reason why calls aren't ready, or empty when calls can work.
+    pub fn call_problem(&self) -> String {
+        if let Some(common) = self.common_problem(true) { return common }
+        if !self.voice {
+            return if self.sim_pin {
+                tr("This SIM can't make calls. Another SIM wants its PIN.")
+            } else {
+                tr("Connected to the network, but this SIM has no calls (data only or no voice service).")
+            };
+        }
+        if !self.audio { return tr("Calls have no sound yet.") }
+        String::new()
+    }
+
+    /// Plain reason why SMS isn't ready, or empty when messages can be sent.
+    pub fn sms_problem(&self) -> String {
+        if let Some(common) = self.common_problem(false) { return common }
+        if !self.sms {
+            return if self.sim_pin {
+                tr("This SIM can't send messages. Another SIM wants its PIN.")
+            } else {
+                tr("Connected to the network, but this SIM can't send or receive messages.")
+            };
+        }
+        String::new()
+    }
+
+    fn common_problem(&self, for_calls: bool) -> Option<String> {
+        if !self.service { return Some(tr("The modem service isn't running.")) }
+        if !self.modem { return Some(tr("No mobile modem was found.")) }
+        if self.radio == "off" {
+            return Some(if for_calls {
+                tr("Aeroplane mode is on. Turn it off to make calls.")
+            } else {
+                tr("Aeroplane mode is on. Turn it off to send messages.")
+            });
+        }
+        if !self.stage.is_empty() && self.stage != "running" { return Some(tr("The modem is starting. Wait a moment.")) }
+        match self.sim.as_str() {
+            "absent" => return Some(tr("There is no SIM in this phone.")),
+            "error" => return Some(tr("The SIM can't be read.")),
+            "pin" => return Some(tr("This SIM wants its PIN before it can join a network.")),
+            "puk" => return Some(tr("This SIM is locked and needs its PUK from the operator.")),
+            "network-locked" => return Some(tr("This SIM isn't accepted by this phone.")),
+            _ if self.starting() => return Some(tr("The modem is starting. Wait a moment.")),
+            _ => {}
+        }
+        if self.registration == "denied" { return Some(tr("The network refused this SIM.")) }
+        if !self.registered() { return Some(tr("Looking for a mobile network.")) }
+        None
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Contact { pub name: String, pub number: String }
@@ -74,8 +205,16 @@ pub struct Message { pub id: i64, pub outgoing: bool, pub body: String, pub at: 
 type Listener = Arc<dyn Fn(Event) + Send + Sync>;
 type Job = Box<dyn FnOnce() + Send>;
 
+#[derive(Clone, Copy, Default)]
+struct SeenCall { started_ms: i64, answered_ms: i64, declined: bool }
+
 struct Inner {
+    modem_dir: PathBuf,
+    data_dir: PathBuf,
     calls: Mutex<Calls>,
+    seen_calls: Mutex<HashMap<String, SeenCall>>,
+    deleted_calls: Mutex<HashSet<String>>,
+    ingested_sms: Mutex<HashSet<String>>,
     network: Mutex<Network>,
     contacts: Mutex<Option<Vec<Contact>>>,
     listener: Mutex<Option<Listener>>,
@@ -97,7 +236,7 @@ pub fn same_number(a: &str, b: &str) -> bool {
     a == b || (a.len() >= 9 && b.len() >= 9 && a[a.len() - 9..] == b[b.len() - 9..])
 }
 
-/// Whether this is an emergency number, which the base can't call.
+/// Whether this is an emergency number, which the phone can't call.
 /// However it is written: "+112", "112#", with a prefix that hides the
 /// caller ("#31#112"), or with tones to send after it ("112,1").
 pub fn emergency(number: &str) -> bool {
@@ -134,52 +273,239 @@ pub fn read_contacts(base: &Path) -> Vec<Contact> {
     rows
 }
 
-/// Rows of a read-only query; none while the store doesn't exist.
-fn query<T>(db: &str, sql: &str, args: impl rusqlite::Params, row: impl FnMut(&rusqlite::Row) -> rusqlite::Result<T>) -> Vec<T> {
-    let file = paths::data().join("omatel").join(db);
-    if !file.is_file() {
-        return Vec::new();
-    }
-    let read = || -> rusqlite::Result<Vec<T>> {
-        let con = rusqlite::Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        con.busy_timeout(Duration::from_secs(2))?;
-        let mut q = con.prepare(sql)?;
-        let rows = q.query_map(args, row)?.collect();
-        rows
+fn modem_dir() -> PathBuf {
+    env::var_os("AZULEJO_MODEM_RUN")
+        .filter(|v| !v.is_empty())
+        .or_else(|| env::var_os("AZULEJO_SIT").filter(|v| !v.is_empty()))
+        .map_or_else(|| PathBuf::from("/run/azulejo-modem"), PathBuf::from)
+}
+
+fn plain(text: &str) -> String { text.chars().filter(|c| !c.is_control()).take(40).collect() }
+
+/// Parses `azulejo-modemd`'s status JSON (from `state.json` or the socket).
+pub fn parse_network(status: &Value) -> Network {
+    let m = &status["modem"];
+    let sims = status["sims"].as_array();
+    let present = m["present"] == true;
+    let stage = m["stage"].as_str().unwrap_or(if present { "running" } else { "" }).to_string();
+    let radio = m["radio"].as_str().unwrap_or("unknown").to_string();
+    let sim = m["sim"]["state"].as_str().unwrap_or("unknown").to_string();
+    let sim_pin = sim == "pin" || sims.is_some_and(|s| s.iter().any(|c| c["sim"]["state"] == "pin"));
+    let registration = m["registration"].as_str().unwrap_or("unknown").to_string();
+    let roaming = registration == "roaming";
+    let registered = matches!(registration.as_str(), "home" | "roaming");
+    let (network, tech) = if !registered {
+        ("", "")
+    } else {
+        match m["network"].as_str().unwrap_or("") {
+            "5G NSA" => ("5G NSA", "5G"),
+            "5G SA" => ("5G SA", "5G+"),
+            "2G" => ("2G", "2G"),
+            "3G" => ("3G", "3G"),
+            "4G" if m["nsa"] == true => ("5G NSA", "5G"),
+            "4G" => ("4G", "4G"),
+            _ => match m["tech"].as_str().unwrap_or("") {
+                "GSM" | "GPRS" | "EDGE" => ("2G", "2G"),
+                "UMTS" | "HSDPA" | "HSUPA" | "HSPA" | "HSPA+" => ("3G", "3G"),
+                "LTE" | "LTE-CA" if m["nsa"] == true => ("5G NSA", "5G"),
+                "LTE" | "LTE-CA" => ("4G", "4G"),
+                "NR" => ("5G SA", "5G+"),
+                _ => ("", ""),
+            },
+        }
     };
-    read().unwrap_or_else(|e| {
-        eprintln!("azulejo: {db}: {e}");
-        Vec::new()
-    })
+    let operator = plain(
+        m["operator_name"].as_str().filter(|s| !s.is_empty())
+            .or_else(|| m["operator"].as_str())
+            .filter(|_| registered)
+            .unwrap_or(""),
+    );
+    let voice = m["voice"] == true || sims.is_some_and(|s| s.iter().any(|c| c["voice"] == true));
+    let calls_by = m["calls_by"].as_str().unwrap_or(if voice { "unknown" } else { "none" }).to_string();
+    let sms = m["sms"] == true || sims.is_some_and(|s| s.iter().any(|c| c["sms"] == true));
+    let ims = m["ims"].as_str().unwrap_or("off").to_string();
+    let audio = status["audio"]["available"].as_bool().or_else(|| m["audio"].as_bool()).unwrap_or(false);
+    let state = if !present {
+        "no-modem"
+    } else if !stage.is_empty() && stage != "running" {
+        "starting"
+    } else if radio == "off" {
+        "off"
+    } else {
+        match sim.as_str() {
+            "absent" => "no-sim",
+            "pin" => "pin",
+            "puk" => "puk",
+            "network-locked" => "network-locked",
+            "error" => "sim-error",
+            "detected" | "unknown" if !registered => "starting",
+            _ if registered => "registered",
+            _ if registration == "denied" => "denied",
+            _ => "searching",
+        }
+    }.to_string();
+    Network {
+        service: true, modem: present, stage, radio, sim, sim_pin, registration, state,
+        network: network.into(), tech: tech.into(), operator, roaming, voice, calls_by, sms, ims, audio,
+    }
+}
+
+fn request_id() -> String {
+    static SEQ: AtomicU64 = AtomicU64::new(1);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let ns = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos() as u64;
+    let pid = std::process::id() as u64;
+    let a = ns ^ seq.rotate_left(17);
+    let b = pid.rotate_left(32) ^ seq.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    format!("{a:016x}{b:016x}")
+}
+
+fn parse_time_ms(text: &str) -> i64 {
+    chrono::DateTime::parse_from_rfc3339(text).map(|d| d.timestamp_millis()).unwrap_or_else(|_| now_ms())
+}
+
+// ------------------------------------------------------------ local store
+const SCHEMA: &str = "
+    CREATE TABLE IF NOT EXISTS calls (
+        id INTEGER PRIMARY KEY,
+        modem_id TEXT UNIQUE,
+        number TEXT NOT NULL,
+        incoming INTEGER NOT NULL,
+        outcome TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        seen INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS conversations (
+        id INTEGER PRIMARY KEY,
+        number TEXT NOT NULL,
+        last_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY,
+        conversation_id INTEGER NOT NULL,
+        modem_id TEXT UNIQUE,
+        request_id TEXT UNIQUE,
+        outgoing INTEGER NOT NULL,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        state TEXT NOT NULL,
+        read INTEGER NOT NULL DEFAULT 0
+    );
+";
+
+fn db_path(data_dir: &Path) -> PathBuf { data_dir.join("azulejo").join("phone.db") }
+
+fn open_read(data_dir: &Path) -> Option<rusqlite::Connection> {
+    let file = db_path(data_dir);
+    if !file.is_file() { return None }
+    let con = rusqlite::Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let _ = con.busy_timeout(Duration::from_secs(2));
+    Some(con)
+}
+
+fn open_write(data_dir: &Path) -> rusqlite::Result<rusqlite::Connection> {
+    let file = db_path(data_dir);
+    if let Some(dir) = file.parent() { let _ = fs::create_dir_all(dir); }
+    let con = rusqlite::Connection::open(&file)?;
+    con.busy_timeout(Duration::from_secs(2))?;
+    let _ = con.pragma_update(None, "journal_mode", "WAL");
+    con.execute_batch(SCHEMA)?;
+    Ok(con)
+}
+
+fn find_or_create_conversation(con: &rusqlite::Connection, number: &str, at: i64) -> rusqlite::Result<i64> {
+    let mut q = con.prepare("SELECT id, number FROM conversations")?;
+    let existing = q.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
+        .filter_map(Result::ok)
+        .find(|(_, n)| same_number(n, number))
+        .map(|(id, _)| id);
+    if let Some(id) = existing {
+        con.execute("UPDATE conversations SET last_at = max(last_at, ?) WHERE id = ?", rusqlite::params![at, id])?;
+        return Ok(id);
+    }
+    con.execute("INSERT INTO conversations (number, last_at) VALUES (?, ?)", rusqlite::params![number, at])?;
+    Ok(con.last_insert_rowid())
+}
+
+// --------------------------------------------------- azulejo-modemd socket
+const NO_SERVICE: &str = "__no_service__";
+
+/// One JSON line per connection; connects only once the line is ready.
+#[cfg(unix)]
+fn talk(dir: &Path, request: &Value, seconds: u64) -> Result<Value, String> {
+    use std::{io::{BufRead, BufReader, Read, Write}, os::unix::net::UnixStream};
+    let line = format!("{request}\n");
+    let mut stream = UnixStream::connect(dir.join("socket")).map_err(|_| NO_SERVICE.to_string())?;
+    let limit = Some(Duration::from_secs(seconds));
+    let _ = stream.set_read_timeout(limit);
+    let _ = stream.set_write_timeout(limit);
+    stream.write_all(line.as_bytes()).map_err(|_| NO_SERVICE.to_string())?;
+    let mut reply = String::new();
+    let n = BufReader::new(stream.take(1 << 20)).read_line(&mut reply).map_err(|e| e.to_string())?;
+    if n == 0 { return Err(NO_SERVICE.into()) }
+    let v: Value = serde_json::from_str(&reply).map_err(|e| e.to_string())?;
+    if v["ok"] == true { Ok(v["result"].clone()) }
+    else { Err(v["error"].as_str().unwrap_or("").to_string()) }
+}
+
+#[cfg(not(unix))]
+fn talk(_: &Path, _: &Value, _: u64) -> Result<Value, String> { Err(NO_SERVICE.into()) }
+
+fn read_state_file(dir: &Path) -> Option<Value> {
+    fs::read_to_string(dir.join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok())
 }
 
 impl Phone {
     /// `simulate`: made-up people and a pretend modem.
     pub fn start(simulate: bool) -> Self {
+        if simulate { Self::start_simulated() } else { Self::connect(modem_dir(), paths::data()) }
+    }
+
+    fn start_simulated() -> Self {
+        let (texts, jobs) = mpsc::channel::<Job>();
+        thread::spawn(move || jobs.into_iter().for_each(|job| job()));
+        let inner = Arc::new(Inner {
+            modem_dir: PathBuf::new(),
+            data_dir: paths::data(),
+            calls: Default::default(),
+            seen_calls: Default::default(),
+            deleted_calls: Default::default(),
+            ingested_sms: Default::default(),
+            network: Mutex::new(Network {
+                service: true, modem: true, stage: "running".into(), radio: "on".into(),
+                sim: "ready".into(), sim_pin: false, registration: "home".into(), state: "registered".into(),
+                network: "5G SA".into(), tech: "5G+".into(), operator: String::new(), roaming: false,
+                voice: true, calls_by: "vonr".into(), sms: true, ims: "registered".into(), audio: true,
+            }),
+            contacts: Default::default(),
+            listener: Default::default(),
+            fake: Some(Mutex::new(Fake::new())),
+            texts,
+        });
+        Phone(inner)
+    }
+
+    /// Connects to an `azulejo-modemd` run folder and local data folder.
+    pub fn connect(modem_dir: PathBuf, data_dir: PathBuf) -> Self {
         let (texts, jobs) = mpsc::channel::<Job>();
         // One at a time, so texts leave in the order they were written.
         thread::spawn(move || jobs.into_iter().for_each(|job| job()));
+        let initial = read_state_file(&modem_dir).map(|v| parse_network(&v)).unwrap_or_default();
         let inner = Arc::new(Inner {
-            calls: Default::default(), network: Default::default(), contacts: Default::default(), listener: Default::default(),
-            fake: simulate.then(|| Mutex::new(Fake::new())), texts,
+            modem_dir,
+            data_dir,
+            calls: Default::default(),
+            seen_calls: Default::default(),
+            deleted_calls: Default::default(),
+            ingested_sms: Default::default(),
+            network: Mutex::new(initial),
+            contacts: Default::default(),
+            listener: Default::default(),
+            fake: None,
+            texts,
         });
-        if simulate {
-            *inner.network.lock().unwrap() = Network { modem: true, state: "registered".into(), tech: "5G".into(), roaming: false };
-        } else {
-            follow(&inner, &["omamobile-call-watch", "--observe"], |i, line| {
-                if let Ok(v) = serde_json::from_str(line) {
-                    *i.calls.lock().unwrap() = v;
-                    i.emit(Event::Calls);
-                }
-            });
-            follow(&inner, &["omamobile-cell-watch"], |i, line| {
-                if let Ok(v) = serde_json::from_str(line) {
-                    *i.network.lock().unwrap() = v;
-                    i.emit(Event::Network);
-                }
-            });
-            watch_stores(&inner);
-        }
+        watch_modem(&inner);
+        watch_store(&inner);
         Phone(inner)
     }
 
@@ -195,7 +521,7 @@ impl Phone {
         }).collect()
     }
     pub fn muted(&self) -> bool { self.0.calls.lock().unwrap().muted }
-    pub fn speaker(&self) -> bool { self.0.calls.lock().unwrap().route == "speaker" }
+    pub fn speaker(&self) -> bool { self.0.calls.lock().unwrap().speaker }
     pub fn network(&self) -> Network { self.0.network.lock().unwrap().clone() }
 
     /// Says whether the call was tried. Emergency numbers are refused.
@@ -205,29 +531,60 @@ impl Phone {
             self.0.emit(Event::Failed(emergency_text()));
             return false;
         }
-        if n.is_empty() {
-            return false;
+        if n.is_empty() { return false }
+        if self.0.fake.is_some() {
+            self.fake_dial(&n);
+        } else {
+            self.ask_call(json!({ "action": "dial", "number": n }), 60);
         }
-        if self.0.fake.is_some() { self.fake_dial(&n) } else { self.phone1("Dial", (n,)) }
         true
     }
-    pub fn answer(&self, id: &str) { if self.0.fake.is_some() { self.fake_connect() } else { self.phone1("Answer", (id.to_string(),)) } }
-    pub fn decline(&self, id: &str) { if self.0.fake.is_some() { self.fake_end() } else { self.phone1("Decline", (id.to_string(),)) } }
-    pub fn hangup(&self, id: &str) { if self.0.fake.is_some() { self.fake_end() } else { self.phone1("Hangup", (id.to_string(),)) } }
-    pub fn tones(&self, id: &str, keys: &str) { if self.0.fake.is_none() { self.phone1("SendDtmf", (id.to_string(), keys.to_string())) } }
-    pub fn set_muted(&self, on: bool) { if self.0.fake.is_some() { self.fake_state(|c| c.muted = on) } else { self.phone1("SetMute", (on,)) } }
-    pub fn set_speaker(&self, on: bool) {
-        let route = if on { "speaker" } else { "earpiece" };
-        if self.0.fake.is_some() { self.fake_state(|c| c.route = route.into()) } else { self.phone1("SetRoute", (route.to_string(),)) }
+    pub fn answer(&self, id: &str) {
+        if self.0.fake.is_some() { self.fake_connect() }
+        else { self.ask_call(json!({ "action": "accept", "id": id }), 15) }
     }
-    pub fn missed_seen(&self) { if self.0.fake.is_none() { self.phone1("MarkMissedSeen", ()) } }
+    pub fn decline(&self, id: &str) {
+        if self.0.fake.is_some() {
+            self.fake_end();
+        } else {
+            self.0.seen_calls.lock().unwrap().entry(id.to_string()).or_default().declined = true;
+            self.ask_call(json!({ "action": "hangup", "id": id }), 15);
+        }
+    }
+    pub fn hangup(&self, id: &str) {
+        if self.0.fake.is_some() { self.fake_end() }
+        else { self.ask_call(json!({ "action": "hangup", "id": id }), 15) }
+    }
+    pub fn tones(&self, id: &str, keys: &str) {
+        if self.0.fake.is_none() { self.ask_call(json!({ "action": "dtmf", "id": id, "keys": keys }), 10) }
+    }
+    pub fn set_muted(&self, on: bool) {
+        if self.0.fake.is_some() { self.fake_state(|c| c.muted = on) }
+        else { self.ask_call(json!({ "action": "audio", "what": "mute", "value": if on { "on" } else { "off" } }), 10) }
+    }
+    pub fn set_speaker(&self, on: bool) {
+        if self.0.fake.is_some() { self.fake_state(|c| c.speaker = on) }
+        else { self.ask_call(json!({ "action": "audio", "what": "speaker", "value": if on { "on" } else { "off" } }), 10) }
+    }
+    pub fn missed_seen(&self) {
+        if self.0.fake.is_some() { return }
+        if db_path(&self.0.data_dir).is_file() {
+            if let Ok(con) = open_write(&self.0.data_dir) {
+                let _ = con.execute("UPDATE calls SET seen = 1 WHERE seen = 0", []);
+            }
+        }
+    }
 
     pub fn log(&self) -> Vec<Logged> {
         let mut rows = match &self.0.fake {
             Some(f) => f.lock().unwrap().log.clone(),
-            None => query("calls.db", "SELECT coalesce(raw_number, ''), direction, outcome, started_at FROM calls ORDER BY started_at DESC LIMIT 200", [], |r| {
-                Ok(Logged { name: String::new(), number: r.get(0)?, incoming: r.get::<_, String>(1)? == "in", outcome: r.get(2)?, at: r.get(3)? })
-            }),
+            None => open_read(&self.0.data_dir).and_then(|con| {
+                let mut q = con.prepare("SELECT number, incoming, outcome, started_at FROM calls ORDER BY started_at DESC, id DESC LIMIT 200").ok()?;
+                let list = q.query_map([], |r| Ok(Logged {
+                    name: String::new(), number: r.get(0)?, incoming: r.get::<_, i64>(1)? != 0, outcome: r.get(2)?, at: r.get(3)?,
+                })).ok()?.filter_map(Result::ok).collect();
+                Some(list)
+            }).unwrap_or_default(),
         };
         for r in &mut rows { r.name = self.name(&r.number); }
         rows
@@ -237,28 +594,30 @@ impl Phone {
     pub fn contacts(&self) -> Vec<Contact> {
         self.0.contacts.lock().unwrap().get_or_insert_with(|| match &self.0.fake {
             Some(f) => f.lock().unwrap().people.clone(),
-            None => read_contacts(&paths::data().join("contacts")),
+            None => read_contacts(&self.0.data_dir.join("contacts")),
         }).clone()
     }
     /// The contact with this number, or nothing.
     pub fn name(&self, number: &str) -> String {
-        if number.is_empty() { return String::new(); }
+        if number.is_empty() { return String::new() }
         self.contacts().into_iter().find(|c| same_number(&c.number, number)).map(|c| c.name).unwrap_or_default()
     }
 
     pub fn conversations(&self) -> Vec<Conversation> {
         let mut rows = match &self.0.fake {
             Some(f) => f.lock().unwrap().conversations(),
-            None => query("messages.db", "
-                SELECT c.id, coalesce(c.title, ''),
-                  coalesce((SELECT group_concat(p.raw_number, ', ') FROM participants p WHERE p.conversation_id = c.id), c.address, ''),
-                  (SELECT count(*) FROM participants p WHERE p.conversation_id = c.id),
-                  coalesce((SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.at DESC, m.id DESC LIMIT 1), ''),
-                  c.last_at,
-                  (SELECT count(*) FROM messages m WHERE m.conversation_id = c.id AND m.direction = 'in' AND m.read = 0)
-                FROM conversations c WHERE c.archived = 0 AND c.last_at > 0 ORDER BY c.last_at DESC LIMIT 200", [], |r| {
-                Ok(Conversation { id: r.get(0)?, name: r.get(1)?, number: r.get(2)?, people: r.get(3)?, body: r.get(4)?, at: r.get(5)?, unread: r.get(6)? })
-            }),
+            None => open_read(&self.0.data_dir).and_then(|con| {
+                let mut q = con.prepare("
+                    SELECT c.id, c.number,
+                      coalesce((SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.at DESC, m.id DESC LIMIT 1), ''),
+                      c.last_at,
+                      (SELECT count(*) FROM messages m WHERE m.conversation_id = c.id AND m.outgoing = 0 AND m.read = 0)
+                    FROM conversations c WHERE c.last_at > 0 ORDER BY c.last_at DESC LIMIT 200").ok()?;
+                let list = q.query_map([], |r| Ok(Conversation {
+                    id: r.get(0)?, name: String::new(), number: r.get(1)?, people: 1, body: r.get(2)?, at: r.get(3)?, unread: r.get(4)?,
+                })).ok()?.filter_map(Result::ok).collect();
+                Some(list)
+            }).unwrap_or_default(),
         };
         for r in &mut rows {
             if r.name.is_empty() { r.name = self.name(&r.number); }
@@ -269,10 +628,14 @@ impl Phone {
     pub fn thread(&self, conversation: i64) -> Vec<Message> {
         match &self.0.fake {
             Some(f) => f.lock().unwrap().threads.iter().find(|t| t.id == conversation).map(|t| t.messages.clone()).unwrap_or_default(),
-            None => query("messages.db", "SELECT * FROM (SELECT id, direction, coalesce(body, ''), at, state FROM messages
-                WHERE conversation_id = ? ORDER BY at DESC, id DESC LIMIT 300) ORDER BY at, id", [conversation], |r| {
-                Ok(Message { id: r.get(0)?, outgoing: r.get::<_, String>(1)? == "out", body: r.get(2)?, at: r.get(3)?, state: r.get(4)? })
-            }),
+            None => open_read(&self.0.data_dir).and_then(|con| {
+                let mut q = con.prepare("SELECT * FROM (SELECT id, outgoing, body, at, state FROM messages
+                    WHERE conversation_id = ? ORDER BY at DESC, id DESC LIMIT 300) ORDER BY at, id").ok()?;
+                let list = q.query_map([conversation], |r| Ok(Message {
+                    id: r.get(0)?, outgoing: r.get::<_, i64>(1)? != 0, body: r.get(2)?, at: r.get(3)?, state: r.get(4)?,
+                })).ok()?.filter_map(Result::ok).collect();
+                Some(list)
+            }).unwrap_or_default(),
         }
     }
     pub fn mark_read(&self, conversation: i64) {
@@ -281,15 +644,19 @@ impl Phone {
                 f.lock().unwrap().threads.iter_mut().filter(|t| t.id == conversation).for_each(|t| t.unread = 0);
                 self.0.emit(Event::Data);
             }
-            None => self.messages1("MarkRead", (conversation,)),
+            None => {
+                if let Ok(con) = open_write(&self.0.data_dir) {
+                    if con.execute("UPDATE messages SET read = 1 WHERE conversation_id = ? AND outgoing = 0 AND read = 0", [conversation]).unwrap_or(0) > 0 {
+                        self.0.emit(Event::Data);
+                    }
+                }
+            }
         }
     }
     /// Says whether the text was handed over. A failure later comes as an event.
     pub fn send_text(&self, number: &str, text: &str) -> bool {
         let n = digits(number);
-        if n.is_empty() || text.trim().is_empty() {
-            return false;
-        }
+        if n.is_empty() || text.trim().is_empty() { return false }
         if emergency(number) {
             self.0.emit(Event::Failed(emergency_text()));
             return false;
@@ -299,15 +666,14 @@ impl Phone {
                 f.lock().unwrap().send(&n, text);
                 self.0.emit(Event::Data);
             }
-            None => self.messages1("Send", (n, text.to_string())),
+            None => self.queue_sms(n, text.to_string()),
         }
         true
     }
     pub fn reply(&self, conversation: i64, text: &str) -> bool {
-        if text.trim().is_empty() {
-            return false;
-        }
-        if self.conversations().iter().any(|c| c.id == conversation && emergency(&c.number)) {
+        if text.trim().is_empty() { return false }
+        let Some(number) = self.conversations().into_iter().find(|c| c.id == conversation).map(|c| c.number) else { return false };
+        if emergency(&number) {
             self.0.emit(Event::Failed(emergency_text()));
             return false;
         }
@@ -316,22 +682,52 @@ impl Phone {
                 f.lock().unwrap().reply(conversation, text);
                 self.0.emit(Event::Data);
             }
-            None => self.messages1("SendToConversation", (conversation, text.to_string())),
+            None => self.queue_sms(digits(&number), text.to_string()),
         }
         true
     }
 
-    // --------------------------------------------------- the phone's agent
-    fn phone1<A: Args>(&self, method: &'static str, args: A) {
+    // --------------------------------------------------- azulejo-modemd jobs
+    fn ask_call(&self, request: Value, timeout: u64) {
         let inner = self.0.clone();
         // Its own thread: hanging up must not wait for a slow dial.
-        thread::spawn(move || inner.done(agent("Phone1", method, args)));
+        thread::spawn(move || {
+            if let Err(err) = talk(&inner.modem_dir, &request, timeout) {
+                inner.emit(Event::Failed(inner.translate_error(&err, true)));
+            }
+        });
     }
-    fn messages1<A: Args>(&self, method: &'static str, args: A) {
+
+    fn queue_sms(&self, number: String, text: String) {
+        let req_id = request_id();
+        let at = now_ms();
+        if let Ok(con) = open_write(&self.0.data_dir) {
+            if let Ok(conv) = find_or_create_conversation(&con, &number, at) {
+                let _ = con.execute(
+                    "INSERT INTO messages (conversation_id, request_id, outgoing, body, at, state, read) VALUES (?, ?, 1, ?, ?, 'sending', 1)",
+                    rusqlite::params![conv, req_id, text, at],
+                );
+                self.0.emit(Event::Data);
+            }
+        }
         let inner = Arc::downgrade(&self.0);
         let _ = self.0.texts.send(Box::new(move || {
-            let r = agent("Messages1", method, args);
-            if let Some(i) = inner.upgrade() { i.done(r) }
+            let Some(i) = inner.upgrade() else { return };
+            let res = talk(&i.modem_dir, &json!({ "action": "sms-send", "number": number, "text": text, "request_id": req_id }), 60);
+            let (state, failed) = match res {
+                Ok(v) => {
+                    let st = v["state"].as_str().unwrap_or("unknown").to_string();
+                    let err = v["error"].as_str().unwrap_or("");
+                    let msg = if st == "sent" { None } else { Some(i.translate_error(err, false)) };
+                    (st, msg)
+                }
+                Err(err) => ("failed".into(), Some(i.translate_error(&err, false))),
+            };
+            if let Ok(con) = open_write(&i.data_dir) {
+                let _ = con.execute("UPDATE messages SET state = ? WHERE request_id = ?", rusqlite::params![state, req_id]);
+            }
+            i.emit(Event::Data);
+            if let Some(why) = failed { i.emit(Event::Failed(why)) }
         }));
     }
 
@@ -379,74 +775,238 @@ impl Inner {
         let listener = self.listener.lock().unwrap().clone();
         if let Some(f) = listener { f(e) }
     }
-    fn done(&self, r: Result<(), String>) {
-        self.emit(match r {
-            Ok(()) => Event::Data,
-            Err(kind) => Event::Failed(match kind.as_str() {
-                "EmergencyUnsupported" => emergency_text(),
-                "NoModem" => tr("No modem or no SIM"),
-                "InvalidNumber" => tr("Invalid number"),
-                "NoSuchCall" => tr("The call has already ended"),
-                k => tr("It wasn't possible ({})").replace("{}", k),
-            }),
+
+    fn translate_error(&self, raw: &str, for_calls: bool) -> String {
+        match raw {
+            NO_SERVICE => tr("The modem service isn't running."),
+            "Emergency calls are not possible with this phone yet" | "Messages to emergency numbers are not possible with this phone yet" => emergency_text(),
+            "Enter a phone number" => tr("Invalid number"),
+            "Short numbers can't be called yet" => tr("Short numbers can't be called yet"),
+            "End the current call before placing another" => tr("End the current call before placing another"),
+            "Cellular service is not registered yet" => {
+                let n = self.network.lock().unwrap().clone();
+                let specific = if for_calls { n.call_problem() } else { n.sms_problem() };
+                if !specific.is_empty() { specific } else { tr("Cellular service isn't ready yet") }
+            }
+            "The carrier rejected the call" => tr("The carrier rejected the call"),
+            "Call setup is uncertain; checking the modem" => tr("The call didn't go through; try again"),
+            "This call is no longer available" => tr("The call has already ended"),
+            "Call is not ringing" => tr("The call is no longer ringing"),
+            "Call waiting is not supported yet" => tr("Call waiting isn't supported yet"),
+            "Touch tones require an active call" => tr("Touch tones only work during a call"),
+            "Invalid touch tones" => tr("Invalid touch tones"),
+            "Calls have no sound yet" => tr("Calls have no sound yet"),
+            "Enter a message of 1 to 1600 characters" => tr("The message is too long"),
+            "The carrier rejected this message" => tr("The carrier rejected this message"),
+            "Some message parts were sent; check with the recipient before sending again" => tr("Part of the message was sent; check before trying again"),
+            "Delivery uncertain; check with the recipient before sending again" => tr("It's not clear if the message was sent"),
+            "" => tr("It wasn't possible"),
+            other => tr("It wasn't possible ({})").replace("{}", other),
+        }
+    }
+
+    fn apply_status(&self, status: &Value, whole: bool) {
+        let net = parse_network(status);
+        let net_changed = {
+            let mut cur = self.network.lock().unwrap();
+            let diff = *cur != net;
+            *cur = net;
+            diff
+        };
+        if net_changed { self.emit(Event::Network) }
+        if !whole { return }
+
+        // Calls and audio state (only present with IDs and numbers on the socket).
+        let mut live = Vec::new();
+        let mut ended_to_save = Vec::new();
+        if let Some(arr) = status["calls"].as_array() {
+            let mut seen = self.seen_calls.lock().unwrap();
+            for c in arr {
+                let Some(id) = c["id"].as_str().filter(|s| !s.is_empty()) else { continue };
+                let number = c["number"].as_str().unwrap_or("").to_string();
+                let direction = c["direction"].as_str().unwrap_or("").to_string();
+                let state = c["state"].as_str().unwrap_or("").to_string();
+                let since_ms = c["since"].as_i64().map(|s| s * 1000).filter(|t| *t > 0).unwrap_or_else(now_ms);
+                let entry = seen.entry(id.to_string()).or_insert(SeenCall { started_ms: since_ms, answered_ms: 0, declined: false });
+                if state == "active" && entry.answered_ms == 0 { entry.answered_ms = since_ms }
+                if state == "terminated" {
+                    let incoming = direction == "incoming";
+                    let outcome = if entry.answered_ms > 0 { "answered" } else if incoming && entry.declined { "rejected" } else if incoming { "missed" } else { "unanswered" };
+                    ended_to_save.push((id.to_string(), number, incoming, outcome.to_string(), entry.started_ms));
+                } else {
+                    live.push(Call {
+                        id: id.to_string(), number, name: String::new(), direction, state,
+                        started_ms: entry.started_ms, answered_ms: entry.answered_ms,
+                    });
+                }
+            }
+        }
+        let muted = status["audio"]["mute"] == true;
+        let speaker = status["audio"]["speaker"] == true;
+        let calls_changed = {
+            let mut cur = self.calls.lock().unwrap();
+            let diff = cur.calls != live || cur.muted != muted || cur.speaker != speaker;
+            cur.calls = live;
+            cur.muted = muted;
+            cur.speaker = speaker;
+            diff
+        };
+        if calls_changed { self.emit(Event::Calls) }
+
+        // Persist ended calls and ask azulejo-modemd to drop them.
+        if !ended_to_save.is_empty() {
+            let mut added = false;
+            let mut to_delete = Vec::new();
+            for (id, number, incoming, outcome, started_at) in ended_to_save {
+                let fresh = self.deleted_calls.lock().unwrap().insert(id.clone());
+                if !fresh { continue }
+                if let Ok(con) = open_write(&self.data_dir) {
+                    if con.execute(
+                        "INSERT OR IGNORE INTO calls (modem_id, number, incoming, outcome, started_at) VALUES (?, ?, ?, ?, ?)",
+                        rusqlite::params![id, number, incoming as i64, outcome, started_at],
+                    ).unwrap_or(0) > 0 {
+                        added = true;
+                    }
+                    to_delete.push(id);
+                }
+            }
+            if added { self.emit(Event::Data) }
+            if !to_delete.is_empty() {
+                let dir = self.modem_dir.clone();
+                thread::spawn(move || for id in to_delete {
+                    let _ = talk(&dir, &json!({ "action": "delete-call", "id": id }), 5);
+                });
+            }
+        }
+
+        // Ingest newly received SMS from azulejo-modemd.
+        let need_sms = status["sms"]["received"].as_array().is_some_and(|ids| {
+            let done = self.ingested_sms.lock().unwrap();
+            ids.iter().filter_map(Value::as_str).any(|id| !done.contains(id))
         });
+        if need_sms { self.ingest_sms() }
+    }
+
+    fn ingest_sms(&self) {
+        let Ok(list) = talk(&self.modem_dir, &json!({ "action": "sms-list" }), 10) else { return };
+        let Some(items) = list.as_array() else { return };
+        let mut added = false;
+        let mut to_delete = Vec::new();
+        for item in items {
+            let Some(id) = item["id"].as_str().filter(|s| !s.is_empty()) else { continue };
+            let number = item["number"].as_str().unwrap_or("");
+            let text = item["text"].as_str().unwrap_or("");
+            let at = item["timestamp"].as_str().map(parse_time_ms).unwrap_or_else(now_ms);
+            if let Ok(con) = open_write(&self.data_dir) {
+                if let Ok(conv) = find_or_create_conversation(&con, number, at) {
+                    if con.execute(
+                        "INSERT OR IGNORE INTO messages (conversation_id, modem_id, outgoing, body, at, state, read) VALUES (?, ?, 0, ?, ?, 'received', 0)",
+                        rusqlite::params![conv, id, text, at],
+                    ).unwrap_or(0) > 0 {
+                        added = true;
+                    }
+                    self.ingested_sms.lock().unwrap().insert(id.to_string());
+                    to_delete.push(id.to_string());
+                }
+            }
+        }
+        if added { self.emit(Event::Data) }
+        for id in to_delete {
+            let _ = talk(&self.modem_dir, &json!({ "action": "sms-delete", "id": id }), 5);
+        }
+    }
+
+    fn set_offline(&self) {
+        let net_changed = {
+            let mut cur = self.network.lock().unwrap();
+            let off = Network::default();
+            let diff = *cur != off;
+            *cur = off;
+            diff
+        };
+        let calls_changed = {
+            let mut cur = self.calls.lock().unwrap();
+            let diff = !cur.calls.is_empty();
+            cur.calls.clear();
+            diff
+        };
+        if net_changed { self.emit(Event::Network) }
+        if calls_changed { self.emit(Event::Calls) }
     }
 }
 
-#[cfg(target_os = "linux")]
-trait Args: serde::Serialize + zbus::zvariant::DynamicType + Send + 'static {}
-#[cfg(target_os = "linux")]
-impl<T: serde::Serialize + zbus::zvariant::DynamicType + Send + 'static> Args for T {}
-#[cfg(not(target_os = "linux"))]
-trait Args: Send + 'static {}
-#[cfg(not(target_os = "linux"))]
-impl<T: Send + 'static> Args for T {}
-
-/// Calls omatel-agent. The error is the last word of the D-Bus error's name.
-#[cfg(target_os = "linux")]
-fn agent<A: Args>(service: &str, method: &str, args: A) -> Result<(), String> {
-    let name = format!("org.omamobile.{service}");
-    let call = || -> zbus::Result<()> {
-        let bus = zbus::blocking::connection::Builder::session()?.method_timeout(Duration::from_secs(30)).build()?;
-        bus.call_method(Some(name.as_str()), format!("/{}", name.replace('.', "/")), Some(name.as_str()), method, &args)?;
-        Ok(())
-    };
-    call().map_err(|e| match e {
-        zbus::Error::MethodError(name, ..) => name.rsplit('.').next().unwrap_or("").to_string(),
-        e => e.to_string(),
-    })
-}
-#[cfg(not(target_os = "linux"))]
-fn agent<A: Args>(_: &str, _: &str, _: A) -> Result<(), String> { Err("NoModem".into()) }
-
-/// Runs a watcher, hands over each line, and starts it again when it ends.
-fn follow(inner: &Arc<Inner>, argv: &'static [&'static str], handle: fn(&Inner, &str)) {
+/// Follows azulejo-modemd over its Unix socket (`subscribe`), falling back to
+/// `state.json` when the socket isn't available.
+fn watch_modem(inner: &Arc<Inner>) {
     let weak = Arc::downgrade(inner);
-    thread::spawn(move || while weak.strong_count() > 0 {
-        match Command::new(argv[0]).args(&argv[1..]).stdin(Stdio::null()).stdout(Stdio::piped()).spawn() {
-            Ok(mut child) => {
-                for line in child.stdout.take().into_iter().flat_map(|out| BufReader::new(out).lines().map_while(Result::ok)) {
-                    match weak.upgrade() { Some(i) => handle(&i, &line), None => break }
-                }
-                let _ = child.kill();
-                let _ = child.wait();
+    thread::spawn(move || {
+        while let Some(i) = weak.upgrade() {
+            #[cfg(unix)]
+            if subscribe_loop(&i) {
+                drop(i);
+                if weak.strong_count() == 0 { return }
+                thread::sleep(Duration::from_millis(250));
+                continue;
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return, // not this phone's base
-            Err(e) => eprintln!("azulejo: {}: {e}", argv[0]),
+            // Socket unavailable: read state.json if present, or mark service off.
+            match read_state_file(&i.modem_dir) {
+                Some(v) => i.apply_status(&v, false),
+                None => i.set_offline(),
+            }
+            drop(i);
+            for _ in 0..4 {
+                if weak.strong_count() == 0 { return }
+                thread::sleep(Duration::from_millis(250));
+            }
         }
-        thread::sleep(Duration::from_secs(5));
     });
 }
 
-/// The stores change under us: the agent writes them.
-fn watch_stores(inner: &Arc<Inner>) {
-    let weak: Weak<Inner> = Arc::downgrade(inner);
-    let stamp = || ["calls.db", "calls.db-wal", "messages.db", "messages.db-wal"]
-        .map(|f| fs::metadata(paths::data().join("omatel").join(f)).ok().map(|m| (m.modified().ok(), m.len())));
+#[cfg(unix)]
+fn subscribe_loop(inner: &Arc<Inner>) -> bool {
+    use std::{io::{self, BufRead, BufReader, Write}, os::unix::net::UnixStream};
+    let Ok(mut stream) = UnixStream::connect(inner.modem_dir.join("socket")) else { return false };
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    if stream.write_all(b"{\"action\":\"subscribe\"}\n").is_err() { return false }
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    if reader.read_line(&mut line).unwrap_or(0) == 0 { return false }
+    let Ok(ack) = serde_json::from_str::<Value>(&line) else { return false };
+    if ack["ok"] != true { return false }
+    // Short read timeout so the thread exits promptly once all Phone handles drop.
+    let _ = reader.get_ref().set_read_timeout(Some(Duration::from_millis(250)));
+    line.clear();
+    loop {
+        if Arc::strong_count(inner) <= 1 { return true }
+        match reader.read_line(&mut line) {
+            Ok(0) => return true,
+            Ok(_) => {
+                if !line.ends_with('\n') { continue }
+                if let Ok(v) = serde_json::from_str::<Value>(&line) {
+                    if v["event"] == "status" { inner.apply_status(&v["status"], true) }
+                }
+                line.clear();
+            }
+            Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted) => continue,
+            Err(_) => return true,
+        }
+    }
+}
+
+/// Watches the local database so another app's changes appear too.
+fn watch_store(inner: &Arc<Inner>) {
+    let weak = Arc::downgrade(inner);
+    let data = inner.data_dir.clone();
+    let stamp = move || ["phone.db", "phone.db-wal"]
+        .map(|f| fs::metadata(data.join("azulejo").join(f)).ok().map(|m| (m.modified().ok(), m.len())));
     thread::spawn(move || {
         let mut last = stamp();
         loop {
-            thread::sleep(Duration::from_secs(2));
+            for _ in 0..8 {
+                if weak.strong_count() == 0 { return }
+                thread::sleep(Duration::from_millis(250));
+            }
             let Some(i) = weak.upgrade() else { return };
             let now = stamp();
             if now != last {

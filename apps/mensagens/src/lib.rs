@@ -47,28 +47,40 @@ fn show(ui: &MainWindow, phone: &Phone, open: i64) {
     })));
 }
 
+fn show_network(ui: &MainWindow, phone: &Phone) {
+    let n = phone.network();
+    ui.set_notice(n.sms_problem().into());
+    ui.set_sim_pin(n.wants_pin());
+}
+
 pub fn open(phone: Phone) -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
     let current = Rc::new(Cell::new(0i64));
     let drafts = Rc::new(RefCell::new(Drafts::open()));
+    show_network(&ui, &phone);
     show(&ui, &phone, 0);
 
     // The listener runs on other threads, so it only asks for a refresh.
     ui.global::<Bridge>().on_refresh({
         let (weak, phone, current) = (ui.as_weak(), phone.clone(), current.clone());
-        move || show(&weak.unwrap(), &phone, current.get())
+        move || {
+            let ui = weak.unwrap();
+            show_network(&ui, &phone);
+            show(&ui, &phone, current.get());
+        }
     });
     phone.listen({
         let weak = ui.as_weak();
         move |event| {
             let _ = weak.upgrade_in_event_loop(move |ui| match event {
-                Event::Data => ui.global::<Bridge>().invoke_refresh(),
+                Event::Data | Event::Network => ui.global::<Bridge>().invoke_refresh(),
                 Event::Failed(why) => ui.global::<App>().invoke_say(why.into()),
                 _ => {}
             });
         }
     });
+    ui.on_open_sim_pin(|| azulejo::open_sim_pin());
 
     ui.on_open({
         let (weak, phone, current, drafts) = (ui.as_weak(), phone.clone(), current.clone(), drafts.clone());

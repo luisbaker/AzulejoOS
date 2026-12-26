@@ -21,7 +21,3 @@ serde_json.workspace = true
 slint.workspace = true
 tempfile.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-# 5: the last with calls that wait by themselves.
-zbus = "5"

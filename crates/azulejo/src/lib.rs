@@ -62,6 +62,8 @@ pub fn accent() -> slint::Color { look().accent }
 pub fn go_home() { shell("home") }
 /// The Search button: apps, people, settings and files of the whole phone.
 pub fn search() { shell("search") }
+/// Asks the start screen to show the SIM PIN screen.
+pub fn open_sim_pin() { shell("sim-pin") }
 
 /// Ends the app, so that the one that opened it is on the screen again.
 pub fn quit() { let _ = slint::quit_event_loop(); }
