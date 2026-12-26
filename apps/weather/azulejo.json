@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.weather",
+  "name": "Weather",
+  "names": { "pt": "Meteorologia" },
+  "version": "0.2.0",
+  "exec": "azulejo-weather",
+  "icon": "icon.svg"
+}

@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, Page, Pivot, PivotPage, TextBox, Theme } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct DayForecastRow {
+    day: string,
+    condition: string,
+    temps: string,
+    rain: string,
+}
+
+export struct CityRow {
+    name: string,
+    region: string,
+    coords: string,
+    selected: bool,
+    index: int,
+}
+
+export component MainWindow inherits AppWindow {
+    in property <string> city-name;
+    in property <string> city-region;
+    in property <bool> has-forecast;
+    in property <string> temperature;
+    in property <string> unit-symbol;
+    in property <string> condition;
+    in property <string> high-low;
+    in property <string> feels-like;
+    in property <string> humidity;
+    in property <string> wind;
+    in property <string> updated-label;
+    in property <string> offline-banner;
+    in property <string> unit-toggle-label;
+    in property <[DayForecastRow]> daily;
+    in property <[CityRow]> cities;
+    in-out property <int> tab;
+    in-out property <string> city-query;
+
+    // Custom city form (page 1)
+    in-out property <string> custom-name;
+    in-out property <string> custom-region;
+    in-out property <string> custom-lat;
+    in-out property <string> custom-lon;
+    in-out property <string> name-error;
+    in-out property <string> coords-error;
+
+    callback refresh();
+    callback forecast-ready();
+    callback toggle-unit();
+    callback filter-cities();
+    callback select-city(int);
+    callback open-custom-city();
+    callback save-custom-city();
+
+    private property <length> cities-y;
+
+    title: @tr("Weather");
+    fixed-bottom: Theme.bar-height;
+
+    if root.page == 0: main-page := Page {
+        app-title: @tr("weather");
+        bar: true;
+        parts := Pivot {
+            headers: [@tr("forecast"), @tr("cities")];
+            current <=> root.tab;
+
+            PivotPage {
+                index: 0;
+                position: parts.position;
+                Flickable {
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    content-width: self.width;
+                    content-height: forecast-body.preferred-height + Theme.gap-group;
+                    forecast-body := VerticalLayout {
+                        y: 0;
+                        width: parent.width;
+                        spacing: Theme.margin;
+                        alignment: start;
+
+                        if root.offline-banner != "": Rectangle {
+                            background: Theme.chrome;
+                            border-width: Theme.edge;
+                            border-color: Theme.foreground;
+                            VerticalLayout {
+                                padding-left: Theme.margin;
+                                padding-right: Theme.margin;
+                                padding-top: 10px;
+                                padding-bottom: 10px;
+                                Text {
+                                    text: root.offline-banner;
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-secondary;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        // City header
+                        VerticalLayout {
+                            padding-left: Theme.margin;
+                            padding-right: Theme.margin;
+                            spacing: 2px;
+                            Text {
+                                text: root.city-name;
+                                color: Theme.foreground;
+                                font-size: Theme.text-heading;
+                                font-weight: Theme.weight-light;
+                                overflow: elide;
+                            }
+                            if root.city-region != "": Text {
+                                text: root.city-region;
+                                color: Theme.subtle;
+                                font-size: Theme.text-secondary;
+                                overflow: elide;
+                            }
+                        }
+
+                        if root.has-forecast: VerticalLayout {
+                            padding-left: Theme.margin;
+                            padding-right: Theme.margin;
+                            spacing: Theme.gap;
+
+                            // Hero temperature readout
+                            HorizontalLayout {
+                                spacing: Theme.margin;
+                                alignment: start;
+                                Text {
+                                    text: root.temperature;
+                                    color: Theme.foreground;
+                                    font-size: Theme.text-display;
+                                    font-weight: Theme.weight-light;
+                                    vertical-alignment: bottom;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 4px;
+                                    Text {
+                                        text: root.condition;
+                                        color: Theme.accent-text;
+                                        font-size: Theme.text-subheading;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        text: root.high-low;
+                                        color: Theme.subtle;
+                                        font-size: Theme.text-body;
+                                    }
+                                    Text {
+                                        text: root.unit-symbol;
+                                        color: Theme.subtle;
+                                        font-size: Theme.text-caption;
+                                    }
+                                }
+                            }
+
+                            // Current conditions details
+                            Rectangle {
+                                background: Theme.chrome;
+                                border-width: Theme.edge;
+                                border-color: Theme.foreground;
+                                VerticalLayout {
+                                    padding: Theme.margin;
+                                    spacing: 6px;
+                                    Text { text: root.feels-like; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; }
+                                    Text { text: root.humidity; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; }
+                                    Text { text: root.wind; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; }
+                                }
+                            }
+
+                            // 5-day forecast
+                            if root.daily.length > 0: VerticalLayout {
+                                padding-top: Theme.gap;
+                                spacing: Theme.gap;
+                                Text {
+                                    text: @tr("5-day forecast").to-uppercase();
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-caption;
+                                    font-weight: Theme.weight-strong;
+                                }
+                                for row in root.daily: Rectangle {
+                                    height: max(52px, Theme.text-body * 2.4);
+                                    background: Theme.chrome;
+                                    border-width: Theme.edge;
+                                    border-color: Theme.foreground;
+                                    HorizontalLayout {
+                                        padding-left: Theme.margin;
+                                        padding-right: Theme.margin;
+                                        spacing: Theme.gap;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            alignment: center;
+                                            Text { text: row.day; color: Theme.foreground; font-size: Theme.text-body; font-weight: Theme.weight-strong; overflow: elide; }
+                                            Text { text: row.condition; color: Theme.subtle; font-size: Theme.text-caption; overflow: elide; }
+                                        }
+                                        if row.rain != "": Text {
+                                            text: row.rain;
+                                            color: Theme.accent-text;
+                                            font-size: Theme.text-secondary;
+                                            vertical-alignment: center;
+                                        }
+                                        Text {
+                                            text: row.temps;
+                                            color: Theme.foreground;
+                                            font-size: Theme.text-body;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if root.updated-label != "": Text {
+                                text: root.updated-label;
+                                color: Theme.subtle;
+                                font-size: Theme.text-caption;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        if !root.has-forecast: Empty {
+                            text: @tr("No forecast saved yet");
+                            hint: @tr("Tap refresh when connected to load the forecast.");
+                        }
+                    }
+                }
+            }
+
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    Rectangle {
+                        height: search.preferred-height;
+                        search := TextBox {
+                            x: Theme.margin;
+                            width: parent.width - 2 * Theme.margin;
+                            placeholder: @tr("search cities");
+                            glyph: Icons.search;
+                            text <=> root.city-query;
+                            edited => { root.filter-cities(); }
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        ListView {
+                            content-y <=> root.cities-y;
+                            for c[i] in root.cities: ListRow {
+                                index: i;
+                                title: c.name;
+                                subtitle: c.region;
+                                detail: c.selected ? @tr("active") : c.coords;
+                                strong: c.selected;
+                                tapped => { root.select-city(c.index); }
+                            }
+                        }
+                        if root.cities.length == 0: Empty {
+                            text: @tr("No matching cities");
+                            hint: @tr("Try another name or add custom coordinates.");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if root.page == 0: AppBar {
+        menu: [root.unit-toggle-label];
+        chosen => { root.toggle-unit(); }
+        AppBarButton { glyph: Icons.reset; text: @tr("refresh"); tapped => { root.refresh(); } }
+        AppBarButton { glyph: Icons.add; text: @tr("custom city"); tapped => { root.open-custom-city(); } }
+    }
+
+    if root.page == 1: custom-page := Page {
+        app-title: @tr("weather");
+        title: @tr("custom city");
+        bar: true;
+        Flickable {
+            y: 0;
+            height: custom-page.content-height;
+            content-width: self.width;
+            content-height: custom-form.preferred-height + Theme.gap-group;
+            custom-form := VerticalLayout {
+                y: 0;
+                width: parent.width;
+                padding-left: Theme.margin;
+                padding-right: Theme.margin;
+                spacing: Theme.margin;
+                alignment: start;
+
+                TextBox {
+                    label: @tr("City name");
+                    text <=> root.custom-name;
+                    error: root.name-error;
+                    edited => { root.name-error = ""; }
+                }
+                TextBox {
+                    label: @tr("Region or country");
+                    text <=> root.custom-region;
+                }
+                TextBox {
+                    label: @tr("Latitude (-90 to 90)");
+                    text <=> root.custom-lat;
+                    edited => { root.coords-error = ""; }
+                }
+                TextBox {
+                    label: @tr("Longitude (-180 to 180)");
+                    text <=> root.custom-lon;
+                    error: root.coords-error;
+                    edited => { root.coords-error = ""; }
+                    accepted => { root.save-custom-city(); }
+                }
+            }
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton { glyph: Icons.check; text: @tr("save"); tapped => { root.save-custom-city(); } }
+    }
+}
