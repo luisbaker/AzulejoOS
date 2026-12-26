@@ -21,6 +21,29 @@ const ECHO: Duration = Duration::from_millis(1500);
 pub const LOOK: Duration = secs(1);
 /// The longest wait after a sleep that didn't happen.
 const PATIENCE: Duration = secs(60);
+/// Perceptual gamma for smooth backlight dimming.
+const FADE_GAMMA: f32 = 2.2;
+/// Delay between smooth backlight fade steps (~60 Hz).
+pub const FADE_STEP: Duration = Duration::from_millis(16);
+/// Number of steps for screen fade-out and fade-in (~288 ms total).
+pub const FADE_STEPS: usize = 18;
+
+/// Eased perceptual brightness ramp from `from_raw` to `to_raw` over `steps` frames.
+pub fn fade_ramp(from_raw: u32, to_raw: u32, max_raw: u32, steps: usize) -> Vec<u32> {
+    if max_raw == 0 { return Vec::new() }
+    let from = from_raw.min(max_raw);
+    let to = to_raw.min(max_raw);
+    if steps == 0 || from == to { return vec![to] }
+    let u_from = (from as f32 / max_raw as f32).powf(1.0 / FADE_GAMMA);
+    let u_to = (to as f32 / max_raw as f32).powf(1.0 / FADE_GAMMA);
+    (1..=steps).map(|i| {
+        if i == steps { return to }
+        let t = i as f32 / steps as f32;
+        let eased = t * t * (3.0 - 2.0 * t);
+        let u = (u_from + (u_to - u_from) * eased).clamp(0.0, 1.0);
+        (u.powf(FADE_GAMMA) * max_raw as f32).round() as u32
+    }).collect()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
@@ -305,5 +328,33 @@ mod tests {
         assert_eq!(inhibitor("WHAT=sleep\nMODE=delay\nWHO=NetworkManager\n"), None);
         assert_eq!(inhibitor("WHAT=shutdown\nMODE=block\nWHO=pacman\n"), None);
         assert_eq!(inhibitor(""), None);
+    }
+
+    #[test]
+    fn perceptual_fade_ramp_is_smooth_and_monotonic() {
+        let max = 4095;
+        let down = fade_ramp(2000, 0, max, FADE_STEPS);
+        assert_eq!(down.len(), FADE_STEPS);
+        assert_eq!(*down.last().unwrap(), 0);
+        assert!(down[0] <= 2000);
+        for w in down.windows(2) {
+            assert!(w[1] <= w[0], "fade-out must be non-increasing: {} -> {}", w[0], w[1]);
+        }
+        // Perceptual gamma puts the midpoint well below linear half (1000).
+        let mid = down[FADE_STEPS / 2 - 1];
+        assert!(mid < 900, "midpoint should be perceptually curved, got {mid}");
+
+        let up = fade_ramp(0, 2000, max, FADE_STEPS);
+        assert_eq!(up.len(), FADE_STEPS);
+        assert_eq!(*up.last().unwrap(), 2000);
+        for w in up.windows(2) {
+            assert!(w[1] >= w[0], "fade-in must be non-decreasing: {} -> {}", w[0], w[1]);
+        }
+
+        // Edge cases: zero max, zero steps, equal endpoints, and clamping.
+        assert!(fade_ramp(100, 0, 0, FADE_STEPS).is_empty());
+        assert_eq!(fade_ramp(500, 500, 1000, FADE_STEPS), vec![500]);
+        assert_eq!(fade_ramp(500, 0, 1000, 0), vec![0]);
+        assert_eq!(*fade_ramp(9999, 5000, 1000, 5).last().unwrap(), 1000);
     }
 }

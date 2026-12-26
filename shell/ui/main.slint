@@ -121,6 +121,7 @@ export component MainWindow inherits Window {
     callback clear-notices();
     callback toggle(string);
     callback lighten(float);
+    callback light-dragging(bool);
 
     // ---- settings
     callback power(string);
@@ -416,6 +417,7 @@ export component MainWindow inherits Window {
                     back => { root.settings-back(); }
                     typed => { keys.focus(); }
                     lighten(to) => { root.light = to; root.lighten(to); }
+                    light-dragging(on) => { root.light-dragging(on); }
                     ask(what) => { root.question = what; }
                 }
                 if root.letters-open: Letters {
@@ -437,6 +439,7 @@ export component MainWindow inherits Window {
                     toggle(id) => { if (id == "settings") { root.settings(""); } else { root.toggle(id); } }
                     hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "quiet" ? "notices" : id == "silent" ? "sound" : id == "saver" ? "battery" : id == "bright" || id == "rotate" ? "display" : id == "location" ? "permissions" : id == "hotspot" ? "network" : id == "settings" ? "" : id); }
                     lighten(to) => { root.light = to; root.lighten(to); }
+                    light-dragging(on) => { root.light-dragging(on); }
                 }
                 if root.menu-app != "": Rectangle {
                     background: Theme.dim;

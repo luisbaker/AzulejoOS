@@ -469,7 +469,10 @@ export component Settings inherits Rectangle {
     callback back();
     callback ask(string);
     callback lighten(float);
+    callback light-dragging(bool);
     callback typed();
+    private property <bool> sliding;
+    changed place => { if (root.sliding) { root.sliding = false; root.light-dragging(false); } }
     background: Theme.background;
     TouchArea { }
     if root.place == "": Header { y: 0; icon: Icons.settings; name: @tr("Settings"); }
@@ -501,9 +504,14 @@ export component Settings inherits Rectangle {
         }
 
         if root.place == "display": Scroll {
+            interactive: !root.sliding;
             if !Device.has-light: Note { text: @tr("This phone's brightness can't be changed yet."); }
             if Device.has-light: Heading { text: @tr("Brightness"); }
-            if Device.has-light: Slide { label: @tr("Brightness"); value: root.brightness; moved(to) => { root.lighten(to); } }
+            if Device.has-light: Slide {
+                label: @tr("Brightness"); value: root.brightness;
+                moved(to) => { root.lighten(to); }
+                drag-changed(on) => { root.sliding = on; root.light-dragging(on); }
+            }
             Heading { text: @tr("Turn the screen off after"); }
             RadioRow { text: @tr("30 seconds"); on: Device.screen-off == 30; tapped => { Device.set-screen-off(30); } }
             RadioRow { text: @tr("1 minute"); on: Device.screen-off == 60; tapped => { Device.set-screen-off(60); } }
@@ -512,19 +520,20 @@ export component Settings inherits Rectangle {
             Row { icon: Pics.text; name: @tr("Text size"); about: round(Theme.text-scale * 100) + "%"; tapped => { root.go("text"); } }
         }
         if root.place == "sound": Scroll {
+            interactive: !root.sliding;
             if !Device.audio: Note { text: @tr("The phone's sound isn't working."); }
             if Device.audio && !Device.has-sound: Note { text: @tr("This phone has no sound yet. What you choose here is kept for when it has."); }
             if Device.audio: VerticalLayout {
                 ToggleRow { text: @tr("Silent mode"); on: Device.silent; tapped => { Device.set-silent(!Device.silent); } }
                 Note { text: @tr("Calls and messages make no sound. Alarms still ring."); }
                 Heading { text: @tr("Media"); }
-                Slide { label: @tr("Media"); step: 0.01; value: Device.volume-media; moved(to) => { Device.set-volume("media", to); } }
+                Slide { label: @tr("Media"); step: 0.01; value: Device.volume-media; moved(to) => { Device.set-volume("media", to); } drag-changed(on) => { root.sliding = on; } }
                 Heading { text: @tr("Ringing"); }
-                Slide { label: @tr("Ringing"); step: 0.01; value: Device.volume-ring; moved(to) => { Device.set-volume("ring", to); } }
+                Slide { label: @tr("Ringing"); step: 0.01; value: Device.volume-ring; moved(to) => { Device.set-volume("ring", to); } drag-changed(on) => { root.sliding = on; } }
                 Heading { text: @tr("Alarms"); }
-                Slide { label: @tr("Alarms"); step: 0.01; value: Device.volume-alarm; moved(to) => { Device.set-volume("alarm", to); } }
+                Slide { label: @tr("Alarms"); step: 0.01; value: Device.volume-alarm; moved(to) => { Device.set-volume("alarm", to); } drag-changed(on) => { root.sliding = on; } }
                 Heading { text: @tr("Calls"); }
-                Slide { label: @tr("Calls"); step: 0.01; value: Device.volume-call; moved(to) => { Device.set-volume("call", to); } }
+                Slide { label: @tr("Calls"); step: 0.01; value: Device.volume-call; moved(to) => { Device.set-volume("call", to); } drag-changed(on) => { root.sliding = on; } }
             }
         }
         if root.place == "notices": Scroll {
@@ -572,10 +581,11 @@ export component Settings inherits Rectangle {
         if root.place == "esim": Scroll { Note { text: @tr("eSIM profiles can't be added or changed here yet."); } }
         if root.place == "plane": PlanePage { }
         if root.place == "tiles": Scroll {
+            interactive: !root.sliding;
             ToggleRow { text: @tr("Clock"); on: Device.clock-tile; tapped => { Device.clock(!Device.clock-tile); } }
             Behind { picture: Device.start-picture; label: @tr("The picture behind the tiles"); tiles: Device.tile-opacity; choose => { root.go("start-pictures"); } clear => { Device.no-picture(false); } }
             Heading { text: @tr("Tile transparency, {}%", round((1 - Device.tile-opacity) * 100)); }
-            Slide { label: @tr("Tile transparency"); value: 1 - Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(1 - to); } }
+            Slide { label: @tr("Tile transparency"); value: 1 - Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(1 - to); } drag-changed(on) => { root.sliding = on; } }
             // Large text always has larger tiles.
             if Theme.text-scale < 1.5: ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { Device.large(!Theme.large-tiles); } }
             if Theme.text-scale < 1.5 && !Theme.large-tiles: ToggleRow { text: @tr("Show more tiles"); on: Device.more-tiles; tapped => { Device.more(!Device.more-tiles); } }
@@ -612,9 +622,10 @@ export component Settings inherits Rectangle {
             for l[i] in Device.languages: RadioRow { text: l; on: Device.language == i; tapped => { Device.speak(i); } }
         }
         if root.place == "text": Scroll {
+            interactive: !root.sliding;
             Note { text: @tr("Text in the whole phone gets this size. Apps get it when they open."); ink: Theme.foreground; }
             Heading { text: round(Theme.text-scale * 100) + "%"; }
-            Slide { label: @tr("Text size"); value: Device.scale / 5; step: 0.2; moved(to) => { Device.set-scale(round(to * 5)); } }
+            Slide { label: @tr("Text size"); value: Device.scale / 5; step: 0.2; moved(to) => { Device.set-scale(round(to * 5)); } drag-changed(on) => { root.sliding = on; } }
         }
         if root.place == "contrast": Scroll {
             ToggleRow { text: @tr("High contrast"); on: Theme.high-contrast; tapped => { Device.contrast(!Theme.high-contrast); } }

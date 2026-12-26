@@ -3,9 +3,9 @@
 //! the windows' program.
 
 use crate::{
-    alarm, calls, has_bit, inhibitor, is_button,
+    alarm, calls, fade_ramp, has_bit, inhibitor, is_button,
     thermal::{classify_zones, cpu_pct, gpu_pct, parse_freqs, pick_freq, state_json, Temps, Thermal, THERMAL_POLL},
-    timeout, Do, Event, Facts, Policy, LOOK,
+    timeout, Do, Event, Facts, Policy, FADE_STEP, FADE_STEPS, LOOK,
 };
 use std::{
     env, error::Error, fs::{self, File, OpenOptions}, io::Read, os::{fd::{AsRawFd, RawFd}, unix::{fs::OpenOptionsExt, net::UnixDatagram}},
@@ -115,6 +115,44 @@ delegate_noop!(State: ignore WlSeat);
 fn panel(to: &str) {
     for b in list("/sys/class/backlight") {
         if let Err(e) = fs::write(b.join("bl_power"), to) { eprintln!("azulejo-power: {}: {e}", b.display()) }
+    }
+}
+
+struct BacklightLevel { path: PathBuf, raw: u32, max: u32 }
+
+fn read_backlights() -> Vec<BacklightLevel> {
+    list("/sys/class/backlight").filter_map(|b| {
+        let max = read(b.join("max_brightness"))?.trim().parse::<u32>().ok().filter(|&m| m > 0)?;
+        let raw = read(b.join("brightness"))?.trim().parse::<u32>().ok()?;
+        Some(BacklightLevel { path: b.join("brightness"), raw, max })
+    }).collect()
+}
+
+/// Smoothly ramps sysfs backlight brightness down before blanking or up after waking.
+fn fade_backlights(levels: &[BacklightLevel], fade_in: bool) {
+    let ramps: Vec<(&Path, Vec<u32>)> = levels.iter().filter_map(|b| {
+        if b.raw == 0 || b.max == 0 { return None }
+        let (from, to) = if fade_in { (0, b.raw) } else { (b.raw, 0) };
+        Some((b.path.as_path(), fade_ramp(from, to, b.max, FADE_STEPS)))
+    }).collect();
+    if ramps.is_empty() { return }
+    let steps = ramps.iter().map(|(_, r)| r.len()).max().unwrap_or(0);
+    let mut last: Vec<Option<u32>> = vec![None; ramps.len()];
+    for step in 0..steps {
+        let mut any_ok = false;
+        for (idx, (path, ramp)) in ramps.iter().enumerate() {
+            let val = ramp[step.min(ramp.len() - 1)];
+            if last[idx] == Some(val) {
+                any_ok = true;
+                continue;
+            }
+            if fs::write(path, val.to_string()).is_ok() {
+                last[idx] = Some(val);
+                any_ok = true;
+            }
+        }
+        if !any_ok { break }
+        if step + 1 < steps { thread::sleep(FADE_STEP) }
     }
 }
 
@@ -352,7 +390,7 @@ fn settings() -> Duration {
     timeout(&dir.and_then(|d| read(d.join("azulejo/start.json"))).unwrap_or_default())
 }
 
-struct Service { display: Display, policy: Policy, notifier: Notifier, seat: WlSeat, idle: Option<Idle>, buttons: Vec<File>, governor: Governor, start: Instant }
+struct Service { display: Display, policy: Policy, notifier: Notifier, seat: WlSeat, idle: Option<Idle>, buttons: Vec<File>, governor: Governor, saved_brightness: Vec<BacklightLevel>, start: Instant }
 
 impl Service {
     fn now(&self) -> Duration { self.start.elapsed() }
@@ -366,15 +404,23 @@ impl Service {
     }
     fn light(&mut self) -> Done {
         self.governor.apply_freqs(false);
+        let saved = std::mem::take(&mut self.saved_brightness);
+        for b in &saved {
+            if b.raw > 0 { let _ = fs::write(&b.path, "0"); }
+        }
         self.display.set(true)?;
         panel("0");
         touch(false);
         self.count();
         self.governor.write_state(false);
+        fade_backlights(&saved, true);
         Ok(())
     }
     fn darken(&mut self) -> Done {
         self.policy.ringing(calls(&read("/run/azulejo-modem/state.json").unwrap_or_default()).1 || alarm_rings());
+        let levels = read_backlights();
+        fade_backlights(&levels, false);
+        self.saved_brightness = levels;
         panel("4");
         touch(true);
         self.count();
@@ -419,7 +465,7 @@ pub fn run() -> Done {
     if missing { eprintln!("azulejo-power: no power button") }
     let mut last_button_try = Instant::now();
     let mut last_thermal = Instant::now();
-    let mut s = Service { display, policy: Policy::default(), notifier, seat, idle: None, buttons: found, governor: Governor::open(), start: Instant::now() };
+    let mut s = Service { display, policy: Policy::default(), notifier, seat, idle: None, buttons: found, governor: Governor::open(), saved_brightness: Vec::new(), start: Instant::now() };
     s.governor.sample(false);
     s.light()?; // whatever an earlier one left
     let mut said = None;

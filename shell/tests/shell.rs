@@ -948,7 +948,7 @@ fn panel(p: &Phone, home: &Path) {
     p.touch(456., y);
     p.until("brighter", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "1000");
     p.touch(56., y);
-    p.until("dimmer, never dark", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "20");
+    p.until("dimmer, never dark", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "5");
     assert!(!p.shows("Quiet hours"));
     p.tap("Expand");
     assert!(p.shows("Dark") && p.shows("Quiet hours") && p.shows("Battery saver") && p.shows("Brightness level") && p.shows("Rotation lock") && p.shows("Flashlight") && p.shows("Location") && p.shows("Hotspot"));
@@ -1124,7 +1124,7 @@ fn pages(p: &Phone, home: &Path) {
     p.settings(&["System", "Display"]);
     p.touch(236., p.middle("Brightness").1);
     p.touch(236., p.on_screen("Brightness").last().map(|e| e.absolute_position().y + e.size().height / 2.).unwrap());
-    p.until("half as bright", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "500");
+    p.until("half as bright", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "222");
     assert_eq!(ui.global::<Device>().get_screen_off(), 60);
     p.tap("2 minutes");
     assert_eq!((ui.global::<Device>().get_screen_off(), settings()["screenOff"].as_u64()), (120, Some(120)));

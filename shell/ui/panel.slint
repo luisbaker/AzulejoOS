@@ -145,6 +145,7 @@ export component Panel inherits Rectangle {
     callback toggle(string);
     callback hold(string);
     callback lighten(float);
+    callback light-dragging(bool);
     in property <float> down: 1;        // how much of it has come
     in property <bool> held;            // by a finger
     callback pull(length);              // it takes the panel back up
@@ -182,10 +183,14 @@ export component Panel inherits Rectangle {
                 tapped => { root.toggle(s.id); }
                 hold => { root.hold(s.id); }
             }
-            if root.has-light: Slide { y: root.light-y; label: @tr("Brightness"); glyph: Pics.brightness; value: root.light; moved(to) => { root.lighten(to); } }
             if root.notices.length > 0: TextButton { x: 0; y: root.links-y; text: @tr("Clear all"); glyph: Icons.close; tapped => { root.clear(); } }
             if root.switches.length > max(4, root.across): TextButton { x: parent.width - self.width; y: root.links-y; text: root.expanded ? @tr("Collapse") : @tr("Expand"); glyph: root.expanded ? Pics.up : Pics.down; tapped => { root.expanded = !root.expanded; } }
             if root.notices.length == 0: Text { x: Theme.margin; y: root.links-y + Theme.control + 16px; text: @tr("Nothing new"); color: Theme.subtle; font-size: Theme.text-subheading; }
+        }
+        if root.has-light: Slide {
+            y: root.light-y; label: @tr("Brightness"); glyph: Pics.brightness; value: root.light;
+            moved(to) => { root.lighten(to); }
+            drag-changed(on) => { root.light-dragging(on); }
         }
         Flickable {
             y: root.links-y + Theme.control; height: max(0px, root.height - self.y - root.handle);
