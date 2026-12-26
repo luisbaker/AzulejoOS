@@ -1,0 +1,185 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Browser"
+msgstr "Navegador"
+
+msgid "browser"
+msgstr "navegador"
+
+msgid "start"
+msgstr "início"
+
+msgid "private"
+msgstr "privado"
+
+msgid "Private"
+msgstr "Privado"
+
+msgid "Private tab"
+msgstr "Separador privado"
+
+msgid "private tab"
+msgstr "separador privado"
+
+msgid "New tab"
+msgstr "Novo separador"
+
+msgid "new tab"
+msgstr "novo separador"
+
+msgid "New private tab"
+msgstr "Novo separador privado"
+
+msgid "Pages visited in a private tab are never saved to your history."
+msgstr "As páginas visitadas num separador privado nunca são guardadas no histórico."
+
+msgid "hub"
+msgstr "centro"
+
+msgid "Hub"
+msgstr "Centro"
+
+msgid "Favourites"
+msgstr "Favoritos"
+
+msgid "favourites"
+msgstr "favoritos"
+
+msgid "No favourites yet"
+msgstr "Ainda não há favoritos"
+
+msgid "Reading list"
+msgstr "Lista de leitura"
+
+msgid "reading list"
+msgstr "lista de leitura"
+
+msgid "Reading list is empty"
+msgstr "A lista de leitura está vazia"
+
+msgid "history"
+msgstr "histórico"
+
+msgid "No history yet"
+msgstr "Ainda não há histórico"
+
+msgid "Open a page and choose Add to favourites from the menu."
+msgstr "Abre uma página e escolhe Adicionar aos favoritos no menu."
+
+msgid "Save pages to read later from the menu."
+msgstr "Guarda páginas para ler mais tarde a partir do menu."
+
+msgid "Pages you visit in regular tabs appear here."
+msgstr "As páginas que visitas em separadores normais aparecem aqui."
+
+msgid "Can't open this page"
+msgstr "Não é possível abrir esta página"
+
+msgid "try again"
+msgstr "tentar outra vez"
+
+msgid "Reader mode"
+msgstr "Modo de leitura"
+
+msgid "Exit reader mode"
+msgstr "Sair do modo de leitura"
+
+msgid "This page has no readable text"
+msgstr "Esta página não tem texto legível"
+
+msgid "find on page"
+msgstr "procurar na página"
+
+msgid "Find on page"
+msgstr "Procurar na página"
+
+msgid "Close find"
+msgstr "Fechar procura"
+
+msgid "Forward"
+msgstr "Avançar"
+
+msgid "Add to favourites"
+msgstr "Adicionar aos favoritos"
+
+msgid "Remove from favourites"
+msgstr "Remover dos favoritos"
+
+msgid "Add to reading list"
+msgstr "Adicionar à lista de leitura"
+
+msgid "Remove from reading list"
+msgstr "Remover da lista de leitura"
+
+msgid "Added to favourites"
+msgstr "Adicionado aos favoritos"
+
+msgid "Removed from favourites"
+msgstr "Removido dos favoritos"
+
+msgid "Added to reading list"
+msgstr "Adicionado à lista de leitura"
+
+msgid "Removed from reading list"
+msgstr "Removido da lista de leitura"
+
+msgid "Clear browsing data"
+msgstr "Limpar dados de navegação"
+
+msgid "Clear browsing data?"
+msgstr "Limpar dados de navegação?"
+
+msgid "History and cached pages will be removed."
+msgstr "O histórico e as páginas em cache serão removidos."
+
+msgid "clear"
+msgstr "limpar"
+
+msgid "clear history"
+msgstr "limpar histórico"
+
+msgid "Browsing data cleared"
+msgstr "Dados de navegação limpos"
+
+msgid "Address or search"
+msgstr "Endereço ou procura"
+
+msgid "Search or enter web address"
+msgstr "Procurar ou escrever endereço web"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Reload"
+msgstr "Recarregar"
+
+msgid "Tabs"
+msgstr "Separadores"
+
+msgid "tabs"
+msgstr "separadores"
+
+msgid "Close tab"
+msgstr "Fechar separador"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "You appear to be offline or the site couldn't be reached. Check your connection and try again."
+msgstr "Pareces estar sem ligação ou não foi possível aceder ao site. Verifica a ligação e tenta outra vez."
+
+msgid "This site's security certificate isn't trusted. The connection was blocked to keep you safe."
+msgstr "O certificado de segurança deste site não é fidedigno. A ligação foi bloqueada para tua proteção."
+
+msgid "This page is too large to open."
+msgstr "Esta página é demasiado grande para abrir."
+
+msgid "The site returned an error ({})."
+msgstr "O site devolveu um erro ({})."
+
+msgid "A network error prevented this page from loading. Try again."
+msgstr "Um erro de rede impediu o carregamento desta página. Tenta outra vez."

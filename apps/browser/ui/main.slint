@@ -1,0 +1,586 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Glyph, IconButton, Icons, ListRow, MetroButton, Page, Pivot, PivotPage, TextBox, Theme, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct ContentBlock { kind: int, text: string, href: string, matched: bool }
+export struct TabItem { id: int, title: string, host: string, private-mode: bool, active: bool }
+export struct SavedItem { title: string, url: string, detail: string }
+
+export component MainWindow inherits AppWindow {
+    in-out property <string> address;
+    in property <string> page-title;
+    in property <string> page-host;
+    in property <string> page-error;
+    in property <bool> is-start-page: true;
+    in property <bool> is-secure;
+    in property <bool> is-private;
+    in property <bool> loading;
+    in property <bool> reader-mode;
+    in property <bool> can-go-back;
+    in property <bool> can-go-forward;
+    in property <bool> is-bookmarked;
+    in property <bool> is-in-reading;
+    in property <int> tab-count: 1;
+    in property <[ContentBlock]> blocks;
+    in property <[TabItem]> tabs;
+    in property <[SavedItem]> bookmarks;
+    in property <[SavedItem]> reading-list;
+    in property <[SavedItem]> history;
+    in-out property <int> hub-tab: 0;
+    in-out property <bool> find-open: false;
+    in-out property <string> find-query;
+    in property <int> find-matches: 0;
+    in-out property <bool> browser-menu-open: false;
+
+    callback navigate(string);
+    callback reload-or-stop();
+    callback go-back-page();
+    callback go-forward-page();
+    callback new-tab(bool);
+    callback switch-tab(int);
+    callback close-tab(int);
+    callback toggle-bookmark();
+    callback toggle-reading();
+    callback remove-bookmark(string);
+    callback remove-reading(string);
+    callback toggle-reader();
+    callback update-find();
+    callback retry();
+
+    private property <length> address-bar-height: Theme.bar-height;
+    private property <length> find-bar-height: root.find-open ? Theme.control + 2 * Theme.gap : 0px;
+    private property <float> menu-shown: root.browser-menu-open ? 1 : 0;
+    animate menu-shown { duration: Theme.reduced-motion ? 100ms : root.browser-menu-open ? Theme.time-below : Theme.time-out; easing: Theme.ease-enter; }
+
+    title: @tr("Browser");
+    fixed-bottom: root.address-bar-height + root.find-bar-height;
+    back => {
+        if (root.browser-menu-open) { root.browser-menu-open = false; }
+        else if (root.find-open) { root.find-open = false; root.find-query = ""; root.update-find(); }
+        else if (root.page != 0) { root.page = 0; }
+        else if (root.can-go-back) { root.go-back-page(); }
+        else { App.done(); }
+    }
+
+    // --------------------------------------------------------- Page 0: Browser view + bottom address bar
+    if root.page == 0: Rectangle {
+        background: Theme.background;
+
+        // Viewport above the bottom address bar.
+        viewport := Rectangle {
+            x: 0; y: 0;
+            width: parent.width;
+            height: parent.height - root.address-bar-height - root.find-bar-height;
+            clip: true;
+
+            // Thin loading bar at the very top of the viewport.
+            if root.loading: Rectangle {
+                x: 0; y: 0; width: parent.width; height: 4px;
+                background: Theme.fill;
+            }
+
+            // Private mode indicator banner.
+            private-bar := Rectangle {
+                x: 0; y: root.loading ? 4px : 0px;
+                width: parent.width;
+                height: root.is-private ? 32px : 0px;
+                background: Theme.chrome;
+                clip: true;
+                if root.is-private: HorizontalLayout {
+                    padding-left: Theme.margin; padding-right: Theme.margin; spacing: Theme.gap; alignment: start;
+                    VerticalLayout { alignment: center; Glyph { width: Theme.icon-status; height: Theme.icon-status; source: Icons.eye; colorize: Theme.accent-text; } }
+                    Text { text: @tr("Private tab"); color: Theme.accent-text; font-size: Theme.text-caption; font-weight: Theme.weight-strong; vertical-alignment: center; }
+                }
+            }
+
+            // Start / New-Tab page.
+            if root.is-start-page: Rectangle {
+                x: 0; y: private-bar.y + private-bar.height;
+                width: parent.width; height: parent.height - self.y;
+                Page {
+                    app-title: @tr("browser");
+                    title: root.is-private ? @tr("private") : @tr("start");
+                    ListView {
+                        Rectangle {
+                            width: parent.width;
+                            height: start-body.preferred-height;
+                            start-body := VerticalLayout {
+                                padding-left: Theme.margin; padding-right: Theme.margin; padding-bottom: Theme.gap-group; spacing: Theme.margin;
+                                if root.is-private: Text {
+                                    text: @tr("Pages visited in a private tab are never saved to your history.");
+                                    color: Theme.subtle; font-size: Theme.text-body; wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.gap;
+                                    MetroButton {
+                                        text: @tr("hub"); horizontal-stretch: 1; preferred-width: 0;
+                                        tapped => { root.page = 2; }
+                                    }
+                                    MetroButton {
+                                        text: @tr("private tab"); horizontal-stretch: 1; preferred-width: 0;
+                                        tapped => { root.new-tab(true); }
+                                    }
+                                }
+                                Text { text: @tr("Favourites"); color: Theme.subtle; font-size: Theme.text-subheading; }
+                                if root.bookmarks.length == 0: Text {
+                                    text: @tr("No favourites yet");
+                                    color: Theme.subtle; font-size: Theme.text-body;
+                                }
+                                for item[i] in root.bookmarks: ListRow {
+                                    index: i; title: item.title; subtitle: item.url;
+                                    tapped => { root.navigate(item.url); }
+                                }
+                                Text { text: @tr("Reading list"); color: Theme.subtle; font-size: Theme.text-subheading; }
+                                if root.reading-list.length == 0: Text {
+                                    text: @tr("Reading list is empty");
+                                    color: Theme.subtle; font-size: Theme.text-body;
+                                }
+                                for item[i] in root.reading-list: ListRow {
+                                    index: i; title: item.title; subtitle: item.url;
+                                    tapped => { root.navigate(item.url); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Error view (offline, TLS certificate, network, or HTTP error).
+            if !root.is-start-page && root.page-error != "": Rectangle {
+                x: 0; y: private-bar.y + private-bar.height;
+                width: parent.width; height: parent.height - self.y;
+                VerticalLayout {
+                    padding: Theme.margin; padding-top: Theme.gap-group; spacing: Theme.margin; alignment: start;
+                    Text { text: @tr("Can't open this page"); color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; wrap: word-wrap; }
+                    Text { text: root.page-error; color: Theme.danger; font-size: Theme.text-body; wrap: word-wrap; }
+                    if root.page-host != "": Text { text: root.page-host; color: Theme.subtle; font-size: Theme.text-secondary; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: start;
+                        MetroButton { text: @tr("try again"); filled: true; tapped => { root.retry(); } }
+                    }
+                }
+            }
+
+            // Rendered web page (Reader-mode friendly typography & clickable links).
+            if !root.is-start-page && root.page-error == "": Rectangle {
+                x: 0; y: private-bar.y + private-bar.height;
+                width: parent.width; height: parent.height - self.y;
+                ListView {
+                    // Page header block.
+                    Rectangle {
+                        width: parent.width;
+                        height: header-box.preferred-height;
+                        header-box := VerticalLayout {
+                            padding-left: root.reader-mode ? Theme.gap-group : Theme.margin;
+                            padding-right: root.reader-mode ? Theme.gap-group : Theme.margin;
+                            padding-top: Theme.margin; padding-bottom: Theme.gap; spacing: 4px;
+                            Text {
+                                text: root.page-title != "" ? root.page-title : root.page-host;
+                                color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.gap; alignment: start;
+                                if root.page-host != "": Text { text: root.page-host; color: Theme.subtle; font-size: Theme.text-caption; overflow: elide; }
+                                if root.reader-mode: Text { text: @tr("Reader mode"); color: Theme.accent-text; font-size: Theme.text-caption; font-weight: Theme.weight-strong; }
+                            }
+                        }
+                    }
+
+                    // Parsed content blocks.
+                    for block in root.blocks: Rectangle {
+                        width: parent.width;
+                        height: block.kind == 6 ? max(Theme.control, link-inner.preferred-height) : text-inner.preferred-height;
+                        background: block.matched ? Theme.chrome : transparent;
+
+                        if block.matched: Rectangle {
+                            x: 0; y: 2px; width: 4px; height: parent.height - 4px;
+                            background: Theme.fill;
+                        }
+
+                        if block.kind != 6: text-inner := VerticalLayout {
+                            padding-left: root.reader-mode ? Theme.gap-group : Theme.margin;
+                            padding-right: root.reader-mode ? Theme.gap-group : Theme.margin;
+                            padding-top: block.kind <= 3 ? Theme.margin : Theme.gap;
+                            padding-bottom: Theme.gap;
+                            Text {
+                                text: block.kind == 5 ? "• " + block.text : block.text;
+                                color: Theme.foreground;
+                                font-size: block.kind == 1 ? Theme.text-heading
+                                    : block.kind == 2 ? Theme.text-subheading
+                                    : root.reader-mode ? Theme.text-subheading : Theme.text-body;
+                                font-weight: block.kind <= 3 ? Theme.weight-strong : Theme.weight-regular;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        if block.kind == 6: link-touch := Touchable {
+                            width: parent.width; height: parent.height;
+                            background: self.pressed ? Theme.pressed : transparent;
+                            accessible-role: button;
+                            accessible-label: block.text;
+                            accessible-description: block.href;
+                            accessible-action-default => { root.navigate(block.href); }
+                            tapped => { root.navigate(block.href); }
+                            link-inner := VerticalLayout {
+                                padding-left: root.reader-mode ? Theme.gap-group : Theme.margin;
+                                padding-right: root.reader-mode ? Theme.gap-group : Theme.margin;
+                                padding-top: Theme.gap; padding-bottom: Theme.gap;
+                                Text {
+                                    text: block.text;
+                                    color: link-touch.pressed ? Theme.subtle : Theme.accent-text;
+                                    font-size: root.reader-mode ? Theme.text-subheading : Theme.text-body;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+
+                    if root.blocks.length == 0 && !root.loading: Rectangle {
+                        width: parent.width;
+                        height: empty-page.preferred-height;
+                        empty-page := Empty { text: @tr("This page has no readable text"); }
+                    }
+                }
+            }
+        }
+
+        // Find-on-page bar docked directly above the bottom address bar.
+        if root.find-open: Rectangle {
+            x: 0; y: parent.height - root.address-bar-height - root.find-bar-height;
+            width: parent.width; height: root.find-bar-height;
+            background: Theme.chrome;
+            border-width: Theme.edge; border-color: Theme.foreground;
+            HorizontalLayout {
+                padding-left: Theme.margin; padding-right: Theme.gap; spacing: Theme.gap; alignment: stretch;
+                find-box := TextBox {
+                    horizontal-stretch: 1;
+                    placeholder: @tr("find on page");
+                    text <=> root.find-query;
+                    edited => { root.update-find(); }
+                    accepted => { root.update-find(); }
+                }
+                Text {
+                    text: root.find-query == "" ? "" : "\{root.find-matches}";
+                    color: Theme.subtle; font-size: Theme.text-secondary; vertical-alignment: center;
+                }
+                IconButton {
+                    glyph: Icons.close; label: @tr("Close find");
+                    tapped => { root.find-open = false; root.find-query = ""; root.update-find(); }
+                }
+            }
+        }
+
+        // Dimmed backdrop behind the overflow menu.
+        if root.menu-shown > 0: Rectangle {
+            background: Theme.dim; opacity: root.menu-shown;
+            TouchArea { enabled: root.browser-menu-open; clicked => { root.browser-menu-open = false; } }
+        }
+
+        // Overflow menu rising from the bottom address bar.
+        if root.menu-shown > 0: Rectangle {
+            x: 0;
+            y: parent.height - root.address-bar-height - menu-list.preferred-height * root.menu-shown;
+            width: parent.width;
+            height: menu-list.preferred-height;
+            background: Theme.chrome;
+            border-width: Theme.edge; border-color: Theme.foreground;
+            clip: true;
+            TouchArea { }
+            menu-list := VerticalLayout {
+                padding-top: Theme.gap; padding-bottom: Theme.gap;
+                if root.can-go-forward: Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("Forward");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.go-forward-page(); }
+                    Text { x: Theme.margin; text: @tr("Forward"); color: Theme.foreground; font-size: Theme.text-subheading; }
+                }
+                if !root.is-start-page: Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button;
+                    accessible-label: root.is-bookmarked ? @tr("Remove from favourites") : @tr("Add to favourites");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.toggle-bookmark(); }
+                    Text {
+                        x: Theme.margin;
+                        text: root.is-bookmarked ? @tr("Remove from favourites") : @tr("Add to favourites");
+                        color: Theme.foreground; font-size: Theme.text-subheading;
+                    }
+                }
+                if !root.is-start-page: Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button;
+                    accessible-label: root.is-in-reading ? @tr("Remove from reading list") : @tr("Add to reading list");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.toggle-reading(); }
+                    Text {
+                        x: Theme.margin;
+                        text: root.is-in-reading ? @tr("Remove from reading list") : @tr("Add to reading list");
+                        color: Theme.foreground; font-size: Theme.text-subheading;
+                    }
+                }
+                if !root.is-start-page: Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("Reader mode");
+                    accessible-checkable: true; accessible-checked: root.reader-mode;
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.toggle-reader(); }
+                    Text {
+                        x: Theme.margin;
+                        text: root.reader-mode ? @tr("Exit reader mode") : @tr("Reader mode");
+                        color: Theme.foreground; font-size: Theme.text-subheading;
+                    }
+                }
+                if !root.is-start-page: Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("Find on page");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.find-open = true; }
+                    Text { x: Theme.margin; text: @tr("Find on page"); color: Theme.foreground; font-size: Theme.text-subheading; }
+                }
+                Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("Hub");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.page = 2; }
+                    Text { x: Theme.margin; text: @tr("Hub"); color: Theme.foreground; font-size: Theme.text-subheading; }
+                }
+                Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("New private tab");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => { root.browser-menu-open = false; root.new-tab(true); }
+                    Text { x: Theme.margin; text: @tr("New private tab"); color: Theme.foreground; font-size: Theme.text-subheading; }
+                }
+                Touchable {
+                    height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("Clear browsing data");
+                    accessible-action-default => { self.tapped(); }
+                    tapped => {
+                        root.browser-menu-open = false;
+                        App.ask(@tr("Clear browsing data?"), @tr("History and cached pages will be removed."), @tr("clear"), true);
+                    }
+                    Text { x: Theme.margin; text: @tr("Clear browsing data"); color: Theme.danger; font-size: Theme.text-subheading; }
+                }
+            }
+        }
+
+        // Iconic Bottom Address Bar for effortless one-handed thumb reach.
+        Rectangle {
+            x: 0; y: parent.height - root.address-bar-height;
+            width: parent.width; height: root.address-bar-height;
+            background: Theme.chrome;
+            border-width: Theme.edge; border-color: Theme.foreground;
+
+            HorizontalLayout {
+                padding-left: Theme.gap; padding-right: 4px;
+                padding-top: 12px; padding-bottom: 12px;
+                spacing: 4px;
+
+                // Address input with HTTPS indicator and reload/stop button.
+                addr-box := Rectangle {
+                    horizontal-stretch: 1;
+                    height: Theme.control;
+                    background: addr-input.has-focus ? Theme.box-focus : Theme.box;
+                    border-width: Theme.border;
+                    border-color: addr-input.has-focus ? Theme.fill : transparent;
+                    clip: true;
+
+                    HorizontalLayout {
+                        padding-left: 8px; padding-right: 0px; spacing: 6px;
+                        // HTTPS lock / secure indicator.
+                        if root.is-secure && !root.is-start-page: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 18px; height: 18px;
+                                background: Theme.fill;
+                                Glyph { width: 14px; height: 14px; source: Icons.check; colorize: Theme.on-fill; }
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            clip: true;
+                            addr-input := TextInput {
+                                width: parent.width; height: parent.height;
+                                text <=> root.address;
+                                color: Theme.box-text; font-size: Theme.text-body;
+                                selection-background-color: Theme.fill;
+                                selection-foreground-color: Theme.on-fill;
+                                single-line: true;
+                                vertical-alignment: center;
+                                accessible-role: text-input;
+                                accessible-label: @tr("Address or search");
+                                accepted => { root.navigate(root.address); }
+                            }
+                            if root.address == "" && !addr-input.has-focus: Text {
+                                width: parent.width; height: parent.height;
+                                text: @tr("Search or enter web address");
+                                color: Theme.box-hint; font-size: Theme.text-body;
+                                vertical-alignment: center; overflow: elide;
+                                accessible-role: none;
+                            }
+                        }
+                        IconButton {
+                            glyph: root.loading ? Icons.close : Icons.reset;
+                            label: root.loading ? @tr("Stop") : @tr("Reload");
+                            tint: Theme.box-text;
+                            tapped => { root.reload-or-stop(); }
+                        }
+                    }
+                }
+
+                // Tab-count square button: [2]
+                tabs-btn := Touchable {
+                    width: Theme.control; height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button;
+                    accessible-label: @tr("Tabs");
+                    accessible-value: "\{root.tab-count}";
+                    accessible-action-default => { root.page = 1; }
+                    tapped => { root.browser-menu-open = false; root.page = 1; }
+                    Rectangle {
+                        width: 28px; height: 28px;
+                        border-width: Theme.border;
+                        border-color: root.is-private ? Theme.accent-text : Theme.foreground;
+                        Text {
+                            text: root.tab-count > 99 ? "99+" : "\{root.tab-count}";
+                            color: root.is-private ? Theme.accent-text : Theme.foreground;
+                            font-size: Theme.text-caption; font-weight: Theme.weight-strong;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                    }
+                }
+
+                // Overflow `...` button.
+                Touchable {
+                    width: Theme.control; height: Theme.control;
+                    background: self.pressed ? Theme.pressed : transparent;
+                    accessible-role: button;
+                    accessible-label: @tr("More");
+                    accessible-expandable: true;
+                    accessible-expanded: root.browser-menu-open;
+                    accessible-action-default => { root.browser-menu-open = !root.browser-menu-open; }
+                    tapped => { root.browser-menu-open = !root.browser-menu-open; }
+                    Glyph { source: Icons.more; }
+                }
+            }
+        }
+    }
+
+    // --------------------------------------------------------- Page 1: Tabs Switcher
+    if root.page == 1: Page {
+        app-title: @tr("browser"); title: @tr("tabs"); bar: true;
+        ListView {
+            for t[i] in root.tabs: Rectangle {
+                width: parent.width;
+                height: Theme.row + Theme.gap;
+                Rectangle {
+                    x: Theme.margin; y: 4px;
+                    width: parent.width - 2 * Theme.margin;
+                    height: Theme.row;
+                    background: Theme.chrome;
+                    border-width: t.active ? Theme.border : Theme.edge;
+                    border-color: t.active ? Theme.fill : Theme.foreground;
+
+                    Touchable {
+                        x: 0; y: 0; width: parent.width - Theme.control; height: parent.height;
+                        background: self.pressed ? Theme.pressed : transparent;
+                        accessible-role: button;
+                        accessible-label: t.title;
+                        accessible-description: t.host;
+                        accessible-action-default => { root.switch-tab(t.id); }
+                        tapped => { root.switch-tab(t.id); }
+                        VerticalLayout {
+                            padding-left: Theme.margin; padding-right: Theme.gap; padding-top: 8px; padding-bottom: 8px; spacing: 2px; alignment: center;
+                            HorizontalLayout {
+                                spacing: Theme.gap; alignment: start;
+                                Text { text: t.title; color: Theme.foreground; font-size: Theme.text-heading; font-weight: t.active ? Theme.weight-strong : Theme.weight-light; overflow: elide; horizontal-stretch: 1; }
+                                if t.private-mode: Text { text: @tr("Private"); color: Theme.accent-text; font-size: Theme.text-caption; font-weight: Theme.weight-strong; vertical-alignment: center; }
+                            }
+                            Text { text: t.host; color: Theme.subtle; font-size: Theme.text-secondary; overflow: elide; }
+                        }
+                    }
+                    IconButton {
+                        x: parent.width - Theme.control; y: (parent.height - self.height) / 2;
+                        glyph: Icons.close; label: @tr("Close tab");
+                        tapped => { root.close-tab(t.id); }
+                    }
+                }
+            }
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton { glyph: Icons.add; text: @tr("new tab"); tapped => { root.new-tab(false); } }
+        AppBarButton { glyph: Icons.eye; text: @tr("private"); tapped => { root.new-tab(true); } }
+    }
+
+    // --------------------------------------------------------- Page 2: Hub (Favourites · Reading list · History)
+    if root.page == 2: Page {
+        app-title: @tr("browser"); bar: true;
+        hub := Pivot {
+            headers: [@tr("favourites"), @tr("reading list"), @tr("history")];
+            current <=> root.hub-tab;
+
+            PivotPage {
+                index: 0; position: hub.position;
+                ListView {
+                    for b[i] in root.bookmarks: ListRow {
+                        index: i; title: b.title; subtitle: b.url;
+                        action: Icons.bin; action-label: @tr("Remove");
+                        tapped => { root.page = 0; root.navigate(b.url); }
+                        acted => { root.remove-bookmark(b.url); }
+                    }
+                }
+                if root.bookmarks.length == 0: Empty {
+                    text: @tr("No favourites yet");
+                    hint: @tr("Open a page and choose Add to favourites from the menu.");
+                }
+            }
+
+            PivotPage {
+                index: 1; position: hub.position;
+                ListView {
+                    for r[i] in root.reading-list: ListRow {
+                        index: i; title: r.title; subtitle: r.url;
+                        action: Icons.bin; action-label: @tr("Remove");
+                        tapped => { root.page = 0; root.navigate(r.url); }
+                        acted => { root.remove-reading(r.url); }
+                    }
+                }
+                if root.reading-list.length == 0: Empty {
+                    text: @tr("Reading list is empty");
+                    hint: @tr("Save pages to read later from the menu.");
+                }
+            }
+
+            PivotPage {
+                index: 2; position: hub.position;
+                ListView {
+                    for h[i] in root.history: ListRow {
+                        index: i; title: h.title; subtitle: h.url; detail: h.detail;
+                        tapped => { root.page = 0; root.navigate(h.url); }
+                    }
+                }
+                if root.history.length == 0: Empty {
+                    text: @tr("No history yet");
+                    hint: @tr("Pages you visit in regular tabs appear here.");
+                }
+            }
+        }
+    }
+    if root.page == 2: AppBar {
+        AppBarButton {
+            glyph: Icons.bin; text: @tr("clear history");
+            tapped => { App.ask(@tr("Clear browsing data?"), @tr("History and cached pages will be removed."), @tr("clear"), true); }
+        }
+    }
+}
