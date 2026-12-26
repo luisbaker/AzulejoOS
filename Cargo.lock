@@ -483,19 +483,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "azulejo-photos"
-version = "0.2.0"
-dependencies = [
- "azulejo",
- "azulejo-build",
- "chrono",
- "image",
- "serde_json",
- "slint",
- "tempfile",
-]
-
-[[package]]
 name = "azulejo-messages"
 version = "0.2.0"
 dependencies = [
@@ -522,6 +509,29 @@ dependencies = [
  "azulejo",
  "azulejo-build",
  "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-phone"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-photos"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "chrono",
+ "image",
  "serde_json",
  "slint",
  "tempfile",
@@ -568,13 +578,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "azulejo-phone"
+name = "azulejo-system"
 version = "0.2.0"
 dependencies = [
- "azulejo",
- "azulejo-build",
- "slint",
- "tempfile",
+ "rustix 1.1.7",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
