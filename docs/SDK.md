@@ -6,6 +6,7 @@ An app is a small Rust program with a [Slint](https://slint.dev) interface, an `
 azulejo new my-app org.example.myapp "My app"
 azulejo run my-app            # on a PC, with a pretend modem; --sim does that on the phone
 azulejo check my-app
+azulejo key                   # once: what your packages are signed with
 azulejo package my-app        # org.example.myapp-0.1.0-aarch64.azl, when built on the phone
 azulejo install org.example.myapp-0.1.0-aarch64.azl
 azulejo list
@@ -17,13 +18,13 @@ You need [Rust](https://rustup.rs). From a checkout, use `cargo run -p azulejo-c
 A package has a built program, so it is for one kind of processor. To make the phone's on a PC, add `--target aarch64-unknown-linux-gnu`; Rust needs that target and a linker for it.
 
 > [!CAUTION]
-> Apps aren't sandboxed. One runs with all of your access, including your messages and calls. Install only what you trust.
+> Installed apps run in a [sandbox](SECURITY.md#2-app-sandbox-and-permissions), which hasn't been tried on a phone or looked at by others yet. Install only what you trust.
 
 ## The files
 
 | File | What it is |
 | --- | --- |
-| `azulejo.json` | `id`, `name`, `names` (the name in other languages), `version`, `exec` (the program's name) and `icon` |
+| `azulejo.json` | `id`, `name`, `names` (the name in other languages), `version`, `exec` (the program's name), `icon` and [`permissions`](#permissions) |
 | `ui/main.slint` | What is on the screen |
 | `src/main.rs` | What the app does |
 | `lang/*.po` | Translations for each supported language (`zh`, `hi`, `es`, `fr`, `ar`, `bn`, `pt`, `ru`, `id`) |
@@ -127,18 +128,39 @@ Motion is part of the components: what is tapped gives way, pages slide and turn
 
 `Phone` refuses emergency numbers, with a message, because the base can't place those calls. Don't remove that check until calls to them are proven to work.
 
-## System services
+## Permissions
 
-Call `azulejo::system::capabilities()` on a worker thread to discover the
-[system broker](SERVICES.md) and its services. A successful reply gives the
-protocol version and a list of service names. The list can be empty. A listed
-service still needs permission. Handle connection errors separately so the
-app can start while the broker is offline.
+An installed app runs in a sandbox. It has its own data, a window, the graphics chip, and nothing else until `azulejo.json` declares it: `"permissions": ["internet", "contacts"]`. `azulejo check` says what each one means, and refuses any that isn't here.
 
-The client uses a fresh Unix socket for each call and two-second read and
-write timeouts. For isolated tests set `AZULEJO_SYSTEM_DIR` to a directory
-containing the test broker's `socket`. On other platforms the function returns
-`io::ErrorKind::Unsupported`.
+| Permission | What the app gets | Owner is asked |
+| --- | --- | --- |
+| `internet` | The network, the local one too | no |
+| `notifications` | `broker::notify` | no |
+| `contacts` | `broker::contacts`: names and numbers | at the first use |
+| `calendar` | `broker::calendar`: the events | at the first use |
+| `photos` | The folder Pictures, to read | before it starts |
+| `files` | Documents, Downloads, Music, Pictures and Videos, to read and write | before it starts |
+| `camera` | The cameras' devices | before it starts |
+| `microphone` | The recording devices | before it starts |
+| `calls`, `texts`, `position`, `alarms` | Nothing yet: refused | |
+| `background` | Nothing yet: an app goes on until it is closed | |
+
+The owner can take back each of them at any time, so an app must work without. Then a call gives an error, and an app that was built with the internet, files, pictures, camera or microphone is closed.
+
+```rust
+use azulejo::{broker, permissions::Permission};
+std::thread::spawn(|| {                          // it waits for the owner
+    if broker::ask(Permission::Contacts).unwrap_or(false) {
+        for c in broker::contacts().unwrap_or_default() { println!("{}", c.name) }
+    }
+});
+```
+
+`Storage`, `Tile::update`, Start and Search work in the sandbox as outside. `Phone`, `open_app` and pictures on a tile don't yet. `azulejo run FOLDER` runs your own code as you, **without** the sandbox: install the package to try it closed in. `azulejo permissions ID [PERMISSION on|off]` shows and changes what an installed app may do.
+
+## Signed packages
+
+`azulejo key` makes your key, once. `azulejo package` signs with it, and `azulejo install` refuses a package that isn't signed, was changed, or has another key than the version installed before. Keep a copy of the key somewhere safe: without it you can't update your apps, and whoever has it can. `AZULEJO_KEY` names another file. Never put it in the project.
 
 ## Tests
 
@@ -152,7 +174,7 @@ cargo test -p azulejo-cli -- --ignored          # builds and packages a new app;
 
 ## Not there yet
 
-Background tasks, permissions, push notifications, signed packages and a store.
+Background tasks, push notifications, a file picker and a store.
 
 ## Built-in app identifiers
 

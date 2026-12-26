@@ -56,37 +56,36 @@ Defined in `crates/power/`; full behaviour in [POWER.md](POWER.md).
 - **CLI control:** `azulejo-shell home`, `azulejo-shell lock`, `azulejo-shell search` notify the running shell process.
 - **Settings file:** `~/.config/azulejo/start.json` (shared JSON config for accent, scale, language, lock picture, pinned tiles, `screenOff` timeout in seconds).
 
-## 4. Central system broker (`azulejo-system`)
+## 4. Permission service (`azulejo-system`)
 
-The Linux prototype in `crates/system` only answers discovery requests.
-It runs manually as an ordinary user and is not started by the system image.
-Use a fresh private directory for each test run:
+Defined in `crates/system`. It runs as the owner, started by `azulejo-desktop` inside the session, and stands between installed apps and the rest ([SECURITY.md](SECURITY.md)). It refuses to run as root, and there is one at a time.
 
-```sh
-export AZULEJO_SYSTEM_DIR="$(mktemp -d)"
-cargo run -p azulejo-system
-```
+- **Folder:** `$XDG_RUNTIME_DIR/azulejo-system` (mode 0700), or `AZULEJO_SYSTEM_DIR`.
+- **`owner`:** for the owner's own programs. No app sees it.
+- **`run/N/socket`:** one for each run of an app, seen inside its sandbox as `/run/azulejo-system/socket`. Which app asks is known by the socket, never by what it sends.
+- **Framing:** one JSON line, one reply, and the connection closes; up to 1 MiB, three seconds to send it. Unknown or repeated fields are refused.
+- A new service ends the apps the old one had started, as nothing could be taken back from them.
 
-Connect to `$AZULEJO_SYSTEM_DIR/socket` (default `/run/azulejo-system/socket`).
-The directory must exist, belong to the service user and exclude group and
-other writes. The broker refuses to replace an existing socket.
-It uses mode 0600 and checks the peer UID with `SO_PEERCRED`.
+What an app can ask:
 
-Send one UTF-8 JSON line per connection, up to 1 MiB including the newline.
-The read deadline and write timeout are each three seconds. The only allowed
-request is `{"action":"capabilities"}`, optionally with `"v":1`.
-The reply is `{"ok":true,"result":{"version":1,"services":[]}}`.
-The empty list means no services are available through this broker yet.
-Other actions, versions and extra fields return an error such as
-`{"ok":false,"error":"Unsupported action"}`. The server closes the connection
-after one reply and drops stalled connections.
+| Action | Needs | Reply |
+| --- | --- | --- |
+| `capabilities` | | `{"version": 1, "services": [...]}`: the permissions it has or may ask for here |
+| `ask` (`permission`) | declared | `{"allowed": bool}`, after asking the owner if needed |
+| `tile` (`count`, `title`, `body`) | | Its own live tile. No text and no count: clears it |
+| `home`, `search` | | Start, or its search |
+| `contacts` | `contacts` | `[{"name", "number"}]` |
+| `calendar` | `calendar` | The calendar's events |
+| `notify` (`title`, `body`) | `notifications` | Posted to `azulejo-notifyd` with the app's real id |
 
-### Planned access control
+What the owner's programs can ask on `owner`:
 
-Once app sandboxing is introduced ([SECURITY.md](SECURITY.md)), apps will no longer read `/run/azulejo-modem/` or user data folders directly. Instead, `azulejo-system` will sit between apps and every hardware/data daemon:
+| Action | Who | Purpose |
+| --- | --- | --- |
+| `start` (`app`) | `azulejo-sandbox` | Asks the owner what must be known first, makes the app's socket and says what its sandbox has. The process that asks is the one that is ended later |
+| `questions` | Start | Stays open: `{"questions": [{"id", "app", "permission"}]}` now and at each change |
+| `answer` (`id`, `allow`) | Start | The owner's answer |
+| `set` (`app`, `permission`, `allow`) | Settings, `azulejo permissions` | Changes an answer. Replies once an app that must end has ended |
+| `stop` (`app`) | `azulejo install`, `azulejo remove` | Ends it |
 
-- Identifies the calling app by peer credentials (`SO_PEERCRED` / UID / unit).
-- Enforces permissions declared in `azulejo.json` and granted by the owner.
-- Brokers access to telephony, contacts, calendar, photos, file picker, audio focus, notifications, alarms, and background jobs.
-
-Keep all app-side communication inside `crates/azulejo` so migrating from direct daemon sockets to `azulejo-system` requires changing only the SDK, not every app.
+To add a service for apps, add its action to `crates/system/src/broker.rs`, call `needs` with its permission first, and take the app's id from there.

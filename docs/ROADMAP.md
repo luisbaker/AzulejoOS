@@ -66,7 +66,7 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Taking a picture of the screen | to do | |
 | eSIM management | to do | [ESIM.md](ESIM.md) |
 | Updates on the phone | written | The checks and going back; downloading and installing are missing |
-| App store, permissions for each app | to do | Signed packages first |
+| App store | to do | Permissions and signed packages are written |
 
 ## Stage 3: what made Windows Phone special
 
@@ -112,8 +112,8 @@ What nobody sees, and most of what separates an operating system from a set of a
 
 | Service | State | What it must do |
 | --- | --- | --- |
-| **One system service**, in Rust | to do | The only door between apps and the phone; knows which app is asking, and refuses what it may not have |
-| **Permissions** | to do | Asks the owner the first time, remembers, shows what each app used and when, and takes it back in Settings |
+| **One system service**, in Rust | written | For installed apps: knows which app is asking, and refuses what it may not have. Contacts, calendar, notifications and tiles; calls, texts, position and alarms are missing. Built-in apps still go around it |
+| **Permissions** | written | For installed apps: asks the first time, remembers, and takes it back in Settings. What each app used and when is missing |
 | **App life** | to do | Starting, pausing in the background, saving what was open, closing when memory runs out |
 | Work in the background | to do | Set times, "when there is Wi-Fi", "when charging", with a limit for each app |
 | Alarms and wake-ups | written | Wake a sleeping phone at the right second; not proven |
@@ -142,11 +142,11 @@ What nobody sees, and most of what separates an operating system from a set of a
 | Components, theme, live tiles, languages | written | Lists that load as you scroll, forms, dates, charts, video and maps are missing |
 | Calls and texts | written | Still speaks to the old service; must go through ours, with permission |
 | **An interface for each service above** | to do | Contacts, calendar, photos, files, camera, position, sensors, sound, alarms, background work, sharing, accounts |
-| **A sandbox for each app** | to do | Its own user, its own folder, only what it was allowed. Today an app can do everything you can |
-| What an app asks for, written in `azulejo.json` | to do | Checked by `azulejo check`, shown before installing |
+| **A sandbox for each app** | written | For installed apps, tried in the image on a computer: [SECURITY.md](SECURITY.md). Built-in apps still can do everything you can |
+| What an app asks for, written in `azulejo.json` | written | Checked by `azulejo check`, shown by `azulejo install` |
 | Versions of the SDK | to do | What is promised to stay the same, and how something old is retired |
-| **Signed packages** | to do | A key for each developer; an update must have the same one |
-| `azulejo` command | written | `new`, `run`, `check`, `package`, `install`; running on a phone by cable and live preview are missing |
+| **Signed packages** | written | A key for each developer; an update must have the same one. Replacing a lost key is missing |
+| `azulejo` command | written | `new`, `run`, `check`, `key`, `package`, `install`; running on a phone by cable and live preview are missing |
 | Simulator of the whole phone | to do | Start screen, calls, texts, no network, low battery, permissions |
 | Finding faults | to do | Logs of one app, speed, memory, battery used, crash reports |
 | Tests for apps | written | Pictures compared; pretend services are missing |
@@ -205,8 +205,8 @@ Not code, but nobody can sell or recommend a phone without it.
 
 ## Order for all of this
 
-1. The system service with permissions, and Phone and Messages going through it.
-2. A sandbox for each app, and signed packages.
+1. The built-in apps through the permission service too, Phone and Messages first.
+2. The sandbox tried on the phone, and for the built-in apps, the browser first.
 3. Alarms, app life and sound, which the clock, calls and music need.
 4. Contacts, calendar, photos and files, each with its store and its SDK interface.
 5. Encrypted storage and updates over the air, **before the first release for daily use**.

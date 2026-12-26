@@ -35,11 +35,12 @@ How AzulejoOS boots, what runs on the phone, who owns each piece, and where file
 | --- | --- | --- |
 | `azulejo-modemd` | `root` | Owns `/dev/umts_ipc*`, `rmnet*` interfaces, `/run/azulejo-modem/` |
 | `azulejo-splash` (KMS) | `root` | Direct DRM/KMS access during boot |
-| `azulejo-shell`, `azulejo-power`, apps | Owner user (`uid >= 1000`) | Groups: `wheel`, `audio`, `video`, `input` |
+| Installed apps | Owner user, in namespaces of their own | `azulejo-sandbox` starts them; no capabilities, one socket to `azulejo-system` |
+| `azulejo-shell`, `azulejo-power`, `azulejo-system`, built-in apps | Owner user (`uid >= 1000`) | Groups: `wheel`, `audio`, `video`, `input` |
 | Polkit (`/usr/share/polkit-1/rules.d/50-azulejo.rules`) | `polkitd` | Allows local active `wheel` user to set timezone, NTP, and power actions without a password |
 | Udev rules | `systemd-udevd` | Grants `video` write access to backlight (`bl_power`), `input` write access to touchscreen `inhibited`, disables touchscreen wake |
 
-Today all apps run under the owner's user account without a sandbox. Moving hardware access behind one system broker and isolating every app into its own sandbox is tracked in [SECURITY.md](SECURITY.md) and [ROADMAP.md](ROADMAP.md).
+Apps the owner installs run under the same account but in a sandbox, and reach the rest only through `azulejo-system`. The built-in apps have no sandbox yet: [SECURITY.md](SECURITY.md).
 
 ## Key paths on the phone
 
