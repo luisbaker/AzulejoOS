@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Calculator"
+msgstr "Калькулятор"
+
+msgid "calculator"
+msgstr "калькулятор"
+
+msgid "history"
+msgstr "история"
+
+msgid "No calculations yet"
+msgstr "Вычислений пока нет"
+
+msgid "Results appear here when you press ="
+msgstr "Результаты появятся здесь после нажатия кнопки ="
+
+msgid "clear"
+msgstr "очистить"
+
+msgid "backspace"
+msgstr "удалить предыдущий символ"
+
+msgid "Cannot divide by zero"
+msgstr "Деление на ноль невозможно"
+
+msgid "Result is out of range"
+msgstr "Результат вне допустимого диапазона"
+
+msgid "History cleared"
+msgstr "История очищена"
+
+msgid "undo"
+msgstr "отменить"
+
+msgid "History couldn't be saved"
+msgstr "Не удалось сохранить историю"
+
+msgid "Display"
+msgstr "Дисплей"
+
+msgid "Expression"
+msgstr "Выражение"

@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Calculator"
+msgstr "कैलकुलेटर"
+
+msgid "calculator"
+msgstr "कैलकुलेटर"
+
+msgid "history"
+msgstr "गणना का इतिहास"
+
+msgid "No calculations yet"
+msgstr "अभी तक कोई गणना नहीं हुई"
+
+msgid "Results appear here when you press ="
+msgstr "= दबाने पर नतीजे यहाँ दिखेंगे"
+
+msgid "clear"
+msgstr "मिटाएँ"
+
+msgid "backspace"
+msgstr "पिछला वर्ण मिटाएँ"
+
+msgid "Cannot divide by zero"
+msgstr "शून्य से भाग नहीं दे सकते"
+
+msgid "Result is out of range"
+msgstr "नतीजा सीमा से बाहर है"
+
+msgid "History cleared"
+msgstr "गणना का इतिहास मिटा दिया गया"
+
+msgid "undo"
+msgstr "पहले जैसा करें"
+
+msgid "History couldn't be saved"
+msgstr "गणना का इतिहास सहेजा नहीं जा सका"
+
+msgid "Display"
+msgstr "डिस्प्ले"
+
+msgid "Expression"
+msgstr "गणितीय व्यंजक"

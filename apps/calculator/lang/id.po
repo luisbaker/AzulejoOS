@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Calculator"
+msgstr "Kalkulator"
+
+msgid "calculator"
+msgstr "kalkulator"
+
+msgid "history"
+msgstr "riwayat"
+
+msgid "No calculations yet"
+msgstr "Belum ada perhitungan"
+
+msgid "Results appear here when you press ="
+msgstr "Hasil muncul di sini saat Anda menekan ="
+
+msgid "clear"
+msgstr "hapus"
+
+msgid "backspace"
+msgstr "hapus karakter sebelumnya"
+
+msgid "Cannot divide by zero"
+msgstr "Tidak dapat membagi dengan nol"
+
+msgid "Result is out of range"
+msgstr "Hasil di luar rentang"
+
+msgid "History cleared"
+msgstr "Riwayat dihapus"
+
+msgid "undo"
+msgstr "urungkan"
+
+msgid "History couldn't be saved"
+msgstr "Riwayat tidak dapat disimpan"
+
+msgid "Display"
+msgstr "Tampilan"
+
+msgid "Expression"
+msgstr "Ekspresi"
