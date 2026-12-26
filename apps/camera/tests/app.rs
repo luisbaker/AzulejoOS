@@ -178,6 +178,7 @@ fn permission_denied_keeps_camera_closed(d: &Driver) {
     assert!(mock.lock().unwrap().captures.is_empty());
     assert!(!capture_dir.exists());
 
+    ui.hide().unwrap();
     drop(ui);
     assert!(mock.lock().unwrap().released);
 }
@@ -208,6 +209,7 @@ fn no_camera_reports_honestly(d: &Driver) {
     assert_eq!(ui.get_capture_count(), 0);
     assert!(fs::read_dir(&capture_dir).is_err());
 
+    ui.hide().unwrap();
     drop(ui);
     assert!(mock.lock().unwrap().released);
 }
