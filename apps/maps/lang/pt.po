@@ -1,0 +1,164 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Maps"
+msgstr "Mapas"
+
+msgid "maps"
+msgstr "mapas"
+
+msgid "map"
+msgstr "mapa"
+
+msgid "directions"
+msgstr "direções"
+
+msgid "saved"
+msgstr "guardados"
+
+msgid "offline"
+msgstr "offline"
+
+msgid "zoom in"
+msgstr "ampliar"
+
+msgid "zoom out"
+msgstr "reduzir"
+
+msgid "my location"
+msgstr "a minha localização"
+
+msgid "save place"
+msgstr "guardar local"
+
+msgid "No places found"
+msgstr "Nenhum local encontrado"
+
+msgid "search places"
+msgstr "procurar locais"
+
+msgid "From"
+msgstr "De"
+
+msgid "origin city or place"
+msgstr "cidade ou local de origem"
+
+msgid "To"
+msgstr "Para"
+
+msgid "destination city or place"
+msgstr "cidade ou local de destino"
+
+msgid "walk"
+msgstr "a pé"
+
+msgid "drive"
+msgstr "carro"
+
+msgid "cycle"
+msgstr "bicicleta"
+
+msgid "get directions"
+msgstr "obter direções"
+
+msgid "No route yet"
+msgstr "Ainda não há rota"
+
+msgid "Enter an origin and destination to plan a route."
+msgstr "Escreve uma origem e um destino para planear uma rota."
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "No saved places yet"
+msgstr "Ainda não há locais guardados"
+
+msgid "Select a place on the map and tap save place."
+msgstr "Seleciona um local no mapa e toca em guardar local."
+
+msgid "Allow location access"
+msgstr "Permitir acesso à localização"
+
+msgid "Location stays off unless you enable it. OpenStreetMap tiles are cached locally on this device."
+msgstr "A localização permanece desligada salvo autorização. Os mosaicos do OpenStreetMap ficam em cache local neste dispositivo."
+
+msgid "Current map area"
+msgstr "Área atual do mapa"
+
+msgid "save current area"
+msgstr "guardar área atual"
+
+msgid "No offline areas yet"
+msgstr "Ainda não há áreas offline"
+
+msgid "Save the current map area to browse tiles offline."
+msgstr "Guarda a área atual do mapa para consultar mosaicos offline."
+
+msgid "clear cache"
+msgstr "limpar cache"
+
+msgid "offline estimate"
+msgstr "estimativa offline"
+
+msgid "OpenStreetMap route"
+msgstr "rota OpenStreetMap"
+
+msgid "Zoom {}–{} · {} tiles (~{})"
+msgstr "Zoom {}–{} · {} mosaicos (~{})"
+
+msgid "Zoom {}–{} · {} tiles"
+msgstr "Zoom {}–{} · {} mosaicos"
+
+msgid "Allow location access?"
+msgstr "Permitir acesso à localização?"
+
+msgid "Maps never checks your location without permission."
+msgstr "Os Mapas nunca verificam a tua localização sem permissão."
+
+msgid "allow"
+msgstr "permitir"
+
+msgid "Location is allowed, but GNSS hardware is not active yet."
+msgstr "A localização está permitida, mas o hardware GNSS ainda não está ativo."
+
+msgid "Location access turned off"
+msgstr "Acesso à localização desligado"
+
+msgid "Place removed"
+msgstr "Local removido"
+
+msgid "undo"
+msgstr "anular"
+
+msgid "Place saved"
+msgstr "Local guardado"
+
+msgid "The place couldn't be saved"
+msgstr "Não foi possível guardar o local"
+
+msgid "Enter both origin and destination"
+msgstr "Escreve a origem e o destino"
+
+msgid "Couldn't find one of those places"
+msgstr "Não foi possível encontrar um desses locais"
+
+msgid "Offline area saved"
+msgstr "Área offline guardada"
+
+msgid "Couldn't save the offline area"
+msgstr "Não foi possível guardar a área offline"
+
+msgid "Clear offline map cache?"
+msgstr "Limpar a cache de mapas offline?"
+
+msgid "Saved offline areas and cached tiles will be removed."
+msgstr "As áreas offline guardadas e os mosaicos em cache serão removidos."
+
+msgid "clear"
+msgstr "limpar"
+
+msgid "Offline cache cleared"
+msgstr "Cache offline limpa"
