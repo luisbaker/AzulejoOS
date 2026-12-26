@@ -1,0 +1,161 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Camera"
+msgstr "Câmara"
+
+msgid "Camera permission denied"
+msgstr "Permissão da câmara recusada"
+
+msgid "Allow camera access in Settings to take photos and videos."
+msgstr "Permita o acesso à câmara nas Definições para tirar fotos e gravar vídeos."
+
+msgid "Camera not available"
+msgstr "Câmara indisponível"
+
+msgid "This device's camera hardware is not ready yet."
+msgstr "O hardware da câmara deste dispositivo ainda não está pronto."
+
+msgid "Flash"
+msgstr "Flash"
+
+msgid "Flash: Auto"
+msgstr "Flash: Auto"
+
+msgid "Flash: On"
+msgstr "Flash: Ligado"
+
+msgid "Flash: Off"
+msgstr "Flash: Desligado"
+
+msgid "Timer"
+msgstr "Temporizador"
+
+msgid "Timer: Off"
+msgstr "Temporizador: Desligado"
+
+msgid "Grid"
+msgstr "Grelha"
+
+msgid "Grid: Off"
+msgstr "Grelha: Desligada"
+
+msgid "Golden"
+msgstr "Áurea"
+
+msgid "Aspect ratio"
+msgstr "Proporção"
+
+msgid "Switch camera"
+msgstr "Mudar câmara"
+
+msgid "Rear"
+msgstr "Traseira"
+
+msgid "Front"
+msgstr "Frontal"
+
+msgid "Wide"
+msgstr "Grande angular"
+
+msgid "Tele"
+msgstr "Teleobjetiva"
+
+msgid "Pro"
+msgstr "Pro"
+
+msgid "Pro controls"
+msgstr "Controlos Pro"
+
+msgid "Close dial"
+msgstr "Fechar seletor"
+
+msgid "Reset to Auto"
+msgstr "Repor Automático"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "White balance"
+msgstr "Equilíbrio de brancos"
+
+msgid "Daylight"
+msgstr "Luz do dia"
+
+msgid "Cloudy"
+msgstr "Nublado"
+
+msgid "Tungsten"
+msgstr "Tungsténio"
+
+msgid "Fluorescent"
+msgstr "Fluorescente"
+
+msgid "Sun"
+msgstr "Sol"
+
+msgid "Cloud"
+msgstr "Nuvem"
+
+msgid "Lamp"
+msgstr "Lâmpada"
+
+msgid "Fluor"
+msgstr "Fluor."
+
+msgid "Manual focus"
+msgstr "Foco manual"
+
+msgid "Macro"
+msgstr "Macro"
+
+msgid "Infinity"
+msgstr "Infinito"
+
+msgid "Shutter speed"
+msgstr "Velocidade do obturador"
+
+msgid "Exposure"
+msgstr "Exposição"
+
+msgid "Open Photos"
+msgstr "Abrir Fotos"
+
+msgid "Take photo"
+msgstr "Tirar foto"
+
+msgid "Start recording"
+msgstr "Iniciar gravação"
+
+msgid "Stop recording"
+msgstr "Parar gravação"
+
+msgid "Switch to Video"
+msgstr "Mudar para Vídeo"
+
+msgid "Switch to Photo"
+msgstr "Mudar para Foto"
+
+msgid "Photo"
+msgstr "Foto"
+
+msgid "Video"
+msgstr "Vídeo"
+
+msgid "Camera is busy"
+msgstr "A câmara está ocupada"
+
+msgid "The camera couldn't capture that"
+msgstr "A câmara não conseguiu captar isso"
+
+msgid "Photo saved"
+msgstr "Foto guardada"
+
+msgid "Video saved"
+msgstr "Vídeo guardado"
+
+msgid "Photos app is not installed"
+msgstr "A aplicação Fotos não está instalada"
