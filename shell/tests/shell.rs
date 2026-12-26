@@ -1015,7 +1015,9 @@ fn ease(p: &Phone) {
         p.shot(&format!("{name}-82-wifi"));
         p.tap("Start");
         p.shot(&format!("{name}-83-start"));
-        p.tap("All apps");
+        // Large tiles can push the All apps button below the viewport.
+        p.swipe((400., 700.), (100., 700.));
+        p.until("the app list opens", || ui.get_page() == 1);
         p.wait(300);
         p.shot(&format!("{name}-84-apps"));
         p.tap("Start");

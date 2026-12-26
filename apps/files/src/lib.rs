@@ -287,7 +287,10 @@ impl Files {
             if old() { return }
             *last = found;
             drop(last);
-            let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_results());
+            // A newer search may finish before this callback runs.
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                if searches.load(Ordering::Relaxed) == mine { ui.invoke_results() }
+            });
         });
     }
 }
