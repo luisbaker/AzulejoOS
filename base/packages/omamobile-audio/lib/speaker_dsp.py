@@ -626,7 +626,7 @@ def first_stream_problems(v, settings, hb0, low, high):
     "C9 with real music"). The watch rules (DSP running, calibration
     applied, levels, the backstop) are checked in the same round as always."""
     problems = []
-    for amp in AMPS:
+    for amp in playing():
         g = lambda k: v.get((amp, k))
         if settings.get((amp, 'CSPL_ENABLE')) != 1:
             problems.append(f'{amp}: CSPL_ENABLE {settings.get((amp, "CSPL_ENABLE"))}, not 1 (protection algorithm off)')
@@ -645,6 +645,34 @@ def first_stream_problems(v, settings, hb0, low, high):
             problems.append(f'{amp}: coil temperature {t if t is None else round(t, 1)} C outside {low:g}-{high:g} C '
                             '(calibration or sense wrong?)')
     return problems
+
+
+def left_out():
+    """The amplifier that never wakes on this phone (broken in a fall, as a
+    rule), if any: it stays muted and the other one plays everything."""
+    try:
+        with open(os.path.join(os.environ.get('OMAMOBILE_STATE', '/var/lib/omamobile'), 'speaker-left-out')) as f:
+            amp = f.read().strip()
+    except OSError:
+        return None
+    return amp if amp in AMPS else None
+
+
+def playing():
+    out = left_out()
+    return [a for a in AMPS if a != out]
+
+
+def never_woke(v, devs):
+    """The one amplifier that didn't come out of its sleep for this stream:
+    its DSP stands still and the kernel waited for it in vain."""
+    if os.environ.get('OMAMOBILE_CTL_BACKEND', '').startswith('json:') or left_out():
+        return None
+    still = [a for a in AMPS if v.get((a, 'CAL_SET_STATUS')) == 0 and (v.get((a, 'HALO_HEARTBEAT')) or 0) < 16]
+    if len(still) != 1 or not devs.get(still[0]):
+        return None
+    said = subprocess.run(['dmesg'], capture_output=True, text=True, check=False).stdout
+    return still[0] if f'{os.path.basename(devs[still[0]])}: Enable(1) failed' in said else None
 
 
 def refuse_c9(reason, boot_only=False):
@@ -668,6 +696,7 @@ def check(v, digital_ceil, analog_ceil, temp_max, strict=True, mode='speaker'):
     if mode not in MODES:
         return [f'unknown speaker mode {mode!r}']
     ear_d, ear_a = earpiece_ceilings(digital_ceil, analog_ceil)
+    out = left_out()
     for amp in AMPS:
         g = lambda k: v.get((amp, k))
         src = g('PCM Source')
@@ -685,6 +714,10 @@ def check(v, digital_ceil, analog_ceil, temp_max, strict=True, mode='speaker'):
             problems.append(f'{amp}: Analog PCM Volume {a} above {ac}')
         if mode == 'earpiece' and amp == 'Bottom' and d != 0:
             problems.append(f'{amp}: Digital PCM Volume {d} in earpiece mode, not muted')
+        if amp == out:
+            if d != 0:
+                problems.append(f'{amp}: Digital PCM Volume {d}, not muted (left out)')
+            continue
         if not strict or mode == 'earpiece':
             continue
         if g('HALO_STATE') != HALO_RUN:
@@ -1417,7 +1450,7 @@ def watch_loop(args, amps, devs, kmsg, pcm, digital_ceil, analog_ceil, temp_max,
             strict = now - since >= args.grace
             if strict and media_delta and not applied and mode == 'speaker':
                 applied = True
-                for amp in AMPS:
+                for amp in playing():
                     err = apply_delta(amps, amp)
                     if err:
                         problems_delta.append(err)
@@ -1452,7 +1485,7 @@ def watch_loop(args, amps, devs, kmsg, pcm, digital_ceil, analog_ceil, temp_max,
                         return 1
                     else:
                         first_done = True
-                        temps = ', '.join(f'{a} {q(v.get((a, "CSPL_TEMPERATURE")), 14):.1f} C' for a in AMPS)
+                        temps = ', '.join(f'{a} {q(v.get((a, "CSPL_TEMPERATURE")), 14):.1f} C' for a in playing())
                         msg = (f'passed {time.strftime("%Y-%m-%dT%H:%M:%S%z")}: CSPL_ENABLE 1, the model on the '
                                f'calibration from persist, heartbeat moving, coils {temps}')
                         log(f'watchdog: stage c9 from the verified firmware list: first-stream check {msg}')
@@ -1463,7 +1496,7 @@ def watch_loop(args, amps, devs, kmsg, pcm, digital_ceil, analog_ceil, temp_max,
                             pass
             # In earpiece mode neither DSP is in an audible path: no coil or
             # heartbeat rule (the levels, the bypass and the mute are checked)
-            for amp in AMPS if mode == 'speaker' else ():
+            for amp in playing() if mode == 'speaker' else ():
                 t = q(v.get((amp, 'CSPL_TEMPERATURE')), 14)
                 if t is not None and temp_jump is not None:
                     tf = first_temp.setdefault(amp, t)
@@ -1481,7 +1514,7 @@ def watch_loop(args, amps, devs, kmsg, pcm, digital_ceil, analog_ceil, temp_max,
                     if t - t0 > temp_jump:
                         problems.append(f'{amp}: coil temperature jumped {t - t0:.1f} C '
                                         f'({t0:.1f} -> {t:.1f}) above its value {settle:g} s into the stream, above {temp_jump} C')
-            for amp in AMPS if mode == 'speaker' else ():
+            for amp in playing() if mode == 'speaker' else ():
                 hb = v.get((amp, 'HALO_HEARTBEAT'))
                 last = beat.get(amp)
                 if last is None or hb != last[0]:
@@ -1503,6 +1536,10 @@ def watch_loop(args, amps, devs, kmsg, pcm, digital_ceil, analog_ceil, temp_max,
         if problems:
             reason = 'watchdog: ' + '; '.join(problems)
             log(reason)
+            asleep = never_woke(v, devs)
+            if asleep and subprocess.run([os.environ.get('OMAMOBILE_SPK_SCRIPT', '/usr/bin/omamobile-speaker-protection'),
+                                          'leave-out', asleep], check=False).returncode == 0:
+                return 1
             mute(reason)
             return 1
         time.sleep(args.interval)

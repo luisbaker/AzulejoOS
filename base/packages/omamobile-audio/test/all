@@ -39,7 +39,7 @@ if command -v alsaucm >/dev/null && [[ -r /usr/share/alsa/ucm2/ucm.conf ]]; then
   out=$(ucm list "_devices/Voice Call")
   [[ $out == *"0: Earpiece"* && $out != *Speaker* && $out != *Mic* ]] || { echo "$out" >&2; fail "UCM: Voice Call has the Earpiece only"; }
   [[ $(ucm get "PlaybackPCM/Earpiece/Voice Call") == *"hw:0,5" ]] || fail "UCM: the Earpiece plays on the speaker's PCM"
-  [[ $(ucm list _devices/HiFi | grep -c ':') == 2 ]] || fail "UCM: HiFi still has exactly Speaker and Mic"
+  [[ $(ucm list _devices/HiFi | grep -cE '^ +[0-9]+: ') == 2 ]] || fail "UCM: HiFi still has exactly Speaker and Mic"
   pass "UCM profile parses: Voice Call with the Earpiece on EP6, HiFi unchanged"
   # tegu: its own long-name file in the same conf.d directory
   # The long-name file must be named exactly as alsa-ucm-conf looks it up, or

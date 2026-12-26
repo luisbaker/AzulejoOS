@@ -434,8 +434,32 @@ read_calibration() {
   log "factory calibration read from persist (read-only): both records valid"
 }
 
+left_out() { cat "$STATE/speaker-left-out" 2>/dev/null; }
+# leave_out Top|Bottom (the watchdog): this amplifier doesn't wake, so from
+# now on it stays muted and the other one plays both channels. Removing
+# $STATE/speaker-left-out tries it again.
+leave_out() {
+  local other=Bottom sound=/usr/share/pipewire/pipewire.conf.d/60-omamobile-speaker-loudness.conf d
+  [[ $1 == Top || $1 == Bottom ]] && [[ -z $(left_out) ]] || return 1
+  [[ $1 == Top ]] || other=Top
+  mute || return 1
+  { mkdir -p "$STATE" && echo "$1" > "$STATE/speaker-left-out" && sync; } || return 1
+  log "the $1 amplifier doesn't wake: it stays off and the $other one plays everything"
+  if [[ -f $sound ]]; then
+    mkdir -p /etc/pipewire/pipewire.conf.d
+    sed -E "/name = mtx_[tb] /s/\"Gain 1\" = [0-9.]+ \"Gain 2\" = [0-9.]+/\"Gain 1\" = 0.5 \"Gain 2\" = 0.5/" "$sound" > "/etc/pipewire/pipewire.conf.d/${sound##*/}"
+    for d in /run/user/[1-9]*; do
+      [[ -S $d/pipewire-0 ]] && systemctl --machine="$(id -un "${d##*/}")@.host" --user --no-block try-restart pipewire.service wireplumber.service
+    done
+  fi
+  set_status "muted: restarting without the $1 amplifier"
+  systemctl --no-block restart omamobile-speaker-protection.service
+}
+
 # per-amplifier levels: level Top|Bottom DIGITAL|ANALOG
 level() {
+  # one that never wakes on this phone stays muted (leave-out)
+  [[ $2 != DIGITAL || $1 != "$(left_out)" ]] || { echo 0; return; }
   local v="OMAMOBILE_SPK_${1^^}_$2" d
   [[ $2 == DIGITAL ]] && d=$DIGITAL || d=$ANALOG
   echo "${!v:-$d}"
@@ -457,7 +481,7 @@ check_limits() {
       [[ $m =~ ^[0-9]+$ ]] || { log "$p ${v,,} level '$m' is not a number"; return 1; }
     done
     m=$(level "$p" DIGITAL)
-    ((m >= 1 && m <= DIGITAL_CEIL)) || { log "$p digital level $m is outside 1..$DIGITAL_CEIL (stage $STAGE)"; return 1; }
+    [[ $p == "$(left_out)" ]] || ((m >= 1 && m <= DIGITAL_CEIL)) || { log "$p digital level $m is outside 1..$DIGITAL_CEIL (stage $STAGE)"; return 1; }
     m=$(level "$p" ANALOG)
     ((m <= $(analog_ceil "$p") && m <= kmax)) || { log "$p analog level $m is above $(analog_ceil "$p") (stage $STAGE) or the kernel's $kmax"; return 1; }
     m=$(ctl_max "$p Digital PCM Volume")
@@ -911,6 +935,7 @@ earpiece() {
   exec 9>"$RUN/speaker-mode.lock"
   flock -w 20 9 || ear_refuse "$want" "another earpiece change still runs"
   why=$(not_running)
+  [[ $want == off || $(left_out) != Top ]] || why="the top amplifier doesn't wake on this phone"
   [[ -z $why ]] || ear_refuse "$want" "$why"
   # every control helper reads amixer -c "$card": find it before any check
   find_card || ear_refuse "$want" "no AoC sound card"
@@ -1049,6 +1074,7 @@ case ${1:-} in
   refuse-c9)
     [[ ${2:-} == --reason ]] || { echo "Usage: omamobile-speaker-protection refuse-c9 --reason TEXT [--boot]   (the watchdog)" >&2; exit 2; }
     refuse_c9 "${3:-}" "$([[ ${4:-} == --boot ]] && echo boot)" ;;
+  leave-out) leave_out "${2:-}" ;;
   signal) shift; dsp signal "$@" ;;
   impedance) shift; find_card || { echo "no AoC sound card"; exit 1; }; dsp --card "$card" impedance "$@" ;;
   feedback) shift; find_card || { echo "no AoC sound card"; exit 1; }; dsp --card "$card" feedback "$@" ;;
