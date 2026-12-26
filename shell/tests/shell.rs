@@ -1428,7 +1428,10 @@ fn mobile(p: &Phone, home: &Path) {
     p.until("internet from the second", || said(&|v| v["data"]["chosen"] == 1));
     ui.global::<Device>().invoke_use_data_sim(-1);
     p.until("the phone chooses", || said(&|v| v["data"]["chosen"].is_null()));
-    p.tap("SIM 2 (eSIM)");
+    // Its switch is the first; the choices below have the same name.
+    let switch = p.on_screen("SIM 2 (eSIM)").remove(0);
+    let (at, size) = (switch.absolute_position(), switch.size());
+    p.touch(at.x + size.width / 2., at.y + size.height / 2.);
     p.until("one off", || said(&|v| v["sims"][1]["on"] == false) && p.shows("Turned off") && !ui.global::<Device>().get_two_sims());
     p.shot("en-77-one-sim-off");
     fs::remove_file(&file).unwrap();
