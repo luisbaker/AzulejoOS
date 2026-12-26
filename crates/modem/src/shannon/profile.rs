@@ -15,9 +15,16 @@ const OVERLAY_MODEM: &str = "/data/vendor/carrierconfig";
 const SIZE: usize = 520;
 /// For a carrier that the database doesn't know.
 const EVERYBODY: &str = "0";
-/// Hashed NV items that gate 5G SA per SIM slot (0x01 = NSA only, 0x11 = NSA + SA).
-const SA_SIM1_ITEMS: [u32; 2] = [0x27d2_8f4e, 0x6ef0_974d];
-const SA_SIM2_ITEMS: [u32; 2] = [0x95ef_1f72, 0x4d21_9997];
+/// Hashed NV items that gate 5G SA per SIM slot:
+/// - 0x27d28f4e / 0x6ef0974d (SIM1) and 0x95ef1f72 / 0x4d219997 (SIM2): 0x01 = NSA only, 0x11 = NSA + SA
+/// - 0x5d4f1ee5 (SIM1) / 0x4560b819 (SIM2): 0x0a on NSA-only carriers, empty (0) on SA carriers
+/// - 0xc0b0140e (SIM1) / 0x118773c3 (SIM2): 0x01 on SA carriers (wildcard-5gsa / voda_de)
+const SA_SIM1_MODE_ITEMS: [u32; 2] = [0x27d2_8f4e, 0x6ef0_974d];
+const SA_SIM2_MODE_ITEMS: [u32; 2] = [0x95ef_1f72, 0x4d21_9997];
+const SA_SIM1_CLEAR_ITEM: u32 = 0x5d4f_1ee5;
+const SA_SIM2_CLEAR_ITEM: u32 = 0x4560_b819;
+const SA_SIM1_FLAG_ITEM: u32 = 0xc0b0_140e;
+const SA_SIM2_FLAG_ITEM: u32 = 0x1187_73c3;
 const SA_SIM1_ID: Id = *b"azulejo-5g-sa-sim1\0\0";
 const SA_SIM2_ID: Id = *b"azulejo-5g-sa-sim2\0\0";
 const SA_MODE_BOTH: u64 = 0x11;
@@ -84,18 +91,28 @@ fn put_pb_bytes(out: &mut Vec<u8>, field: u64, data: &[u8]) {
 }
 
 /// Build a minimal carrierconfig confseq protobuf enabling 5G SA + NSA.
-pub fn sa_confseq(name: &str, items: &[u32]) -> Vec<u8> {
+pub fn sa_confseq(name: &str, mode_items: &[u32], clear_item: u32, flag_item: u32) -> Vec<u8> {
     let mut out = vec![];
     put_pb_bytes(&mut out, 1, b"v1.0");
     put_pb_bytes(&mut out, 2, name.as_bytes());
-    let mut val = vec![];
-    put_pb_varint(&mut val, 3, SA_MODE_BOTH);
-    for &nv_id in items {
+    let mut both = vec![];
+    put_pb_varint(&mut both, 3, SA_MODE_BOTH);
+    for &nv_id in mode_items {
         let mut entry = vec![];
         put_pb_varint(&mut entry, 1, nv_id as u64);
-        put_pb_bytes(&mut entry, 2, &val);
+        put_pb_bytes(&mut entry, 2, &both);
         put_pb_bytes(&mut out, 4, &entry);
     }
+    let mut clear = vec![];
+    put_pb_varint(&mut clear, 1, clear_item as u64);
+    put_pb_bytes(&mut clear, 2, &[]);
+    put_pb_bytes(&mut out, 4, &clear);
+    let mut one = vec![];
+    put_pb_varint(&mut one, 3, 1);
+    let mut flag = vec![];
+    put_pb_varint(&mut flag, 1, flag_item as u64);
+    put_pb_bytes(&mut flag, 2, &one);
+    put_pb_bytes(&mut out, 4, &flag);
     out
 }
 
@@ -175,8 +192,8 @@ fn stage_overlay(orig_manifest: &[u8], id: &Id, host_dir: &std::path::Path, mode
     let confseqs_dir = host_dir.join("confseqs");
     fs::create_dir_all(&manifests_dir).ok()?;
     fs::create_dir_all(&confseqs_dir).ok()?;
-    fs::write(confseqs_dir.join(hex_id(&SA_SIM1_ID)), sa_confseq("azulejo_sa.sim1", &SA_SIM1_ITEMS)).ok()?;
-    fs::write(confseqs_dir.join(hex_id(&SA_SIM2_ID)), sa_confseq("azulejo_sa.sim2", &SA_SIM2_ITEMS)).ok()?;
+    fs::write(confseqs_dir.join(hex_id(&SA_SIM1_ID)), sa_confseq("azulejo_sa.sim1", &SA_SIM1_MODE_ITEMS, SA_SIM1_CLEAR_ITEM, SA_SIM1_FLAG_ITEM)).ok()?;
+    fs::write(confseqs_dir.join(hex_id(&SA_SIM2_ID)), sa_confseq("azulejo_sa.sim2", &SA_SIM2_MODE_ITEMS, SA_SIM2_CLEAR_ITEM, SA_SIM2_FLAG_ITEM)).ok()?;
     for cid in manifest_confseqs(orig_manifest) {
         let name = hex_id(&cid);
         let link = confseqs_dir.join(&name);
@@ -346,11 +363,13 @@ mod tests {
 
     #[test]
     fn sa_confseq_and_manifest_unlock() {
-        let sim1 = sa_confseq("azulejo_sa.sim1", &SA_SIM1_ITEMS);
-        let sim2 = sa_confseq("azulejo_sa.sim2", &SA_SIM2_ITEMS);
-        // Must contain both hashed NV items with 0x11 (NSA + SA) payload (18 11).
-        assert!(sim1.windows(2).filter(|w| *w == [0x18, 0x11]).count() == 2);
-        assert!(sim2.windows(2).filter(|w| *w == [0x18, 0x11]).count() == 2);
+        let sim1 = sa_confseq("azulejo_sa.sim1", &SA_SIM1_MODE_ITEMS, SA_SIM1_CLEAR_ITEM, SA_SIM1_FLAG_ITEM);
+        let sim2 = sa_confseq("azulejo_sa.sim2", &SA_SIM2_MODE_ITEMS, SA_SIM2_CLEAR_ITEM, SA_SIM2_FLAG_ITEM);
+        // Must contain both hashed NV items with 0x11 (NSA + SA) payload (18 11) and the SA flag (18 01).
+        assert_eq!(sim1.windows(2).filter(|w| *w == [0x18, 0x11]).count(), 2);
+        assert_eq!(sim2.windows(2).filter(|w| *w == [0x18, 0x11]).count(), 2);
+        assert_eq!(sim1.windows(2).filter(|w| *w == [0x18, 0x01]).count(), 1);
+        assert_eq!(sim2.windows(2).filter(|w| *w == [0x18, 0x01]).count(), 1);
         let orig = unlock_manifest(&[], &[0x11; 20], &[0x22; 20]);
         assert_eq!(manifest_confseqs(&orig), vec![[0x11; 20], [0x22; 20]]);
         let patched = unlock_manifest(&orig, &SA_SIM1_ID, &SA_SIM2_ID);
