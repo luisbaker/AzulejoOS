@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.maps",
+  "name": "Maps",
+  "names": { "pt": "Mapas" },
+  "version": "0.2.0",
+  "exec": "azulejo-maps",
+  "icon": "icon.svg"
+}

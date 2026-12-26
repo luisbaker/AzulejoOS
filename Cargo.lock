@@ -504,6 +504,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-maps"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-messages"
 version = "0.2.0"
 dependencies = [

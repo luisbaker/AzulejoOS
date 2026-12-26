@@ -1,0 +1,560 @@
+// SPDX-License-Identifier: MIT
+import { App, AppWindow, Empty, Glyph, Icons, ListRow, MetroButton, Page, Pivot, PivotPage, TextBox, Theme, Toggle, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct MapMarker {
+    id: string,
+    name: string,
+    x-norm: float,
+    y-norm: float,
+    saved: bool,
+    selected: bool,
+}
+
+export struct PlaceRow {
+    id: string,
+    name: string,
+    detail: string,
+    coords: string,
+    saved: bool,
+}
+
+export struct StepRow {
+    instruction: string,
+    detail: string,
+}
+
+export struct OfflineRow {
+    id: string,
+    name: string,
+    detail: string,
+    size: string,
+}
+
+component MapControlButton inherits Touchable {
+    in property <string> symbol;
+    in property <string> label;
+    in property <image> glyph;
+    in property <bool> active;
+    width: Theme.touch-min;
+    height: Theme.touch-min;
+    background: root.pressed ? Theme.foreground : root.active ? Theme.fill : Theme.chrome;
+    border-width: Theme.border;
+    border-color: Theme.foreground;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    if root.glyph.width > 0: Glyph {
+        width: 20px; height: 20px;
+        source: root.glyph;
+        colorize: root.pressed ? Theme.background : root.active ? Theme.on-fill : Theme.foreground;
+    }
+    if root.glyph.width == 0: Text {
+        text: root.symbol;
+        color: root.pressed ? Theme.background : root.active ? Theme.on-fill : Theme.foreground;
+        font-size: Theme.text-subheading;
+        font-weight: Theme.weight-strong;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> tab: 0;
+    in property <int> zoom: 13;
+    in property <string> coords-label;
+    in property <string> scale-label;
+    in property <float> grid-offset-x: 0.0;
+    in property <float> grid-offset-y: 0.0;
+    in property <[MapMarker]> markers;
+
+    in property <string> selected-id;
+    in property <string> selected-name;
+    in property <string> selected-detail;
+    in property <bool> selected-saved;
+
+    in-out property <string> query;
+    in property <[PlaceRow]> search-results;
+
+    in-out property <string> from-query;
+    in-out property <string> to-query;
+    in-out property <int> travel-mode: 0;   // 0 = walk, 1 = drive, 2 = cycle
+    in property <string> route-summary;
+    in property <string> route-meta;
+    in property <[StepRow]> route-steps;
+
+    in property <[PlaceRow]> saved-places;
+
+    in-out property <bool> location-allowed: false;
+    in property <string> offline-estimate;
+    in property <[OfflineRow]> offline-areas;
+
+    callback zoom-in();
+    callback zoom-out();
+    callback pan(float, float);
+    callback request-location();
+    callback set-location-consent(bool);
+    callback select-place(string);
+    callback toggle-save-selected();
+    callback route-to-selected();
+    callback filter-places();
+    callback search-places();
+    callback compute-directions();
+    callback select-travel-mode(int);
+    callback remove-saved(string);
+    callback save-offline-area();
+    callback request-clear-cache();
+
+    title: @tr("Maps");
+    back => {
+        if (root.tab != 0) { root.tab = 0; }
+        else { App.done(); }
+    }
+
+    Page {
+        y: 0;
+        height: root.content-height;
+        app-title: @tr("maps");
+        parts := Pivot {
+            headers: [@tr("map"), @tr("directions"), @tr("saved"), @tr("offline")];
+            current <=> root.tab;
+
+            // ---------------------------------------------------------- 0: Map
+            PivotPage {
+                index: 0;
+                position: parts.position;
+                VerticalLayout {
+                    padding-left: Theme.margin;
+                    padding-right: Theme.margin;
+                    padding-bottom: Theme.gap;
+                    spacing: Theme.gap;
+
+                    canvas := Rectangle {
+                        vertical-stretch: 1;
+                        min-height: 180px;
+                        clip: true;
+                        background: Theme.light ? #E6EFE9 : #0D161C;
+                        border-width: Theme.border;
+                        border-color: Theme.line;
+
+                        // Vector-like coordinate grid that shifts with pan/zoom.
+                        for col in [0, 1, 2, 3, 4, 5, 6]: Rectangle {
+                            x: (col - root.grid-offset-x) * (canvas.width / 5);
+                            y: 0;
+                            width: 1px;
+                            height: canvas.height;
+                            background: Theme.light ? #C8D6CD : #1C2E38;
+                        }
+                        for row in [0, 1, 2, 3, 4, 5, 6]: Rectangle {
+                            x: 0;
+                            y: (row - root.grid-offset-y) * (canvas.height / 5);
+                            width: canvas.width;
+                            height: 1px;
+                            background: Theme.light ? #C8D6CD : #1C2E38;
+                        }
+
+                        // Subtle water/park land-use blocks for visual orientation.
+                        Rectangle {
+                            x: (1.2 - root.grid-offset-x) * (canvas.width / 5);
+                            y: (2.4 - root.grid-offset-y) * (canvas.height / 5);
+                            width: canvas.width * 0.36;
+                            height: canvas.height * 0.22;
+                            background: Theme.light ? #CBE0EA : #122836;
+                            opacity: 0.7;
+                        }
+                        Rectangle {
+                            x: (2.8 - root.grid-offset-x) * (canvas.width / 5);
+                            y: (0.8 - root.grid-offset-y) * (canvas.height / 5);
+                            width: canvas.width * 0.24;
+                            height: canvas.height * 0.18;
+                            background: Theme.light ? #CCE2CE : #132A1E;
+                            opacity: 0.7;
+                        }
+
+                        // Center crosshair.
+                        Rectangle {
+                            x: (canvas.width - 14px) / 2;
+                            y: (canvas.height - 2px) / 2;
+                            width: 14px;
+                            height: 2px;
+                            background: Theme.subtle;
+                            opacity: 0.6;
+                        }
+                        Rectangle {
+                            x: (canvas.width - 2px) / 2;
+                            y: (canvas.height - 14px) / 2;
+                            width: 2px;
+                            height: 14px;
+                            background: Theme.subtle;
+                            opacity: 0.6;
+                        }
+
+                        // Pinned place markers projected into the viewport.
+                        for m in root.markers: Touchable {
+                            visible: m.x-norm >= -0.05 && m.x-norm <= 1.05 && m.y-norm >= -0.05 && m.y-norm <= 1.05;
+                            x: m.x-norm * canvas.width - self.width / 2;
+                            y: m.y-norm * canvas.height - self.height / 2;
+                            width: 32px;
+                            height: 32px;
+                            accessible-role: button;
+                            accessible-label: m.name;
+                            accessible-action-default => { root.select-place(m.id); }
+                            tapped => { root.select-place(m.id); }
+                            Rectangle {
+                                width: m.selected ? 22px : 16px;
+                                height: self.width;
+                                border-radius: self.width / 2;
+                                background: m.selected ? Theme.fill : m.saved ? Theme.go-fill : Theme.chrome;
+                                border-width: Theme.border;
+                                border-color: Theme.foreground;
+                            }
+                        }
+
+                        // Top-left coordinates & zoom readout.
+                        Rectangle {
+                            x: Theme.gap;
+                            y: Theme.gap;
+                            width: min(canvas.width - Theme.touch-min - 3 * Theme.gap, coord-text.preferred-width + 16px);
+                            height: coord-text.preferred-height + 8px;
+                            background: Theme.chrome;
+                            opacity: 0.9;
+                            coord-text := Text {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                text: root.coords-label + " · z" + root.zoom;
+                                color: Theme.foreground;
+                                font-size: Theme.text-caption;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        // Scale bar & OpenStreetMap attribution at bottom-left.
+                        VerticalLayout {
+                            x: Theme.gap;
+                            y: canvas.height - self.preferred-height - Theme.gap;
+                            width: canvas.width - Theme.touch-min - 3 * Theme.gap;
+                            spacing: 4px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                alignment: start;
+                                Rectangle {
+                                    width: 64px;
+                                    height: 4px;
+                                    y: (scale-txt.height - self.height) / 2;
+                                    background: Theme.foreground;
+                                }
+                                scale-txt := Text {
+                                    text: root.scale-label;
+                                    color: Theme.foreground;
+                                    font-size: Theme.text-caption;
+                                    font-weight: Theme.weight-strong;
+                                }
+                            }
+                            Text {
+                                text: "© OpenStreetMap contributors";
+                                color: Theme.subtle;
+                                font-size: Theme.text-caption;
+                                overflow: elide;
+                            }
+                        }
+
+                        // Right-side map controls: zoom +, zoom −, pan, and consent-first location.
+                        VerticalLayout {
+                            x: canvas.width - Theme.touch-min - Theme.gap;
+                            y: Theme.gap;
+                            width: Theme.touch-min;
+                            spacing: 6px;
+                            MapControlButton {
+                                symbol: "+";
+                                label: @tr("zoom in");
+                                tapped => { root.zoom-in(); }
+                            }
+                            MapControlButton {
+                                symbol: "−";
+                                label: @tr("zoom out");
+                                tapped => { root.zoom-out(); }
+                            }
+                            MapControlButton {
+                                glyph: Icons.map;
+                                label: @tr("my location");
+                                active: root.location-allowed;
+                                tapped => { root.request-location(); }
+                            }
+                        }
+                    }
+
+                    // Selected place card with Save & Directions quick actions.
+                    if root.selected-name != "" && root.query == "": Rectangle {
+                        background: Theme.chrome;
+                        border-width: Theme.edge;
+                        border-color: Theme.foreground;
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 6px;
+                            Text {
+                                text: root.selected-name;
+                                color: Theme.foreground;
+                                font-size: Theme.text-subheading;
+                                font-weight: Theme.weight-strong;
+                                overflow: elide;
+                            }
+                            if root.selected-detail != "": Text {
+                                text: root.selected-detail;
+                                color: Theme.subtle;
+                                font-size: Theme.text-caption;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.gap;
+                                MetroButton {
+                                    horizontal-stretch: 1;
+                                    preferred-width: 0;
+                                    text: root.selected-saved ? @tr("saved") : @tr("save place");
+                                    on: root.selected-saved;
+                                    tapped => { root.toggle-save-selected(); }
+                                }
+                                MetroButton {
+                                    horizontal-stretch: 1;
+                                    preferred-width: 0;
+                                    filled: true;
+                                    text: @tr("directions");
+                                    tapped => { root.route-to-selected(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // Live search results above the search box when typing.
+                    if root.query != "" && root.search-results.length > 0: Rectangle {
+                        height: min(180px, root.search-results.length * Theme.row);
+                        background: Theme.chrome;
+                        border-width: Theme.edge;
+                        border-color: Theme.foreground;
+                        ListView {
+                            for p[i] in root.search-results: ListRow {
+                                index: i;
+                                title: p.name;
+                                subtitle: p.detail;
+                                detail: p.coords;
+                                tapped => { root.select-place(p.id); }
+                            }
+                        }
+                    }
+                    if root.query != "" && root.search-results.length == 0: Text {
+                        text: @tr("No places found");
+                        color: Theme.subtle;
+                        font-size: Theme.text-secondary;
+                    }
+
+                    // Bottom search bar.
+                    TextBox {
+                        placeholder: @tr("search places");
+                        glyph: Icons.search;
+                        text <=> root.query;
+                        edited => { root.filter-places(); }
+                        accepted => { root.search-places(); }
+                    }
+                }
+            }
+
+            // --------------------------------------------------- 1: Directions
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                VerticalLayout {
+                    padding-left: Theme.margin;
+                    padding-right: Theme.margin;
+                    padding-bottom: Theme.gap;
+                    spacing: Theme.gap;
+
+                    TextBox {
+                        label: @tr("From");
+                        placeholder: @tr("origin city or place");
+                        text <=> root.from-query;
+                    }
+                    TextBox {
+                        label: @tr("To");
+                        placeholder: @tr("destination city or place");
+                        text <=> root.to-query;
+                        accepted => { root.compute-directions(); }
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        MetroButton {
+                            horizontal-stretch: 1;
+                            preferred-width: 0;
+                            text: @tr("walk");
+                            on: root.travel-mode == 0;
+                            tapped => { root.select-travel-mode(0); }
+                        }
+                        MetroButton {
+                            horizontal-stretch: 1;
+                            preferred-width: 0;
+                            text: @tr("drive");
+                            on: root.travel-mode == 1;
+                            tapped => { root.select-travel-mode(1); }
+                        }
+                        MetroButton {
+                            horizontal-stretch: 1;
+                            preferred-width: 0;
+                            text: @tr("cycle");
+                            on: root.travel-mode == 2;
+                            tapped => { root.select-travel-mode(2); }
+                        }
+                    }
+                    MetroButton {
+                        filled: true;
+                        text: @tr("get directions");
+                        tapped => { root.compute-directions(); }
+                    }
+
+                    if root.route-summary != "": Rectangle {
+                        background: Theme.chrome;
+                        border-width: Theme.edge;
+                        border-color: Theme.foreground;
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 4px;
+                            Text {
+                                text: root.route-summary;
+                                color: Theme.foreground;
+                                font-size: Theme.text-subheading;
+                                font-weight: Theme.weight-strong;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.route-meta;
+                                color: Theme.accent-text;
+                                font-size: Theme.text-secondary;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    if root.route-steps.length > 0: ListView {
+                        vertical-stretch: 1;
+                        for step[i] in root.route-steps: ListRow {
+                            index: i;
+                            title: step.instruction;
+                            subtitle: step.detail;
+                        }
+                    }
+                    if root.route-steps.length == 0: Empty {
+                        vertical-stretch: 1;
+                        text: @tr("No route yet");
+                        hint: @tr("Enter an origin and destination to plan a route.");
+                    }
+                }
+            }
+
+            // -------------------------------------------------------- 2: Saved
+            PivotPage {
+                index: 2;
+                position: parts.position;
+                if root.saved-places.length > 0: ListView {
+                    for p[i] in root.saved-places: ListRow {
+                        index: i;
+                        glyph: Icons.map;
+                        title: p.name;
+                        subtitle: p.detail;
+                        detail: p.coords;
+                        action: Icons.bin;
+                        action-label: @tr("delete");
+                        tapped => { root.select-place(p.id); }
+                        acted => { root.remove-saved(p.id); }
+                    }
+                }
+                if root.saved-places.length == 0: Empty {
+                    text: @tr("No saved places yet");
+                    hint: @tr("Select a place on the map and tap save place.");
+                }
+            }
+
+            // ------------------------------------------------------ 3: Offline
+            PivotPage {
+                index: 3;
+                position: parts.position;
+                VerticalLayout {
+                    padding-bottom: Theme.gap;
+                    spacing: Theme.gap;
+
+                    Toggle {
+                        text: @tr("Allow location access");
+                        on <=> root.location-allowed;
+                        toggled(v) => { root.set-location-consent(v); }
+                    }
+                    HorizontalLayout {
+                        padding-left: Theme.margin;
+                        padding-right: Theme.margin;
+                        Text {
+                            text: @tr("Location stays off unless you enable it. OpenStreetMap tiles are cached locally on this device.");
+                            color: Theme.subtle;
+                            font-size: Theme.text-caption;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: Theme.margin;
+                        padding-right: Theme.margin;
+                        Rectangle {
+                            background: Theme.chrome;
+                            border-width: Theme.edge;
+                            border-color: Theme.foreground;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: Theme.gap;
+                                Text {
+                                    text: @tr("Current map area");
+                                    color: Theme.foreground;
+                                    font-size: Theme.text-subheading;
+                                    font-weight: Theme.weight-strong;
+                                }
+                                Text {
+                                    text: root.offline-estimate;
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-secondary;
+                                    wrap: word-wrap;
+                                }
+                                MetroButton {
+                                    filled: true;
+                                    glyph: Icons.download;
+                                    text: @tr("save current area");
+                                    tapped => { root.save-offline-area(); }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.offline-areas.length > 0: ListView {
+                        vertical-stretch: 1;
+                        for area[i] in root.offline-areas: ListRow {
+                            index: i;
+                            glyph: Icons.globe;
+                            title: area.name;
+                            subtitle: area.detail;
+                            detail: area.size;
+                        }
+                    }
+                    if root.offline-areas.length == 0: Empty {
+                        vertical-stretch: 1;
+                        text: @tr("No offline areas yet");
+                        hint: @tr("Save the current map area to browse tiles offline.");
+                    }
+
+                    if root.offline-areas.length > 0: HorizontalLayout {
+                        padding-left: Theme.margin;
+                        padding-right: Theme.margin;
+                        MetroButton {
+                            danger: true;
+                            text: @tr("clear cache");
+                            tapped => { root.request-clear-cache(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
