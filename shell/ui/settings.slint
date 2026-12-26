@@ -257,8 +257,6 @@ component BluetoothPage inherits Scroll {
     if !Device.has-bluetooth: Note { text: @tr("Bluetooth isn't working on this phone yet."); }
     if Device.has-bluetooth: ToggleRow { text: "Bluetooth"; on: Device.bluetooth; tapped => { Device.toggle("bluetooth"); } }
     if Device.bluetooth: VerticalLayout {
-        // It has just been turned on.
-        init => { Device.opened("bluetooth"); }
         for g in Device.gadgets: Row {
             icon: Pics.bluetooth; name: g.name;
             about: !g.paired ? @tr("Not paired") : !g.on ? @tr("Paired") : g.battery < 0 ? @tr("Connected") : @tr("Connected, battery {}%", g.battery);

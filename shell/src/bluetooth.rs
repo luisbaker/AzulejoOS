@@ -51,7 +51,7 @@ impl Shell {
     fn gadgets(&self, state: &Value) {
         let ui = self.ui();
         let d = ui.global::<Device>();
-        self.bluetooth.set(power(state));
+        let was = self.bluetooth.replace(power(state));
         self.system.borrow_mut().bluetooth = power(state);
         d.set_searching(state["discovering"] == true);
         let all = gadgets(state);
@@ -63,6 +63,8 @@ impl Shell {
         d.set_gadget(open);
         crate::put(d.get_gadgets(), all, |g| d.set_gadgets(g));
         self.panel();
+        // On its page, and on only now: the switch showed it before it was.
+        if was != Some(true) && ui.get_page() == 2 && ui.get_place() == "bluetooth" { self.search() }
     }
 
     /// The page is open: looks for what is near.
