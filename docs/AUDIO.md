@@ -6,6 +6,20 @@ Current status and target design for speakers, earpiece, microphones, ringing, a
 
 Audio is **not yet included in the AzulejoOS system image**. Hardware support exists in `base/packages/omamobile-audio` for the Pixel 7 Pro (`cheetah`), and bringing it into AzulejoOS cleanly (then replacing its scripts with Rust) is one of the highest priorities for Stage 1.
 
+## Staging speaker protection files
+
+On Linux, `azulejo-vendor --speakers PATH_TO_SUPER OUT_DIR` reads a vendor
+partition read-only and stages the CS35L41 firmware and both tunings under
+`OUT_DIR/cirrus`. Use a private staging directory on the phone. The command
+refuses an existing `cirrus` directory. It only accepts a complete set from
+one partition matching a cheetah entry in the [verified list](../base/packages/omamobile-audio/verified-firmware).
+The digest covers three newline-terminated SHA-256 hex strings in order
+(firmware, top, bottom).
+
+This is opt-in. Recovery and normal Wi-Fi extraction are unchanged. The
+command does not read factory calibration, load drivers or enable sound.
+Hardware testing and safe amplifier startup are still pending.
+
 ## Pixel 7 Pro hardware pipeline
 
 1. **AoC (Audio on Chip):** the `gs201` audio DSP exposes ALSA PCMs through `aoc-snd-card` (speaker playback on EP6 → TDM 0, built-in microphones on EP1, and a direct AoC ↔ S5300 modem voice path for calls).
