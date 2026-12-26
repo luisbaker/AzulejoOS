@@ -89,7 +89,7 @@ done_
 step "AzulejoOS"
 f=/src/system/files
 [[ -f $T/usr/share/fonts/TTF/OpenSans-Light.ttf ]] || { echo "::error::the start-up picture has no font"; exit 1; }
-for b in session firstboot firmware modem; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
+for b in session firstboot firmware modem keep; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
 install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
 install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
 install -Dm755 /programs/azulejo-chrome "$T/usr/bin/azulejo-chrome"
@@ -141,7 +141,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod omamobile-speaker-protection azulejo-sensord azulejo-alarmd azulejo-notifyd bluetooth azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket omamobile-gnss-nmea.socket omamobile-gnss-lto.timer
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-keep azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod omamobile-speaker-protection azulejo-sensord azulejo-alarmd azulejo-notifyd bluetooth azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket omamobile-gnss-nmea.socket omamobile-gnss-lto.timer
 # The owner's sound, in the owner's session.
 systemctl --root="$T" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service

@@ -1333,6 +1333,14 @@ fn mobile(p: &Phone, home: &Path) {
                 let mut state: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
                 state["data"]["on"] = asked["on"].clone();
                 azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+            } else if ["sim", "data_sim", "call_sim"].contains(&asked["action"].as_str().unwrap()) {
+                let mut state: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+                match asked["action"].as_str().unwrap() {
+                    "sim" => state["sims"][asked["sim"].as_u64().unwrap() as usize]["on"] = asked["on"].clone(),
+                    "data_sim" => state["data"]["chosen"] = asked["sim"].clone(),
+                    _ => state["call_sim"] = asked["sim"].clone(),
+                }
+                azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
             } else if asked["action"] == "sim-pin" {
                 let mut state: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
                 if asked["pin"] == "1234" {
@@ -1358,7 +1366,7 @@ fn mobile(p: &Phone, home: &Path) {
     p.until("the signal", || p.shows("Mobile signal, 4 of 5"));
     assert_eq!(ui.get_status().tech, "4G");
     p.tap("Mobile & SIM");
-    assert!(p.shows("Operator, Rede Azul") && p.shows("Network, 4G") && p.shows("SIM, Ready"));
+    assert!(p.shows("Operator, Rede Azul") && p.shows("Network, 4G") && !p.all("Rede Azul").is_empty() && p.all("Internet from").is_empty());
     p.tap("Mobile data");
     p.until("data on", || on.load(std::sync::atomic::Ordering::SeqCst) && ui.global::<Device>().get_data());
     p.shot("en-71-mobile");
@@ -1407,6 +1415,22 @@ fn mobile(p: &Phone, home: &Path) {
     say("home", "5G SA", "NR", 60, "ready");
     p.until("which 5G it is", || p.shows("Network, 5G SA"));
     assert_eq!(ui.get_status().tech, "5G+", "SA shows 5G+");
+    // Two SIMs: which one does what, and one off.
+    let one = |name: &str, built_in: bool| serde_json::json!({ "present": true, "on": true, "built_in": built_in, "registration": "home", "network": "4G", "tech": "LTE", "signal": 60, "radio": "on", "operator_name": name, "sim": { "state": "ready", "pin_tries": null } });
+    let state = serde_json::json!({ "data": { "on": true, "abroad": false, "sim": 0, "chosen": null }, "call_sim": null, "main": 0, "modem": one("Rede Azul", false), "sims": [one("Rede Azul", false), one("Rede Verde", true)] });
+    azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+    p.until("both", || p.shows("Rede Azul, internet") && p.shows("Rede Verde"));
+    p.shot("en-76-two-sims");
+    let said = |what: &dyn Fn(&serde_json::Value) -> bool| serde_json::from_str(&fs::read_to_string(&file).unwrap()).is_ok_and(|v: serde_json::Value| what(&v));
+    ui.global::<Device>().invoke_use_call_sim(1);
+    p.until("calls from the second", || said(&|v| v["call_sim"] == 1) && ui.global::<Device>().get_call_sim() == 1);
+    ui.global::<Device>().invoke_use_data_sim(1);
+    p.until("internet from the second", || said(&|v| v["data"]["chosen"] == 1));
+    ui.global::<Device>().invoke_use_data_sim(-1);
+    p.until("the phone chooses", || said(&|v| v["data"]["chosen"].is_null()));
+    p.tap("SIM 2 (eSIM)");
+    p.until("one off", || said(&|v| v["sims"][1]["on"] == false) && p.shows("Turned off") && !ui.global::<Device>().get_two_sims());
+    p.shot("en-77-one-sim-off");
     fs::remove_file(&file).unwrap();
     p.until("no news, no icon", || ui.get_status().cell.is_empty());
 }

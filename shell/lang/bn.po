@@ -957,3 +957,24 @@ msgstr "অনুমতি দিন"
 
 msgid "don't allow"
 msgstr "অনুমতি দেবেন না"
+
+msgid "On the network"
+msgstr "নেটওয়ার্কে আছে"
+
+msgid "internet"
+msgstr "ইন্টারনেট"
+
+msgid "Mobile data abroad"
+msgstr "বিদেশে মোবাইল ডেটা"
+
+msgid "Internet from"
+msgstr "ইন্টারনেট যেটি দিয়ে"
+
+msgid "The phone chooses"
+msgstr "ফোন বেছে নেয়"
+
+msgid "Calls and texts from"
+msgstr "কল ও বার্তা যেটি দিয়ে"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "দুটি সিমই চালু থাকে এবং যেকোনোটিতে কল আসতে পারে। একবারে কেবল একটি ইন্টারনেট দেয়।"

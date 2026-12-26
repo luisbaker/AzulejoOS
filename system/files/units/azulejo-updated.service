@@ -8,7 +8,9 @@ StartLimitIntervalSec=0
 ExecStart=/usr/bin/azulejo-updated
 RuntimeDirectory=azulejo-updater
 RuntimeDirectoryMode=0755
-StateDirectory=azulejo
+# Of this very system, so not among what the next one keeps.
+StateDirectory=azulejo-updater
+Environment=AZULEJO_UPDATER_STATE=/var/lib/azulejo-updater/state.json
 Restart=on-failure
 RestartSec=2
 

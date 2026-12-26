@@ -969,3 +969,24 @@ msgstr "السماح"
 
 msgid "don't allow"
 msgstr "عدم السماح"
+
+msgid "On the network"
+msgstr "متصلة بالشبكة"
+
+msgid "internet"
+msgstr "إنترنت"
+
+msgid "Mobile data abroad"
+msgstr "بيانات الجوال في الخارج"
+
+msgid "Internet from"
+msgstr "الإنترنت عبر"
+
+msgid "The phone chooses"
+msgstr "يختار الهاتف"
+
+msgid "Calls and texts from"
+msgstr "المكالمات والرسائل عبر"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "تبقى الشريحتان مفعّلتين ويمكن الاتصال بأي منهما. واحدة فقط توفّر الإنترنت في كل مرة."

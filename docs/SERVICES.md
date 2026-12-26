@@ -16,7 +16,8 @@ Defined in `crates/modem/src/service.rs`; chip internals are in [MODEM.md](MODEM
 - `modem` — active/main SIM summary (`present`, `stage`, `radio`, `sim: { state, pin_tries }`, `registration`, `state`, `network`, `tech`, `nsa`, `signal`, `plmn`, `operator_name`, `operator`, `data`, `data_available`, `voice`, `ready`, `calls_by`, `sms`).
 - `sims` — array with one object per SIM slot (same shape as `modem`).
 - `main` — index of the active SIM.
-- `data` — mobile data settings (`on`, `abroad`, `sim`).
+- `call_sim` — the SIM the owner chose for calls and texts, or `null`.
+- `data` — mobile data settings (`on`, `abroad`, `sim`: the one in use, `chosen`: the owner's choice or `null`).
 - `calls` — active/ringing/waiting calls.
 
 ### Main actions
@@ -26,7 +27,8 @@ Defined in `crates/modem/src/service.rs`; chip internals are in [MODEM.md](MODEM
 | `status` | Return the full current state |
 | `subscribe` | Stream state updates as JSON lines |
 | `radio` | Turn radio on/off (`on: bool`) |
-| `data` / `data_sim` | Toggle mobile data or choose the data SIM |
+| `data` / `data_abroad` | Toggle mobile data, at home and abroad (`on: bool`) |
+| `data_sim` / `call_sim` | The SIM for the internet, and the one for calls and texts (`sim: index`; `null`: the phone chooses) |
 | `sim` | Turn one SIM on or off (`sim: index`, `on: bool`); kept after a restart |
 | `sim-pin` | Unlock a PIN-locked SIM (`pin`, optional `sim` index) |
 | `dial`, `accept`, `hangup`, `delete-call`, `dtmf` | Call control (emergency numbers are refused until emergency calling is verified) |

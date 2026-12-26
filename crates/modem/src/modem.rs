@@ -163,6 +163,8 @@ pub enum Heard {
 pub trait Modem {
     fn sims(&self) -> usize;
     fn line(&self, sim: usize) -> &Line;
+    /// Whether this one is the chip inside the phone, for eSIM.
+    fn built_in(&self, _sim: usize) -> bool { false }
     /// The next message for a channel; one write each.
     fn next(&mut self, channel: usize) -> Option<Vec<u8>>;
     /// One message from a channel.

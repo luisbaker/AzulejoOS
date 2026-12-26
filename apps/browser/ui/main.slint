@@ -192,6 +192,9 @@ export component MainWindow inherits AppWindow {
                 init => { root.web-sized(self.width, self.height); }
                 changed width => { root.web-sized(self.width, self.height); }
                 changed height => { root.web-sized(self.width, self.height); }
+                // The screen says how dense it is only once the window is on it.
+                private property <float> density: 1px / 1phx;
+                changed density => { root.web-sized(self.width, self.height); }
 
                 // Where the keyboard writes: seen by nobody, it always holds two
                 // spaces, so that what comes and what goes both show.

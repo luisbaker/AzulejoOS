@@ -20,6 +20,7 @@ use azulejo::{packages, paths, tr};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use news::Held;
 use start::{Grid, Pinned, Size};
+use system::modem::Choice;
 
 slint::include_modules!();
 
@@ -689,6 +690,11 @@ impl Shell {
     fn ask(&self, job: system::Job) {
         if let Some(j) = &*self.jobs.borrow() { let _ = j.send(job); }
     }
+    fn choose_sim(&self, what: Choice) {
+        if let Some(cell) = &mut self.system.borrow_mut().cell { cell.choose(what) }
+        self.ask(system::Job::Sim(what));
+        settings::show(&self.ui(), &self.system.borrow(), &battery());
+    }
     fn switch(&self, id: &str) {
         let mut s = self.system.borrow_mut();
         // Shown at once; what the system says after it is what stays.
@@ -1123,6 +1129,10 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
         }
     });
     on!(on_open_sim, |s, i| s.open_sim(i as usize));
+    on!(on_use_sim, |s, i, on| s.choose_sim(Choice::On(i as usize, on)));
+    on!(on_use_data_sim, |s, i| s.choose_sim(Choice::Internet(usize::try_from(i).ok())));
+    on!(on_use_call_sim, |s, i| s.choose_sim(Choice::Calls(usize::try_from(i).ok())));
+    on!(on_use_abroad, |s, on| s.choose_sim(Choice::Abroad(on)));
     on!(on_find_pictures, |s| s.find_pictures());
     on!(on_want_picture, |s, i| s.want_picture(i));
     on!(on_use_picture, |s, lock, i| s.use_picture(lock, i));

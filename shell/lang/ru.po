@@ -960,3 +960,24 @@ msgstr "разрешить"
 
 msgid "don't allow"
 msgstr "не разрешать"
+
+msgid "On the network"
+msgstr "В сети"
+
+msgid "internet"
+msgstr "интернет"
+
+msgid "Mobile data abroad"
+msgstr "Мобильные данные за границей"
+
+msgid "Internet from"
+msgstr "Интернет через"
+
+msgid "The phone chooses"
+msgstr "Выбирает телефон"
+
+msgid "Calls and texts from"
+msgstr "Звонки и сообщения через"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "Обе SIM-карты остаются включёнными, и звонить можно на любую. Интернет даёт только одна."

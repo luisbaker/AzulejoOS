@@ -45,7 +45,7 @@ pub struct Asking {
     warning: Cell<bool>,
 }
 
-fn wants(c: &Card) -> bool { matches!(c.sim, Sim::Pin | Sim::Puk) }
+fn wants(c: &Card) -> bool { !c.off && matches!(c.sim, Sim::Pin | Sim::Puk) }
 
 impl Shell {
     fn card(&self, sim: usize) -> Option<Card> { self.system.borrow().cell.as_ref().and_then(|c| c.sims.get(sim).cloned()) }

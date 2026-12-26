@@ -43,6 +43,8 @@ impl Modem for Shannon {
             self.log.push(format!("{id:04x} may not be sent"));
         }
     }
+    /// The tray is on the first channel and the chip on the second.
+    fn built_in(&self, sim: usize) -> bool { sim == 1 }
     fn take(&mut self, channel: usize, raw: &[u8]) {
         match sit::message(raw) {
             Some(message) => self.stacks[channel].take(message),

@@ -1,0 +1,23 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# What the owner chose and received stays when a new system is installed: an
+# image replaces everything but /home, so these folders live there and are
+# only seen at their usual places.
+set -euo pipefail
+kept=/home/.azulejo/kept
+mountpoint -q /home || { echo "/home isn't there: nothing is kept"; exit 0; }
+mkdir -p -m 700 /home/.azulejo "$kept"
+for folder in var/lib/azulejo var/lib/azulejo-audio var/lib/azulejo-bluetooth var/lib/bluetooth etc/NetworkManager/system-connections; do
+  to=$kept/$folder
+  mountpoint -q "/$folder" && continue
+  mkdir -p "/$folder"
+  if [[ ! -d $to ]]; then
+    # Whole or not at all: a phone that stops here starts again from what it had.
+    mkdir -p "${to%/*}"
+    rm -rf "$to.part"
+    cp -a "/$folder" "$to.part"
+    sync -f "$to.part"
+    mv "$to.part" "$to"
+  fi
+  mount --bind "$to" "/$folder"
+done

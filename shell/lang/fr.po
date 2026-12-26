@@ -957,3 +957,24 @@ msgstr "autoriser"
 
 msgid "don't allow"
 msgstr "refuser"
+
+msgid "On the network"
+msgstr "Sur le réseau"
+
+msgid "internet"
+msgstr "internet"
+
+msgid "Mobile data abroad"
+msgstr "Données mobiles à l'étranger"
+
+msgid "Internet from"
+msgstr "Internet par"
+
+msgid "The phone chooses"
+msgstr "Le téléphone choisit"
+
+msgid "Calls and texts from"
+msgstr "Appels et messages par"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "Les deux SIM restent actives et on peut appeler l'une ou l'autre. Une seule donne internet à la fois."

@@ -10,7 +10,7 @@ export struct Net { name: string, bars: int, password: bool, can-join: bool, sav
 
 // Something with Bluetooth. battery: less than 0: not known.
 export struct Gadget { id: string, name: string, paired: bool, on: bool, battery: int }
-export struct SimRow { name: string, about: string, asks: bool }
+export struct SimRow { name: string, about: string, asks: bool, on: bool, there: bool }
 export struct Shot { picture: image, name: string, broken: bool }
 export struct PictureRow { first: int, count: int }
 // An installed app, what one of them may do, and what it is asked for.
@@ -65,6 +65,15 @@ export global Device {
     in property <string> signal;
     in property <[SimRow]> sims;
     callback open-sim(int);             // asks for its PIN
+    callback use-sim(int, bool);
+    in property <bool> two-sims;        // both could do the same
+    in property <int> data-sim: -1;     // the one chosen; less than 0: the phone chooses
+    in property <int> call-sim: -1;
+    callback use-data-sim(int);
+    callback use-call-sim(int);
+    in property <bool> has-abroad;
+    in property <bool> abroad;
+    callback use-abroad(bool);
     in property <bool> has-data;
     in property <bool> data;
     in property <bool> has-radios;
@@ -326,10 +335,21 @@ component MobilePage inherits Scroll {
     if Device.has-modem: Fact { name: @tr("Network"); value: Device.network; }
     if Device.has-modem && Device.signal != "": Fact { name: @tr("Signal"); value: Device.signal; }
     for s[i] in Device.sims: VerticalLayout {
-        if Device.has-modem && !s.asks: Fact { name: s.name; value: s.about; }
+        if Device.has-modem: ToggleRow { text: s.name; on: s.on; tapped => { Device.use-sim(i, !s.on); } }
+        if Device.has-modem && !s.asks: Note { text: s.about; }
         if Device.has-modem && s.asks: Row { icon: Pics.sim-lock; name: s.name; about: s.about; tapped => { Device.open-sim(i); } }
     }
     if Device.has-data: ToggleRow { text: @tr("Mobile data"); on: Device.data; tapped => { Device.toggle("data"); } }
+    if Device.has-data && Device.has-abroad: ToggleRow { text: @tr("Mobile data abroad"); on: Device.abroad; tapped => { Device.use-abroad(!Device.abroad); } }
+    if Device.has-modem && Device.two-sims: VerticalLayout {
+        Heading { text: @tr("Internet from"); }
+        RadioRow { text: @tr("The phone chooses"); on: Device.data-sim < 0; tapped => { Device.use-data-sim(-1); } }
+        for s[i] in Device.sims: VerticalLayout { if s.on && s.there: RadioRow { text: s.name; on: Device.data-sim == i; tapped => { Device.use-data-sim(i); } } }
+        Heading { text: @tr("Calls and texts from"); }
+        RadioRow { text: @tr("The phone chooses"); on: Device.call-sim < 0; tapped => { Device.use-call-sim(-1); } }
+        for s[i] in Device.sims: VerticalLayout { if s.on && s.there: RadioRow { text: s.name; on: Device.call-sim == i; tapped => { Device.use-call-sim(i); } } }
+        Note { text: @tr("Both SIMs stay on, and either can be called. Only one gives the internet at a time."); }
+    }
     Row { icon: Pics.sim; name: "eSIM"; tapped => { root.go("esim"); } }
 }
 

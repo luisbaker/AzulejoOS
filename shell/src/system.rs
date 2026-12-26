@@ -46,6 +46,7 @@ pub enum Job {
     Read,
     Wifi(bool),
     Data(bool),
+    Sim(modem::Choice),
     Bluetooth(bool),
     Plane(bool),
     Light(f32),
@@ -197,6 +198,7 @@ pub fn start(say: impl Fn(Event) + Send + Sync + 'static) -> mpsc::Sender<Job> {
                     Job::Read => true,
                     Job::Wifi(on) => nmcli(&["radio", "wifi", on_off(on)]).is_some(),
                     Job::Data(on) => set_data(on, &state),
+                    Job::Sim(what) => modem::choose(what),
                     Job::Bluetooth(on) => bluetooth::set(on),
                     Job::Plane(on) => set_plane(on, &state),
                     Job::Scan => { wifi::scan(); renew.store(true, Ordering::Relaxed); true }

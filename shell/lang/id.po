@@ -954,3 +954,24 @@ msgstr "izinkan"
 
 msgid "don't allow"
 msgstr "jangan izinkan"
+
+msgid "On the network"
+msgstr "Di jaringan"
+
+msgid "internet"
+msgstr "internet"
+
+msgid "Mobile data abroad"
+msgstr "Data seluler di luar negeri"
+
+msgid "Internet from"
+msgstr "Internet lewat"
+
+msgid "The phone chooses"
+msgstr "Ponsel yang memilih"
+
+msgid "Calls and texts from"
+msgstr "Panggilan dan pesan lewat"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "Kedua SIM tetap aktif dan keduanya bisa ditelepon. Hanya satu yang memberi internet pada satu waktu."

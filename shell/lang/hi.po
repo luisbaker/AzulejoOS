@@ -957,3 +957,24 @@ msgstr "अनुमति दें"
 
 msgid "don't allow"
 msgstr "अनुमति न दें"
+
+msgid "On the network"
+msgstr "नेटवर्क पर"
+
+msgid "internet"
+msgstr "इंटरनेट"
+
+msgid "Mobile data abroad"
+msgstr "विदेश में मोबाइल डेटा"
+
+msgid "Internet from"
+msgstr "इंटरनेट इससे"
+
+msgid "The phone chooses"
+msgstr "फ़ोन चुनता है"
+
+msgid "Calls and texts from"
+msgstr "कॉल और संदेश इससे"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "दोनों सिम चालू रहते हैं और किसी पर भी कॉल आ सकती है। एक समय में केवल एक इंटरनेट देता है।"

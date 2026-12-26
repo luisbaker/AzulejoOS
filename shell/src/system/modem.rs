@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! What the modem's service (azulejo-modemd) says of the mobile network. Only
-//! read here, but for the mobile data and its radio, which aeroplane mode
-//! turns off.
+//! read here, but for the radio, which aeroplane mode turns off, and what
+//! the owner chooses for each SIM.
 
 use std::{env, fs, path::PathBuf};
 
@@ -19,6 +19,12 @@ pub struct Card {
     /// PINs that can still be tried.
     pub tries: Option<u32>,
     pub operator: String,
+    /// The owner turned it off.
+    pub off: bool,
+    /// The chip inside the phone.
+    pub built_in: bool,
+    /// On a network.
+    pub registered: bool,
 }
 
 /// The mobile network. Whatever isn't known stays empty: nothing is guessed.
@@ -31,6 +37,13 @@ pub struct Cell {
     pub radio: Option<bool>,
     /// Whether the owner wants the internet through it, if the service said.
     pub data: Option<bool>,
+    /// The same abroad.
+    pub abroad: Option<bool>,
+    /// The SIM in use for the internet, and those the owner chose for it and
+    /// for calls. `None`: the phone chooses.
+    pub data_now: Option<usize>,
+    pub data_sim: Option<usize>,
+    pub call_sim: Option<usize>,
     /// On a network, its own or another's.
     pub registered: bool,
     pub roaming: bool,
@@ -68,8 +81,13 @@ fn card(m: &Value) -> Card {
         },
         tries: m["sim"]["pin_tries"].as_u64().and_then(|n| n.try_into().ok()),
         operator: plain(m["operator_name"].as_str().unwrap_or("")),
+        off: m["on"] == false,
+        built_in: m["built_in"] == true,
+        registered: matches!(m["registration"].as_str(), Some("home" | "roaming")),
     }
 }
+
+fn number(v: &Value) -> Option<usize> { v.as_u64().and_then(|n| n.try_into().ok()) }
 
 /// From the service's status; nothing when it has no modem.
 fn cell(status: &Value) -> Option<Cell> {
@@ -96,6 +114,10 @@ fn cell(status: &Value) -> Option<Cell> {
         sim: card(m).sim,
         radio: match m["radio"].as_str() { Some("on") => Some(true), Some("off") => Some(false), _ => None },
         data: status["data"]["on"].as_bool(),
+        abroad: status["data"]["abroad"].as_bool(),
+        data_now: number(&status["data"]["sim"]),
+        data_sim: number(&status["data"]["chosen"]),
+        call_sim: number(&status["call_sim"]),
         registered,
         roaming: m["registration"] == "roaming",
         bars: if registered { (m["signal"].as_i64().unwrap_or(0).clamp(0, 100) as i32 + 19) / 20 } else { 0 },
@@ -137,6 +159,38 @@ pub fn read() -> Option<Cell> {
 pub fn radio(on: bool) -> bool { ask(json!({ "action": "radio", "on": on }), 60).is_some() }
 
 pub fn data(on: bool) -> bool { ask(json!({ "action": "data", "on": on }), 10).is_some() }
+
+/// What the owner can choose for the SIMs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Choice {
+    On(usize, bool),
+    /// `None`: the phone chooses.
+    Internet(Option<usize>),
+    Calls(Option<usize>),
+    Abroad(bool),
+}
+
+/// Refused for a SIM with a call.
+pub fn choose(what: Choice) -> bool {
+    ask(match what {
+        Choice::On(sim, on) => json!({ "action": "sim", "sim": sim, "on": on }),
+        Choice::Internet(sim) => json!({ "action": "data_sim", "sim": sim }),
+        Choice::Calls(sim) => json!({ "action": "call_sim", "sim": sim }),
+        Choice::Abroad(on) => json!({ "action": "data_abroad", "on": on }),
+    }, 10).is_some()
+}
+
+impl Cell {
+    /// The same at once in what is shown, until the service says it.
+    pub fn choose(&mut self, what: Choice) {
+        match what {
+            Choice::On(sim, on) => if let Some(c) = self.sims.get_mut(sim) { c.off = !on; c.registered &= on },
+            Choice::Internet(sim) => self.data_sim = sim,
+            Choice::Calls(sim) => self.call_sim = sim,
+            Choice::Abroad(on) => self.abroad = Some(on),
+        }
+    }
+}
 
 #[derive(Debug, PartialEq)]
 pub enum Answer {
@@ -191,7 +245,13 @@ mod tests {
         assert_eq!((named("5G NSA", "LTE", "searching").tech, named("5G SA", "NR", "searching").mode), ("", ""));
         assert_eq!((say("home", "NR", 50, "ready").mode, home.mode), ("SA", ""));
         let two = cell(&json!({ "modem": { "present": true }, "sims": [{ "sim": { "state": "pin", "pin_tries": 3 } }, { "sim": { "state": "puk", "pin_tries": 0 }, "operator_name": "Rede" }] })).unwrap().sims;
-        assert_eq!(two, [Card { sim: Sim::Pin, tries: Some(3), operator: "".into() }, Card { sim: Sim::Puk, tries: Some(0), operator: "Rede".into() }]);
+        assert_eq!(two, [Card { sim: Sim::Pin, tries: Some(3), ..Default::default() }, Card { sim: Sim::Puk, tries: Some(0), operator: "Rede".into(), ..Default::default() }]);
+        let mut chosen = cell(&json!({ "modem": { "present": true }, "sims": [{ "on": true, "registration": "home" }, { "on": false, "built_in": true }], "data": { "on": true, "abroad": false, "sim": 0, "chosen": null }, "call_sim": 1 })).unwrap();
+        assert_eq!((chosen.data_now, chosen.data_sim, chosen.call_sim, chosen.abroad), (Some(0), None, Some(1), Some(false)));
+        assert_eq!(chosen.sims.iter().map(|c| (c.off, c.built_in, c.registered)).collect::<Vec<_>>(), [(false, false, true), (true, true, false)]);
+        chosen.choose(Choice::On(1, true));
+        chosen.choose(Choice::Internet(Some(1)));
+        assert_eq!((chosen.sims[1].off, chosen.data_sim), (false, Some(1)));
         assert_eq!((home.sims.len(), home.sims[0].tries), (1, None));
         // Off the network there is no signal, whatever was last measured.
         let none = say("denied", "LTE", 80, "absent");

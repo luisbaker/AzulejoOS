@@ -954,3 +954,24 @@ msgstr "允许"
 
 msgid "don't allow"
 msgstr "不允许"
+
+msgid "On the network"
+msgstr "已连接网络"
+
+msgid "internet"
+msgstr "上网"
+
+msgid "Mobile data abroad"
+msgstr "境外移动数据"
+
+msgid "Internet from"
+msgstr "上网使用"
+
+msgid "The phone chooses"
+msgstr "由手机选择"
+
+msgid "Calls and texts from"
+msgstr "通话和短信使用"
+
+msgid "Both SIMs stay on, and either can be called. Only one gives the internet at a time."
+msgstr "两张 SIM 卡都保持开启，都可以接听来电。同一时间只有一张提供网络。"

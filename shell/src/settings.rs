@@ -88,9 +88,15 @@ pub fn show(ui: &MainWindow, s: &State, bat: &crate::BatteryInfo) {
         d.set_network(cell(c).1.into());
         d.set_signal(if c.registered { signal(c) } else { String::new() }.into());
         let sims = c.sims.iter().enumerate().map(|(i, card)| SimRow {
-            name: crate::sim::name(i, c.sims.len()).into(), asks: matches!(card.sim, Sim::Pin | Sim::Puk),
+            name: { let n = crate::sim::name(i, c.sims.len()); if card.built_in { format!("{n} (eSIM)") } else { n } }.into(),
+            asks: !card.off && matches!(card.sim, Sim::Pin | Sim::Puk), on: !card.off, there: card.sim != Sim::Absent,
             about: match card.sim {
-                Sim::Ready => tr("Ready"),
+                _ if card.off => tr("Turned off"),
+                Sim::Ready => {
+                    let mut does = vec![if !card.operator.is_empty() { card.operator.clone() } else if card.registered { tr("On the network") } else { tr("Ready") }];
+                    if c.data == Some(true) && c.data_now == Some(i) { does.push(tr("internet")) }
+                    does.join(", ")
+                }
                 Sim::Absent => tr("No SIM"),
                 Sim::Pin => tr("Wants its PIN. Tap to type it."),
                 Sim::Puk => tr("Locked. Only its PUK, from the operator, opens it."),
@@ -100,6 +106,13 @@ pub fn show(ui: &MainWindow, s: &State, bat: &crate::BatteryInfo) {
             }.into(),
         }).collect();
         crate::put(d.get_sims(), sims, |s| d.set_sims(s));
+        // Something to choose only while two could do it.
+        d.set_two_sims(c.sims.iter().filter(|s| !s.off && s.sim != Sim::Absent).count() > 1);
+        let row = |sim: Option<usize>| sim.map_or(-1, |n| n as i32);
+        d.set_data_sim(row(c.data_sim));
+        d.set_call_sim(row(c.call_sim));
+        d.set_has_abroad(c.abroad.is_some());
+        d.set_abroad(c.abroad == Some(true));
     }
     d.set_has_clock(s.clock.is_some());
     if let Some((zone, auto)) = &s.clock {

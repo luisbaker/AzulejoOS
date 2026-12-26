@@ -76,11 +76,9 @@ fn yes(result: Value) -> Value { json!({ "ok": true, "result": result }) }
 pub struct Service {
     modem: Box<dyn Modem>,
     wanted: Wanted,
-    /// The owner's choice, and the one in use.
-    chosen_sim: Option<usize>,
+    /// The owner's choices, and the SIM that the internet goes through.
+    chosen: Sims,
     data_sim: Option<usize>,
-    /// The SIMs that the owner turned off.
-    off: Vec<usize>,
     saved: PathBuf,
     store: Store,
     calls: Vec<Call>,
@@ -96,20 +94,25 @@ pub struct Service {
     pub log: Vec<String>,
 }
 
+/// Which SIM does what. `None`: the phone chooses.
+#[derive(Clone, Default)]
+struct Sims { data: Option<usize>, calls: Option<usize>, off: Vec<usize> }
+
 /// What the owner chose; mobile data abroad is off unless it says so.
-fn choices(path: &PathBuf) -> (Wanted, Option<usize>, Vec<usize>) {
+fn choices(path: &PathBuf) -> (Wanted, Sims) {
     let saved: Value = fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     let is = |key: &str, or: bool| saved[key].as_bool().unwrap_or(or);
-    (Wanted { radio: is("radio", true), data: is("data", true), data_abroad: is("data_abroad", false) }, saved["data_sim"].as_u64().map(|n| n as usize),
-        saved["sims_off"].as_array().into_iter().flatten().filter_map(Value::as_u64).map(|n| n as usize).collect())
+    let sim = |v: &Value| v.as_u64().map(|n| n as usize);
+    (Wanted { radio: is("radio", true), data: is("data", true), data_abroad: is("data_abroad", false) },
+        Sims { data: sim(&saved["data_sim"]), calls: sim(&saved["call_sim"]), off: saved["sims_off"].as_array().into_iter().flatten().filter_map(sim).collect() })
 }
 
 impl Service {
     /// `start` makes the modem, told whether the radio may go on.
     pub fn new(saved: PathBuf, texts: PathBuf, start: impl FnOnce(bool) -> Box<dyn Modem>) -> io::Result<Service> {
-        let (wanted, chosen_sim, off) = choices(&saved);
+        let (wanted, chosen) = choices(&saved);
         Ok(Service {
-            modem: start(wanted.radio), wanted, chosen_sim, data_sim: None, off, saved, store: Store::open(texts)?, calls: vec![], sends: VecDeque::new(), pins: vec![],
+            modem: start(wanted.radio), wanted, chosen, data_sim: None, saved, store: Store::open(texts)?, calls: vec![], sends: VecDeque::new(), pins: vec![],
             last: store::now() * 1000, now: Duration::ZERO, replies: vec![], names: vec![], log: vec![],
         })
     }
@@ -154,16 +157,16 @@ impl Service {
     /// The internet goes through one SIM: the owner's choice, or the first
     /// that can. It doesn't change by itself while that one is there.
     fn share(&mut self) {
-        let can = |i: usize| i < self.modem.sims() && !self.off.contains(&i) && self.modem.line(i).sim == Sim::Ready && self.modem.line(i).access;
-        let known = self.now >= SIM_WAIT || self.lines().all(|(i, l)| can(i) || l.sim.settled() || self.off.contains(&i));
-        let choice = self.chosen_sim.filter(|i| can(*i)).or(self.data_sim.filter(|i| self.chosen_sim.is_none() && can(*i)))
-            .or_else(|| (0..self.modem.sims()).find(|i| can(*i)).filter(|_| known)).or(self.data_sim.filter(|i| !self.off.contains(i)));
+        let can = |i: usize| i < self.modem.sims() && !self.chosen.off.contains(&i) && self.modem.line(i).sim == Sim::Ready && self.modem.line(i).access;
+        let known = self.now >= SIM_WAIT || self.lines().all(|(i, l)| can(i) || l.sim.settled() || self.chosen.off.contains(&i));
+        let choice = self.chosen.data.filter(|i| can(*i)).or(self.data_sim.filter(|i| self.chosen.data.is_none() && can(*i)))
+            .or_else(|| (0..self.modem.sims()).find(|i| can(*i)).filter(|_| known)).or(self.data_sim.filter(|i| !self.chosen.off.contains(i)));
         if choice != self.data_sim {
             self.data_sim = choice;
             if let Some(sim) = choice { self.modem.data_sim(sim) }
         }
         for i in 0..self.modem.sims() {
-            self.modem.want(i, Wanted { radio: self.wanted.radio && !self.off.contains(&i), data: self.wanted.data && self.data_sim == Some(i), ..self.wanted });
+            self.modem.want(i, Wanted { radio: self.wanted.radio && !self.chosen.off.contains(&i), data: self.wanted.data && self.data_sim == Some(i), ..self.wanted });
         }
     }
 
@@ -246,9 +249,15 @@ impl Service {
         self.sends.pop_front();
     }
 
-    /// The SIM that counts: one on a network, or else one that's ready.
+    /// The SIM the owner chose for calls and texts, while it can be used at all.
+    fn calls_through(&self) -> Option<usize> {
+        self.chosen.calls.filter(|i| *i < self.modem.sims() && !self.chosen.off.contains(i) && self.modem.line(*i).sim != Sim::Absent)
+    }
+
+    /// The SIM that counts: the one chosen, one on a network, or else one that's ready.
     fn main(&self) -> usize {
-        self.lines().rev().max_by_key(|(_, l)| (l.place().reach.on_network(), l.sim == Sim::Ready, !matches!(l.sim, Sim::Absent | Sim::Unknown))).map_or(0, |(i, _)| i)
+        if let Some(i) = self.calls_through() { return i }
+        self.lines().rev().max_by_key(|(i, l)| (!self.chosen.off.contains(i), l.place().reach.on_network(), l.sim == Sim::Ready, !matches!(l.sim, Sim::Absent | Sim::Unknown))).map_or(0, |(i, _)| i)
     }
 
     /// `whole`: with the numbers, for the socket only.
@@ -257,7 +266,7 @@ impl Service {
             let place = l.place();
             let on = place.reach.on_network();
             json!({
-                "present": true, "on": !self.off.contains(&i), "stage": "running", "radio": match l.radio { Some(true) => "on", Some(false) => "off", None => "unknown" },
+                "present": true, "on": !self.chosen.off.contains(&i), "built_in": self.modem.built_in(i), "stage": "running", "radio": match l.radio { Some(true) => "on", Some(false) => "off", None => "unknown" },
                 "sim": { "state": l.sim.name(), "pin_tries": l.pin_tries }, "registration": place.reach.name(), "state": if on { "registered" } else { "searching" },
                 "network": place.network.name(), "tech": place.tech, "nsa": on && place.network == Network::G4With5, "signal": if on { l.signal } else { 0 },
                 "plmn": l.plmn, "operator_name": l.operator, "operator": if l.operator.is_empty() { &l.plmn } else { &l.operator },
@@ -273,7 +282,8 @@ impl Service {
         let main = self.main();
         let mut out = json!({
             "modem": one(main, self.modem.line(main)), "sims": self.lines().map(|(i, l)| one(i, l)).collect::<Vec<_>>(), "main": main,
-            "data": { "on": self.wanted.data, "abroad": self.wanted.data_abroad, "sim": self.data_sim },
+            "data": { "on": self.wanted.data, "abroad": self.wanted.data_abroad, "sim": self.data_sim, "chosen": self.chosen.data },
+            "call_sim": self.chosen.calls,
             "calls": self.calls.iter().map(|c| c.say(whole)).collect::<Vec<_>>(),
         });
         let ids = self.store.ids(store::now());
@@ -296,12 +306,14 @@ impl Service {
                 if action == "radio" && !on && self.calls.iter().any(Call::live) { return Err("Call in progress") }
                 let mut wanted = self.wanted;
                 match action { "radio" => wanted.radio = on, "data" => wanted.data = on, _ => wanted.data_abroad = on }
-                self.save(wanted, self.chosen_sim, self.off.clone())?;
+                self.save(wanted, self.chosen.clone())?;
                 Ok(Answer::Now(yes(if action == "radio" { json!({ "radio": if on { "on" } else { "off" } }) } else { json!({}) })))
             }
-            "data_sim" => {
+            action @ ("data_sim" | "call_sim") => {
                 let sim = match &asked["sim"] { Value::Null => None, n => Some(n.as_u64().filter(|n| (*n as usize) < self.modem.sims()).ok_or("There is no such SIM")? as usize) };
-                self.save(self.wanted, sim, self.off.clone())?;
+                let mut chosen = self.chosen.clone();
+                if action == "data_sim" { chosen.data = sim } else { chosen.calls = sim }
+                self.save(self.wanted, chosen)?;
                 done
             }
             // One SIM off, or on again: the others stay as they are.
@@ -309,9 +321,10 @@ impl Service {
                 let sim = asked["sim"].as_u64().map(|n| n as usize).filter(|n| *n < self.modem.sims()).ok_or("There is no such SIM")?;
                 let on = asked["on"].as_bool().ok_or("Invalid or unavailable phone request")?;
                 if !on && self.calls.iter().any(|c| c.live() && c.sim == sim) { return Err("Call in progress") }
-                let mut off: Vec<usize> = self.off.iter().copied().filter(|n| *n != sim).collect();
-                if !on { off.push(sim) }
-                self.save(self.wanted, self.chosen_sim, off)?;
+                let mut chosen = self.chosen.clone();
+                chosen.off.retain(|n| *n != sim);
+                if !on { chosen.off.push(sim) }
+                self.save(self.wanted, chosen)?;
                 done
             }
             // Never kept: it's asked again after each start.
@@ -380,10 +393,10 @@ impl Service {
         }
     }
 
-    fn save(&mut self, wanted: Wanted, sim: Option<usize>, off: Vec<usize>) -> Result<(), &'static str> {
-        let text = json!({ "radio": wanted.radio, "data": wanted.data, "data_abroad": wanted.data_abroad, "data_sim": sim, "sims_off": off }).to_string();
+    fn save(&mut self, wanted: Wanted, chosen: Sims) -> Result<(), &'static str> {
+        let text = json!({ "radio": wanted.radio, "data": wanted.data, "data_abroad": wanted.data_abroad, "data_sim": chosen.data, "call_sim": chosen.calls, "sims_off": chosen.off }).to_string();
         store::replace(&self.saved, text.as_bytes(), 0o600).map_err(|_| "The choice could not be saved")?;
-        (self.wanted, self.chosen_sim, self.off) = (wanted, sim, off);
+        (self.wanted, self.chosen) = (wanted, chosen);
         self.share();
         Ok(())
     }
@@ -393,10 +406,11 @@ impl Service {
         self.calls.iter_mut().find(|c| c.id == id).ok_or("This call is no longer available")
     }
 
-    /// The SIM asked for, or the first of the best that can.
+    /// The SIM asked for or chosen, which another never stands in for as it
+    /// may cost more, or the first of the best that can.
     fn sim_for(&self, asked: &Value, can: impl Fn(&Line) -> bool) -> Result<usize, &'static str> {
-        let sims = match asked["sim"].as_u64() { Some(n) => vec![n as usize], None => [self.main()].into_iter().chain(0..self.modem.sims()).collect() };
-        sims.into_iter().find(|i| *i < self.modem.sims() && can(self.modem.line(*i))).ok_or("Cellular service is not registered yet")
+        let sims = match asked["sim"].as_u64().map(|n| n as usize).or(self.calls_through()) { Some(n) => vec![n], None => [self.main()].into_iter().chain(0..self.modem.sims()).collect() };
+        sims.into_iter().find(|i| *i < self.modem.sims() && !self.chosen.off.contains(i) && can(self.modem.line(*i))).ok_or("Cellular service is not registered yet")
     }
 
     fn dial(&mut self, asked: &Value) -> Result<Answer, &'static str> {
@@ -580,6 +594,32 @@ mod tests {
         b.second = 10;
         b.step();
         assert!(b.told().contains(&"internet through 1".into()));
+    }
+
+    #[test]
+    fn calls_go_through_the_sim_that_was_chosen() {
+        let mut b = Bench::new();
+        b.hear(&["0 ready", "0 calls", "1 ready", "1 calls"]);
+        let dial = json!({ "action": "dial", "number": "+12025550199" });
+        assert_eq!((&b.service.status(true)["main"], &b.service.status(true)["call_sim"]), (&json!(0), &Value::Null));
+        b.ask(json!({ "action": "call_sim", "sim": 1 }));
+        assert_eq!(b.service.status(true)["main"], 1);
+        b.told();
+        b.ask(dial.clone());
+        assert_eq!(b.told(), ["1 dial +12025550199"]);
+        b.hear(&["1 undialed"]);
+        // Off, it can't be: the phone chooses. The choice is back with the SIM.
+        b.ask(json!({ "action": "sim", "sim": 1, "on": false }));
+        assert_eq!((&b.service.status(true)["main"], &b.service.status(true)["call_sim"]), (&json!(0), &json!(1)));
+        b.ask(json!({ "action": "sim", "sim": 1, "on": true }));
+        // And after a restart; without a network the other isn't used instead.
+        let mut b = Bench::again(b.folder);
+        b.hear(&["0 ready", "0 calls", "1 ready"]);
+        assert_eq!(b.error(dial.clone()), "Cellular service is not registered yet");
+        b.ask(json!({ "action": "call_sim", "sim": null }));
+        b.told();
+        b.ask(dial);
+        assert_eq!(b.told(), ["0 dial +12025550199"]);
     }
 
     #[test]

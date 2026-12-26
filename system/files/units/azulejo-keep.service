@@ -1,0 +1,13 @@
+[Unit]
+Description=AzulejoOS: messages, networks and choices that outlive an installation
+DefaultDependencies=no
+RequiresMountsFor=/home /var/lib /etc
+After=systemd-remount-fs.service
+Before=local-fs.target shutdown.target
+Conflicts=shutdown.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/azulejo-keep
+[Install]
+WantedBy=local-fs.target
