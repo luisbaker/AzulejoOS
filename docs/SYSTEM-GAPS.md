@@ -88,7 +88,43 @@ However, inspecting `crates/azulejo/src/permissions.rs` and `crates/system/src/b
 
 ---
 
-## 3. Recommended execution order
+## 3. Complete subsystem-by-subsystem matrix (AOSP `SystemServer` → AzulejoOS)
+
+Using AOSP's core `SystemServer` and system daemons purely as an **architectural completeness checklist** (keeping AzulejoOS's own small Rust design rather than copying Java/Binder complexity):
+
+| Reference subsystem (AOSP) | AzulejoOS equivalent (`d99d782`) | State | What is still missing |
+| --- | --- | --- | --- |
+| `TelephonyService` / RIL | `azulejo-modemd` (`crates/modem`) | **Built (5G NSA live)** | VoLTE two-way audio, verified SMS/MMS, 112/911 + AML, NITZ time, brokered `Calls`/`Texts` |
+| `PowerManager` / `ThermalManager` | `azulejo-power` (`crates/power`) | **Built** | Verified `s2idle` full-day standby, scoped per-app wakelocks, `Power Menu` (hold Power) |
+| `AudioService` | `azulejo-audiod` (`crates/audio`) | **Built** | Hardware verification of CS35L41 + VoLTE path, multi-app Audio Focus |
+| `SensorService` / `VibratorService` | `azulejo-sensord` (`crates/sensors`) | **Built** | Real IIO/CS40L26 calibration on hardware, brokered haptics |
+| `AlarmManagerService` | `azulejo-alarmd` (`crates/alarms`) | **Built** | Verified RTC wake from `s2idle`, brokered `Alarms` permission (`served() == true`) |
+| `NotificationManagerService` | `azulejo-notifyd` (`crates/notifications`) | **Built (brokered)** | Interactive actions, quick reply, cancel-by-tag, sound/vibrate on arrival |
+| `BluetoothManagerService` | `azulejo-btd` (`crates/bluetooth`) | **Built** | Settings pairing UI, hardware A2DP/HFP verification, AVRCP media keys |
+| `SystemUI` + `Launcher` | `azulejo-shell` + `azulejo-chrome` | **Built** | Volume HUD, Screenshot (`Power + Vol-`), Privacy dots, Media controls on Lock, OOBE |
+| `InputMethodManager` + IME | `labwc` + `azulejo-keyboard` | **Built** | Hardware verification, 10-language dictionaries + RTL Arabic, haptic tap, clipboard bar |
+| `PackageManager` + `PermissionManager` | `crates/azulejo/packages` + `crates/system` | **Partial** | Enable `Calls`, `Texts`, `Position`, `Alarms`, `Background`; live Settings permission UI |
+| App Sandbox (`SELinux` / UID) | `crates/sandbox` | **Built** | Enable for all apps cleanly once Picker & Share/URI routing work inside sandbox |
+| `update_engine` (A/B OTA) | `azulejo-updated` (`crates/updater`) | **Built** | Real A/B slot flashing + signature verification + Settings OTA UI + recovery rollback |
+| `WebView` | `crates/web` | **Built** | Process isolation, pinch-to-zoom, downloads, media session, per-site permissions |
+| `ActivityManager` + `App Freezer` + `lmkd` | *(none)* | **Missing** | `cgroup v2` freezer for background apps, save-state lifecycle signal, mobile OOM priority killer |
+| `IntentResolver` + `URI Grants` + `DocumentsUI` | *(none; `open_app` off in sandbox)* | **Missing** | Scoped File/Photo Picker (`SCM_RIGHTS`), Share sheet, default handlers (`https:`, `tel:`, `mailto:`) |
+| `ConnectivityService` + `CaptivePortal` + `Tethering` | Split (`NetworkManager` + `modemd`) | **Missing** | Unified online/metered state in SDK, Captive Portal login, Hotspot/tethering, VPN, Private DNS, per-app data rules |
+| `MediaSessionService` | *(none)* | **Missing** | Lock-screen & Action Center playback controls + Bluetooth AVRCP forwarding |
+| `AppOpsService` (Privacy history & indicators) | *(none)* | **Missing** | Live Mic/Camera/GPS dots in `azulejo-chrome` + access log in Settings → Privacy |
+| `LocationManager` + AML | GNSS firmware/service only | **Missing** | Shared location daemon, coarse/fine consent, brokered `Position`, emergency AML |
+| `Keystore2` + `Gatekeeper` + `vold` (FBE) | *(none)* | **Missing** | PIN + Titan M2 disk encryption, persistent wrong-PIN backoff, per-app `azulejo::secrets` |
+| `BiometricService` (UDFPS) | *(none)* | **Missing** | Fingerprint unlock & sensitive-action confirmation |
+| `AccountManager` + `ContentProvider` | Local files only | **Missing** | Shared accounts (Mail/CardDAV/CalDAV) + background media indexer |
+| `JobScheduler` + `Doze` + Push | *(none)* | **Missing** | Constrained background work (`wifi_only`, `charging_only`) + shared UnifiedPush |
+| `ClipboardService` | *(none)* | **Missing** | Global copy/paste + text selection handles + auto-clear for secrets/OTPs |
+| `UsbService` (MTP + Lock USB guard) | `usb0` debug only | **Missing** | USB MTP file transfer + block USB data while locked + remove debug SSH in releases |
+| `TimeZoneDetector` (NITZ) | `systemd-timesyncd` (NTP only) | **Missing** | Automatic time & timezone from cellular network when offline |
+| `BatteryStats` + `DropBoxManager` | Global battery only | **Missing** | Per-app battery/storage/network usage breakdown + opt-in local crash reports |
+
+---
+
+## 4. Recommended execution order
 
 1. **Wire `azulejo-system` to all existing daemons** (`Calls`, `Texts`, `Alarms`, `Position`, `Audio`, `Sensors`, `Power`, `Bluetooth`) and expose their typed SDK clients ([SDK-API-PLAN.md](SDK-API-PLAN.md)).
 2. **Add Scoped Picker (`SCM_RIGHTS`), Share/URI routing, and Global Clipboard** so sandboxing works seamlessly for every app.
