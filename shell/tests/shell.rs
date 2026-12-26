@@ -315,6 +315,9 @@ fn main() {
     ] { fs::write(home.path().join(file), text).unwrap() }
     env::set_var("AZULEJO_ROOT", home.path().join("root"));
     env::set_var("AZULEJO_SIT", home.path().join("sit"));
+    env::set_var("AZULEJO_SYSTEM_DIR", home.path().join("system"));
+    #[cfg(unix)]
+    let broker = Broker::new(&home.path().join("system"));
     // An app of the user's own, which can be uninstalled.
     let own = azulejo::paths::apps().join("org.example.agua");
     fs::create_dir_all(&own).unwrap();
@@ -322,6 +325,7 @@ fn main() {
     let mut m: serde_json::Value = serde_json::from_str(&manifest).unwrap();
     m["id"] = "org.example.agua".into();
     m["name"] = "Água".into();
+    m["permissions"] = serde_json::json!(["internet", "contacts"]);
     m.as_object_mut().unwrap().remove("names");
     fs::write(own.join("azulejo.json"), m.to_string()).unwrap();
     fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../apps/notes/icon.svg"), own.join("icon.svg")).unwrap();
@@ -340,6 +344,8 @@ fn main() {
     lock(&p);
     navigation(&p);
     tiles(&p);
+    #[cfg(unix)]
+    asks(&p, &broker);
     apps(&p);
     motion(&p);
     panel(&p, home.path());
@@ -523,6 +529,74 @@ fn tiles(p: &Phone) {
     if was { while !turned() { p.wait(100) } }
     p.wait(700);
     p.shot("en-15-live");
+}
+
+/// Stands in for the permission service: hears the shell, and asks through it.
+#[cfg(unix)]
+#[derive(Clone, Default)]
+struct Broker { heard: Arc<Mutex<Vec<serde_json::Value>>>, asking: Arc<Mutex<Vec<std::os::unix::net::UnixStream>>> }
+
+#[cfg(unix)]
+impl Broker {
+    fn new(dir: &Path) -> Broker {
+        fs::create_dir_all(dir).unwrap();
+        let (b, socket) = (Broker::default(), std::os::unix::net::UnixListener::bind(dir.join("owner")).unwrap());
+        let me = b.clone();
+        std::thread::spawn(move || for s in socket.incoming() {
+            let mut s = s.unwrap();
+            let mut line = String::new();
+            BufReader::new(&s).read_line(&mut line).unwrap();
+            let request: serde_json::Value = serde_json::from_str(&line).unwrap();
+            if request["action"] == "questions" { me.asking.lock().unwrap().push(s); continue }
+            me.heard.lock().unwrap().push(request);
+            let _ = s.write_all(b"{\"ok\":true}\n");
+        });
+        b
+    }
+    fn ask(&self, questions: serde_json::Value) {
+        for s in self.asking.lock().unwrap().iter_mut() { let _ = writeln!(s, "{}", serde_json::json!({ "questions": questions })); }
+    }
+    fn heard(&self, request: &serde_json::Value) -> bool { self.heard.lock().unwrap().contains(request) }
+}
+
+/// An installed app wants something: Start asks, and Settings takes it back.
+#[cfg(unix)]
+fn asks(p: &Phone, broker: &Broker) {
+    use serde_json::json;
+    let ui = p.ui();
+    p.until("Start listens", || !broker.asking.lock().unwrap().is_empty());
+    let says = "Água wants to read your contacts: names and numbers.\norg.example.agua";
+    let ask = |id: u32| {
+        broker.ask(json!([{ "id": id, "app": "org.example.agua", "permission": "contacts" }]));
+        p.until("the question", || ui.get_permission().id == id as i32);
+        p.wait(400);
+        assert!(p.shows(says));
+    };
+    ask(1);
+    p.shot("en-15-question");
+    p.back();
+    assert_eq!(ui.get_permission().id, 1, "a touch that came too soon is no answer");
+    std::thread::sleep(Duration::from_millis(750));
+    p.tap("allow");
+    p.until("allowed", || broker.heard(&json!({ "action": "answer", "id": 1, "allow": true })));
+    assert!(!p.shows(says));
+    broker.ask(json!([]));
+    ask(2);
+    std::thread::sleep(Duration::from_millis(750));
+    p.back();
+    p.until("back is a no", || broker.heard(&json!({ "action": "answer", "id": 2, "allow": false })));
+    broker.ask(json!([]));
+    p.wait(100);
+
+    p.settings(&["Privacy & security", "App permissions"]);
+    assert_eq!(ui.global::<Device>().get_limited().iter().map(|a| a.about.to_string()).collect::<Vec<_>>(), ["Internet"], "only what was installed");
+    p.row("Água");
+    p.until("its page", || p.shows("org.example.agua"));
+    p.shot("en-16-permissions");
+    p.row("Internet");
+    p.until("taken back", || broker.heard(&json!({ "action": "set", "app": "org.example.agua", "permission": "internet", "allow": false })));
+    p.tap("Start");
+    p.wait(400);
 }
 
 fn apps(p: &Phone) {
@@ -839,7 +913,7 @@ fn pages(p: &Phone, home: &Path) {
         ("Time & language", &[("Date & time", "Time zone"), ("Language", "Português")]),
         ("Ease of access", &[("Text size", "100%"), ("High contrast", "High contrast"), ("Less motion", "Less motion")]),
         ("Update & security", &[("Phone update", "Version, AzulejoOS 0.2"), ("Restart and turn off", "restart")]),
-        ("Privacy & security", &[("Lock PIN", "Hide pressed PIN keys"), ("App permissions", "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet.")]),
+        ("Privacy & security", &[("Lock PIN", "Hide pressed PIN keys"), ("App permissions", "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited.")]),
     ];
     for (i, (category, inside)) in all.iter().enumerate() {
         p.row(category);
