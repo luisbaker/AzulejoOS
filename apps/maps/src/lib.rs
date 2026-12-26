@@ -4,24 +4,37 @@
 
 pub mod geo;
 pub mod model;
+pub mod tiles;
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::HashSet,
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
 
-use azulejo::{position::{self, Position, Watch}, tr, Tile};
+use azulejo::{
+    position::{self, Position, Watch},
+    tr, Tile,
+};
 use slint::ComponentHandle;
 
 use crate::geo::{
     format_coords, format_distance_km, format_duration_secs, lat_lon_to_frac_tile,
-    project_normalized, scale_bar_label, Coord,
+    project_normalized, scale_bar_label, Coord, TileCoord,
 };
 use crate::model::{
-    fetch_nominatim, search_local, LocationOutcome, MapsState, Place, TravelMode, APP_ID,
+    compute_route_with, fetch_nominatim, fetch_osrm_route, search_local, LocationOutcome,
+    MapsState, Place, Route, TravelMode, APP_ID,
 };
+use crate::tiles::{compose_viewport, TileMemoryCache};
 
 slint::include_modules!();
 
 const CANVAS_W: f64 = 448.0;
 const CANVAS_H: f64 = 320.0;
+const CANVAS_W_U32: u32 = 448;
+const CANVAS_H_U32: u32 = 320;
 
 fn allow_network() -> bool {
     !azulejo::simulated() && std::env::var("AZULEJO_OFFLINE").as_deref() != Ok("1")
@@ -34,6 +47,12 @@ enum PendingDialog {
     ClearCache,
 }
 
+#[derive(Default)]
+struct AsyncInbox {
+    search: Option<(u64, Result<Vec<Place>, String>)>,
+    route: Option<(u64, bool, Result<Route, String>)>,
+}
+
 struct Controller {
     state: MapsState,
     tile: Tile,
@@ -44,6 +63,14 @@ struct Controller {
     here: Option<Position>,
     /// The map goes there with the first place found after asking.
     follow: bool,
+    /// In-memory cache of decoded PNG tiles for fast viewport compositing.
+    tile_cache: TileMemoryCache,
+    /// Tiles currently being downloaded on background threads.
+    in_flight_tiles: Arc<Mutex<HashSet<TileCoord>>>,
+    /// Mailbox for async search and routing worker threads.
+    inbox: Arc<Mutex<AsyncInbox>>,
+    search_seq: u64,
+    route_seq: u64,
 }
 
 impl Controller {
@@ -58,6 +85,11 @@ impl Controller {
             watch: None,
             here: None,
             follow: false,
+            tile_cache: TileMemoryCache::new(),
+            in_flight_tiles: Arc::new(Mutex::new(HashSet::new())),
+            inbox: Arc::new(Mutex::new(AsyncInbox::default())),
+            search_seq: 0,
+            route_seq: 0,
         }
     }
 
@@ -66,7 +98,16 @@ impl Controller {
         self.follow = true;
         if self.watch.is_none() {
             let weak = ui.as_weak();
-            self.watch = position::watch(move |p| { let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_located(p.at.is_some(), p.at.map_or(0., |a| a.latitude) as f32, p.at.map_or(0., |a| a.longitude) as f32, p.at.map_or(0., |a| a.accuracy) as f32)); });
+            self.watch = position::watch(move |p| {
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    ui.invoke_located(
+                        p.at.is_some(),
+                        p.at.map_or(0., |a| a.latitude) as f32,
+                        p.at.map_or(0., |a| a.longitude) as f32,
+                        p.at.map_or(0., |a| a.accuracy) as f32,
+                    )
+                });
+            });
         }
         let say = match (&self.watch, self.here) {
             (None, _) => tr("This phone can't find where it is."),
@@ -79,13 +120,62 @@ impl Controller {
     fn found(&mut self, ui: &MainWindow) {
         if let Some(at) = self.here.filter(|_| self.follow) {
             self.follow = false;
-            self.state.viewport.center_on(at.latitude, at.longitude, Some(self.state.viewport.zoom.max(15)));
+            self.state
+                .viewport
+                .center_on(at.latitude, at.longitude, Some(self.state.viewport.zoom.max(15)));
             let _ = self.state.save_viewport();
         }
         self.sync_ui(ui)
     }
 
-    fn sync_ui(&self, ui: &MainWindow) {
+    /// Composites cached OSM PNG tiles for the current viewport and queues background
+    /// downloads for any uncached visible tiles when online.
+    fn refresh_tiles(&mut self, ui: &MainWindow) {
+        let vp = self.state.viewport;
+        let tiles_dir = self.state.tiles_dir();
+        let composite = compose_viewport(
+            vp.center(),
+            vp.zoom,
+            CANVAS_W_U32,
+            CANVAS_H_U32,
+            &tiles_dir,
+            &mut self.tile_cache,
+        );
+
+        if composite.drawn_tiles > 0 {
+            ui.set_map_tiles(slint::Image::from_rgba8(composite.buffer));
+            ui.set_has_tiles(true);
+        } else {
+            ui.set_has_tiles(false);
+            ui.set_map_tiles(slint::Image::default());
+        }
+
+        if allow_network() && !composite.missing_tiles.is_empty() {
+            let to_fetch: Vec<TileCoord> = {
+                let mut active = self.in_flight_tiles.lock().unwrap();
+                composite
+                    .missing_tiles
+                    .into_iter()
+                    .filter(|t| active.insert(*t))
+                    .collect()
+            };
+            if !to_fetch.is_empty() {
+                let weak = ui.as_weak();
+                let in_flight = self.in_flight_tiles.clone();
+                std::thread::spawn(move || {
+                    for tile in to_fetch {
+                        let ok = crate::model::download_tile(tile, &tiles_dir).is_ok();
+                        in_flight.lock().unwrap().remove(&tile);
+                        if ok {
+                            let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_tiles_updated());
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    fn sync_ui(&mut self, ui: &MainWindow) {
         let vp = self.state.viewport;
         let center = vp.center();
         let (fx, fy) = lat_lon_to_frac_tile(center.lat, center.lon, vp.zoom);
@@ -95,6 +185,8 @@ impl Controller {
         ui.set_grid_offset_x((fx.fract() as f32).abs());
         ui.set_grid_offset_y((fy.fract() as f32).abs());
         ui.set_location_allowed(self.state.location_allowed);
+
+        self.refresh_tiles(ui);
 
         let selected_id = self
             .state
@@ -119,7 +211,13 @@ impl Controller {
 
         ui.set_here(self.here.is_some());
         if let Some(at) = self.here {
-            let (x, y) = project_normalized(Coord::new(at.latitude, at.longitude), center, vp.zoom, CANVAS_W, CANVAS_H);
+            let (x, y) = project_normalized(
+                Coord::new(at.latitude, at.longitude),
+                center,
+                vp.zoom,
+                CANVAS_W,
+                CANVAS_H,
+            );
             ui.set_here_x(x);
             ui.set_here_y(y);
         }
@@ -223,6 +321,90 @@ impl Controller {
         let rows = matches.iter().take(6).map(place_to_row);
         ui.set_search_results(azulejo::list(rows));
     }
+
+    fn apply_search_matches(&mut self, ui: &MainWindow, matches: Vec<Place>) {
+        if let Some(first) = matches.first().cloned() {
+            self.visible_places = matches;
+            self.state.viewport.center_on(first.lat, first.lon, Some(13));
+            self.state.selected_place = Some(first);
+            let _ = self.state.save_viewport();
+            ui.set_query("".into());
+            ui.set_search_results(azulejo::list(std::iter::empty::<PlaceRow>()));
+            self.update_live_tile();
+            self.sync_ui(ui);
+        } else {
+            ui.set_search_results(azulejo::list(std::iter::empty::<PlaceRow>()));
+            ui.global::<App>().invoke_say(tr("No places found").into());
+        }
+    }
+
+    fn start_route(
+        &mut self,
+        ui: &MainWindow,
+        from: String,
+        to: String,
+        mode: TravelMode,
+        notify_error: bool,
+    ) {
+        if !allow_network() {
+            match self.state.compute_route(&from, &to, mode, false) {
+                Ok(_) => self.sync_ui(ui),
+                Err(_) if notify_error => ui
+                    .global::<App>()
+                    .invoke_say(tr("Couldn't find one of those places").into()),
+                Err(_) => {}
+            }
+            return;
+        }
+
+        self.route_seq = self.route_seq.wrapping_add(1);
+        let seq = self.route_seq;
+        let saved = self.state.saved_places.clone();
+        let inbox = self.inbox.clone();
+        let weak = ui.as_weak();
+        std::thread::spawn(move || {
+            let res = compute_route_with(
+                &from,
+                &to,
+                mode,
+                &saved,
+                fetch_nominatim,
+                fetch_osrm_route,
+            );
+            inbox.lock().unwrap().route = Some((seq, notify_error, res));
+            let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_async_ready());
+        });
+    }
+
+    fn drain_async(&mut self, ui: &MainWindow) {
+        let (search, route) = {
+            let mut guard = self.inbox.lock().unwrap();
+            (guard.search.take(), guard.route.take())
+        };
+
+        if let Some((seq, res)) = search {
+            if seq == self.search_seq {
+                let matches = res.unwrap_or_default();
+                self.apply_search_matches(ui, matches);
+            }
+        }
+
+        if let Some((seq, notify_error, res)) = route {
+            if seq == self.route_seq {
+                match res {
+                    Ok(route) => {
+                        self.state.active_route = Some(route);
+                        self.sync_ui(ui);
+                    }
+                    Err(_) if notify_error => {
+                        ui.global::<App>()
+                            .invoke_say(tr("Couldn't find one of those places").into());
+                    }
+                    Err(_) => {}
+                }
+            }
+        }
+    }
 }
 
 fn place_to_row(p: &Place) -> PlaceRow {
@@ -241,7 +423,23 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
 
     let ctrl = Rc::new(RefCell::new(Controller::new()));
     ui.set_from_query("Lisboa".into());
-    ctrl.borrow().sync_ui(&ui);
+    ctrl.borrow_mut().sync_ui(&ui);
+
+    ui.on_tiles_updated({
+        let (weak, ctrl) = (ui.as_weak(), ctrl.clone());
+        move || {
+            let ui = weak.unwrap();
+            ctrl.borrow_mut().refresh_tiles(&ui);
+        }
+    });
+
+    ui.on_async_ready({
+        let (weak, ctrl) = (ui.as_weak(), ctrl.clone());
+        move || {
+            let ui = weak.unwrap();
+            ctrl.borrow_mut().drain_async(&ui);
+        }
+    });
 
     ui.on_zoom_in({
         let (weak, ctrl) = (ui.as_weak(), ctrl.clone());
@@ -304,8 +502,15 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let ui = weak.unwrap();
             let mut c = ctrl.borrow_mut();
             // one that was on its way when it was turned off
-            if c.watch.is_none() || !found { return }
-            c.here = Some(Position { latitude: latitude.into(), longitude: longitude.into(), accuracy: accuracy.into(), ..Default::default() });
+            if c.watch.is_none() || !found {
+                return;
+            }
+            c.here = Some(Position {
+                latitude: latitude.into(),
+                longitude: longitude.into(),
+                accuracy: accuracy.into(),
+                ..Default::default()
+            });
             c.found(&ui)
         }
     });
@@ -316,7 +521,9 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let ui = weak.unwrap();
             let mut c = ctrl.borrow_mut();
             let _ = c.state.set_location_consent(allowed);
-            if !allowed { (c.watch, c.here) = (None, None) }
+            if !allowed {
+                (c.watch, c.here) = (None, None)
+            }
             c.sync_ui(&ui);
             if allowed {
                 c.locate(&ui)
@@ -343,25 +550,21 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let ui = weak.unwrap();
             let query = ui.get_query().to_string();
             let mut c = ctrl.borrow_mut();
-            let mut matches = search_local(&query, &c.state.saved_places);
-            if matches.is_empty() && !query.trim().is_empty() && allow_network() {
-                if let Ok(remote) = fetch_nominatim(&query) {
-                    matches = remote;
-                }
+            let matches = search_local(&query, &c.state.saved_places);
+            if !matches.is_empty() || query.trim().is_empty() || !allow_network() {
+                c.apply_search_matches(&ui, matches);
+                return;
             }
-            if let Some(first) = matches.first().cloned() {
-                c.visible_places = matches.clone();
-                c.state.viewport.center_on(first.lat, first.lon, Some(13));
-                c.state.selected_place = Some(first);
-                let _ = c.state.save_viewport();
-                ui.set_query("".into());
-                ui.set_search_results(azulejo::list(std::iter::empty::<PlaceRow>()));
-                c.update_live_tile();
-                c.sync_ui(&ui);
-            } else {
-                ui.set_search_results(azulejo::list(std::iter::empty::<PlaceRow>()));
-                ui.global::<App>().invoke_say(tr("No places found").into());
-            }
+
+            c.search_seq = c.search_seq.wrapping_add(1);
+            let seq = c.search_seq;
+            let inbox = c.inbox.clone();
+            let weak_bg = ui.as_weak();
+            std::thread::spawn(move || {
+                let res = fetch_nominatim(&query);
+                inbox.lock().unwrap().search = Some((seq, res));
+                let _ = weak_bg.upgrade_in_event_loop(|ui| ui.invoke_async_ready());
+            });
         }
     });
 
@@ -437,12 +640,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             if !from.trim().is_empty() && !to.trim().is_empty() {
                 let mut c = ctrl.borrow_mut();
                 let mode = TravelMode::from_index(mode_idx);
-                if c.state
-                    .compute_route(&from, &to, mode, allow_network())
-                    .is_ok()
-                {
-                    c.sync_ui(&ui);
-                }
+                c.start_route(&ui, from, to, mode, false);
             }
         }
     });
@@ -460,15 +658,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             }
             let mode = TravelMode::from_index(ui.get_travel_mode());
             let mut c = ctrl.borrow_mut();
-            match c
-                .state
-                .compute_route(&from, &to, mode, allow_network())
-            {
-                Ok(_) => c.sync_ui(&ui),
-                Err(_) => ui
-                    .global::<App>()
-                    .invoke_say(tr("Couldn't find one of those places").into()),
-            }
+            c.start_route(&ui, from, to, mode, true);
         }
     });
 
@@ -497,12 +687,10 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                 .as_ref()
                 .map(|p| p.name.clone())
                 .unwrap_or_else(|| format_coords(c.state.viewport.center()));
-            match c.state.save_current_offline_area(
-                &area_name,
-                CANVAS_W,
-                CANVAS_H,
-                false,
-            ) {
+            match c
+                .state
+                .save_current_offline_area(&area_name, CANVAS_W, CANVAS_H, false)
+            {
                 Ok(area) => {
                     if allow_network() {
                         let tiles = crate::geo::enumerate_tiles(
@@ -512,9 +700,17 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                             crate::model::MAX_OFFLINE_TILES_PER_SAVE,
                         );
                         let tiles_dir = c.state.tiles_dir();
+                        let weak_bg = ui.as_weak();
                         std::thread::spawn(move || {
+                            let mut downloaded_any = false;
                             for tile in tiles {
-                                let _ = crate::model::download_tile(tile, &tiles_dir);
+                                if crate::model::download_tile(tile, &tiles_dir).is_ok() {
+                                    downloaded_any = true;
+                                }
+                            }
+                            if downloaded_any {
+                                let _ =
+                                    weak_bg.upgrade_in_event_loop(|ui| ui.invoke_tiles_updated());
                             }
                         });
                     }
@@ -571,6 +767,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                 PendingDialog::ClearCache => {
                     c.pending = PendingDialog::None;
                     if c.state.clear_offline_cache() {
+                        c.tile_cache.clear();
                         c.sync_ui(&ui);
                         ui.global::<App>()
                             .invoke_say(tr("Offline cache cleared").into());

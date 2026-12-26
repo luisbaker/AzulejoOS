@@ -1,6 +1,21 @@
 // SPDX-License-Identifier: MIT
+use std::fs;
+
 use azulejo::testing::Driver;
 use slint::{ComponentHandle, Model};
+
+fn minimal_tile_png() -> Vec<u8> {
+    let mut out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut out, 256, 256);
+        encoder.set_color(png::ColorType::Rgb);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().unwrap();
+        let data = vec![64u8; 256 * 256 * 3];
+        writer.write_image_data(&data).unwrap();
+    }
+    out
+}
 
 #[test]
 fn maps_search_directions_saved_offline_and_location_consent() {
@@ -74,7 +89,20 @@ fn flow(d: &Driver, language: &str, theme: &str) {
     ui.global::<azulejo_maps::App>().invoke_agreed();
     assert!(ui.get_location_allowed());
 
-    // 6. Offline tab: save current area, verify persistence, then clear cache.
+    // 6. Offline tab: verify cached PNG tile rendering, save area, then clear cache.
+    assert!(!ui.get_has_tiles());
+    let porto_tile = azulejo_maps::geo::lat_lon_to_tile(41.1579, -8.6291, ui.get_zoom() as u8);
+    let tile_path = azulejo_maps::geo::tile_cache_path(
+        &azulejo::paths::app_data().join("azulejo.maps/tiles"),
+        porto_tile,
+    );
+    fs::create_dir_all(tile_path.parent().unwrap()).unwrap();
+    fs::write(&tile_path, minimal_tile_png()).unwrap();
+    ui.invoke_tiles_updated();
+    assert!(ui.get_has_tiles());
+    let size = ui.get_map_tiles().size();
+    assert_eq!((size.width, size.height), (448, 320));
+
     ui.set_tab(3);
     ui.invoke_save_offline_area();
     assert_eq!(ui.get_offline_areas().row_count(), 1);
@@ -84,6 +112,7 @@ fn flow(d: &Driver, language: &str, theme: &str) {
     ui.invoke_request_clear_cache();
     ui.global::<azulejo_maps::App>().invoke_agreed();
     assert_eq!(ui.get_offline_areas().row_count(), 0);
+    assert!(!ui.get_has_tiles());
 
     // Clean up saved place so next theme/language iteration starts clean.
     ui.invoke_remove_saved("porto".into());
