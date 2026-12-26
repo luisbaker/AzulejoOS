@@ -46,6 +46,7 @@ export component MainWindow inherits AppWindow {
     callback web-typed(string);
     callback web-entered();
     callback web-chosen(int);
+    callback page-changed();
 
     callback navigate(string);
     callback reload-or-stop();
@@ -69,6 +70,7 @@ export component MainWindow inherits AppWindow {
 
     title: @tr("Browser");
     fixed-bottom: root.address-bar-height + root.find-bar-height;
+    changed page => { root.page-changed(); }
     back => {
         if (root.web-choices.length > 0) { root.web-chosen(-1); }
         else if (root.browser-menu-open) { root.browser-menu-open = false; }

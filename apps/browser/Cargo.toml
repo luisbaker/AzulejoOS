@@ -10,7 +10,7 @@ azulejo.workspace = true
 azulejo-web.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-slint.workspace = true
+slint = { workspace = true, features = ["unstable-winit-030"] }
 
 [build-dependencies]
 azulejo-build.workspace = true
