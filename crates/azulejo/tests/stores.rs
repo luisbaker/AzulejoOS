@@ -319,7 +319,7 @@ fn modemd_socket_calls_and_sms() {
 
     // Initial subscribe status arrives and ingests the incoming SMS, then deletes it from modemd.
     wait_for("subscribed network", &|| phone.network().tech == "5G" && phone.network().voice);
-    wait_for("ingested sms", &|| phone.conversations().len() == 1);
+    wait_for("ingested sms", &|| phone.conversations().first().is_some_and(|c| c.unread == 1 && !c.body.is_empty()));
     let convs = phone.conversations();
     assert_eq!((convs[0].name.as_str(), convs[0].body.as_str(), convs[0].unread), ("Zé Silva", "Olá do modem", 1));
     wait_for("sms-delete sent", &|| seen_actions.lock().unwrap().iter().any(|a| a["action"] == "sms-delete" && a["id"] == "sit:000001"));

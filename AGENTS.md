@@ -31,6 +31,7 @@ Read this file first before editing any code or running any command. It tells yo
    - Never force-push shared branches, never create releases/PRs unless explicitly asked.
    - On Windows worktrees with long paths, if `git push` fails with `fatal: '$GIT_DIR' too big`, push from the main repo folder: `git -C <main-repo> push -u origin <branch>`.
 7. **One door per resource:** Never add a second side-channel into hardware or daemon state. Follow `docs/INTERNAL-API.md` and keep app-side clients inside `crates/azulejo`.
+8. **Zero new Omamobile dependencies or names:** Never add new `omamobile-*` packages, services, paths (`/etc/omamobile/`, `/usr/lib/omamobile-vendor/`), or external downloads from `pkgs.omamobile.org` / `github.com/omamobile`. Every new or adapted component must be multi-device and live under AzulejoOS names (`azulejo-*`, `/etc/azulejo/`, `/run/azulejo-*`, `device/<codename>/`), keeping original open-source licence and author attribution in `NOTICE`.
 
 ## 3. Real-phone safety rules
 

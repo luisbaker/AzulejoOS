@@ -9,6 +9,7 @@ AzulejoOS is built in small, working steps. Every change should leave the system
 - **Portuguese alongside English** for user-facing text. Whenever you add or change visible strings in `shell/`, `crates/azulejo/`, or `apps/`, update the matching `lang/pt.po` file.
 - **Naming:** do not name other mobile operating systems in our code or docs except for licence credits or exact technical terms (such as APK or AOSP format names).
 - **Never commit vendor or firmware files** (radio calibration, modem NV, Wi-Fi/Bluetooth blobs, speaker tunings, or factory images). Devices extract their own firmware locally from their own partitions.
+- **No new Omamobile dependencies or names:** keep all new services, units, configs, and paths multi-device and under AzulejoOS names (`azulejo-*`, `/etc/azulejo/`, `device/<codename>/`). When adapting open-source code or configs, preserve original licences and credits in `NOTICE`.
 
 ## Repository layout
 
