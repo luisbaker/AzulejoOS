@@ -47,8 +47,9 @@ fn start_daemon(run_dir: &Path, extra_env: &[(&str, &str)]) -> Daemon {
     let child = cmd.spawn().expect("spawn azulejo-updated");
     let sock = run_dir.join("socket");
     let state = run_dir.join("state.json");
+    // Files of the one before may still be there: only an answer says it's up.
     wait_for("updater socket and state.json", || {
-        (sock.exists() && state.exists()).then_some(())
+        (state.exists() && UnixStream::connect(&sock).is_ok()).then_some(())
     });
     Daemon(child)
 }

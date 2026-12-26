@@ -27,7 +27,9 @@ fn flow(d: &Driver, language: &str, theme: &str) {
     assert!(d.shows(&ui, t("No recordings yet", "Ainda não há gravações")));
 
     // Return to Record tab and capture a short clip.
-    d.tap(&ui, t("record", "gravar"));
+    // Its heading has left the screen: a finger swipes back.
+    d.swipe((100., 500.), (400., 500.));
+    assert_eq!(ui.get_tab(), 0);
     assert!(d.shows(&ui, t("Ready", "Pronto")));
     d.tap(&ui, t("start", "iniciar"));
     assert!(ui.get_recording());
