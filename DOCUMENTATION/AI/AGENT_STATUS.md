@@ -16,7 +16,7 @@ Updated 2026-12-26. The [engineering backlog](../TASKS/BACKLOG.md) tracks featur
 | Start showcase | Show tile sizes, live content and personalization in the Start demo | `feat/start-showcase` · `ca727a7` | Ready for review locally | The dedicated shell test passed. The shell produced the new site screenshot, which was inspected visually. |
 | Weather localization | TSK-014 · Complete the Weather translation catalogs | `feat/weather-localization` · `102c269` | Merged to main | Verified all 47 strings and placeholders across the nine translated catalogs. Five model tests and the UI flow passed. |
 | Browser sandbox | TSK-002 · Launch built-in browser inside `azulejo-sandbox` | `feat/browser-sandbox` · `91a029c` | Merged to main | `azulejo-sandbox` (4/4), `azulejo --test packages` (3/3), and `azulejo-cli` (4/4) passed on Windows. Full container E2E runs on Linux CI. |
-| Systemd hardening | TSK-003 · Harden all 7 root `systemd` daemons | `feat/systemd-hardening` | In progress | Hardening `system/files/units/azulejo-*.service` with least-privilege directives and validation tests. |
+| Systemd hardening | TSK-003 · Harden all 7 root `systemd` daemons | `feat/systemd-hardening` · `49f6981` | Merged to main | Hardened all 7 `azulejo-*.service` units; `azulejo-system` tests (5/5 including `systemd_units`) passed on Windows. Full container boot verification runs on Linux CI. |
 | Maps tiles & async | TSK-007 · Render OSM PNG tiles and async Nominatim/OSRM | `feat/maps-tiles-async` | In progress | Decoding/compositing OSM PNG tiles in Slint canvas and moving network requests off the UI thread. |
 
 ## Updating the board

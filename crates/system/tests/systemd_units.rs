@@ -182,7 +182,7 @@ const DAEMON_POLICIES: &[ExpectedDaemonPolicy] = &[
     ExpectedDaemonPolicy {
         unit: "azulejo-updated.service",
         runtime_dir: "azulejo-updater",
-        state_dir: Some("azulejo"),
+        state_dir: Some("azulejo-updater"),
         wheel_group: false,
         private_devices: true,
         protect_kernel_tunables: true,
