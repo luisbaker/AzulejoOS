@@ -15,6 +15,8 @@ mod linux;
 mod lp;
 #[cfg(target_os = "linux")]
 mod modem;
+#[cfg(any(target_os = "linux", test))]
+mod speakers;
 
 pub use firmware::{sha256_hex, Check, Firmware, Found, FIRMWARE};
 #[cfg(target_os = "linux")]
@@ -22,3 +24,5 @@ pub use linux::{collect, inspect};
 pub use lp::{PartitionInfo, Region, Super};
 #[cfg(target_os = "linux")]
 pub use modem::modem;
+#[cfg(target_os = "linux")]
+pub use speakers::speakers;

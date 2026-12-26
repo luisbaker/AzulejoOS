@@ -106,8 +106,21 @@ fn copies_the_firmware_and_cleans_up() {
     assert_eq!(sha256_hex(&fs::read(&sup).unwrap()), before, "super changed");
     nothing_left(&sup);
 
-    // Links inside are followed, one that leaves is not; it was optional.
     let root = dir.join("root/firmware");
+    // An unknown set must never reach the driver or block normal Wi-Fi extraction.
+    for name in ["cs35l41-dsp1-spk-prot.wmfw", "cs35l41-dsp1-spk-prot.bin", "R-cs35l41-dsp1-spk-prot.bin"] {
+        fs::write(root.join(name), name).unwrap();
+    }
+    let sup = write_super(&dir, &[Part("vendor_a", 1, vec![Ext::Data(&ext4(&dir))])]);
+    let speakers = dir.join("speakers");
+    let error = azulejo_vendor::speakers(&sup, &speakers).unwrap_err();
+    assert!(error.to_string().contains("unverified speaker"), "{error}");
+    assert!(!speakers.exists());
+    assert_eq!(collect(&sup, &out).unwrap(), found);
+    assert!(!out.join("cirrus").exists());
+    nothing_left(&sup);
+
+    // Links inside are followed, one that leaves is not; it was optional.
     fs::rename(root.join("bcmdhd.cal"), root.join("real.cal")).unwrap();
     symlink("real.cal", root.join("bcmdhd.cal")).unwrap();
     fs::remove_file(root.join("brcm/BCM.hcd")).unwrap();

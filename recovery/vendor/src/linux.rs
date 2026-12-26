@@ -172,7 +172,7 @@ impl Drop for Mount {
 }
 
 /// Reads a regular file below `root`; links may not lead out of it.
-fn read(root: &Path, path: &str) -> io::Result<Vec<u8>> {
+pub(crate) fn read(root: &Path, path: &str) -> io::Result<Vec<u8>> {
     let real = root.join(path).canonicalize()?;
     if !real.starts_with(root.canonicalize()?) {
         return Err(bad("a link leaves the partition"));
