@@ -810,3 +810,18 @@ msgstr "جديد"
 
 msgid "preview glance"
 msgstr "معاينة النظرة السريعة"
+
+msgid "Reminder"
+msgstr "تذكير"
+
+msgid "Alarm"
+msgstr "منبّه"
+
+msgid "and {} more"
+msgstr "و{} أخرى"
+
+msgid "snooze for {} min"
+msgstr "غفوة لمدة {} د"
+
+msgid "dismiss"
+msgstr "إيقاف"

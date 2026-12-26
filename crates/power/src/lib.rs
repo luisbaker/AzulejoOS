@@ -45,6 +45,8 @@ pub enum Do { Light, Dark, Sleep }
 pub struct Facts {
     pub ringing: bool,
     pub call: bool,
+    /// An alarm that rings.
+    pub alarm: bool,
     pub sound: bool,
     /// A package install or system update is running.
     pub update: bool,
@@ -59,6 +61,7 @@ pub struct Facts {
 impl Facts {
     pub fn awake_for(&self) -> Option<String> {
         if self.call || self.ringing { return Some("a call".into()) }
+        if self.alarm { return Some("an alarm".into()) }
         if self.sound { return Some("sound".into()) }
         if self.update { return Some("an update".into()) }
         if let Some(who) = &self.inhibited { return Some(format!("{who}, which asked to stay awake")) }
@@ -73,7 +76,7 @@ pub struct Policy { dark: bool, sleep_at: Duration, deaf_until: Duration, refuse
 impl Policy {
     pub fn dark(&self) -> bool { self.dark }
 
-    /// Remember whether a call was already ringing when the screen went dark.
+    /// Remember whether a call or an alarm was already ringing when the screen went dark.
     pub fn ringing(&mut self, now: bool) { self.rang = now }
 
     fn light(&mut self) -> Option<Do> {
@@ -109,8 +112,9 @@ impl Policy {
 
     /// For a dark phone, every `LOOK`.
     pub fn look(&mut self, facts: &Facts, now: Duration) -> Option<Do> {
-        let rings = facts.ringing && !self.rang;
-        self.rang = facts.ringing;
+        let now_rings = facts.ringing || facts.alarm;
+        let rings = now_rings && !self.rang;
+        self.rang = now_rings;
         if !self.dark { return None }
         if rings { return self.light() }
         if facts.awake_for().is_some() || now < self.sleep_at { return None }
@@ -129,6 +133,15 @@ pub fn calls(state: &str) -> (bool, bool) {
     let v: serde_json::Value = serde_json::from_str(state).unwrap_or_default();
     let is = |want: fn(&str) -> bool| v["calls"].as_array().is_some_and(|c| c.iter().any(|c| c["state"].as_str().is_some_and(want)));
     (is(|s| s != "terminated"), is(|s| s == "ringing-in" || s == "waiting"))
+}
+
+/// How long an alarm nobody answers keeps the phone awake.
+const ALARM_S: u64 = 600;
+
+/// Whether an alarm rings, in what the alarm service says.
+pub fn alarm(state: &str, now_s: u64) -> bool {
+    let v: serde_json::Value = serde_json::from_str(state).unwrap_or_default();
+    v["ringing"].as_array().is_some_and(|r| r.iter().any(|a| a["trigger_epoch_s"].as_u64().is_some_and(|t| now_s.saturating_sub(t) < ALARM_S)))
 }
 
 /// Whether interrupt `irq` is the power button, in /proc/interrupts.
@@ -186,6 +199,19 @@ mod tests {
     }
 
     #[test]
+    fn an_alarm_lights_the_screen_once_and_not_for_ever() {
+        let mut p = dark_at(1);
+        let rings = Facts { alarm: true, ..Facts::default() };
+        assert_eq!(p.look(&rings, secs(20)), Some(Do::Light));
+        p.ringing(true);
+        assert_eq!(p.hear(Event::Idle, secs(80)), Some(Do::Dark));
+        assert_eq!(p.look(&rings, secs(90)), None, "neither lit again nor asleep");
+        let state = r#"{"ringing": [{"trigger_epoch_s": 1000}]}"#;
+        assert!(alarm(state, 1000) && alarm(state, 1599) && !alarm(state, 1600));
+        assert!(!alarm(r#"{"ringing": []}"#, 1000) && !alarm("half a fi", 1000));
+    }
+
+    #[test]
     fn it_sleeps_soon_after_dark_and_never_when_lit() {
         let mut p = dark_at(10);
         assert_eq!(p.look(&Facts::default(), secs(14)), None);
@@ -198,6 +224,7 @@ mod tests {
     fn a_call_sound_an_update_an_inhibitor_a_computer_or_a_busy_driver_keep_it_awake() {
         for f in [
             Facts { call: true, ..Facts::default() },
+            Facts { alarm: true, ..Facts::default() },
             Facts { sound: true, ..Facts::default() },
             Facts { update: true, ..Facts::default() },
             Facts { inhibited: Some("omamobile-modem".into()), ..Facts::default() },
@@ -205,6 +232,7 @@ mod tests {
             Facts { busy: Some("modem".into()), ..Facts::default() },
         ] {
             let mut p = dark_at(0);
+            p.ringing(f.alarm); // it was already heard
             assert!(f.awake_for().is_some());
             assert_eq!(p.look(&f, secs(1000)), None, "{f:?}");
             assert_eq!(p.look(&Facts::default(), secs(1001)), Some(Do::Sleep));

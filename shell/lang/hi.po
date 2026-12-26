@@ -798,3 +798,18 @@ msgstr "नया"
 
 msgid "preview glance"
 msgstr "झलक स्क्रीन देखें"
+
+msgid "Reminder"
+msgstr "रिमाइंडर"
+
+msgid "Alarm"
+msgstr "अलार्म"
+
+msgid "and {} more"
+msgstr "और {} अन्य"
+
+msgid "snooze for {} min"
+msgstr "{} मिनट के लिए टालें"
+
+msgid "dismiss"
+msgstr "बंद करें"

@@ -41,6 +41,8 @@ export component MainWindow inherits AppWindow {
     in-out property <string> edit-location;
     in-out property <string> edit-notes;
     in-out property <int> edit-recurrence;
+    in-out property <int> edit-reminder;
+    in property <string> reminder-problem;  // why they can't ring now
     in-out property <string> title-error;
     in-out property <string> date-error;
     in-out property <string> time-error;
@@ -274,6 +276,27 @@ export component MainWindow inherits AppWindow {
                     label: @tr("Notes");
                     multiline: true;
                     text <=> root.edit-notes;
+                }
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    Text { text: @tr("Reminder"); color: Theme.subtle; font-size: Theme.text-secondary; }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("No reminder"); on: root.edit-reminder == 0; tapped => { root.edit-reminder = 0; } }
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("At the start"); on: root.edit-reminder == 1; tapped => { root.edit-reminder = 1; } }
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("10 min before"); on: root.edit-reminder == 2; tapped => { root.edit-reminder = 2; } }
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("1 hour before"); on: root.edit-reminder == 3; tapped => { root.edit-reminder = 3; } }
+                    }
+                    MetroButton { text: @tr("1 day before"); on: root.edit-reminder == 4; tapped => { root.edit-reminder = 4; } }
+                    if root.edit-reminder > 0 && root.reminder-problem != "": Text {
+                        text: root.reminder-problem;
+                        color: Theme.danger;
+                        font-size: Theme.text-secondary;
+                        wrap: word-wrap;
+                    }
                 }
                 if root.editing-recurring: Toggle {
                     text: @tr("Only this occurrence");

@@ -4,6 +4,7 @@
 mod behind;
 #[cfg(target_os = "linux")]
 mod notices;
+mod ring;
 mod settings;
 mod sim;
 mod start;
@@ -266,6 +267,9 @@ struct Shell {
     tries: Cell<u32>,
     album: behind::Album,
     asking: sim::Asking,
+    rings: ring::Rings,
+    /// The app that was opened last.
+    last: RefCell<Option<String>>,
     #[cfg(target_os = "linux")]
     notices: RefCell<Option<notices::Notices>>,
 }
@@ -557,7 +561,7 @@ impl Shell {
         if id == start::SETTINGS { return self.ui().invoke_settings("".into()) }
         self.ui().invoke_leave(); // moves while the app starts
         match launch(id, what, &mut self.running.borrow_mut()) {
-            Ok(()) => {}
+            Ok(()) => *self.last.borrow_mut() = Some(id.into()),
             Err(e) => {
                 self.ui().invoke_arrive();
                 eprintln!("azulejo-shell: {id}: {e}");
@@ -846,6 +850,7 @@ impl Shell {
             let after = ui.get_after();
             ui.set_after("".into());
             ui.set_locked(false);
+            self.show_ring();
             self.sims_soon();
             if !after.is_empty() { self.open(&after) }
             return;
@@ -939,6 +944,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         tries: Cell::new(0),
         album: behind::Album::new(ui.as_weak()),
         asking: Default::default(),
+        rings: Default::default(),
+        last: Default::default(),
         #[cfg(target_os = "linux")]
         notices: Default::default(),
     });
@@ -967,6 +974,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         });
     }
 
+    ring::follow(&ui);
+
     let every = |ms: u64, f: Box<dyn Fn(&Shell)>| {
         let (timer, weak) = (Timer::default(), Rc::downgrade(&s));
         timer.start(TimerMode::Repeated, Duration::from_millis(ms), move || if let Some(s) = weak.upgrade() { f(&s) });
@@ -990,6 +999,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             s.open(&id)
         }
     });
+    on!(on_snooze_ring, |s| s.answer_ring(true));
+    on!(on_stop_ring, |s| s.answer_ring(false));
     on!(on_choose, |s, id| { let t = s.model.iter().find(|m| m.id == id).unwrap_or_default(); s.ui().set_chosen(t) });
     on!(on_drag, |s, id, x, y| s.drag(&id, x, y));
     on!(on_drop, |s| { s.save(); s.place() });

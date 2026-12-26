@@ -4,7 +4,7 @@
 
 use std::{fs, io, path::PathBuf};
 
-use azulejo::{dates, paths, phone::now_ms, tr, Tile};
+use azulejo::{alarms, dates, paths, phone::now_ms, tr, Tile};
 use serde::{Deserialize, Serialize};
 
 /// A calendar date in the proleptic Gregorian calendar.
@@ -220,9 +220,45 @@ pub struct CalendarEvent {
     pub recurrence: Recurrence,
     #[serde(default)]
     pub exceptions: Vec<String>,
+    /// Minutes before it starts; none: no reminder.
+    #[serde(default)]
+    pub reminder: Option<u32>,
 }
 
+/// The reminders to choose from, in minutes; the first is none.
+pub const REMINDERS: [Option<u32>; 5] = [None, Some(0), Some(10), Some(60), Some(24 * 60)];
+/// What lasts all day is told in the morning.
+const MORNING: (u32, u32) = (9, 0);
+/// How many times ahead, for what doesn't repeat on days of the week alone.
+const AHEAD: usize = 24;
+
 impl CalendarEvent {
+    /// Its reminders after `now`, in seconds since 1970, for the system to ring.
+    pub fn to_ring(&self, now: u64) -> Vec<alarms::Alarm> {
+        let (Some(before), Some(start)) = (self.reminder, Date::parse(&self.date)) else { return Vec::new() };
+        let (h, m) = parse_time(&self.start_time).unwrap_or(MORNING);
+        let at = |d: Date| Some(alarms::local(d.year, d.month, d.day, h, m)?.saturating_sub(u64::from(before) * 60));
+        let label = if self.start_time.is_empty() { self.title.clone() } else { format!("{} · {}", self.start_time, self.title) };
+        let alarm = |id: String, at: u64| alarms::Alarm { id: format!("{}@{id}", self.id), at, label: label.clone(), ..Default::default() };
+        if matches!(self.recurrence, Recurrence::Daily | Recurrence::Weekly) && self.exceptions.is_empty() {
+            let Some(first) = at(start) else { return Vec::new() };
+            let minute = i64::from(h * 60 + m) - i64::from(before);
+            let day = (start.weekday() as i64 + minute.div_euclid(24 * 60)).rem_euclid(7) as usize;
+            let mut days = [self.recurrence == Recurrence::Daily; 7];
+            days[day] = true;
+            let of_day = minute.rem_euclid(24 * 60);
+            let repeat = alarms::Repeat { hour: (of_day / 60) as u8, minute: (of_day % 60) as u8, days };
+            return vec![alarms::Alarm { repeat: Some(repeat), ..alarm(String::new(), first.max(now)) }];
+        }
+        let from = start.max(Date::from_days(now as i64 / 86_400 - 1));
+        (0..400)
+            .map(|n| from.add_days(n))
+            .filter(|d| self.occurs_on(*d))
+            .filter_map(|d| at(d).filter(|t| *t > now).map(|t| alarm(d.format(), t)))
+            .take(AHEAD)
+            .collect()
+    }
+
     /// Returns true if this event occurs on `target`.
     pub fn occurs_on(&self, target: Date) -> bool {
         let Some(start) = Date::parse(&self.date) else {
@@ -321,6 +357,14 @@ impl CalendarStore {
 
     pub fn get(&self, id: &str) -> Option<&CalendarEvent> {
         self.events.iter().find(|e| e.id == id)
+    }
+
+    /// All that the system must ring from now on, the soonest first.
+    pub fn to_ring(&self, now: u64) -> Vec<alarms::Alarm> {
+        let mut all: Vec<_> = self.events.iter().flat_map(|e| e.to_ring(now)).collect();
+        all.sort_by_key(|a| a.at);
+        all.truncate(alarms::MOST);
+        all
     }
 
     pub fn save(&self) -> io::Result<()> {
@@ -490,7 +534,36 @@ mod tests {
             notes: String::new(),
             recurrence: rec,
             exceptions: Vec::new(),
+            reminder: None,
         }
+    }
+
+    #[test]
+    fn reminders_for_the_system() {
+        let day = Date::parse("2027-03-01").unwrap(); // a Monday
+        let now = alarms::local(2027, 2, 20, 12, 0).unwrap();
+        let mut e = CalendarEvent {
+            id: "e".into(), title: "Dentist".into(), date: day.format(), start_time: "00:05".into(), end_time: String::new(), location: String::new(),
+            notes: String::new(), recurrence: Recurrence::None, exceptions: Vec::new(), reminder: None,
+        };
+        assert!(e.to_ring(now).is_empty());
+        e.reminder = Some(10);
+        let once = e.to_ring(now);
+        assert_eq!((once.len(), once[0].at, once[0].id.as_str()), (1, alarms::local(2027, 2, 28, 23, 55).unwrap(), "e@2027-03-01"));
+        assert!(e.to_ring(once[0].at).is_empty(), "it was");
+
+        // The evening before, every week.
+        e.recurrence = Recurrence::Weekly;
+        let weekly = e.to_ring(now);
+        let r = weekly[0].repeat.as_ref().unwrap();
+        assert_eq!((weekly.len(), r.hour, r.minute, r.days), (1, 23, 55, [false, false, false, false, false, false, true]));
+        assert_eq!(weekly[0].at, once[0].at, "not before the first");
+
+        // One day is left out: each time by itself.
+        e.exceptions = vec!["2027-03-08".into()];
+        let some = e.to_ring(now);
+        assert_eq!(some.len(), AHEAD);
+        assert!(some.iter().all(|a| a.repeat.is_none() && a.id != "e@2027-03-08"));
     }
 
     #[test]

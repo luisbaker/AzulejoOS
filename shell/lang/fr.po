@@ -798,3 +798,18 @@ msgstr "nouveau"
 
 msgid "preview glance"
 msgstr "aperçu de l'écran coup d'œil"
+
+msgid "Reminder"
+msgstr "Rappel"
+
+msgid "Alarm"
+msgstr "Alarme"
+
+msgid "and {} more"
+msgstr "et {} de plus"
+
+msgid "snooze for {} min"
+msgstr "répéter dans {} min"
+
+msgid "dismiss"
+msgstr "arrêter"

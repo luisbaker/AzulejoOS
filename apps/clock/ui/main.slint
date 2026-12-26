@@ -167,6 +167,8 @@ export component MainWindow inherits AppWindow {
     in-out property <int> edit-snooze: 10;
     in property <[string]> day-labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+    in property <string> alarm-problem;    // why they can't ring now
+
     callback open-alarm(string);
     callback toggle-alarm(string, bool);
     callback save-alarm();
@@ -207,9 +209,9 @@ export component MainWindow inherits AppWindow {
                             x: Theme.margin;
                             y: 0;
                             width: parent.width - 2 * Theme.margin;
-                            text: @tr("Alarms are experimental until wake and audio pass hardware tests.");
+                            text: root.alarm-problem != "" ? root.alarm-problem : @tr("Alarms are experimental until wake and audio pass hardware tests.");
                             font-size: Theme.text-caption;
-                            color: Theme.subtle;
+                            color: root.alarm-problem != "" ? Theme.danger : Theme.subtle;
                             wrap: word-wrap;
                         }
                     }

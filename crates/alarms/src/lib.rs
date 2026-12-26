@@ -6,6 +6,7 @@
 //! and Unix socket IPC lives in [`ipc`].
 
 pub mod ipc;
+pub mod local;
 pub mod rtc;
 pub mod schedule;
 pub mod store;

@@ -223,3 +223,54 @@ fn alarms_ipc_gracefully_handles_missing_rtc() {
     stop.store(true, Ordering::Relaxed);
     handle.join().unwrap().unwrap();
 }
+
+#[test]
+fn an_owner_replaces_its_alarms_and_the_public_file_has_no_labels() {
+    let tmp = tempfile::tempdir().unwrap();
+    let run_dir = tmp.path().join("run");
+    let config = ServerConfig {
+        run_dir: run_dir.clone(),
+        store_path: tmp.path().join("alarms.json"),
+        rtc_path: tmp.path().join("no-rtc"),
+        tick_interval: Duration::from_millis(40),
+    };
+    let stop = Arc::new(AtomicBool::new(false));
+    let server = thread::spawn({ let stop = stop.clone(); move || run_server(config, stop) });
+    let sock = run_dir.join("socket");
+    wait_for_socket(&sock);
+
+    let far = now_epoch_s() + 9000;
+    let done = request(&sock, &json!({ "action": "replace", "owner": "app.one", "alarms": [
+        { "id": "app.one/a", "trigger_epoch_s": far, "label": "A private matter" },
+        { "id": "app.one/b", "label": "Every day", "repeat": { "hour": 7, "minute": 0, "days": [true, true, true, true, true, true, true] } },
+    ] }));
+    assert_eq!(done["ok"], true, "{done}");
+    let status = request(&sock, &json!({ "action": "status" }));
+    let alarms = status["result"]["alarms"].as_array().unwrap();
+    assert_eq!(alarms.len(), 2);
+    assert!(alarms.iter().any(|a| a["label"] == "A private matter"));
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let public = fs::read_to_string(run_dir.join("state.json")).unwrap();
+        assert!(!public.contains("private matter"), "{public}");
+        if public.contains("app.one/a") { break }
+        assert!(Instant::now() < deadline, "the public file never changed");
+        thread::sleep(Duration::from_millis(20));
+    }
+
+    for bad in [
+        json!({ "action": "replace", "owner": "app.one" }),
+        json!({ "action": "replace", "alarms": [] }),
+        json!({ "action": "replace", "owner": "app.two", "alarms": [{ "id": "x" }] }),
+        json!({ "action": "set", "id": "x", "owner": "app.two", "repeat": { "hour": 99, "minute": 0, "days": [true, true, true, true, true, true, true] } }),
+        json!({ "action": "set", "id": "x", "owner": "app.two", "repeat": "daily" }),
+    ] {
+        assert_eq!(request(&sock, &bad)["ok"], false, "{bad}");
+    }
+    let empty = request(&sock, &json!({ "action": "replace", "owner": "app.one", "alarms": [] }));
+    assert_eq!(empty["ok"], true);
+    assert_eq!(request(&sock, &json!({ "action": "status" }))["result"]["alarms"], json!([]));
+    stop.store(true, Ordering::Relaxed);
+    server.join().unwrap().unwrap();
+}

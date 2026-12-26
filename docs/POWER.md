@@ -38,7 +38,7 @@ On the Pixel 7 Pro (`gs201`), the kernel advertises `[s2idle] deep` in `/sys/pow
 Before entering sleep (and enforced again as `ExecStartPre=/usr/bin/azulejo-power may-sleep` on `systemd-suspend.service`), sleep is refused whenever:
 
 1. **The screen is on** (`bl_power == 0`).
-2. **A call is active or ringing** (from `/run/azulejo-modem/state.json`). An incoming ring also lights the screen once.
+2. **A call is active or ringing** (from `/run/azulejo-modem/state.json`). An incoming ring also lights the screen once. So does an alarm (from `/run/azulejo-alarms/state.json`), for ten minutes at most.
 3. **Sound is playing or recording** (`RUNNING` in `/proc/asound/card*/pcm*/sub*/status`).
 4. **A package install or system inhibitor is active** (such as `systemd-inhibit` block locks or active package updates).
 5. **The USB cable is connected to a computer** (`/sys/class/udc/*/state == configured`), so debugging sessions are never dropped. Plain wall chargers do not configure the USB gadget and do not block sleep. (For explicit cable tests, touching `/run/azulejo-sleep-anyway` overrides the USB rule until removed or rebooted.)

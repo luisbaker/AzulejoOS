@@ -6,12 +6,52 @@ use slint::ComponentHandle;
 fn clock() {
     let home = tempfile::tempdir().unwrap();
     let d = azulejo::testing::start(home.path());
+    #[cfg(unix)]
+    let asked = service(&home.path().join("alarms"));
     for (theme, settings) in [("dark", "{}"), ("light", r#"{"light":true}"#), ("large", r#"{"textScale":2}"#)] {
         for language in ["en", "pt"] {
             d.settings(settings);
             flow(&d, language, theme);
         }
     }
+    // What the phone would ring: the alarm of Monday, then the timer; and
+    // nothing when both are gone.
+    #[cfg(unix)]
+    {
+        d.wait(500);
+        let asked = asked.lock().unwrap();
+        let sets: Vec<_> = asked.iter().filter(|r| r["action"] == "replace").collect();
+        assert!(sets.iter().all(|r| r["owner"] == "azulejo.clock"));
+        let rings = |id: &str| sets.iter().flat_map(|r| r["alarms"].as_array().unwrap()).find(|a| a["id"].as_str().unwrap().ends_with(id)).cloned();
+        let timer = rings("/timer").expect("the timer is handed over");
+        assert_eq!(timer["wake_device"], true);
+        let monday = sets.iter().flat_map(|r| r["alarms"].as_array().unwrap()).find(|a| !a["repeat"].is_null()).expect("the alarm is handed over");
+        assert_eq!((&monday["repeat"]["hour"], &monday["repeat"]["minute"], &monday["repeat"]["days"][0], &monday["repeat"]["days"][1]),
+            (&7.into(), &30.into(), &true.into(), &false.into()));
+        assert_eq!(sets.last().unwrap()["alarms"], serde_json::json!([]));
+        assert!(asked.iter().any(|r| r["action"] == "cancel" && r["id"] == "azulejo.clock/timer"));
+    }
+}
+
+/// Stands in for the phone's alarm service, and notes what it was asked.
+#[cfg(unix)]
+fn service(dir: &std::path::Path) -> std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>> {
+    use std::io::{BufRead, BufReader, Write};
+    std::fs::create_dir_all(dir).unwrap();
+    std::env::set_var("AZULEJO_ALARMS_DIR", dir);
+    let (listener, asked) = (std::os::unix::net::UnixListener::bind(dir.join("socket")).unwrap(), std::sync::Arc::new(std::sync::Mutex::new(Vec::new())));
+    let notes = asked.clone();
+    std::thread::spawn(move || {
+        let mut followers = Vec::new();
+        for mut c in listener.incoming().flatten() {
+            let mut line = String::new();
+            BufReader::new(&c).read_line(&mut line).unwrap();
+            let request: serde_json::Value = serde_json::from_str(&line).unwrap();
+            writeln!(c, "{}", serde_json::json!({ "ok": true, "result": { "rtc_available": true } })).unwrap();
+            if request["action"] == "subscribe" { followers.push(c) } else { notes.lock().unwrap().push(request) }
+        }
+    });
+    asked
 }
 
 fn flow(d: &Driver, language: &str, theme: &str) {

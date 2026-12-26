@@ -801,3 +801,18 @@ msgstr "новое"
 
 msgid "preview glance"
 msgstr "посмотреть быстрый просмотр"
+
+msgid "Reminder"
+msgstr "Напоминание"
+
+msgid "Alarm"
+msgstr "Будильник"
+
+msgid "and {} more"
+msgstr "и ещё {}"
+
+msgid "snooze for {} min"
+msgstr "отложить на {} мин"
+
+msgid "dismiss"
+msgstr "выключить"

@@ -20,7 +20,7 @@ use std::{
 
 use serde_json::{json, Value};
 
-use crate::{lang::tr, paths};
+use crate::{lang::tr, paths, service::{talk, NO_SERVICE}};
 
 /// All emergency numbers refused here (matches azulejo-modemd).
 const EMERGENCY: [&str; 35] = [
@@ -432,29 +432,6 @@ fn find_or_create_conversation(con: &rusqlite::Connection, number: &str, at: i64
 }
 
 // --------------------------------------------------- azulejo-modemd socket
-const NO_SERVICE: &str = "__no_service__";
-
-/// One JSON line per connection; connects only once the line is ready.
-#[cfg(unix)]
-fn talk(dir: &Path, request: &Value, seconds: u64) -> Result<Value, String> {
-    use std::{io::{BufRead, BufReader, Read, Write}, os::unix::net::UnixStream};
-    let line = format!("{request}\n");
-    let mut stream = UnixStream::connect(dir.join("socket")).map_err(|_| NO_SERVICE.to_string())?;
-    let limit = Some(Duration::from_secs(seconds));
-    let _ = stream.set_read_timeout(limit);
-    let _ = stream.set_write_timeout(limit);
-    stream.write_all(line.as_bytes()).map_err(|_| NO_SERVICE.to_string())?;
-    let mut reply = String::new();
-    let n = BufReader::new(stream.take(1 << 20)).read_line(&mut reply).map_err(|e| e.to_string())?;
-    if n == 0 { return Err(NO_SERVICE.into()) }
-    let v: Value = serde_json::from_str(&reply).map_err(|e| e.to_string())?;
-    if v["ok"] == true { Ok(v["result"].clone()) }
-    else { Err(v["error"].as_str().unwrap_or("").to_string()) }
-}
-
-#[cfg(not(unix))]
-fn talk(_: &Path, _: &Value, _: u64) -> Result<Value, String> { Err(NO_SERVICE.into()) }
-
 fn read_state_file(dir: &Path) -> Option<Value> {
     fs::read_to_string(dir.join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok())
 }

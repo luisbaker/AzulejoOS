@@ -4,7 +4,12 @@
 use std::{fs, path::PathBuf};
 
 use chrono::{DateTime, Datelike, Duration, Local, LocalResult, NaiveTime, TimeZone, Timelike};
+use azulejo::{alarms, tr};
 use serde::{Deserialize, Serialize};
+
+/// The system's names for the timer, and for an alarm put off in the app.
+pub const TIMER: &str = "timer";
+pub const SNOOZED: &str = "#snoozed";
 
 /// Supported snooze presets in minutes.
 pub const SNOOZE_OPTIONS: [u8; 4] = [5, 10, 15, 30];
@@ -23,6 +28,12 @@ pub struct Alarm {
     pub snooze_minutes: u8,
     #[serde(default)]
     pub snoozed_until_ms: Option<i64>,
+    /// The system put it off, where it rang, so it already knows.
+    #[serde(default)]
+    pub snoozed_there: bool,
+    /// When one that rings once does: after that it is off.
+    #[serde(default)]
+    pub due_ms: Option<i64>,
 }
 
 impl Alarm {
@@ -36,6 +47,8 @@ impl Alarm {
             days: [false; 7],
             snooze_minutes: 10,
             snoozed_until_ms: None,
+            snoozed_there: false,
+            due_ms: None,
         }
     }
 
@@ -61,6 +74,9 @@ impl Alarm {
         }
         let target_time = NaiveTime::from_hms_opt(u32::from(self.hour % 24), u32::from(self.minute % 60), 0)?;
         let recurring = self.is_recurring();
+        if let (Some(due), false) = (self.due_ms, recurring) {
+            return if due > now.timestamp_millis() { Local.timestamp_millis_opt(due).single() } else { None };
+        }
         for offset in 0..=7_i64 {
             let date = now.date_naive() + Duration::days(offset);
             let wd = date.weekday().num_days_from_monday() as usize;
@@ -81,6 +97,13 @@ impl Alarm {
         let mins = i64::from(self.snooze_minutes.max(1));
         self.enabled = true;
         self.snoozed_until_ms = Some(now_ms + mins * 60_000);
+        self.snoozed_there = false;
+    }
+
+    /// From now on: one that rings once gets its day.
+    pub fn arm(&mut self, now: DateTime<Local>) {
+        self.due_ms = None;
+        if !self.is_recurring() { self.due_ms = self.next_occurrence(now).map(|t| t.timestamp_millis()) }
     }
 
     pub fn dismiss_snooze(&mut self) {
@@ -303,7 +326,8 @@ impl ClockStore {
         azulejo::paths::write_atomic(&self.file, &json).is_ok()
     }
 
-    pub fn upsert_alarm(&mut self, alarm: Alarm) -> bool {
+    pub fn upsert_alarm(&mut self, mut alarm: Alarm) -> bool {
+        alarm.arm(Local::now());
         if let Some(existing) = self.data.alarms.iter_mut().find(|a| a.id == alarm.id) {
             *existing = alarm;
         } else {
@@ -313,9 +337,59 @@ impl ClockStore {
         self.save()
     }
 
+    /// Turns off what rang while the app was closed. True when something changed.
+    pub fn settle(&mut self, now: DateTime<Local>) -> bool {
+        let before = self.data.alarms.clone();
+        let now_ms = now.timestamp_millis();
+        for a in &mut self.data.alarms {
+            if a.snoozed_until_ms.is_some_and(|t| t <= now_ms) { (a.snoozed_until_ms, a.snoozed_there) = (None, false) }
+            if !a.enabled || a.is_recurring() { continue }
+            match a.due_ms {
+                None => a.arm(now),
+                Some(due) if due <= now_ms && a.snoozed_until_ms.is_none() => a.enabled = false,
+                Some(_) => {}
+            }
+        }
+        before != self.data.alarms
+    }
+
+    /// What was snoozed where it rang, by the names given to the system.
+    pub fn snoozed_there(&mut self, all: &[(String, u64)]) -> bool {
+        let before = self.data.alarms.clone();
+        for a in &mut self.data.alarms {
+            let until = all.iter().find(|(id, _)| id.strip_suffix(SNOOZED).unwrap_or(id) == a.id).map(|(_, at)| *at as i64 * 1000);
+            if let Some(until) = until { (a.enabled, a.snoozed_until_ms, a.snoozed_there) = (true, Some(until), true) }
+            else if a.snoozed_there { (a.snoozed_until_ms, a.snoozed_there) = (None, false) }
+        }
+        before != self.data.alarms
+    }
+
+    /// All that the system must ring from now on.
+    pub fn to_ring(&self, now_ms: i64) -> Vec<alarms::Alarm> {
+        let mut all = Vec::new();
+        for a in self.data.alarms.iter().filter(|a| a.enabled) {
+            let alarm = alarms::Alarm {
+                id: a.id.clone(), at: now_ms as u64 / 1000, label: a.label.trim().into(), wakes: true, snooze_minutes: a.snooze_minutes.into(), repeat: None,
+            };
+            if a.is_recurring() {
+                all.push(alarms::Alarm { repeat: Some(alarms::Repeat { hour: a.hour, minute: a.minute, days: a.days }), ..alarm.clone() });
+            } else if let Some(due) = a.due_ms.filter(|d| *d > now_ms) {
+                all.push(alarms::Alarm { at: due as u64 / 1000, ..alarm.clone() });
+            }
+            if let (Some(until), false) = (a.snoozed_until_ms.filter(|t| *t > now_ms), a.snoozed_there) {
+                all.push(alarms::Alarm { id: format!("{}{SNOOZED}", a.id), at: until as u64 / 1000, ..alarm });
+            }
+        }
+        if let (true, Some(end)) = (self.data.timer.running, self.data.timer.ends_at_ms) {
+            all.push(alarms::Alarm { id: TIMER.into(), at: (end as u64).div_ceil(1000), label: tr("Time's up"), wakes: true, snooze_minutes: 1, repeat: None });
+        }
+        all
+    }
+
     pub fn toggle_alarm(&mut self, id: &str, enabled: bool) -> bool {
         if let Some(alarm) = self.data.alarms.iter_mut().find(|a| a.id == id) {
             alarm.enabled = enabled;
+            alarm.arm(Local::now());
             if !enabled {
                 alarm.snoozed_until_ms = None;
             }
@@ -453,6 +527,7 @@ mod tests {
         late.label = "Lunch".into();
         assert!(store.upsert_alarm(late));
         assert!(store.upsert_alarm(early));
+        store.data.alarms.iter_mut().for_each(|a| a.arm(now));
 
         let (next, at) = store.next_alarm(now).unwrap();
         assert_eq!(next.id, "early");
@@ -470,6 +545,43 @@ mod tests {
         assert_eq!(store.next_alarm(now).unwrap().0.id, "early");
         assert!(store.undo_delete());
         assert_eq!(store.data.alarms.len(), 2);
+    }
+
+    #[test]
+    fn what_the_system_gets_and_what_it_says_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = ClockStore::at(dir.path().join("clock.json"));
+        let mut weekly = Alarm::new("weekly", 7, 0);
+        weekly.days[0] = true;
+        assert!(store.upsert_alarm(weekly) && store.upsert_alarm(Alarm::new("once", 9, 0)));
+        let now = Local::now();
+        let ms = now.timestamp_millis();
+        let ring = store.to_ring(ms);
+        assert_eq!(ring.len(), 2);
+        assert!(ring.iter().any(|a| a.id == "weekly" && a.repeat.as_ref().is_some_and(|r| r.hour == 7 && r.days[0])));
+        let once = ring.iter().find(|a| a.id == "once").unwrap().at;
+        assert!(once > ms as u64 / 1000 && once <= ms as u64 / 1000 + 25 * 3600);
+
+        // It rang with the app closed: off, and not again tomorrow.
+        let after = now + Duration::hours(26);
+        assert!(store.settle(after));
+        assert!(!store.data.alarms.iter().find(|a| a.id == "once").unwrap().enabled);
+        assert_eq!(store.to_ring(after.timestamp_millis()).len(), 1);
+
+        // Snoozed over the lock: shown here, and not handed over twice.
+        assert!(store.snoozed_there(&[("weekly".into(), ms as u64 / 1000 + 600)]));
+        assert!(store.data.alarms.iter().any(|a| a.id == "weekly" && a.snoozed_until_ms.is_some()));
+        assert_eq!(store.to_ring(ms).iter().filter(|a| a.id.starts_with("weekly")).count(), 1);
+        assert!(store.snoozed_there(&[]));
+
+        // Snoozed in the app: one more to ring.
+        assert!(store.snooze_alarm("weekly", ms));
+        assert!(store.to_ring(ms).iter().any(|a| a.id == "weekly#snoozed" && a.repeat.is_none()));
+
+        store.data.timer.start(ms);
+        assert!(store.to_ring(ms).iter().any(|a| a.id == TIMER));
+        store.data.timer.reset();
+        assert!(!store.to_ring(ms).iter().any(|a| a.id == TIMER));
     }
 
     #[test]

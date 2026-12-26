@@ -798,3 +798,18 @@ msgstr "A lanterna ainda não está disponível neste telemóvel"
 
 msgid "Mobile hotspot isn't working on this phone yet"
 msgstr "O ponto de acesso móvel ainda não funciona neste telemóvel"
+
+msgid "Reminder"
+msgstr "Lembrete"
+
+msgid "Alarm"
+msgstr "Alarme"
+
+msgid "and {} more"
+msgstr "e mais {}"
+
+msgid "snooze for {} min"
+msgstr "adiar {} min"
+
+msgid "dismiss"
+msgstr "dispensar"

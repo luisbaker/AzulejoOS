@@ -795,3 +795,18 @@ msgstr "新"
 
 msgid "preview glance"
 msgstr "预览速览屏幕"
+
+msgid "Reminder"
+msgstr "提醒"
+
+msgid "Alarm"
+msgstr "闹钟"
+
+msgid "and {} more"
+msgstr "还有 {} 个"
+
+msgid "snooze for {} min"
+msgstr "{} 分钟后再响"
+
+msgid "dismiss"
+msgstr "关闭"

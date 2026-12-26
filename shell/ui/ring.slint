@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MIT
+// An alarm that rings, over all else: the lock and the phone's bar too.
+import { Theme } from "@azulejo";
+
+// Large, for a hand that is still asleep. Black and white in both themes.
+component Big inherits Rectangle {
+    in property <string> text;
+    in property <bool> solid;
+    callback tapped();
+    private property <bool> white-one: root.solid != touch.pressed;
+    height: max(88px, words.preferred-height + 32px);
+    background: root.white-one ? white : black;
+    border-width: Theme.border; border-color: white;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.tapped(); }
+    words := Text { x: 8px; width: parent.width - 16px; horizontal-alignment: center; text: root.text; color: root.white-one ? black : white; font-size: Theme.text-subheading; wrap: word-wrap; }
+    touch := TouchArea { clicked => { root.tapped(); } }
+}
+
+// No id: nothing rings.
+export struct Ring { id: string, title: string, time: string, minutes: int, more: int }
+
+export component Ringing inherits Rectangle {
+    in property <Ring> ring;
+    callback snooze();
+    callback stop();
+    background: black;
+    // What is under it is never touched.
+    TouchArea { }
+    VerticalLayout {
+        x: 24px; y: 160px; width: parent.width - 48px; alignment: start; spacing: 8px;
+        Text { text: root.ring.time; color: white; font-size: Theme.text-display; font-weight: Theme.weight-light; }
+        Text {
+            text: root.ring.title; color: white; font-size: Theme.text-heading; font-weight: Theme.weight-light; wrap: word-wrap; max-height: Theme.text-heading * 4.2; overflow: elide;
+            accessible-role: text; accessible-label: root.ring.title;
+        }
+        if root.ring.more > 0: Text { text: @tr("and {} more", root.ring.more); color: #D0D0D0; font-size: Theme.text-body; }
+    }
+    VerticalLayout {
+        x: Theme.margin; width: parent.width - 2 * Theme.margin; y: parent.height - self.preferred-height - Theme.nav-height - 24px; spacing: Theme.margin;
+        height: self.preferred-height;
+        Big { text: @tr("snooze for {} min", root.ring.minutes); tapped => { root.snooze(); } }
+        Big { text: @tr("dismiss"); solid: true; tapped => { root.stop(); } }
+    }
+}

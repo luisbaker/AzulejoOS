@@ -795,3 +795,18 @@ msgstr "baru"
 
 msgid "preview glance"
 msgstr "pratinjau layar sekilas"
+
+msgid "Reminder"
+msgstr "Pengingat"
+
+msgid "Alarm"
+msgstr "Alarm"
+
+msgid "and {} more"
+msgstr "dan {} lagi"
+
+msgid "snooze for {} min"
+msgstr "tunda {} mnt"
+
+msgid "dismiss"
+msgstr "tutup"

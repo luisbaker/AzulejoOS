@@ -90,3 +90,23 @@ Once app sandboxing is introduced ([SECURITY.md](SECURITY.md)), apps will no lon
 - Brokers access to telephony, contacts, calendar, photos, file picker, audio focus, notifications, alarms, and background jobs.
 
 Keep all app-side communication inside `crates/azulejo` so migrating from direct daemon sockets to `azulejo-system` requires changing only the SDK, not every app.
+
+## 5. Alarms (`azulejo-alarmd`)
+
+Defined in `crates/alarms/`. It keeps every alarm, timer and reminder, sets the clock chip so that a sleeping phone wakes, and says which ones ring. Kept after a restart in `/var/lib/azulejo`.
+
+- **Socket:** `/run/azulejo-alarms/socket`, for root and the group `wheel` only.
+- **State:** `/run/azulejo-alarms/state.json`, for everybody, with the times and never the labels.
+- **In an app:** `azulejo::alarms` ([SDK.md](SDK.md#alarms)). The start screen shows what rings, also over the lock, with snooze and dismiss.
+
+| Action | Purpose |
+| --- | --- |
+| `status`, `subscribe` | `alarms`, `ringing`, `next_wake_epoch_s`, `rtc_available` |
+| `set` | One alarm: `id`, `owner`, `trigger_epoch_s`, `label`, `wake_device`, `snooze_s`, and `repeat` (`hour`, `minute`, `days` from Monday, `from_epoch_s`) |
+| `replace` | All alarms of one `owner` at once. What rings or was snoozed goes on |
+| `cancel` | Ends one, also while it rings |
+| `snooze`, `dismiss` | For one that rings |
+
+At most 128 for each owner and 512 in all. A repeating alarm that is more than an hour late isn't rung: the phone was off. `azulejo-power` lights the screen when one begins to ring, and keeps the phone awake for ten minutes at most if nobody answers.
+
+There is no sound yet: see [AUDIO.md](AUDIO.md).

@@ -140,6 +140,23 @@ write timeouts. For isolated tests set `AZULEJO_SYSTEM_DIR` to a directory
 containing the test broker's `socket`. On other platforms the function returns
 `io::ErrorKind::Unsupported`.
 
+## Alarms
+
+An alarm rings with the app closed, wakes a sleeping phone, and shows over everything, the lock too, with snooze and dismiss.
+
+```rust
+use azulejo::alarms::{local, Alarm, Alarms, Event};
+let alarms = Alarms::open("org.example.tea", |event| match event {
+    Event::Kept(wakes) => {}        // false: this phone can't wake up by itself
+    Event::Failed => {}             // the service doesn't answer; it is tried again
+    Event::Snoozed(which) => {}
+});
+let at = local(2027, 1, 1, 7, 30).unwrap();
+alarms.set(vec![Alarm { id: "tea".into(), at, label: "Tea".into(), ..Default::default() }]);
+```
+
+`set` gives all the app's alarms at once, 128 at most: one that is left out is gone. `cancel(id)` also ends one that rings. With `repeat` it comes back on some days of the week. The answers come from another thread. On a PC nothing rings.
+
 ## Tests
 
 With the `testing` feature, `azulejo::testing` runs an app with no screen, touches it and takes pictures. See [`apps/notes/tests/app.rs`](../apps/notes/tests/app.rs).

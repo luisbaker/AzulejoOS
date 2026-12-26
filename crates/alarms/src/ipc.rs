@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 use crate::{
     rtc::{RtcWake, DEFAULT_RTC_WAKEALARM},
-    schedule::{Alarm, Scheduler, DEFAULT_SNOOZE_S},
+    schedule::{Alarm, Repeat, Scheduler, DEFAULT_SNOOZE_S},
 };
 
 pub const DEFAULT_RUN_DIR: &str = "/run/azulejo-alarms";
@@ -82,36 +82,9 @@ impl AlarmService {
                 if !privileged {
                     return Reply::Json(err("Permission denied"));
                 }
-                let Some(id) = req.get("id").and_then(Value::as_str) else {
-                    return Reply::Json(err("Missing 'id' field"));
-                };
-                let Some(owner) = req.get("owner").and_then(Value::as_str) else {
-                    return Reply::Json(err("Missing 'owner' field"));
-                };
-                let Some(trigger_epoch_s) = req.get("trigger_epoch_s").and_then(Value::as_u64) else {
-                    return Reply::Json(err("Missing numeric 'trigger_epoch_s' field"));
-                };
-                let label = req
-                    .get("label")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
-                let wake_device = req
-                    .get("wake_device")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true);
-                let snooze_s = req
-                    .get("snooze_s")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(DEFAULT_SNOOZE_S);
-
-                let alarm = Alarm {
-                    id: id.to_string(),
-                    owner: owner.to_string(),
-                    trigger_epoch_s,
-                    label,
-                    wake_device,
-                    snooze_s,
+                let alarm = match read_alarm(req, now_s) {
+                    Ok(a) => a,
+                    Err(why) => return Reply::Json(err(why)),
                 };
                 if let Err(msg) = self.scheduler.set(alarm.clone()) {
                     return Reply::Json(err(msg));
@@ -122,6 +95,38 @@ impl AlarmService {
                 self.sync_rtc(now_s);
                 Reply::Json(ok(json!({
                     "alarm": alarm,
+                    "next_wake_epoch_s": self.scheduler.next_wake_epoch_s(now_s),
+                })))
+            }
+            "replace" => {
+                if !privileged {
+                    return Reply::Json(err("Permission denied"));
+                }
+                let Some(owner) = req.get("owner").and_then(Value::as_str) else {
+                    return Reply::Json(err("Missing 'owner' field"));
+                };
+                let Some(list) = req.get("alarms").and_then(Value::as_array) else {
+                    return Reply::Json(err("Missing 'alarms' list"));
+                };
+                let alarms: Result<Vec<_>, _> = list
+                    .iter()
+                    .map(|a| {
+                        let mut a = a.clone();
+                        if let Some(a) = a.as_object_mut() {
+                            a.insert("owner".into(), owner.into());
+                        }
+                        read_alarm(&a, now_s)
+                    })
+                    .collect();
+                if let Err(why) = alarms.and_then(|a| self.scheduler.replace_owner(owner, a)) {
+                    return Reply::Json(err(why));
+                }
+                if let Err(e) = self.scheduler.save(&self.store_path) {
+                    return Reply::Json(err(&format!("Failed to persist alarms: {e}")));
+                }
+                self.sync_rtc(now_s);
+                Reply::Json(ok(json!({
+                    "count": list.len(),
                     "next_wake_epoch_s": self.scheduler.next_wake_epoch_s(now_s),
                 })))
             }
@@ -177,6 +182,42 @@ impl AlarmService {
             _ => Reply::Json(err("Unknown action")),
         }
     }
+}
+
+/// An alarm in a request. One that repeats needs no time of its own.
+fn read_alarm(req: &Value, now_s: u64) -> Result<Alarm, &'static str> {
+    let text = |k: &str| req.get(k).and_then(Value::as_str);
+    let id = text("id").ok_or("Missing 'id' field")?.to_string();
+    let owner = text("owner").ok_or("Missing 'owner' field")?.to_string();
+    let repeat: Option<Repeat> = match req.get("repeat") {
+        None | Some(Value::Null) => None,
+        Some(r) => Some(serde_json::from_value(r.clone()).map_err(|_| "Alarm repeat is not valid")?),
+    };
+    let trigger = req.get("trigger_epoch_s").and_then(Value::as_u64);
+    let next = repeat.as_ref().filter(|r| r.hour < 24 && r.minute < 60).and_then(|r| r.next(now_s));
+    Ok(Alarm {
+        id,
+        owner,
+        trigger_epoch_s: next.or(trigger).ok_or("Missing numeric 'trigger_epoch_s' field")?,
+        label: text("label").unwrap_or("").to_string(),
+        wake_device: req.get("wake_device").and_then(Value::as_bool).unwrap_or(true),
+        snooze_s: req.get("snooze_s").and_then(Value::as_u64).unwrap_or(DEFAULT_SNOOZE_S),
+        repeat,
+        snoozed: false,
+    })
+}
+
+/// What anyone on the phone may read: when, and never what for.
+fn public(state: &Value) -> Value {
+    let mut v = state.clone();
+    for list in ["alarms", "ringing"] {
+        for a in v[list].as_array_mut().into_iter().flatten() {
+            if let Some(a) = a.as_object_mut() {
+                a.remove("label");
+            }
+        }
+    }
+    v
 }
 
 fn ok(result: Value) -> Value {
@@ -247,7 +288,7 @@ pub fn run_server(
     let mut subscribers: Vec<UnixStream> = Vec::new();
     let mut last_snapshot = service.state_value(now);
     let mut last_broadcast = String::new();
-    replace(&state_path, last_snapshot.to_string().as_bytes(), 0o644)?;
+    replace(&state_path, public(&last_snapshot).to_string().as_bytes(), 0o644)?;
 
     let tick_ms = config.tick_interval.as_millis().clamp(20, 1000) as i32;
 
@@ -257,7 +298,7 @@ pub fn run_server(
 
         let snapshot = service.state_value(now);
         if snapshot != last_snapshot {
-            let _ = replace(&state_path, snapshot.to_string().as_bytes(), 0o644);
+            let _ = replace(&state_path, public(&snapshot).to_string().as_bytes(), 0o644);
             last_snapshot = snapshot;
         }
 
@@ -372,12 +413,27 @@ fn peer_is_privileged(stream: &std::os::unix::net::UnixStream) -> bool {
     if let Ok(cname) = std::ffi::CString::new(group_name) {
         unsafe {
             let grp = libc::getgrnam(cname.as_ptr());
-            if !grp.is_null() && cred.gid == (*grp).gr_gid {
-                return true;
+            if !grp.is_null() {
+                let wanted = (*grp).gr_gid;
+                return cred.gid == wanted || peer_groups(stream).contains(&wanted);
             }
         }
     }
     false
+}
+
+/// The other groups of who is at the other end: the owner's own is another.
+#[cfg(target_os = "linux")]
+fn peer_groups(stream: &std::os::unix::net::UnixStream) -> Vec<libc::gid_t> {
+    use std::os::fd::AsRawFd;
+    let mut groups: Vec<libc::gid_t> = vec![0; 256];
+    let mut len = std::mem::size_of_val(groups.as_slice()) as libc::socklen_t;
+    // SAFETY: the pointer and the length are the vector's.
+    let rc = unsafe {
+        libc::getsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERGROUPS, groups.as_mut_ptr().cast(), &raw mut len)
+    };
+    groups.truncate(if rc == 0 { len as usize / std::mem::size_of::<libc::gid_t>() } else { 0 });
+    groups
 }
 
 #[cfg(all(unix, not(target_os = "linux")))]

@@ -39,7 +39,7 @@ Without these it isn't a phone.
 | Wi-Fi | written | Works in the recovery; still to be proven in the system |
 | SIM PIN | written | In the service; no screen for it yet |
 | Lock with PIN | written | |
-| Clock with alarms, timer, stopwatch | written | Waking a sleeping phone isn't proven |
+| Clock with alarms, timer, stopwatch | written | They ring with the app closed, also over the lock. No sound yet, and waking a sleeping phone isn't proven |
 | A battery that lasts the day | written | Screen off, sleep and slowing down when hot; not measured on the phone |
 | Encrypted storage | to do | |
 | Setup on the first start | to do | Language, Wi-Fi, name, PIN |
@@ -116,7 +116,7 @@ What nobody sees, and most of what separates an operating system from a set of a
 | **Permissions** | to do | Asks the owner the first time, remembers, shows what each app used and when, and takes it back in Settings |
 | **App life** | to do | Starting, pausing in the background, saving what was open, closing when memory runs out |
 | Work in the background | to do | Set times, "when there is Wi-Fi", "when charging", with a limit for each app |
-| Alarms and wake-ups | written | Wake a sleeping phone at the right second; not proven |
+| Alarms and wake-ups | written | Clock, timers and Calendar's reminders use it, and apps through the SDK; waking the phone isn't proven |
 | Notifications | written | Kept after a restart. Groups, buttons and replies in them are missing |
 | Push messages | to do | One connection for all apps instead of one each; an open protocol, such as UnifiedPush |
 | Accounts and passwords | to do | One place to sign in, a safe store for secrets, filling in passwords, passkeys |

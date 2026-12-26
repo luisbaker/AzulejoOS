@@ -270,6 +270,47 @@ fn stand_in(args: &[String]) -> Option<i32> {
     Some(0)
 }
 
+/// Stands in for one of the phone's services: says what it is like to those
+/// that follow it, and does what `act` makes of a request.
+#[derive(Clone)]
+struct Service { state: Arc<Mutex<serde_json::Value>>, followers: Arc<Mutex<Vec<std::os::unix::net::UnixStream>>>, asked: Arc<Mutex<Vec<serde_json::Value>>> }
+type Act = fn(&mut serde_json::Value, &serde_json::Value) -> Result<serde_json::Value, String>;
+
+impl Service {
+    fn start(home: &Path, name: &str, state: serde_json::Value, act: Act) -> Service {
+        let dir = home.join(name);
+        fs::create_dir_all(&dir).unwrap();
+        env::set_var(format!("AZULEJO_{}_DIR", name.to_uppercase()), &dir);
+        let listener = std::os::unix::net::UnixListener::bind(dir.join("socket")).unwrap();
+        let s = Service { state: Arc::new(Mutex::new(state)), followers: Default::default(), asked: Default::default() };
+        let it = s.clone();
+        std::thread::spawn(move || for mut client in listener.incoming().flatten() {
+            let mut line = String::new();
+            BufReader::new(&client).read_line(&mut line).unwrap();
+            let request: serde_json::Value = serde_json::from_str(&line).unwrap();
+            if request["action"] == "subscribe" {
+                let _ = writeln!(client, "{}\n{}", serde_json::json!({ "ok": true, "result": { "subscribed": true } }), it.state.lock().unwrap());
+                it.followers.lock().unwrap().push(client);
+                continue;
+            }
+            let answer = if request["action"] == "status" { Ok(it.state.lock().unwrap().clone()) } else { act(&mut it.state.lock().unwrap(), &request) };
+            let answer = match answer { Ok(r) => serde_json::json!({ "ok": true, "result": r }), Err(e) => serde_json::json!({ "ok": false, "error": e }) };
+            if request["action"] != "status" { it.asked.lock().unwrap().push(request) }
+            it.tell();
+            let _ = writeln!(client, "{answer}");
+        });
+        s
+    }
+    fn tell(&self) {
+        let line = format!("{}\n", self.state.lock().unwrap());
+        self.followers.lock().unwrap().retain_mut(|f| f.write_all(line.as_bytes()).is_ok());
+    }
+    fn say(&self, state: serde_json::Value) { *self.state.lock().unwrap() = state; self.tell() }
+    fn was_asked(&self, what: serde_json::Value) -> bool {
+        self.asked.lock().unwrap().iter().any(|r| what.as_object().unwrap().iter().all(|(k, v)| &r[k] == v))
+    }
+}
+
 const WPA2: &str = "uma casa azul";
 const WPA3: &str = "novo: 3?";
 
@@ -321,9 +362,16 @@ fn main() {
 
     azulejo::lang::set("en_US.UTF-8");
     azulejo::Tile::new("azulejo.notes").update(2, "Shopping", "Milk, bread");
+    let alarms = Service::start(home.path(), "alarms", serde_json::json!({ "ringing": [] }), |state, asked| {
+        let rings = state["ringing"].as_array_mut().unwrap();
+        let before = rings.len();
+        rings.retain(|a| a["id"] != asked["id"]);
+        if rings.len() == before { Err("No ringing alarm with that id".into()) } else { Ok(serde_json::json!({})) }
+    });
     let p = Phone::new();
     p.boot();
     lock(&p);
+    rings(&p, &alarms);
     navigation(&p);
     tiles(&p);
     apps(&p);
@@ -412,6 +460,39 @@ fn lock(p: &Phone) {
     assert!(p.all("Unlock").is_empty() && p.all("Unlock the phone").is_empty(), "nothing is left of the lock");
     assert_eq!((p.opacity("Phone"), p.opacity("Settings"), p.place("Phone").0), (1., 1., 320.));
     assert!(p.shows("Battery 68%"));
+}
+
+/// Over the lock and over Start: put off, stopped, one after the other.
+fn rings(p: &Phone, alarms: &Service) {
+    let ui = p.ui();
+    let alarm = |id: &str, owner: &str, label: &str| serde_json::json!({ "id": id, "owner": owner, "label": label, "trigger_epoch_s": 1_800_000_000, "snooze_s": 600 });
+    let locked = ui.get_locked();
+    azulejo_shell::show(&ui, "lock");
+    p.wait(300);
+    alarms.say(serde_json::json!({ "ringing": [alarm("azulejo.clock/1", "azulejo.clock", "Wake up"), alarm("azulejo.calendar/e@", "azulejo.calendar", "09:30 · Dentist")] }));
+    p.until("the alarm over the lock", || p.shows("Wake up"));
+    p.shot("en-05-alarm");
+    p.back();
+    assert!(p.shows("Wake up") && ui.get_locked(), "Back doesn't end it");
+    p.tap("snooze for 10 min");
+    p.until("snoozed", || alarms.was_asked(serde_json::json!({ "action": "snooze", "id": "azulejo.clock/1", "snooze_s": 600 })));
+    assert!(p.shows("Reminder") && p.all("09:30 · Dentist").is_empty(), "what it is about is for after the PIN");
+    p.tap("dismiss");
+    p.until("dismissed", || alarms.was_asked(serde_json::json!({ "action": "dismiss", "id": "azulejo.calendar/e@" })));
+    p.until("quiet", || p.all("dismiss").is_empty());
+    assert!(ui.get_locked(), "an alarm opens nothing");
+
+    p.unlock("Unlock");
+    alarms.say(serde_json::json!({ "ringing": [alarm("azulejo.calendar/e@", "azulejo.calendar", "09:30 · Dentist")] }));
+    p.until("the reminder over Start", || p.shows("09:30 · Dentist"));
+    // Stopped somewhere else.
+    alarms.say(serde_json::json!({ "ringing": [] }));
+    p.until("gone", || p.all("dismiss").is_empty());
+    assert!(p.shows("Start"));
+    if locked {
+        azulejo_shell::show(&ui, "lock");
+        p.wait(300);
+    }
 }
 
 fn navigation(p: &Phone) {

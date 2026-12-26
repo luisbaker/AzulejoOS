@@ -8,6 +8,7 @@ import { AppList, AppRow, Letter, Letters } from "apps.slint";
 import { Banner, Notice, Panel, Switch } from "panel.slint";
 import { Device, Settings } from "settings.slint";
 import { SimAsk, SimPin } from "sim.slint";
+import { Ring, Ringing } from "ring.slint";
 export { Theme, App, Icons, Pics, Device }
 
 export struct TaskCard { id: string, name: string, icon: image }
@@ -33,6 +34,11 @@ export component MainWindow inherits Window {
     in-out property <string> after;     // the app to open once unlocked
     callback try(string);
     callback erase();
+
+    // ---- an alarm that rings
+    in property <Ring> ring;
+    callback snooze-ring();
+    callback stop-ring();
 
     // ---- a SIM's PIN; its digits stay in the program
     in-out property <SimAsk> sim-ask;
@@ -167,7 +173,8 @@ export component MainWindow inherits Window {
     }
     // One step, as the table in docs/DESIGN.md has it.
     public function back() {
-        if (root.locked) {
+        if (root.ring.id != "") { }     // it wants an answer
+        else if (root.locked) {
             if (root.glance) { root.glance = false; }
             else if (root.emergency) { root.emergency = false; } else { root.rest(); }
         }
@@ -587,6 +594,13 @@ export component MainWindow inherits Window {
                 x: parent.width * 2 / 3; width: parent.width / 3; glyph: Icons.search; label: @tr("Search");
                 tapped => { root.search-apps(); }
             }
+        }
+
+        if root.ring.id != "": Ringing {
+            width: 100%; height: 100%;
+            ring: root.ring;
+            snooze => { root.snooze-ring(); }
+            stop => { root.stop-ring(); }
         }
     }
 }

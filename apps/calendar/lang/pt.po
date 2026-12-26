@@ -108,3 +108,27 @@ msgstr "Ocorrência removida"
 
 msgid "undo"
 msgstr "anular"
+
+msgid "Reminder"
+msgstr "Lembrete"
+
+msgid "No reminder"
+msgstr "Sem lembrete"
+
+msgid "At the start"
+msgstr "No início"
+
+msgid "10 min before"
+msgstr "10 min antes"
+
+msgid "1 hour before"
+msgstr "1 hora antes"
+
+msgid "1 day before"
+msgstr "1 dia antes"
+
+msgid "This phone can't wake up by itself: a reminder only rings while it's awake."
+msgstr "Este telemóvel não consegue acordar sozinho: um lembrete só toca com ele acordado."
+
+msgid "Reminders can't ring now: the phone's alarm service doesn't answer."
+msgstr "Os lembretes não podem tocar agora: o serviço de alarmes do telemóvel não responde."

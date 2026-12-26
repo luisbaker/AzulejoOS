@@ -177,3 +177,9 @@ msgstr "Adiado por {} min"
 
 msgid "Clock data couldn't be saved"
 msgstr "Não foi possível guardar os dados do relógio"
+
+msgid "This phone can't wake up by itself: an alarm only rings while it's awake."
+msgstr "Este telemóvel não consegue acordar sozinho: um alarme só toca com ele acordado."
+
+msgid "Alarms can't ring now: the phone's alarm service doesn't answer."
+msgstr "Os alarmes não podem tocar agora: o serviço de alarmes do telemóvel não responde."

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-//! Clock app: recurring alarms (experimental), countdown timer and stopwatch.
+//! Clock app: recurring alarms, countdown timer and stopwatch.
 
 pub mod model;
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{cell::RefCell, rc::Rc, sync::mpsc, time::Duration};
 
-use azulejo::{dates, phone::now_ms, tr, Tile};
+use azulejo::{alarms::{self, Alarms}, dates, phone::now_ms, tr, Tile};
 use chrono::{Datelike, Local};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::model::{
-    format_clock_time, format_countdown, format_stopwatch, Alarm, ClockStore, SNOOZE_OPTIONS,
+    format_clock_time, format_countdown, format_stopwatch, Alarm, ClockStore, SNOOZED, SNOOZE_OPTIONS, TIMER,
 };
 
 slint::include_modules!();
@@ -39,9 +39,30 @@ struct State {
     store: ClockStore,
     tile: Tile,
     editor: Editor,
+    /// What rings with the app closed, by the system.
+    alarms: Alarms,
 }
 
 impl State {
+    /// The system rings what is set now.
+    fn hand_over(&self) { self.alarms.set(self.store.to_ring(now_ms())) }
+    /// Ends one that rings or waits after a snooze.
+    fn end(&self, id: &str) {
+        self.alarms.cancel(id);
+        self.alarms.cancel(&format!("{id}{SNOOZED}"));
+    }
+    fn heard(&mut self, ui: &MainWindow, event: alarms::Event) {
+        match event {
+            alarms::Event::Kept(true) => ui.set_alarm_problem(Default::default()),
+            alarms::Event::Kept(false) => ui.set_alarm_problem(tr("This phone can't wake up by itself: an alarm only rings while it's awake.").into()),
+            alarms::Event::Failed => ui.set_alarm_problem(tr("Alarms can't ring now: the phone's alarm service doesn't answer.").into()),
+            alarms::Event::Snoozed(all) => if self.store.snoozed_there(&all) {
+                let _ = self.store.save();
+                self.show_alarms(ui);
+            }
+        }
+    }
+
     fn update_tile(&self) {
         let now = Local::now();
         match self.store.next_alarm(now) {
@@ -65,6 +86,11 @@ impl State {
     }
 
     fn sync_alarms(&self, ui: &MainWindow) {
+        self.hand_over();
+        self.show_alarms(ui);
+    }
+
+    fn show_alarms(&self, ui: &MainWindow) {
         let now = Local::now();
         let now_epoch = now.timestamp_millis();
         ui.set_alarms(azulejo::list(self.store.data.alarms.iter().map(|a| {
@@ -176,11 +202,14 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
 
     let mut store = ClockStore::open();
     // Catch up if a running timer already expired while the app was closed.
-    if store.data.timer.tick(now_ms()) {
+    let settled = store.settle(Local::now());
+    if store.data.timer.tick(now_ms()) || settled {
         let _ = store.save();
     }
 
+    let (tell, told) = mpsc::channel();
     let state = Rc::new(RefCell::new(State {
+        alarms: Alarms::open("azulejo.clock", move |e| { let _ = tell.send(e); }),
         store,
         tile: Tile::new("azulejo.clock"),
         editor: Editor::default(),
@@ -191,9 +220,17 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let ticker = Rc::new(Timer::default());
     let weak = ui.as_weak();
     let state_tick = state.clone();
+    let turns = std::cell::Cell::new(0);
     ticker.start(TimerMode::Repeated, Duration::from_millis(50), move || {
         let Some(ui) = weak.upgrade() else { return };
         let mut s = state_tick.borrow_mut();
+        for event in told.try_iter() { s.heard(&ui, event) }
+        // One that rang just now, with the app open. Once a second will do.
+        turns.set((turns.get() + 1) % 20);
+        if turns.get() == 0 && s.store.settle(Local::now()) {
+            let _ = s.store.save();
+            s.show_alarms(&ui);
+        }
         let active = s.store.data.stopwatch.running || s.store.data.timer.running;
         if !active {
             return;
@@ -239,6 +276,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         move |id, enabled| {
             let ui = weak.unwrap();
             let mut s = state.borrow_mut();
+            if !enabled { s.end(&id) }
             if !s.store.toggle_alarm(id.as_str(), enabled) {
                 ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
             }
@@ -305,6 +343,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             alarm.days = s.editor.days;
             alarm.snooze_minutes = s.editor.snooze_minutes;
             alarm.enabled = true;
+            s.end(&alarm.id);
             if !s.store.upsert_alarm(alarm) {
                 ui.global::<App>().invoke_say(tr("Clock data couldn't be saved").into());
             }
@@ -319,6 +358,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let ui = weak.unwrap();
             let mut s = state.borrow_mut();
             let Some(id) = s.editor.id.clone() else { return };
+            s.end(&id);
             let saved = s.store.delete_alarm(&id);
             s.sync_alarms(&ui);
             ui.global::<App>().set_page(0);
@@ -337,6 +377,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let mut s = state.borrow_mut();
             let Some(id) = s.editor.id.clone() else { return };
             let mins = s.editor.snooze_minutes;
+            s.end(&id);
             let saved = s.store.snooze_alarm(&id, now_ms());
             s.sync_alarms(&ui);
             ui.global::<App>().set_page(0);
@@ -392,6 +433,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                 s.store.data.timer.start(now);
             }
             let _ = s.store.save();
+            s.alarms.cancel(TIMER);
+            s.hand_over();
             s.sync_live(&ui);
         }
     });
@@ -403,6 +446,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let mut s = state.borrow_mut();
             s.store.data.timer.reset();
             let _ = s.store.save();
+            s.alarms.cancel(TIMER);
+            s.hand_over();
             s.sync_live(&ui);
         }
     });

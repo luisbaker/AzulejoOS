@@ -4,12 +4,12 @@
 
 pub mod model;
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::{Arc, Mutex}};
 
-use azulejo::{dates, tr, Tile};
+use azulejo::{alarms::{self, Alarms}, dates, phone::now_ms, tr, Tile};
 use model::{
     new_event_id, normalize_time, parse_time, update_tile, CalendarEvent, CalendarStore, Date,
-    Occurrence, Recurrence, UndoAction,
+    Occurrence, Recurrence, UndoAction, REMINDERS,
 };
 use slint::ComponentHandle;
 
@@ -25,11 +25,27 @@ struct State {
     editing_id: Option<String>,
     editing_occ_date: Option<String>,
     undo: Option<UndoAction>,
+    /// What reminds with the app closed, by the system.
+    alarms: Alarms,
+    /// The reminders that were put off.
+    snoozed: Arc<Mutex<Vec<(String, u64)>>>,
 }
 
 impl State {
-    fn new() -> Self {
+    fn new(ui: &MainWindow) -> Self {
         let today = Date::today();
+        let snoozed = Arc::<Mutex<Vec<(String, u64)>>>::default();
+        let (weak, put_off) = (ui.as_weak(), snoozed.clone());
+        let alarms = Alarms::open("azulejo.calendar", move |event| match event {
+            alarms::Event::Snoozed(all) => *put_off.lock().unwrap() = all,
+            alarms::Event::Kept(wakes) => {
+                let _ = weak.upgrade_in_event_loop(move |ui| ui.set_reminder_problem(
+                    if wakes { String::new() } else { tr("This phone can't wake up by itself: a reminder only rings while it's awake.") }.into()));
+            }
+            alarms::Event::Failed => {
+                let _ = weak.upgrade_in_event_loop(|ui| ui.set_reminder_problem(tr("Reminders can't ring now: the phone's alarm service doesn't answer.").into()));
+            }
+        });
         State {
             store: CalendarStore::open(),
             tile: Tile::new("azulejo.calendar"),
@@ -40,7 +56,15 @@ impl State {
             editing_id: None,
             editing_occ_date: None,
             undo: None,
+            alarms,
+            snoozed,
         }
+    }
+
+    fn hand_over(&self) { self.alarms.set(self.store.to_ring(now_ms().max(0) as u64 / 1000)) }
+    /// One that was put off isn't of use when its event changed.
+    fn end_snoozed(&self, event: &str) {
+        for (id, _) in self.snoozed.lock().unwrap().iter().filter(|(id, _)| id.split('@').next() == Some(event)) { self.alarms.cancel(id) }
     }
 
     fn sync_ui(&self, ui: &MainWindow) {
@@ -99,6 +123,7 @@ impl State {
             ui.global::<App>()
                 .invoke_say(tr("Couldn't save the calendar").into());
         }
+        self.hand_over();
         self.sync_ui(ui);
         ok
     }
@@ -107,7 +132,8 @@ impl State {
 pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
-    let state = Rc::new(RefCell::new(State::new()));
+    let state = Rc::new(RefCell::new(State::new(&ui)));
+    state.borrow().hand_over();
     state.borrow().sync_ui(&ui);
 
     ui.on_new_event({
@@ -127,6 +153,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             ui.set_edit_location("".into());
             ui.set_edit_notes("".into());
             ui.set_edit_recurrence(0);
+            ui.set_edit_reminder(0);
             ui.set_title_error("".into());
             ui.set_date_error("".into());
             ui.set_time_error("".into());
@@ -155,6 +182,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             ui.set_edit_location(ev.location.into());
             ui.set_edit_notes(ev.notes.into());
             ui.set_edit_recurrence(ev.recurrence.to_index());
+            ui.set_edit_reminder(REMINDERS.iter().position(|r| *r == ev.reminder).unwrap_or(0) as i32);
             ui.set_title_error("".into());
             ui.set_date_error("".into());
             ui.set_time_error("".into());
@@ -247,6 +275,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let mut st = state.borrow_mut();
             let location = ui.get_edit_location().trim().to_string();
             let notes = ui.get_edit_notes().trim().to_string();
+            let reminder = REMINDERS.get(ui.get_edit_reminder() as usize).copied().flatten();
+            if let Some(id) = &st.editing_id { st.end_snoozed(id) }
             let recurrence = Recurrence::from_index(ui.get_edit_recurrence());
             let single_only = ui.get_editing_recurring() && ui.get_edit_single_occurrence();
 
@@ -264,6 +294,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                         notes,
                         recurrence: Recurrence::None,
                         exceptions: Vec::new(),
+                        reminder,
                     };
                     st.store
                         .edit_single_occurrence(&series_id, &occ_date, standalone);
@@ -284,6 +315,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
                     notes,
                     recurrence,
                     exceptions,
+                    reminder,
                 });
             }
 
@@ -304,6 +336,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let Some(id) = st.editing_id.clone() else {
                 return;
             };
+            st.end_snoozed(&id);
             let single_only = ui.get_editing_recurring() && ui.get_edit_single_occurrence();
             let (undo, msg) = if single_only {
                 let occ = st.editing_occ_date.clone().unwrap_or_default();

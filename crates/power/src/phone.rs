@@ -3,7 +3,7 @@
 //! the windows' program.
 
 use crate::{
-    calls, has_bit, inhibitor, is_button,
+    alarm, calls, has_bit, inhibitor, is_button,
     thermal::{classify_zones, cpu_pct, gpu_pct, parse_freqs, pick_freq, state_json, Temps, Thermal, THERMAL_POLL},
     timeout, Do, Event, Facts, Policy, LOOK,
 };
@@ -176,10 +176,16 @@ fn inhibited() -> Option<String> {
     }).find_map(|p| read(p).and_then(|t| inhibitor(&t)))
 }
 
+fn alarm_rings() -> bool {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs());
+    alarm(&read("/run/azulejo-alarms/state.json").unwrap_or_default(), now)
+}
+
 fn facts() -> Facts {
     let (call, ringing) = calls(&read("/run/azulejo-modem/state.json").unwrap_or_default());
     Facts {
         call, ringing,
+        alarm: alarm_rings(),
         sound: sound(),
         update: Path::new(PACMAN_LOCK).exists(),
         inhibited: inhibited(),
@@ -222,7 +228,8 @@ fn sleep(buttons: &mut [File]) -> Event {
             return Event::Woke { by_button };
         }
         if buttons.iter_mut().any(|b| presses(b).is_ok_and(|n| n > 0)) { return Event::Button }
-        if facts().ringing { return Event::On }
+        let f = facts();
+        if f.ringing || f.alarm { return Event::On }
         thread::sleep(Duration::from_millis(50));
     }
     println!("azulejo-power: the sleep never began");
@@ -367,7 +374,7 @@ impl Service {
         Ok(())
     }
     fn darken(&mut self) -> Done {
-        self.policy.ringing(calls(&read("/run/azulejo-modem/state.json").unwrap_or_default()).1);
+        self.policy.ringing(calls(&read("/run/azulejo-modem/state.json").unwrap_or_default()).1 || alarm_rings());
         panel("4");
         touch(true);
         self.count();
