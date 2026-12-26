@@ -1,0 +1,629 @@
+// SPDX-License-Identifier: MIT
+// AzulejoOS on-screen keyboard: flat, high-contrast rectangular keys,
+// top suggestion bar, floating key preview, long-press diacritic popup,
+// virtual cursor nub, one-handed docking and categorized emoji grid.
+
+import { Theme, App } from "@azulejo";
+export { Theme, App }
+
+export struct KeyItem {
+    id: string,
+    label: string,
+    weight: float,
+    active: bool,
+    accent: bool,
+    is-nub: bool,
+    has-diacritics: bool,
+    small-label: bool,
+}
+
+export struct SuggestionItem {
+    word: string,
+    autocorrect: bool,
+}
+
+export struct EmojiTab {
+    index: int,
+    icon: string,
+    active: bool,
+}
+
+component KeyCap inherits Rectangle {
+    in property <KeyItem> key;
+    in property <bool> is-pressed: false;
+    callback pressed-down();
+    callback released-up();
+    callback long-pressed();
+
+    // Virtual cursor nub callbacks (only used when key.is-nub is true).
+    callback nub-press(float, float);
+    callback nub-drag(float, float);
+    callback nub-release();
+    in property <float> nub-offset-x: 0;
+    in property <float> nub-offset-y: 0;
+
+    private property <bool> held: false;
+
+    horizontal-stretch: key.weight;
+    vertical-stretch: 1;
+    min-height: 48px;
+    background: key.is-nub
+        ? Theme.chrome
+        : ((is-pressed || ta.pressed)
+            ? Theme.pressed
+            : ((key.accent || key.active) ? Theme.fill : Theme.chrome));
+    border-width: Theme.high-contrast ? Theme.border : 0px;
+    border-color: Theme.foreground;
+
+    if !key.is-nub: Text {
+        text: key.label;
+        color: (key.accent || key.active) && !(is-pressed || ta.pressed) ? Theme.on-fill : Theme.foreground;
+        font-family: Theme.font;
+        font-size: key.small-label ? Theme.text-caption : Theme.text-subheading;
+        font-weight: (key.accent || key.active) ? Theme.weight-strong : Theme.weight-regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // Subtle top-right dot hint when a key has long-press diacritics.
+    if key.has-diacritics && !key.is-nub: Rectangle {
+        x: parent.width - 7px;
+        y: 4px;
+        width: 3px;
+        height: 3px;
+        background: Theme.subtle;
+    }
+
+    // Iconic virtual cursor nub (pointing stick).
+    if key.is-nub: Rectangle {
+        width: 24px;
+        height: 24px;
+        x: (parent.width - self.width) / 2 + root.nub-offset-x * 1px;
+        y: (parent.height - self.height) / 2 + root.nub-offset-y * 1px;
+        border-radius: 12px;
+        background: Theme.fill;
+        border-width: 2px;
+        border-color: Theme.on-fill;
+    }
+
+    hold-timer := Timer {
+        interval: 420ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.held = true;
+            root.long-pressed();
+        }
+    }
+
+    ta := TouchArea {
+        accessible-role: button;
+        accessible-label: key.is-nub ? @tr("cursor control") : key.label;
+        pointer-event(ev) => {
+            if (key.is-nub) {
+                if (ev.kind == PointerEventKind.down) {
+                    root.nub-press(self.mouse-x / 1px, self.mouse-y / 1px);
+                } else if (ev.kind == PointerEventKind.move && self.pressed) {
+                    root.nub-drag(self.mouse-x / 1px, self.mouse-y / 1px);
+                } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+                    root.nub-release();
+                }
+            } else {
+                if (ev.kind == PointerEventKind.down) {
+                    root.held = false;
+                    root.pressed-down();
+                    if (key.has-diacritics) {
+                        hold-timer.running = true;
+                    }
+                } else if (ev.kind == PointerEventKind.up) {
+                    hold-timer.running = false;
+                    if (!root.held) {
+                        root.released-up();
+                    }
+                    root.held = false;
+                } else if (ev.kind == PointerEventKind.cancel) {
+                    hold-timer.running = false;
+                    root.held = false;
+                }
+            }
+        }
+    }
+}
+
+export component KeyboardWindow inherits Window {
+    title: @tr("Keyboard");
+    width: 480px;
+    height: root.preview-mode ? 430px : 272px;
+    background: Theme.background;
+    default-font-family: Theme.font;
+
+    // Preview mode shows a live text field above the keyboard for desktop testing.
+    in-out property <bool> preview-mode: false;
+    in-out property <string> preview-text: "";
+    in-out property <string> layout-code: "QWERTY";
+
+    // One-handed docking mode: 0 = Full, 1 = Left, 2 = Right.
+    in-out property <int> dock-mode: 0;
+    in-out property <bool> emoji-mode: false;
+
+    // Key rows (4 rows of keys).
+    in-out property <[KeyItem]> row0: [];
+    in-out property <[KeyItem]> row1: [];
+    in-out property <[KeyItem]> row2: [];
+    in-out property <[KeyItem]> row3: [];
+
+    // Suggestions bar (up to 4 items).
+    in-out property <[SuggestionItem]> suggestions: [];
+
+    // Emoji grid data.
+    in-out property <[EmojiTab]> emoji-tabs: [];
+    in-out property <[string]> emoji-items: [];
+
+    // Floating key preview popup.
+    in-out property <string> preview-key-label: "";
+    in-out property <bool> preview-key-visible: false;
+    in-out property <int> preview-key-row: 0;
+    in-out property <float> preview-key-x-ratio: 0.5;
+
+    // Long-press diacritic popup bar.
+    in-out property <bool> diacritic-visible: false;
+    in-out property <[string]> diacritic-choices: [];
+
+    // Virtual cursor nub visual offset.
+    in-out property <float> nub-offset-x: 0;
+    in-out property <float> nub-offset-y: 0;
+
+    // Callbacks handled by Rust engine.
+    callback key-tap(string);
+    callback key-long-press(string);
+    callback key-preview(string, int, float);
+    callback key-preview-hide();
+    callback diacritic-select(string);
+    callback diacritic-cancel();
+    callback suggestion-tap(int);
+    callback cycle-dock();
+    callback set-dock(int);
+    callback cycle-layout();
+    callback dismiss-keyboard();
+    callback emoji-tab-select(int);
+    callback emoji-tap(string);
+    callback nub-press(float, float);
+    callback nub-drag(float, float);
+    callback nub-release();
+
+    // Normalized swipe-typing callbacks (0..1 over letter grid).
+    callback swipe-start(float, float);
+    callback swipe-move(float, float);
+    callback swipe-end();
+
+    // Internal wakeup triggered by the Linux Wayland thread.
+    callback wl-wake();
+
+    private property <length> dock-width: root.dock-mode == 0 ? root.width : root.width * 0.82;
+    private property <length> dock-x: root.dock-mode == 2 ? (root.width - root.dock-width) : 0px;
+    private property <length> gutter-width: root.width - root.dock-width;
+    private property <length> gutter-x: root.dock-mode == 2 ? 0px : root.dock-width;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Optional desktop preview header showing the live text buffer.
+        if root.preview-mode: Rectangle {
+            height: 158px;
+            background: Theme.background;
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: @tr("Keyboard");
+                        color: Theme.accent-text;
+                        font-size: Theme.text-caption;
+                        font-weight: Theme.weight-strong;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: root.layout-code;
+                        color: Theme.subtle;
+                        font-size: Theme.text-caption;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Theme.box-focus;
+                    border-width: Theme.border;
+                    border-color: Theme.fill;
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        width: parent.width - 20px;
+                        height: parent.height - 16px;
+                        text: root.preview-text == "" ? @tr("Type or swipe to test") : root.preview-text;
+                        color: root.preview-text == "" ? Theme.box-hint : Theme.box-text;
+                        font-size: Theme.text-body;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Main keyboard body (272 px tall: 48 px suggestion bar + 224 px keys).
+        Rectangle {
+            height: 272px;
+            background: Theme.background;
+
+            // One-handed side gutter controls (swap side / expand to full width).
+            if root.dock-mode != 0: Rectangle {
+                x: root.gutter-x;
+                y: 48px;
+                width: root.gutter-width;
+                height: 224px;
+                background: Theme.background;
+
+                VerticalLayout {
+                    padding: 6px;
+                    spacing: 8px;
+                    alignment: center;
+
+                    Rectangle {
+                        height: 48px;
+                        background: Theme.chrome;
+                        Text {
+                            text: root.dock-mode == 1 ? "→" : "←";
+                            color: Theme.foreground;
+                            font-size: Theme.text-subheading;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea {
+                            accessible-role: button;
+                            accessible-label: root.dock-mode == 1 ? @tr("dock right") : @tr("dock left");
+                            clicked => { root.set-dock(root.dock-mode == 1 ? 2 : 1); }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 48px;
+                        background: Theme.chrome;
+                        Text {
+                            text: "↔";
+                            color: Theme.accent-text;
+                            font-size: Theme.text-subheading;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea {
+                            accessible-role: button;
+                            accessible-label: @tr("full width");
+                            clicked => { root.set-dock(0); }
+                        }
+                    }
+                }
+            }
+
+            // Docked (or full-width) keyboard container.
+            Rectangle {
+                x: root.dock-x;
+                y: 0px;
+                width: root.dock-width;
+                height: 272px;
+                background: Theme.background;
+
+                VerticalLayout {
+                    spacing: 4px;
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    padding-bottom: 4px;
+
+                    // Top suggestion bar (44 px + 4 px spacing = 48 px).
+                    Rectangle {
+                        height: 44px;
+                        background: Theme.background;
+
+                        HorizontalLayout {
+                            spacing: 4px;
+
+                            for item[idx] in root.suggestions: Rectangle {
+                                horizontal-stretch: 1;
+                                background: item.autocorrect ? Theme.fill : Theme.chrome;
+                                border-width: Theme.high-contrast ? Theme.border : 0px;
+                                border-color: Theme.foreground;
+
+                                Text {
+                                    text: item.word;
+                                    color: item.autocorrect ? Theme.on-fill : Theme.foreground;
+                                    font-size: Theme.text-secondary;
+                                    font-weight: item.autocorrect ? Theme.weight-strong : Theme.weight-regular;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                TouchArea {
+                                    accessible-role: button;
+                                    accessible-label: item.word;
+                                    clicked => { root.suggestion-tap(idx); }
+                                }
+                            }
+
+                            if root.suggestions.length == 0: Rectangle {
+                                horizontal-stretch: 1;
+                                background: transparent;
+                            }
+
+                            // Layout cycle button (QWERTY / AZERTY / QWERTZ).
+                            Rectangle {
+                                width: 52px;
+                                background: Theme.chrome;
+                                Text {
+                                    text: root.layout-code == "QWERTY" ? "QWE" : (root.layout-code == "AZERTY" ? "AZE" : "QWZ");
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-caption;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    accessible-role: button;
+                                    accessible-label: root.layout-code;
+                                    clicked => { root.cycle-layout(); }
+                                }
+                            }
+
+                            // One-handed dock toggle button.
+                            Rectangle {
+                                width: 40px;
+                                background: root.dock-mode != 0 ? Theme.fill : Theme.chrome;
+                                Text {
+                                    text: root.dock-mode == 0 ? "⇥" : (root.dock-mode == 1 ? "⇤" : "⇥");
+                                    color: root.dock-mode != 0 ? Theme.on-fill : Theme.subtle;
+                                    font-size: Theme.text-body;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    accessible-role: button;
+                                    accessible-label: @tr("dock right");
+                                    clicked => { root.cycle-dock(); }
+                                }
+                            }
+
+                            // Dismiss keyboard button.
+                            Rectangle {
+                                width: 40px;
+                                background: Theme.chrome;
+                                Text {
+                                    text: "⌄";
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-subheading;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    accessible-role: button;
+                                    accessible-label: @tr("hide keyboard");
+                                    clicked => { root.dismiss-keyboard(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // Standard 4-row key grid (Alpha, Symbols1, Symbols2, Numpad).
+                    if !root.emoji-mode: VerticalLayout {
+                        vertical-stretch: 1;
+                        spacing: 4px;
+
+                        HorizontalLayout {
+                            vertical-stretch: 1;
+                            spacing: 4px;
+                            for k[i] in root.row0: KeyCap {
+                                key: k;
+                                pressed-down => {
+                                    root.key-preview(k.label, 0, (i + 0.5) / max(1, root.row0.length));
+                                }
+                                released-up => {
+                                    root.key-preview-hide();
+                                    root.key-tap(k.id);
+                                }
+                                long-pressed => {
+                                    root.key-preview-hide();
+                                    root.key-long-press(k.id);
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            vertical-stretch: 1;
+                            spacing: 4px;
+                            padding-left: root.row1.length == 9 ? 16px : 0px;
+                            padding-right: root.row1.length == 9 ? 16px : 0px;
+                            for k[i] in root.row1: KeyCap {
+                                key: k;
+                                pressed-down => {
+                                    root.key-preview(k.label, 1, (i + 0.5) / max(1, root.row1.length));
+                                }
+                                released-up => {
+                                    root.key-preview-hide();
+                                    root.key-tap(k.id);
+                                }
+                                long-pressed => {
+                                    root.key-preview-hide();
+                                    root.key-long-press(k.id);
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            vertical-stretch: 1;
+                            spacing: 4px;
+                            for k[i] in root.row2: KeyCap {
+                                key: k;
+                                pressed-down => {
+                                    root.key-preview(k.label, 2, (i + 0.5) / max(1, root.row2.length));
+                                }
+                                released-up => {
+                                    root.key-preview-hide();
+                                    root.key-tap(k.id);
+                                }
+                                long-pressed => {
+                                    root.key-preview-hide();
+                                    root.key-long-press(k.id);
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            vertical-stretch: 1;
+                            spacing: 4px;
+                            for k in root.row3: KeyCap {
+                                key: k;
+                                nub-offset-x: root.nub-offset-x;
+                                nub-offset-y: root.nub-offset-y;
+                                released-up => { root.key-tap(k.id); }
+                                long-pressed => { root.key-long-press(k.id); }
+                                nub-press(x, y) => { root.nub-press(x, y); }
+                                nub-drag(x, y) => { root.nub-drag(x, y); }
+                                nub-release => { root.nub-release(); }
+                            }
+                        }
+                    }
+
+                    // Categorized Emoji grid layer.
+                    if root.emoji-mode: VerticalLayout {
+                        vertical-stretch: 1;
+                        spacing: 4px;
+
+                        // Category tabs.
+                        HorizontalLayout {
+                            height: 36px;
+                            spacing: 4px;
+                            for tab in root.emoji-tabs: Rectangle {
+                                horizontal-stretch: 1;
+                                background: tab.active ? Theme.fill : Theme.chrome;
+                                Text {
+                                    text: tab.icon;
+                                    font-size: Theme.text-body;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.emoji-tab-select(tab.index); }
+                                }
+                            }
+                        }
+
+                        // 3 rows of 8 emojis (24 per category).
+                        for row-idx in [0, 1, 2]: HorizontalLayout {
+                            vertical-stretch: 1;
+                            spacing: 4px;
+                            for col-idx in [0, 1, 2, 3, 4, 5, 6, 7]: Rectangle {
+                                horizontal-stretch: 1;
+                                background: Theme.chrome;
+                                Text {
+                                    text: (row-idx * 8 + col-idx) < root.emoji-items.length
+                                        ? root.emoji-items[row-idx * 8 + col-idx]
+                                        : "";
+                                    font-size: Theme.text-subheading;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => {
+                                        if ((row-idx * 8 + col-idx) < root.emoji-items.length) {
+                                            root.emoji-tap(root.emoji-items[row-idx * 8 + col-idx]);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Bottom action bar for Emoji mode.
+                        HorizontalLayout {
+                            height: 48px;
+                            spacing: 4px;
+                            for k in root.row0: KeyCap {
+                                key: k;
+                                released-up => { root.key-tap(k.id); }
+                            }
+                        }
+                    }
+                }
+
+                // Floating key-preview popup above the pressed key.
+                if root.preview-key-visible && !root.diacritic-visible: Rectangle {
+                    width: 52px;
+                    height: 56px;
+                    x: clamp(root.dock-width * root.preview-key-x-ratio - self.width / 2, 4px, root.dock-width - self.width - 4px);
+                    y: max(0px, 48px + root.preview-key-row * 56px - 60px);
+                    background: Theme.fill;
+                    border-width: 2px;
+                    border-color: Theme.foreground;
+
+                    Text {
+                        text: root.preview-key-label;
+                        color: Theme.on-fill;
+                        font-size: Theme.text-heading;
+                        font-weight: Theme.weight-strong;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Long-press diacritic popup bar.
+                if root.diacritic-visible: Rectangle {
+                    x: 4px;
+                    y: 4px;
+                    width: root.dock-width - 8px;
+                    height: 48px;
+                    background: Theme.background;
+                    border-width: 2px;
+                    border-color: Theme.fill;
+
+                    HorizontalLayout {
+                        spacing: 4px;
+                        padding: 2px;
+
+                        for ch in root.diacritic-choices: Rectangle {
+                            horizontal-stretch: 1;
+                            background: Theme.chrome;
+                            Text {
+                                text: ch;
+                                color: Theme.foreground;
+                                font-size: Theme.text-subheading;
+                                font-weight: Theme.weight-strong;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                accessible-role: button;
+                                accessible-label: ch;
+                                clicked => { root.diacritic-select(ch); }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 40px;
+                            background: Theme.pressed;
+                            Text {
+                                text: "×";
+                                color: Theme.foreground;
+                                font-size: Theme.text-subheading;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                clicked => { root.diacritic-cancel(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

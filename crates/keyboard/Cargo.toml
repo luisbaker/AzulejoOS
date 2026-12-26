@@ -1,0 +1,25 @@
+[package]
+name = "azulejo-keyboard"
+description = "AzulejoOS on-screen keyboard with layouts, diacritics, suggestions, swipe typing and cursor nub"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "azulejo-keyboard"
+path = "src/main.rs"
+
+[dependencies]
+azulejo.workspace = true
+slint.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
+wayland-protocols-misc = { version = "0.3", features = ["client"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[build-dependencies]
+azulejo-build.workspace = true
