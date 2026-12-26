@@ -100,6 +100,7 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Conference calls, call waiting, voicemail | to do | |
 | USB accessories, casting to a TV | to do | |
 | APK apps | to do | Through Waydroid |
+| XAP and APPX apps | inspection only | [Read manifests](SDK.md#legacy-app-packages), then test an isolated single-page XAP |
 | Verified start | to do | |
 | Contactless payments | no | Need certification by banks and wallet makers |
 | Google Play, and apps that ask Google whether the phone is unchanged | no | Many banking apps refuse an unlocked bootloader |
