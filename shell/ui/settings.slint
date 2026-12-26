@@ -20,6 +20,7 @@ export global Device {
     in property <string> size;
     in property <float> full;           // 0 to 1
     in property <bool> has-light;
+    in property <int> screen-off: 60;   // seconds
 
     in property <bool> has-wifi;
     in property <bool> wifi;
@@ -58,6 +59,7 @@ export global Device {
     callback find-zone(string);
     callback pick-zone(string);
     callback set-scale(int);
+    callback set-screen-off(int);
     callback contrast(bool);
     callback still(bool);
     callback light(bool);
@@ -82,7 +84,7 @@ global Map {
         { id: "time", in: "", name: @tr("Time & language"), about: @tr("Date, time zone, language"), icon: Pics.time },
         { id: "ease", in: "", name: @tr("Ease of access"), about: @tr("Text size, contrast, motion"), icon: Pics.ease },
         { id: "update", in: "", name: @tr("Update & security"), about: @tr("Version, restart, turn off"), icon: Pics.update },
-        { id: "display", in: "system", name: @tr("Display"), about: @tr("Brightness"), icon: Pics.display },
+        { id: "display", in: "system", name: @tr("Display"), about: @tr("Brightness, screen off"), icon: Pics.display },
         { id: "notices", in: "system", name: @tr("Notifications"), about: @tr("Where new ones show"), icon: Pics.notices },
         { id: "battery", in: "system", name: @tr("Battery"), about: Device.battery < 0 ? @tr("Level") : Device.battery + "%", icon: Pics.battery },
         { id: "storage", in: "system", name: @tr("Storage"), about: Device.free == "" ? @tr("Used and free") : @tr("{} free", Device.free), icon: Pics.storage },
@@ -314,6 +316,11 @@ export component Settings inherits Rectangle {
             if !Device.has-light: Note { text: @tr("This phone's brightness can't be changed yet."); }
             if Device.has-light: Heading { text: @tr("Brightness"); }
             if Device.has-light: Slide { label: @tr("Brightness"); value: root.brightness; moved(to) => { root.lighten(to); } }
+            Heading { text: @tr("Turn the screen off after"); }
+            RadioRow { text: @tr("30 seconds"); on: Device.screen-off == 30; tapped => { Device.set-screen-off(30); } }
+            RadioRow { text: @tr("1 minute"); on: Device.screen-off == 60; tapped => { Device.set-screen-off(60); } }
+            RadioRow { text: @tr("2 minutes"); on: Device.screen-off == 120; tapped => { Device.set-screen-off(120); } }
+            RadioRow { text: @tr("5 minutes"); on: Device.screen-off == 300; tapped => { Device.set-screen-off(300); } }
         }
         if root.place == "notices": Scroll {
             ToggleRow { text: @tr("Show new ones over Start"); on: Device.show-banners; tapped => { Device.banners(!Device.show-banners); } }

@@ -42,7 +42,13 @@ wlrctl toplevel list | tee /shots/windows.txt
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 azulejo-shell home; sleep 1; grim /shots/5-home.png
-azulejo-screen off; sleep 1; grim /shots/6-locked.png
+# The screen: off by hand, on again to the lock, then off by itself
+azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
+azulejo-power on; sleep 1; [[ $(azulejo-power status) == on ]] || { echo "the screen stayed off"; exit 1; }
+grim /shots/6-locked.png
+mkdir -p ~/.config/azulejo && printf '{"screenOff": 5}\n' > ~/.config/azulejo/start.json
+azulejo-power settings; sleep 3; tap 240 20; sleep 3; [[ $(azulejo-power status) == on ]] || { echo "a touch didn't count"; exit 1; }
+sleep 4; [[ $(azulejo-power status) == off ]] || { echo "the time ran out and the screen stayed on"; exit 1; }
 grep -q azulejo.start /shots/windows.txt && grep -q azulejo.notas /shots/windows.txt && touch /shots/passed
 EOF
 chmod 755 merged/usr/bin/azulejo-test
@@ -59,5 +65,5 @@ ln -sfn ../azulejo-test.service merged/etc/systemd/system/multi-user.target.want
 chmod 777 "$out/shots"
 timeout 240 systemd-nspawn -q -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
 cat "$out/shots/failed.txt" || true
-grep -E "azulejo|labwc|squeekboard|swayidle" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
+grep -E "azulejo|labwc|squeekboard|azulejo-power" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
 [[ -e $out/shots/passed ]] || { echo "::error::the system didn't get to the start screen and an app"; exit 1; }
