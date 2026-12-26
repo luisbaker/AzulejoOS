@@ -36,6 +36,7 @@ impl TestHarness {
             run_dir: dir.path().join("run"),
             saved_path: dir.path().join("saved/settings.json"),
             modem_state_path: dir.path().join("modem/state.json"),
+            alarm_state_path: dir.path().join("alarms/state.json"),
         };
         let backend = NullBackend {
             protection,

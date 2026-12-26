@@ -10,6 +10,8 @@ bluez bluez-utils
 linux-omamobile omamobile-device-cheetah mesa
 # The modem: calls, messages, mobile data and eSIM
 omamobile-modem lpac
+# Sound: the card's setup, the loudspeakers' protection, and what mixes and plays
+omamobile-audio pipewire pipewire-audio pipewire-alsa pipewire-pulse wireplumber alsa-utils
 # The screen: windows, keyboard, text
 # ttf-opensans covers Latin and Cyrillic; CJK/Devanagari/Arabic/Bengali fallback
 # fonts (e.g. noto-fonts, noto-fonts-cjk) can be added when image size allows.

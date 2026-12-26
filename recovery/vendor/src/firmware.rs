@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-//! The Wi-Fi and Bluetooth firmware of the Pixel 7 Pro (BCM4389), with the
-//! names the kernel's brcmfmac and btbcm ask for.
+//! The Wi-Fi and Bluetooth firmware of the Pixel 7 Pro (BCM4389) and that of
+//! its sound and sensor chip, with the names that the kernel asks for.
 
 use std::fmt::Write;
 
@@ -17,7 +17,7 @@ pub struct Firmware {
     pub known: &'static [&'static str],
 }
 
-pub const FIRMWARE: [Firmware; 4] = [
+pub const FIRMWARE: [Firmware; 5] = [
     Firmware {
         source: "firmware/fw_bcmdhd.bin",
         name: "brcm/brcmfmac4389c1-pcie.google,gs201-cheetah.bin",
@@ -42,6 +42,7 @@ pub const FIRMWARE: [Firmware; 4] = [
         required: false,
         known: &[],
     },
+    Firmware { source: "firmware/aoc.bin", name: "aoc.bin", required: false, known: &[] },
 ];
 
 /// How a file compares with the known builds. Never a reason to refuse it.

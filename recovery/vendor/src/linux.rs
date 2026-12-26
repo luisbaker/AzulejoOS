@@ -14,8 +14,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use crate::bytes::bad;
 use crate::{sha256_hex, Check, Found, Region, Super, FIRMWARE};
 
-/// The largest file is about 1.8 MB.
-const MAX_FILE: u64 = 8 << 20;
+/// The largest file, of the sound and sensor chip, is about 21 MB.
+const MAX_FILE: u64 = 64 << 20;
 
 const CTL_GET_FREE: libc::c_ulong = 0x4c82;
 const CONFIGURE: libc::c_ulong = 0x4c0a;

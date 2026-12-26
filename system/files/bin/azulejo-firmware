@@ -1,10 +1,24 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Copies the Wi-Fi and Bluetooth files from the phone's own partition,
-# which is only read. They are Google's and Broadcom's, so no image has them.
+# Copies the files of the Wi-Fi, Bluetooth and sound chips from the phone's own
+# partition, which is only read. They are their makers', so no image has them.
 set -euo pipefail
 for u in /sys/class/block/*/uevent; do
   grep -qx PARTNAME=super "$u" && super=/dev/$(basename "$(dirname "$u")") && break
 done
 [[ -b ${super:-} ]] || { echo "this phone has no super partition"; exit 1; }
-exec /usr/lib/azulejo/vendor "$super" /usr/lib/firmware
+to=/usr/lib/firmware
+hcd=$to/brcm/BCM.google,gs201-cheetah.hcd
+had=; [[ -f $hcd ]] && had=yes
+/usr/lib/azulejo/vendor "$super" $to
+# Without these the loudspeakers stay silent; everything else works.
+[[ -d $to/cirrus ]] || /usr/lib/azulejo/vendor --speakers "$super" $to || echo "no protection for the loudspeakers: they stay off"
+sync
+# The Bluetooth chip was started before its file was here: once more.
+d=/sys/bus/serial/drivers/hci_uart_bcm
+if [[ -z $had && -f $hcd ]]; then
+  for c in $d/serial*; do
+    [[ -e $c ]] || continue
+    echo "${c##*/}" > $d/unbind && sleep 1 && echo "${c##*/}" > $d/bind
+  done
+fi

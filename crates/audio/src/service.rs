@@ -9,6 +9,7 @@ use crate::{
         SavedSettings, SpeakerProtection, Stream, VolumeKey, DEFAULT_VOLUME_STEP,
     },
     profile::{AudioProfile, Route},
+    tones::Tone,
 };
 use serde_json::{json, Value};
 use std::{
@@ -36,6 +37,9 @@ pub const SAVED_PATH_ENV: &str = "AZULEJO_AUDIO_SAVED";
 pub const DEFAULT_MODEM_STATE_PATH: &str = "/run/azulejo-modem/state.json";
 pub const MODEM_STATE_ENV: &str = "AZULEJO_MODEM_STATE_PATH";
 
+pub const DEFAULT_ALARM_STATE_PATH: &str = "/run/azulejo-alarms/state.json";
+pub const ALARM_STATE_ENV: &str = "AZULEJO_ALARM_STATE_PATH";
+
 /// Maximum request frame size per `docs/INTERNAL-API.md` (1 MiB).
 pub const MAX_LINE_BYTES: u64 = 1024 * 1024;
 /// Maximum concurrent `subscribe` connections.
@@ -52,6 +56,9 @@ pub trait AudioBackend {
 
     /// Apply policy directives to the underlying audio stack.
     fn apply(&mut self, profile: &AudioProfile, actions: &[Action]);
+
+    /// Rings again and again, this loud (`0..=100`), until it's told `None`.
+    fn ring(&mut self, _what: Option<(Tone, u8)>) {}
 
     /// Drain any pending hardware volume key presses (non-blocking).
     fn poll_volume_keys(&mut self) -> Vec<VolumeKey> {
@@ -112,6 +119,7 @@ pub struct ServicePaths {
     pub run_dir: PathBuf,
     pub saved_path: PathBuf,
     pub modem_state_path: PathBuf,
+    pub alarm_state_path: PathBuf,
 }
 
 impl ServicePaths {
@@ -141,6 +149,9 @@ impl ServicePaths {
             run_dir,
             saved_path,
             modem_state_path,
+            alarm_state_path: env::var_os(ALARM_STATE_ENV)
+                .filter(|v| !v.is_empty())
+                .map_or_else(|| PathBuf::from(DEFAULT_ALARM_STATE_PATH), PathBuf::from),
         }
     }
 
@@ -205,6 +216,7 @@ pub struct AudioService<B: AudioBackend> {
     last_modem: ModemSnapshot,
     keys: u64,
     last_present: bool,
+    rings: Option<(Tone, u8)>,
 }
 
 impl<B: AudioBackend> AudioService<B> {
@@ -234,6 +246,7 @@ impl<B: AudioBackend> AudioService<B> {
             last_modem: ModemSnapshot::default(),
             keys: 0,
             last_present: false,
+            rings: None,
         };
         svc.last_present = svc.backend.is_present();
         svc.publish_state()?;
@@ -315,6 +328,27 @@ impl<B: AudioBackend> AudioService<B> {
             self.backend.apply(self.policy.profile(), &actions);
         }
         self.publish_state().unwrap_or(false)
+    }
+
+    /// An alarm rings also in silent mode; a call as loud as the owner wants.
+    pub fn poll_ring(&mut self) {
+        let alarm = fs::read_to_string(&self.paths.alarm_state_path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .is_some_and(|v| v["ringing"].as_array().is_some_and(|r| !r.is_empty()));
+        let call = self.policy.state(true).ringing;
+        let level = |stream| self.policy.effective_volume(stream);
+        let what = if alarm {
+            Some((Tone::Alarm, level(Stream::Alarm)))
+        } else if call {
+            Some((Tone::Call, level(Stream::Ring)))
+        } else {
+            None
+        };
+        if what != self.rings {
+            self.rings = what;
+            self.backend.ring(what);
+        }
     }
 
     /// Poll hardware volume keys from the backend. Returns `true` if state changed.
@@ -614,6 +648,7 @@ impl<B: AudioBackend> UnixServer<B> {
             if self.service.poll_modem() {
                 changed = true;
             }
+            self.service.poll_ring();
         }
 
         if changed {

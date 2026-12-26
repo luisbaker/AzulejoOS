@@ -6,3 +6,4 @@ pub mod linux;
 pub mod policy;
 pub mod profile;
 pub mod service;
+pub mod tones;

@@ -21,7 +21,7 @@ mapfile -t packages < <(sed 's/#.*//' /src/system/packages | tr -s ' ' '\n' | gr
 # Boot files are the recovery's, so the base's writer of them isn't needed.
 pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" --assume-installed omamobile-boot-update=1 \
   --assume-installed "omamobile-gnss=$(cat /src/base/packages/omamobile-gnss/version)"
-for p in linux-omamobile omamobile-device-cheetah omamobile-keyring mesa wlrctl omamobile-modem lpac; do
+for p in linux-omamobile omamobile-device-cheetah omamobile-keyring mesa wlrctl omamobile-modem omamobile-audio lpac; do
   grep -q '^AzulejoOS <' < <(pacman -r "$T" -Qi "$p" | sed -n 's/^Packager *: //p') || { echo "::error::$p isn't our own build"; exit 1; }
 done
 got=$(cat "$T/usr/share/omamobile/linux/kernel.release")
@@ -65,7 +65,7 @@ ls -l "$T/$gpu" "$T/usr/share/licenses/mali-firmware" || true
 done_
 
 step "Every program finds its libraries"
-missing=$(for p in labwc bwrap squeekboard wlrctl wlr-randr grim NetworkManager sshd; do
+missing=$(for p in labwc bwrap squeekboard wlrctl wlr-randr grim NetworkManager sshd pipewire wireplumber wpctl pw-play amixer; do
   chroot "$T" /usr/bin/env LD_TRACE_LOADED_OBJECTS=1 "/usr/bin/$p" 2>/dev/null | sed -n "s/ => not found/ for $p/p"
 done)
 [[ -z $missing ]] || { echo "::error::missing: $missing"; exit 1; }
@@ -124,7 +124,9 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod azulejo-sensord azulejo-alarmd azulejo-notifyd bluetooth azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod omamobile-speaker-protection azulejo-sensord azulejo-alarmd azulejo-notifyd bluetooth azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket
+# The owner's sound, in the owner's session.
+systemctl --root="$T" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }

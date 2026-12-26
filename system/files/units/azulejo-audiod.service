@@ -1,6 +1,6 @@
 [Unit]
 Description=AzulejoOS: audio policy, routing and speaker protection
-After=local-fs.target
+After=local-fs.target azulejo-firmware.service omamobile-speaker-protection.service
 ConditionPathExists=/usr/bin/azulejo-audiod
 StartLimitIntervalSec=0
 
