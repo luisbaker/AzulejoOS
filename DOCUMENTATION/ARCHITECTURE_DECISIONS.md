@@ -50,3 +50,8 @@
 - **Status:** `ADOPTED`
 - **Context:** Compiling or passing desktop/headless simulation does not prove real mobile hardware readiness (VoLTE audio, `libcamera`, `s2idle` suspend, GNSS, recovery GPT layout).
 - **Decision:** Every hardware-facing feature in `PROJECT_STATUS.md` and `TASKS/BACKLOG.md` must explicitly record both **PC/CI verification** and **physical target device verification (Pixel 7 Pro)** before being marked production-ready.
+
+## ADR-009 — Multi-Device Architecture as a First-Class Mandate
+- **Status:** `ADOPTED` (Full spec: [MULTI_DEVICE_ARCHITECTURE.md](MULTI_DEVICE_ARCHITECTURE.md))
+- **Context:** Pixel 7 Pro (`cheetah`) is the initial reference hardware, not the architectural target.
+- **Decision:** Enforce strict separation between generic OS code, stable hardware abstractions (10 domains), device profiles (`device/<codename>/`), and target-selectable builds (`--device <codename>`), tracked via an explicit 4-level Hardware Compatibility Matrix (`experimental | partial | supported | fully validated`).
