@@ -446,6 +446,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-alarms"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-build"
 version = "0.2.0"
 dependencies = [
@@ -546,6 +556,16 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
+]
+
+[[package]]
+name = "azulejo-sensors"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
