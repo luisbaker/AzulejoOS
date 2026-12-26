@@ -356,6 +356,27 @@ impl WeatherStore {
         self.data.custom_cities.insert(0, city.clone());
         self.data.city = city;
     }
+
+    /// Removes a saved city and restores the default if it was selected.
+    pub fn remove_custom_city(&mut self, city: &City) -> io::Result<bool> {
+        let Some(index) = self.data.custom_cities.iter().position(|saved| saved == city) else {
+            return Ok(false);
+        };
+        let previous = self.data.clone();
+        self.data.custom_cities.remove(index);
+        if self.data.city == *city {
+            self.data.city = City::lisbon();
+        }
+        if self.data.cached_city.as_deref() == Some(city.name.as_str()) {
+            self.data.cached_city = None;
+            self.data.forecast = None;
+        }
+        if let Err(error) = self.save() {
+            self.data = previous;
+            return Err(error);
+        }
+        Ok(true)
+    }
 }
 
 /// Updates the Weather live tile with current city, temperature, and condition.

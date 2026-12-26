@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+
+msgid "Weather"
+msgstr "天气"
+
+msgid "remove {}"
+msgstr "移除{}"

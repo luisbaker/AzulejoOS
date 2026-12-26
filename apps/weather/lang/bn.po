@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+
+msgid "Weather"
+msgstr "আবহাওয়া"
+
+msgid "remove {}"
+msgstr "{} সরান"

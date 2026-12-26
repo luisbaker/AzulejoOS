@@ -51,6 +51,7 @@ impl State {
                 region: c.region.as_str().into(),
                 coords: c.coords_label().into(),
                 selected: c.name.eq_ignore_ascii_case(active_name),
+                custom: self.store.data.custom_cities.contains(c),
                 index: i as i32,
             });
         ui.set_cities(azulejo::list(rows));
@@ -228,6 +229,31 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         }
     });
 
+    ui.on_remove_custom_city({
+        let (weak, state) = (ui.as_weak(), state.clone());
+        move |index| {
+            let ui = weak.unwrap();
+            let mut st = state.borrow_mut();
+            let Ok(i) = usize::try_from(index) else {
+                return;
+            };
+            let Some(city) = st.visible_cities.get(i).cloned() else {
+                return;
+            };
+            let was_active = st.store.data.city == city;
+            match st.store.remove_custom_city(&city) {
+                Ok(true) => {
+                    if was_active {
+                        st.offline = false;
+                    }
+                    st.sync_ui(&ui);
+                }
+                Ok(false) => {}
+                Err(_) => ui.global::<App>().invoke_say(tr("Couldn't save weather data").into()),
+            }
+        }
+    });
+
     ui.on_save_custom_city({
         let (weak, state) = (ui.as_weak(), state.clone());
         move || {
@@ -266,21 +292,24 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         }
     });
 
-    let pending: Arc<Mutex<Option<(String, Result<Forecast, String>)>>> =
+    let pending: Arc<Mutex<Option<(City, Result<Forecast, String>)>>> =
         Arc::new(Mutex::new(None));
 
     ui.on_forecast_ready({
         let (weak, state, pending) = (ui.as_weak(), state.clone(), pending.clone());
         move || {
-            let Some((city_name, result)) = pending.lock().ok().and_then(|mut g| g.take()) else {
+            let Some((city, result)) = pending.lock().ok().and_then(|mut g| g.take()) else {
                 return;
             };
             let ui = weak.unwrap();
             let mut st = state.borrow_mut();
+            if st.store.data.city != city {
+                return;
+            }
             match result {
                 Ok(forecast) => {
                     st.offline = false;
-                    st.store.set_forecast(city_name, forecast);
+                    st.store.set_forecast(city.name, forecast);
                     st.persist_and_sync(&ui);
                 }
                 Err(_) => {
@@ -304,10 +333,12 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let pending_cb = pending.clone();
             std::thread::spawn(move || {
                 let result = fetch_forecast(&city);
-                if let Ok(mut slot) = pending_cb.lock() {
-                    *slot = Some((city.name, result));
-                }
-                let _ = weak_cb.upgrade_in_event_loop(|ui| ui.invoke_forecast_ready());
+                let _ = weak_cb.upgrade_in_event_loop(move |ui| {
+                    if let Ok(mut slot) = pending_cb.lock() {
+                        *slot = Some((city, result));
+                    }
+                    ui.invoke_forecast_ready();
+                });
             });
         }
     });

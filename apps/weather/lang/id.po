@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+
+msgid "Weather"
+msgstr "Cuaca"
+
+msgid "remove {}"
+msgstr "hapus {}"

@@ -1,7 +1,17 @@
 {
   "id": "azulejo.weather",
   "name": "Weather",
-  "names": { "pt": "Meteorologia" },
+  "names": {
+    "ar": "الطقس",
+    "bn": "আবহাওয়া",
+    "es": "Tiempo",
+    "fr": "Météo",
+    "hi": "मौसम",
+    "id": "Cuaca",
+    "pt": "Meteorologia",
+    "ru": "Погода",
+    "zh": "天气"
+  },
   "version": "0.2.0",
   "exec": "azulejo-weather",
   "icon": "icon.svg",
