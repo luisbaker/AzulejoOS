@@ -77,6 +77,7 @@ f=/src/system/files
 for b in session firstboot firmware modem; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
 install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
 install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
+install -Dm755 /programs/azulejo-chrome "$T/usr/bin/azulejo-chrome"
 install -Dm755 /programs/azulejo-splash "$T/usr/bin/azulejo-splash"
 install -Dm755 /programs/azulejo-modemd "$T/usr/bin/azulejo-modemd"
 install -Dm755 /programs/azulejo-power "$T/usr/bin/azulejo-power"

@@ -453,6 +453,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-chrome"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "libc",
+ "serde_json",
+ "wayland-client",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
 name = "azulejo-cli"
 version = "0.2.0"
 dependencies = [
