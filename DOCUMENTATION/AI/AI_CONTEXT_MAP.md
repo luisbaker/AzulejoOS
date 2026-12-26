@@ -32,7 +32,8 @@ Load the skill matching your task **before** editing code:
 | **Security & threat model** | `DOCUMENTATION/SECURITY/SECURITY_OVERVIEW.md`, `SECURITY_AUDIT.md`, `THREAT_MODEL.md`, `SECURITY_REMEDIATION_PLAN.md` | `SECURITY.md`, `docs/SECURITY.md`, `DOCUMENTATION/SECURITY/CLOUD_INFRASTRUCTURE_SECURITY.md` |
 | **UI, SDK, Keyboard, Apps** | `docs/DESIGN.md`, `docs/SDK.md`, `docs/KEYBOARD.md` | `docs/SDK-API-PLAN.md`, `DOCUMENTATION/DEVELOPERS/README_DEVELOPERS.md` |
 | **Hardware daemons & protocols** | `docs/MODEM.md`, `docs/ESIM.md`, `docs/AUDIO.md`, `docs/POWER.md` | `docs/TESTING.md`, `docs/DEBUG.md` |
-| **Recovery, install & OTA** | `recovery/README.md`, `docs/UPDATES.md`, `docs/INSTALL.md` | `DOCUMENTATION/APPS/INDEX.md` |
+| **Recovery, install & OTA** | `recovery/README.md`, `docs/UPDATES.md`, `docs/INSTALL.md`, `DOCUMENTATION/BACKEND_SERVICES.md` | `DOCUMENTATION/APPS/INDEX.md` |
+| **Settings & missing mobile UX** | `DOCUMENTATION/SETTINGS_SPEC.md`, `DOCUMENTATION/AUDIT/MOBILE_ANDROID_IOS_COMPARISON.md` | `shell/ui/settings.slint` |
 
 ---
 

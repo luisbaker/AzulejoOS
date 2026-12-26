@@ -14,6 +14,8 @@ This `DOCUMENTATION/` directory is the **canonical shared engineering context** 
 - [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) — End-to-end architecture, Mermaid diagrams, `systemd` boot topology, IPC/broker, sandbox, and hardware boundaries.
 - [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) — Strategic ADRs (`fscrypt` v2, `cgroup v2` freezer/OOM, sandboxed PWAs with Live Tiles, broker portals, multi-modem abstraction, selective SQLite, CI gates, hardware-verified DoD).
 - [MULTI_DEVICE_ARCHITECTURE.md](MULTI_DEVICE_ARCHITECTURE.md) — Mandatory multi-device separation of concerns, 10 hardware abstractions, `device/<codename>/` profile contract, target-selectable build, and hardware compatibility matrix.
+- [BACKEND_SERVICES.md](BACKEND_SERVICES.md) — Zero-tracking static distribution spec for OTA updates, signed package repos, and optional post-v1.0 services (UnifiedPush, delta OTA).
+- [SETTINGS_SPEC.md](SETTINGS_SPEC.md) — Audit of all 28 current Settings pages and specification of missing mobile essentials (network search, APN, Hotspot, VPN, App Manager, DND, Settings search).
 - [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) — Complete directory and workspace crate map (including legacy directories).
 - [TECHNOLOGY_STACK.md](TECHNOLOGY_STACK.md) — Verified stack (Rust 2021, Slint 1.19, Wayland/`labwc`, PipeWire, Shannon S5300 SIT, `musl` recovery).
 - [FEATURE_MAP.md](FEATURE_MAP.md) — Feature-by-feature inventory with implementation status and source references.
