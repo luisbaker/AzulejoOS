@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Keyboard"
+msgstr "Teclado"
+
+msgid "space"
+msgstr "espaço"
+
+msgid "next"
+msgstr "seguinte"
+
+msgid "search"
+msgstr "pesquisar"
+
+msgid "send"
+msgstr "enviar"
+
+msgid "done"
+msgstr "concluir"
+
+msgid "go"
+msgstr "ir"
+
+msgid "new line"
+msgstr "nova linha"
+
+msgid "hide keyboard"
+msgstr "ocultar teclado"
+
+msgid "dock left"
+msgstr "encostar à esquerda"
+
+msgid "dock right"
+msgstr "encostar à direita"
+
+msgid "full width"
+msgstr "largura total"
+
+msgid "cursor control"
+msgstr "controlo do cursor"
+
+msgid "Type or swipe to test"
+msgstr "Escreve ou desliza para testar"

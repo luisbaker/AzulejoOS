@@ -81,6 +81,7 @@ install -Dm755 /programs/azulejo-chrome "$T/usr/bin/azulejo-chrome"
 install -Dm755 /programs/azulejo-splash "$T/usr/bin/azulejo-splash"
 install -Dm755 /programs/azulejo-modemd "$T/usr/bin/azulejo-modemd"
 install -Dm755 /programs/azulejo-power "$T/usr/bin/azulejo-power"
+install -Dm755 /programs/azulejo-keyboard "$T/usr/bin/azulejo-keyboard"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
