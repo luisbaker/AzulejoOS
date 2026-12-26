@@ -14,6 +14,7 @@ export struct RecordingRow {
 export component MainWindow inherits AppWindow {
     in property <bool> recording;
     in property <bool> paused;
+    in property <bool> capture-pending;
     in property <string> elapsed: "00:00";
     in property <[RecordingRow]> recordings;
     in-out property <int> tab;
@@ -24,6 +25,7 @@ export component MainWindow inherits AppWindow {
     callback start-record();
     callback toggle-pause();
     callback stop-record();
+    callback capture-updated();
     callback toggle-play(string);
     callback open-recording(string);
     callback save-rename();
@@ -95,6 +97,7 @@ export component MainWindow inherits AppWindow {
                         spacing: Theme.gap;
                         if !root.active: MetroButton {
                             height: Theme.touch-large;
+                            enabled: !root.capture-pending;
                             filled: true;
                             glyph: Icons.mic;
                             text: @tr("start");
@@ -104,6 +107,7 @@ export component MainWindow inherits AppWindow {
                             spacing: Theme.gap;
                             MetroButton {
                                 horizontal-stretch: 1;
+                                enabled: !root.capture-pending;
                                 preferred-width: 0;
                                 height: Theme.touch-large;
                                 filled: root.paused;
@@ -113,6 +117,7 @@ export component MainWindow inherits AppWindow {
                             }
                             MetroButton {
                                 horizontal-stretch: 1;
+                                enabled: !root.capture-pending;
                                 preferred-width: 0;
                                 height: Theme.touch-large;
                                 danger: true;

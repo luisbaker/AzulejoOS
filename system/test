@@ -50,7 +50,8 @@ tap 191 954; tap 43 898; tap 437 898; tap 121 842; sleep 1; grim /shots/3b-typed
 tap 438 1010; sleep 5; grim /shots/3c-calendar.png
 wlrctl toplevel list | tee /shots/typed.txt
 grep -q azulejo.calendar /shots/typed.txt || { echo "what was typed didn't arrive"; exit 1; }
-/usr/lib/azulejo/apps/notes/bin/azulejo-notes & sleep 5
+/usr/lib/azulejo/apps/notes/bin/azulejo-notes & notes_pid=$!
+sleep 5
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 # A whole page in the browser: a script paints it green, which text alone can't
@@ -90,6 +91,26 @@ for _ in $(seq 10); do [[ $(shown) == "b true" ]] && break; sleep 1; done
 sleep 1; grim /shots/5b-other-keyboard.png
 [[ $(shown) == "b true" ]] || { echo "the other keyboard doesn't show"; exit 1; }
 azulejo-shell home
+# Repeated shell crashes must keep the original compositor and Notes window.
+compositor_pid=$(pgrep -x labwc) || exit 1
+shell_pid=$(pgrep -x azulejo-shell) || exit 1
+for _ in {1..6}; do
+  kill -KILL "$shell_pid" || exit 1
+  for _ in {1..60}; do
+    next_shell=$(pgrep -x azulejo-shell)
+    [[ -n $next_shell && $next_shell != "$shell_pid" ]] && break
+    sleep 0.25
+  done
+  [[ -n $next_shell && $next_shell != "$shell_pid" ]] || { echo "the shell did not restart"; exit 1; }
+  shell_pid=$next_shell
+done
+for _ in {1..60}; do
+  azulejo-shell home && break
+  sleep 0.25
+done
+azulejo-shell home || { echo "the replacement shell did not respond"; exit 1; }
+[[ $(pgrep -x labwc) == "$compositor_pid" ]] || { echo "the shell restarted the compositor"; exit 1; }
+kill -0 "$notes_pid" && wlrctl toplevel list | grep -q azulejo.notes || { echo "the Notes window was lost"; exit 1; }
 # The screen: off by hand, on again to the lock, then off by itself
 azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
 azulejo-power on; sleep 1; [[ $(azulejo-power status) == on ]] || { echo "the screen stayed off"; exit 1; }

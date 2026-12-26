@@ -28,7 +28,7 @@ How AzulejoOS boots, what runs on the phone, who owns each piece, and where file
    - Starts `azulejo-keyboard` (on-screen keyboard), or `squeekboard` when ours keeps ending ([KEYBOARD.md](KEYBOARD.md)).
    - Starts `azulejo-chrome`: the bars that the window in front doesn't draw itself. None over the start screen, the status bar over apps made with the SDK, both over other programs; and the volume while a volume key is used in an app.
    - Starts `azulejo-power run` (power button, idle timeout, display blanking, auto-sleep).
-   - Starts and supervises `azulejo-shell` (start screen, live tiles, status bar, lock screen, quick settings, Settings).
+   - Starts and supervises `azulejo-shell` (start screen, live tiles, status bar, lock screen, quick settings, Settings). Shell exits lead to a restart inside the same compositor session, with longer waits after repeated quick exits.
 
 ## Privileges and boundaries
 

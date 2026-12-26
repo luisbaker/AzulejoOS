@@ -70,7 +70,7 @@
 
 ## 6. Next Recommended Actions (Strict Priority Order)
 
-1. **`TSK-001` (P0):** Fix microphone privacy bug in `apps/recorder` (`pause_recording()` must stop/pause capture, use `SIGTERM`, report real capture errors).
+1. **`TSK-001` (P0):** Capture failures now produce an error. Real microphone pause and graceful WAV finalization remain open.
 2. **`TSK-002` (P0):** Sandbox `apps/browser` using `crates/sandbox` (`bwrap` + `Landlock` + `seccomp`).
 3. **`TSK-003` (P0):** Harden all 7 root `systemd` daemons in `system/files/units/` (`NoNewPrivileges`, `ProtectSystem=strict`, dedicated users, `CapabilityBoundingSet`, `MemoryMax`).
 4. **`TSK-004` (P0):** Wire VoLTE call audio path (`AoC ↔ S5300`) between `crates/modem` and `crates/audio`, enabling `mute`/`speaker` in `apps/phone`.

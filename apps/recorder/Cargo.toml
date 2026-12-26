@@ -12,6 +12,9 @@ serde.workspace = true
 serde_json.workspace = true
 slint.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+libloading = "0.8"
+
 [build-dependencies]
 azulejo-build.workspace = true
 

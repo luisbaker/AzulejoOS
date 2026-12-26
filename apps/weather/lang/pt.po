@@ -31,6 +31,9 @@ msgstr "procurar cidades"
 msgid "active"
 msgstr "ativa"
 
+msgid "remove {}"
+msgstr "remover {}"
+
 msgid "No matching cities"
 msgstr "Nenhuma cidade encontrada"
 

@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MIT
 //! Task lists, due dates, priority, undo, atomic JSON persistence, and live tile state.
 
-use std::{
-    fs,
-    path::PathBuf,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::{fs, path::PathBuf};
 
 use azulejo::{paths, tr, Tile};
+use chrono::{DateTime, Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,27 +55,13 @@ pub fn data_path() -> PathBuf {
     paths::app_data().join("azulejo.tasks").join("tasks.json")
 }
 
-/// Returns today's date as `YYYY-MM-DD` (UTC civil date).
+/// Returns today's local date as `YYYY-MM-DD`.
 pub fn today_iso() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64);
-    days_to_iso(secs.div_euclid(86_400))
+    local_date_iso(Utc::now(), &Local)
 }
 
-fn days_to_iso(days: i64) -> String {
-    // Civil date from days since 1970-01-01.
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u32;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = y + if m <= 2 { 1 } else { 0 };
-    format!("{year:04}-{m:02}-{d:02}")
+fn local_date_iso(instant: DateTime<Utc>, time_zone: &impl TimeZone) -> String {
+    instant.with_timezone(time_zone).date_naive().to_string()
 }
 
 fn is_leap(year: u32) -> bool {
@@ -387,6 +370,18 @@ impl TaskStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::FixedOffset;
+
+    #[test]
+    fn today_uses_the_local_date_on_both_sides_of_utc_midnight() {
+        let west = FixedOffset::west_opt(5 * 3600).unwrap();
+        let after_midnight = Utc.with_ymd_and_hms(2027, 1, 1, 1, 0, 0).unwrap();
+        assert_eq!(local_date_iso(after_midnight, &west), "2026-12-31");
+
+        let east = FixedOffset::east_opt(5 * 3600 + 30 * 60).unwrap();
+        let before_midnight = Utc.with_ymd_and_hms(2026, 12, 31, 23, 0, 0).unwrap();
+        assert_eq!(local_date_iso(before_midnight, &east), "2027-01-01");
+    }
 
     #[test]
     fn validates_due_dates() {

@@ -15,6 +15,7 @@ export struct CityRow {
     region: string,
     coords: string,
     selected: bool,
+    custom: bool,
     index: int,
 }
 
@@ -52,6 +53,7 @@ export component MainWindow inherits AppWindow {
     callback select-city(int);
     callback open-custom-city();
     callback save-custom-city();
+    callback remove-custom-city(int);
 
     private property <length> cities-y;
 
@@ -253,7 +255,10 @@ export component MainWindow inherits AppWindow {
                                 subtitle: c.region;
                                 detail: c.selected ? @tr("active") : c.coords;
                                 strong: c.selected;
+                                action: c.custom ? Icons.bin : @image-url("");
+                                action-label: @tr("remove {}", c.name);
                                 tapped => { root.select-city(c.index); }
+                                acted => { root.remove-custom-city(c.index); }
                             }
                         }
                         if root.cities.length == 0: Empty {

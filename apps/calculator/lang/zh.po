@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Calculator"
+msgstr "计算器"
+
+msgid "calculator"
+msgstr "计算器"
+
+msgid "history"
+msgstr "历史记录"
+
+msgid "No calculations yet"
+msgstr "暂无计算记录"
+
+msgid "Results appear here when you press ="
+msgstr "按下 = 后，结果会显示在这里"
+
+msgid "clear"
+msgstr "清除"
+
+msgid "backspace"
+msgstr "退格"
+
+msgid "Cannot divide by zero"
+msgstr "不能除以零"
+
+msgid "Result is out of range"
+msgstr "结果超出范围"
+
+msgid "History cleared"
+msgstr "历史记录已清除"
+
+msgid "undo"
+msgstr "撤销"
+
+msgid "History couldn't be saved"
+msgstr "无法保存历史记录"
+
+msgid "Display"
+msgstr "显示"
+
+msgid "Expression"
+msgstr "算式"

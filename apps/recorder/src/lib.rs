@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 //! AzulejoOS Voice Recorder app.
 
+mod capture;
 pub mod model;
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use azulejo::{tr, Tile};
 use model::{format_duration, CaptureState, RecorderModel};
@@ -22,6 +23,7 @@ impl Controller {
         let state = self.model.state();
         ui.set_recording(state == CaptureState::Recording);
         ui.set_paused(state == CaptureState::Paused);
+        ui.set_capture_pending(self.model.capture_pending());
         ui.set_elapsed(format_duration(self.model.elapsed_s()).into());
         let playing = self.model.playing_id();
         ui.set_recordings(azulejo::list(self.model.recordings().iter().map(|r| {
@@ -55,8 +57,13 @@ impl Controller {
 pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
+    let mut model = RecorderModel::open_default();
+    let weak = ui.as_weak();
+    model.set_capture_notify(Arc::new(move || {
+        let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_capture_updated());
+    }));
     let ctrl = Rc::new(RefCell::new(Controller {
-        model: RecorderModel::open_default(),
+        model,
         tile: Tile::new("azulejo.recorder"),
         selected_id: None,
     }));
@@ -82,6 +89,23 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         });
     }
 
+    ui.on_capture_updated({
+        let (weak, ctrl) = (ui.as_weak(), ctrl.clone());
+        move || {
+            let ui = weak.unwrap();
+            let mut c = ctrl.borrow_mut();
+            match c.model.poll_capture() {
+                Ok(false) => {}
+                Ok(true) => c.sync_ui(&ui),
+                Err(_) => {
+                    c.sync_ui(&ui);
+                    ui.global::<App>()
+                        .invoke_say(tr("Couldn't save the recording").into());
+                }
+            }
+        }
+    });
+
     ui.on_start_record({
         let (weak, ctrl, timer) = (ui.as_weak(), ctrl.clone(), tick_timer.clone());
         move || {
@@ -100,7 +124,10 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         move || {
             let ui = weak.unwrap();
             let mut c = ctrl.borrow_mut();
-            c.model.toggle_pause();
+            if c.model.toggle_pause().is_err() {
+                ui.global::<App>()
+                    .invoke_say(tr("Couldn't save the recording").into());
+            }
             c.sync_ui(&ui);
         }
     });

@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+
+msgid "Weather"
+msgstr "天气"
+
+msgid "remove {}"
+msgstr "移除{}"
+
+msgid "weather"
+msgstr "天气"
+
+msgid "forecast"
+msgstr "预报"
+
+msgid "cities"
+msgstr "城市"
+
+msgid "5-day forecast"
+msgstr "5 天预报"
+
+msgid "No forecast saved yet"
+msgstr "尚无已保存的预报"
+
+msgid "Tap refresh when connected to load the forecast."
+msgstr "联网后轻点刷新以加载预报。"
+
+msgid "search cities"
+msgstr "搜索城市"
+
+msgid "active"
+msgstr "当前"
+
+msgid "No matching cities"
+msgstr "未找到匹配的城市"
+
+msgid "Try another name or add custom coordinates."
+msgstr "试试其他名称，或添加自定义坐标。"
+
+msgid "refresh"
+msgstr "刷新"
+
+msgid "custom city"
+msgstr "自定义城市"
+
+msgid "City name"
+msgstr "城市名称"
+
+msgid "Region or country"
+msgstr "地区或国家"
+
+msgid "Latitude (-90 to 90)"
+msgstr "纬度（-90 至 90）"
+
+msgid "Longitude (-180 to 180)"
+msgstr "经度（-180 至 180）"
+
+msgid "save"
+msgstr "保存"
+
+msgid "Clear sky"
+msgstr "晴朗"
+
+msgid "Mainly clear"
+msgstr "大部晴朗"
+
+msgid "Partly cloudy"
+msgstr "局部多云"
+
+msgid "Overcast"
+msgstr "阴天"
+
+msgid "Fog"
+msgstr "雾"
+
+msgid "Drizzle"
+msgstr "毛毛雨"
+
+msgid "Rain"
+msgstr "雨"
+
+msgid "Freezing rain"
+msgstr "冻雨"
+
+msgid "Snow"
+msgstr "雪"
+
+msgid "Rain showers"
+msgstr "阵雨"
+
+msgid "Snow showers"
+msgstr "阵雪"
+
+msgid "Thunderstorm"
+msgstr "雷暴"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Offline — no forecast yet"
+msgstr "离线 — 暂无预报"
+
+msgid "Feels like {}"
+msgstr "体感温度 {}"
+
+msgid "Humidity {}%"
+msgstr "湿度 {}%"
+
+msgid "Wind {} km/h"
+msgstr "风速 {} 公里/小时"
+
+msgid "H {} · L {}"
+msgstr "最高 {} · 最低 {}"
+
+msgid "Last updated {}"
+msgstr "上次更新 {}"
+
+msgid "Offline · showing saved forecast"
+msgstr "离线 · 正在显示已保存的预报"
+
+msgid "Showing saved forecast for {}"
+msgstr "正在显示 {} 的已保存预报"
+
+msgid "Updating forecast…"
+msgstr "正在更新预报…"
+
+msgid "Couldn't reach the weather service"
+msgstr "无法连接天气服务"
+
+msgid "Couldn't save weather data"
+msgstr "无法保存天气数据"
+
+msgid "Enter a city name."
+msgstr "请输入城市名称。"
+
+msgid "Enter valid coordinates (lat -90..90, lon -180..180)."
+msgstr "请输入有效坐标（纬度 -90 至 90，经度 -180 至 180）。"
+
+msgid "use °F"
+msgstr "使用 °F"
+
+msgid "use °C"
+msgstr "使用 °C"

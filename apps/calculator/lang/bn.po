@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Calculator"
+msgstr "ক্যালকুলেটর"
+
+msgid "calculator"
+msgstr "ক্যালকুলেটর"
+
+msgid "history"
+msgstr "হিসাবের ইতিহাস"
+
+msgid "No calculations yet"
+msgstr "এখনও কোনো হিসাব করা হয়নি"
+
+msgid "Results appear here when you press ="
+msgstr "= চাপলে ফলাফল এখানে দেখা যাবে"
+
+msgid "clear"
+msgstr "মুছুন"
+
+msgid "backspace"
+msgstr "শেষ অক্ষর মুছুন"
+
+msgid "Cannot divide by zero"
+msgstr "শূন্য দিয়ে ভাগ করা যায় না"
+
+msgid "Result is out of range"
+msgstr "ফলাফল সীমার বাইরে"
+
+msgid "History cleared"
+msgstr "হিসাবের ইতিহাস মুছে ফেলা হয়েছে"
+
+msgid "undo"
+msgstr "পূর্বাবস্থায় ফেরান"
+
+msgid "History couldn't be saved"
+msgstr "হিসাবের ইতিহাস সংরক্ষণ করা যায়নি"
+
+msgid "Display"
+msgstr "প্রদর্শন"
+
+msgid "Expression"
+msgstr "গাণিতিক রাশি"

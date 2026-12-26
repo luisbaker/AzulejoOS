@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+msgid "Weather"
+msgstr "Погода"
+
+msgid "remove {}"
+msgstr "удалить {}"
+
+msgid "weather"
+msgstr "погода"
+
+msgid "forecast"
+msgstr "прогноз"
+
+msgid "cities"
+msgstr "города"
+
+msgid "5-day forecast"
+msgstr "прогноз на 5 дней"
+
+msgid "No forecast saved yet"
+msgstr "Сохранённых прогнозов пока нет"
+
+msgid "Tap refresh when connected to load the forecast."
+msgstr "Подключитесь к интернету и нажмите «Обновить», чтобы загрузить прогноз."
+
+msgid "search cities"
+msgstr "поиск городов"
+
+msgid "active"
+msgstr "выбран"
+
+msgid "No matching cities"
+msgstr "Города не найдены"
+
+msgid "Try another name or add custom coordinates."
+msgstr "Попробуйте другое название или добавьте свои координаты."
+
+msgid "refresh"
+msgstr "обновить"
+
+msgid "custom city"
+msgstr "свой город"
+
+msgid "City name"
+msgstr "Название города"
+
+msgid "Region or country"
+msgstr "Регион или страна"
+
+msgid "Latitude (-90 to 90)"
+msgstr "Широта (от -90 до 90)"
+
+msgid "Longitude (-180 to 180)"
+msgstr "Долгота (от -180 до 180)"
+
+msgid "save"
+msgstr "сохранить"
+
+msgid "Clear sky"
+msgstr "Ясно"
+
+msgid "Mainly clear"
+msgstr "Преимущественно ясно"
+
+msgid "Partly cloudy"
+msgstr "Переменная облачность"
+
+msgid "Overcast"
+msgstr "Пасмурно"
+
+msgid "Fog"
+msgstr "Туман"
+
+msgid "Drizzle"
+msgstr "Морось"
+
+msgid "Rain"
+msgstr "Дождь"
+
+msgid "Freezing rain"
+msgstr "Ледяной дождь"
+
+msgid "Snow"
+msgstr "Снег"
+
+msgid "Rain showers"
+msgstr "Ливневый дождь"
+
+msgid "Snow showers"
+msgstr "Ливневый снег"
+
+msgid "Thunderstorm"
+msgstr "Гроза"
+
+msgid "Unknown"
+msgstr "Неизвестно"
+
+msgid "Offline — no forecast yet"
+msgstr "Нет подключения — прогноза пока нет"
+
+msgid "Feels like {}"
+msgstr "Ощущается как {}"
+
+msgid "Humidity {}%"
+msgstr "Влажность {} %"
+
+msgid "Wind {} km/h"
+msgstr "Ветер {} км/ч"
+
+msgid "H {} · L {}"
+msgstr "Макс. {} · Мин. {}"
+
+msgid "Last updated {}"
+msgstr "Последнее обновление {}"
+
+msgid "Offline · showing saved forecast"
+msgstr "Нет подключения · сохранённый прогноз"
+
+msgid "Showing saved forecast for {}"
+msgstr "Показан сохранённый прогноз для города {}"
+
+msgid "Updating forecast…"
+msgstr "Обновление прогноза…"
+
+msgid "Couldn't reach the weather service"
+msgstr "Не удалось связаться с погодной службой"
+
+msgid "Couldn't save weather data"
+msgstr "Не удалось сохранить данные о погоде"
+
+msgid "Enter a city name."
+msgstr "Введите название города."
+
+msgid "Enter valid coordinates (lat -90..90, lon -180..180)."
+msgstr "Введите допустимые координаты (широта от -90 до 90, долгота от -180 до 180)."
+
+msgid "use °F"
+msgstr "перейти на °F"
+
+msgid "use °C"
+msgstr "перейти на °C"

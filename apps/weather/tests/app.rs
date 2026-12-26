@@ -77,6 +77,11 @@ fn weather_offline_cache_units_cities_and_tile() {
     assert_eq!(ui.get_city_name().as_str(), "Aveiro");
     drop(ui);
 
+    let mut store = WeatherStore::open();
+    let forecast = parse_forecast(SAMPLE_OPEN_METEO, azulejo::phone::now_ms()).unwrap();
+    store.set_forecast("Aveiro".into(), forecast);
+    store.save().unwrap();
+
     // Reopen in Portuguese and light theme to verify persistence.
     azulejo::lang::set("pt");
     d.settings(r#"{"light":true}"#);
@@ -86,4 +91,26 @@ fn weather_offline_cache_units_cities_and_tile() {
     assert_eq!(ui.get_city_name().as_str(), "Aveiro");
     assert_eq!(ui.get_unit_symbol().as_str(), "°F");
     d.shot("weather-pt-light");
+
+    // Remove the selected custom city from the filtered list.
+    ui.set_tab(1);
+    ui.set_city_query("aveiro".into());
+    ui.invoke_filter_cities();
+    d.wait(300);
+    d.tap(&ui, "remover Aveiro");
+    assert_eq!(ui.get_cities().row_count(), 0);
+    assert_eq!(ui.get_city_name().as_str(), "Lisbon");
+    assert!(!ui.get_has_forecast());
+    let saved = WeatherStore::open().data;
+    assert!(saved.custom_cities.is_empty());
+    assert_eq!(saved.city.name, "Lisbon");
+    assert!(saved.cached_city.is_none());
+    assert!(saved.forecast.is_none());
+
+    // Built-in cities stay available and do not have a removal action.
+    ui.set_city_query("lisbon".into());
+    ui.invoke_filter_cities();
+    d.wait(100);
+    assert_eq!(ui.get_cities().row_count(), 1);
+    assert!(!d.shows(&ui, "remover Lisbon"));
 }

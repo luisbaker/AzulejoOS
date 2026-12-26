@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Calculator"
+msgstr "الحاسبة"
+
+msgid "calculator"
+msgstr "الحاسبة"
+
+msgid "history"
+msgstr "السجل"
+
+msgid "No calculations yet"
+msgstr "لا توجد عمليات حسابية بعد"
+
+msgid "Results appear here when you press ="
+msgstr "تظهر النتائج هنا عند الضغط على ="
+
+msgid "clear"
+msgstr "مسح"
+
+msgid "backspace"
+msgstr "حذف الحرف السابق"
+
+msgid "Cannot divide by zero"
+msgstr "لا يمكن القسمة على صفر"
+
+msgid "Result is out of range"
+msgstr "النتيجة خارج النطاق"
+
+msgid "History cleared"
+msgstr "تم مسح السجل"
+
+msgid "undo"
+msgstr "تراجع"
+
+msgid "History couldn't be saved"
+msgstr "تعذّر حفظ السجل"
+
+msgid "Display"
+msgstr "شاشة العرض"
+
+msgid "Expression"
+msgstr "التعبير الحسابي"

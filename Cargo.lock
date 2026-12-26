@@ -709,6 +709,7 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "azulejo-build",
+ "libloading",
  "serde",
  "serde_json",
  "slint",
@@ -787,6 +788,7 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "azulejo-build",
+ "chrono",
  "serde",
  "serde_json",
  "slint",

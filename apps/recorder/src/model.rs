@@ -10,10 +10,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use crate::capture::{Action, Capture, Event, Notify, WavInfo, BITS_PER_SAMPLE, CHANNELS, SAMPLE_RATE};
+
 const INDEX_FILE: &str = "recordings.json";
-const SAMPLE_RATE: u32 = 16_000;
-const CHANNELS: u16 = 1;
-const BITS_PER_SAMPLE: u16 = 16;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CaptureState {
@@ -45,10 +44,12 @@ pub struct RecorderModel {
     state: CaptureState,
     elapsed_s: u64,
     active_id: Option<String>,
-    active_file: Option<PathBuf>,
     playing_id: Option<String>,
     deleted: Option<DeletedEntry>,
-    capture_proc: Option<Child>,
+    capture: Option<Capture>,
+    capture_pending: bool,
+    capture_notify: Option<Notify>,
+    stop_title: Option<String>,
     play_proc: Option<Child>,
     simulate_audio: bool,
     seq: u64,
@@ -56,7 +57,7 @@ pub struct RecorderModel {
 
 impl Drop for RecorderModel {
     fn drop(&mut self) {
-        stop_child(&mut self.capture_proc);
+        drop(self.capture.take());
         stop_child(&mut self.play_proc);
     }
 }
@@ -109,29 +110,6 @@ pub fn format_duration(seconds: u64) -> String {
     }
 }
 
-fn spawn_capture(path: &Path) -> Option<Child> {
-    if !cfg!(target_os = "linux") {
-        return None;
-    }
-    Command::new("pw-record")
-        .args(["--format", "s16", "--rate", "16000", "--channels", "1"])
-        .arg(path)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .or_else(|_| {
-            Command::new("arecord")
-                .args(["-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "wav"])
-                .arg(path)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-        })
-        .ok()
-}
-
 fn spawn_playback(path: &Path) -> Option<Child> {
     if !cfg!(target_os = "linux") || !path.exists() {
         return None;
@@ -180,10 +158,12 @@ impl RecorderModel {
             state: CaptureState::Idle,
             elapsed_s: 0,
             active_id: None,
-            active_file: None,
             playing_id: None,
             deleted: None,
-            capture_proc: None,
+            capture: None,
+            capture_pending: false,
+            capture_notify: None,
+            stop_title: None,
             play_proc: None,
             simulate_audio: default_simulate(),
             seq: 0,
@@ -201,6 +181,14 @@ impl RecorderModel {
 
     pub fn state(&self) -> CaptureState {
         self.state
+    }
+
+    pub fn capture_pending(&self) -> bool {
+        self.capture_pending
+    }
+
+    pub(crate) fn set_capture_notify(&mut self, notify: Notify) {
+        self.capture_notify = Some(notify);
     }
 
     pub fn elapsed_s(&self) -> u64 {
@@ -239,41 +227,55 @@ impl RecorderModel {
     }
 
     pub fn start_recording(&mut self) -> io::Result<()> {
-        if self.state != CaptureState::Idle {
+        if self.active_id.is_some() {
             return Ok(());
         }
         self.stop_playback();
-        fs::create_dir_all(&self.dir)?;
         let id = self.next_id();
-        let path = self.dir.join(format!("rec-{id}.wav"));
-        if !self.simulate_audio {
-            self.capture_proc = spawn_capture(&path);
+        if self.simulate_audio {
+            self.state = CaptureState::Recording;
+        } else {
+            self.capture = Some(Capture::start(
+                self.dir.join(format!("rec-{id}.wav")),
+                self.capture_notify.clone(),
+            )?);
+            self.capture_pending = true;
         }
         self.active_id = Some(id);
-        self.active_file = Some(path);
         self.elapsed_s = 0;
-        self.state = CaptureState::Recording;
         Ok(())
     }
 
-    pub fn pause_recording(&mut self) {
-        if self.state == CaptureState::Recording {
-            self.state = CaptureState::Paused;
+    pub fn pause_recording(&mut self) -> io::Result<()> {
+        if self.state != CaptureState::Recording || self.capture_pending {
+            return Ok(());
         }
+        self.change_capture(Action::Pause, CaptureState::Paused)
     }
 
-    pub fn resume_recording(&mut self) {
-        if self.state == CaptureState::Paused {
-            self.state = CaptureState::Recording;
+    pub fn resume_recording(&mut self) -> io::Result<()> {
+        if self.state != CaptureState::Paused || self.capture_pending {
+            return Ok(());
         }
+        self.change_capture(Action::Resume, CaptureState::Recording)
     }
 
-    pub fn toggle_pause(&mut self) {
+    pub fn toggle_pause(&mut self) -> io::Result<()> {
         match self.state {
             CaptureState::Recording => self.pause_recording(),
             CaptureState::Paused => self.resume_recording(),
-            CaptureState::Idle => {}
+            CaptureState::Idle => Ok(()),
         }
+    }
+
+    fn change_capture(&mut self, action: Action, state: CaptureState) -> io::Result<()> {
+        if let Some(capture) = self.capture.as_ref() {
+            capture.send(action)?;
+            self.capture_pending = true;
+        } else {
+            self.state = state;
+        }
+        Ok(())
     }
 
     /// Advances the elapsed timer by one second when actively recording.
@@ -283,50 +285,98 @@ impl RecorderModel {
         }
     }
 
-    /// Stops recording, finalizes the WAV file, and saves metadata.
+    /// Applies a completed transition or a failure from the microphone worker.
+    pub fn poll_capture(&mut self) -> io::Result<bool> {
+        let Some(capture) = self.capture.as_ref() else {
+            return Ok(false);
+        };
+        match capture.poll() {
+            Ok(None) => return Ok(false),
+            Ok(Some(Event::Recording)) => self.state = CaptureState::Recording,
+            Ok(Some(Event::Paused)) => self.state = CaptureState::Paused,
+            Ok(Some(Event::ResumeFailed(error))) => {
+                self.capture_pending = false;
+                return Err(error);
+            }
+            Ok(Some(Event::Finished(wav))) => {
+                let title = self.stop_title.take().unwrap_or_default();
+                let id = self.reset_capture()?;
+                self.add_recording(id, wav, &title)?;
+            }
+            Err(error) => {
+                self.reset_capture()?;
+                return Err(error);
+            }
+        }
+        self.capture_pending = false;
+        Ok(true)
+    }
+
+    fn reset_capture(&mut self) -> io::Result<String> {
+        self.capture = None;
+        self.capture_pending = false;
+        self.stop_title = None;
+        self.state = CaptureState::Idle;
+        self.elapsed_s = 0;
+        self.active_id
+            .take()
+            .ok_or_else(|| io::Error::other("No active recording"))
+    }
+
+    /// Requests finalization, or saves the simulated recording immediately.
     pub fn stop_recording(&mut self, default_title: &str) -> io::Result<Option<Recording>> {
-        if self.state == CaptureState::Idle {
+        if self.state == CaptureState::Idle || self.capture_pending {
             return Ok(None);
         }
-        stop_child(&mut self.capture_proc);
-        let id = self.active_id.take().unwrap_or_else(|| self.next_id());
-        let filename = format!("rec-{id}.wav");
-        let path = self.active_file.take().unwrap_or_else(|| self.dir.join(&filename));
+        if let Some(capture) = self.capture.as_ref() {
+            capture.send(Action::Finish)?;
+            self.capture_pending = true;
+            self.stop_title = Some(default_title.to_owned());
+            return Ok(None);
+        }
         let duration_s = self.elapsed_s;
-
-        // If no real capture backend wrote audio (or it failed), write a valid silent WAV.
-        let existing_len = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let size_bytes = if existing_len >= 44 {
-            existing_len
-        } else {
-            let pcm_len = (duration_s.clamp(1, 10) as u32) * 3_200;
-            let header = wav_header(SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE, pcm_len);
-            let mut bytes = Vec::with_capacity(44 + pcm_len as usize);
-            bytes.extend_from_slice(&header);
-            bytes.resize(44 + pcm_len as usize, 0);
-            azulejo::paths::write_bytes(&path, &bytes)?;
-            bytes.len() as u64
+        let id = self.reset_capture()?;
+        let path = self.dir.join(format!("rec-{id}.wav"));
+        let pcm_len = (duration_s.clamp(1, 10) as u32) * 3_200;
+        let header = wav_header(SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE, pcm_len);
+        let mut bytes = Vec::with_capacity(44 + pcm_len as usize);
+        bytes.extend_from_slice(&header);
+        bytes.resize(44 + pcm_len as usize, 0);
+        azulejo::paths::write_bytes(&path, &bytes)?;
+        let wav = WavInfo {
+            size_bytes: bytes.len() as u64,
+            duration_s,
         };
+        self.add_recording(id, wav, default_title).map(Some)
+    }
 
+    fn add_recording(
+        &mut self,
+        id: String,
+        wav: WavInfo,
+        default_title: &str,
+    ) -> io::Result<Recording> {
         let title = if default_title.trim().is_empty() {
             format!("Recording {}", self.recordings.len() + 1)
         } else {
             default_title.trim().to_string()
         };
+        let filename = format!("rec-{id}.wav");
 
         let rec = Recording {
             id,
             title,
             filename,
-            duration_s,
+            duration_s: wav.duration_s,
             created_s: now_secs(),
-            size_bytes,
+            size_bytes: wav.size_bytes,
         };
         self.recordings.insert(0, rec.clone());
-        self.state = CaptureState::Idle;
-        self.elapsed_s = 0;
-        self.save()?;
-        Ok(Some(rec))
+        if let Err(error) = self.save() {
+            self.recordings.remove(0);
+            return Err(error);
+        }
+        Ok(rec)
     }
 
     /// Renames a recording. Rejects empty or whitespace-only titles.
@@ -434,12 +484,12 @@ mod tests {
         model.tick();
         assert_eq!(model.elapsed_s(), 2);
 
-        model.pause_recording();
+        model.pause_recording().unwrap();
         assert_eq!(model.state(), CaptureState::Paused);
         model.tick();
         assert_eq!(model.elapsed_s(), 2, "paused timer must not advance");
 
-        model.resume_recording();
+        model.resume_recording().unwrap();
         assert_eq!(model.state(), CaptureState::Recording);
         model.tick();
         assert_eq!(model.elapsed_s(), 3);
@@ -459,6 +509,21 @@ mod tests {
         let reloaded = RecorderModel::open(tmp.path().to_path_buf());
         assert_eq!(reloaded.recordings().len(), 1);
         assert_eq!(reloaded.recordings()[0], rec);
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn unavailable_capture_leaves_the_recorder_idle() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut model = RecorderModel::open(tmp.path().to_path_buf());
+        model.set_simulated(false);
+
+        assert_eq!(
+            model.start_recording().unwrap_err().kind(),
+            io::ErrorKind::Unsupported
+        );
+        assert_eq!(model.state(), CaptureState::Idle);
+        assert!(model.recordings().is_empty());
     }
 
     #[test]
