@@ -1,27 +1,25 @@
-# Agent work status
+# Agent Work Status & Lane Traffic Board
 
-Updated 2026-12-26. The [engineering backlog](../TASKS/BACKLOG.md) tracks feature scope and acceptance criteria. This page tracks assignments, branches and verification for the current work.
+Updated 2026-12-26. The [engineering backlog](../TASKS/BACKLOG.md) tracks Milestones (`M1`–`M4`), scope, and acceptance criteria. This board is the single live traffic controller so parallel agents never collide on the same files.
 
-| Agent | Assignment | Branch or revision | State | Verification and remaining work |
-| --- | --- | --- | --- | --- |
-| Coordinator | TSK-001 · Report recorder capture failures | `fix/recorder-capture` · `810f44f` | Verified | The [system workflow](https://github.com/luisbaker/AzulejoOS/actions/runs/51959261281), including all six test groups and the bootable image, passed. Recorder unit and UI tests also passed on Windows. |
-| Session | TSK-006 · Keep the compositor running when the shell restarts | `fix/session-shell-restart` · `dbe6afa` | Ready for review locally | Bash syntax and isolated restart simulation passed. The full container regression still needs Linux CI. |
-| Calculator | TSK-014 · Complete Calculator localization | `feat/calculator-localization` · `1034500` | Ready for review locally | Verified the manifest and all 14 strings across nine translated catalogs. Six unit tests and the UI flow passed. |
-| Tasks | TSK-015 · Use the device time zone for Today | `fix/tasks-local-date` · `c528653` | Ready for review locally | Three unit tests and the UI flow passed. Other TSK-015 items remain open. |
-| Weather | TSK-015 · Remove saved custom cities | `fix/weather-custom-cities` · `90b8c35` | Ready for review locally | Five model tests and the UI flow passed. Automatic refresh remains open. |
-| Design audit | Compare Start, navigation, multitasking and notifications with historical mobile design references | Read-only · `2deb737` | Complete | Reviewed six screenshots and the implementation. Priorities include a richer Start showcase, content tiles, panoramic hubs, app previews and quick replies. Hardware verification remains open. |
-| Files search | Check the reported recursive search regression | Read-only verification · `e212c3d` | Fixed on main | The historical fix is already on main. The Files UI flow passed on [Linux CI](https://github.com/luisbaker/AzulejoOS/actions/runs/51959261281/job/160648531899) and on Windows. |
-| All apps | Check the reported All apps regression with large text | Read-only verification · `e212c3d` | Fixed on main | The historical fix is already on main. The shell suite passed on [Linux CI](https://github.com/luisbaker/AzulejoOS/actions/runs/51959261281/job/160648531900). |
-| Recorder pause | TSK-001 · Pause microphone capture and finalize WAV files | `fix/recorder-pause-wav` · `72640a1` | Ready for review locally | Nine unit tests and the UI flow passed. After the buffer alignment change, four capture tests and the ARM64 Linux compile check passed again. Microphone routing still needs device verification. |
-| Start showcase | Show tile sizes, live content and personalization in the Start demo | `feat/start-showcase` · `ca727a7` | Ready for review locally | The dedicated shell test passed. The shell produced the new site screenshot, which was inspected visually. |
-| Weather localization | TSK-014 · Complete the Weather translation catalogs | `feat/weather-localization` · `102c269` | Merged to main | Verified all 47 strings and placeholders across the nine translated catalogs. Five model tests and the UI flow passed. |
-| Browser sandbox | TSK-002 · Launch built-in browser inside `azulejo-sandbox` | `feat/browser-sandbox` · `91a029c` | Merged to main | `azulejo-sandbox` (4/4), `azulejo --test packages` (3/3), and `azulejo-cli` (4/4) passed on Windows. Full container E2E runs on Linux CI. |
-| Systemd hardening | TSK-003 · Harden all 7 root `systemd` daemons | `feat/systemd-hardening` · `49f6981` | Merged to main | Hardened all 7 `azulejo-*.service` units; `azulejo-system` tests (5/5 including `systemd_units`) passed on Windows. Full container boot verification runs on Linux CI. |
-| Maps tiles & async | TSK-007 · Render OSM PNG tiles and async Nominatim/OSRM | `feat/maps-tiles-async` · `53ca6ac` | Merged to main | Decodes/composites OSM PNG tiles in Slint canvas, moves network work off UI thread, and enables Nominatim route resolution; `azulejo-maps` unit (11/11) and UI (1/1) tests passed on Windows. |
+## Active & Recently Merged Lanes
 
-## Updating the board
+| Lane | Owned Paths | Agent | Assignment | Branch / Revision | State | Verification & Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Modem** | `crates/modem/` | Modem 5G SA Engineer | `TSK-035` · 5G SA & carrier whitelist / CA combos | `feat/modem-5g-sa` | **In progress** | Testing safely in memory on USB-connected reference phone; pure Rust solution in `shannon/`. |
+| **Browser** | `crates/web/`, `apps/browser/` | Browser Performance Engineer | `TSK-033` · CPU/RAM/frame copy & sandbox compat | `perf/browser-web-engine` | **In progress** | Disabling nested WebKit `bwrap` under `AZULEJO_SANDBOX=1`, pausing hidden/dark rendering, fast `to_rgba`. |
+| **Shell / Power** | `shell/`, `crates/power/` | Brightness & Dimming Engineer | `TSK-026` · Smooth brightness slider & perceptual dimming | `fix/brightness-smooth-dimming` | **In progress** | Decoupling backlight writes from `system.rs`, gamma 2.2 curve, `Slide` drag-lock/gesture isolation, fade in `azulejo-power`. |
+| **Daemons / Clock** | `crates/{updater,alarms,audio}/`, `apps/clock/` | Idle Wakeups Engineer | `TSK-031` · Eliminate 80+ Hz idle wakeup storm | `perf/idle-wakeups` | **In progress** | Blocking `poll()` in `updated`/`alarms`, adaptive modem watch in `audio`, gating 20 Hz timer in `clock`. |
+| **Sandbox** | `crates/sandbox/`, `crates/system/`, `crates/azulejo/`, `crates/cli/` | Browser sandbox | `TSK-002` · Launch built-in browser inside `azulejo-sandbox` | `feat/browser-sandbox` · `91a029c` | **Merged to main** | `azulejo-sandbox` (4/4), `azulejo --test packages` (3/3), `azulejo-cli` (4/4) passed locally; Linux CI running. |
+| **Systemd** | `system/files/units/`, `crates/system/tests/` | Systemd hardening | `TSK-003` · Harden all 7 root `systemd` daemons | `feat/systemd-hardening` · `49f6981` + `092cbea` | **Merged to main** | All 7 daemons hardened; `systemd_units` integration test passed on `main` (1/1). |
+| **Maps** | `apps/maps/` | Maps tiles & async | `TSK-007` · OSM PNG tiles & async Nominatim/OSRM | `feat/maps-tiles-async` · `53ca6ac` | **Merged to main** | `azulejo-maps` unit (11/11) and UI (1/1) tests passed with 0 warnings. |
+| **Recorder** | `apps/recorder/` | Coordinator / Recorder pause | `TSK-001` · Capture error reporting & native pause/WAV | `integration/agent-work` · `0876890`..`cbad7c8` | **Merged to main** | Unit, UI, and ARM64 compile checks passed; real mic routing pending device check. |
+| **Session** | `system/files/bin/azulejo-desktop` | Session | `TSK-006` · Keep compositor running on shell restart | `integration/agent-work` · `ea03889` | **Merged to main** | Syntax and isolated restart simulation passed; full container regression on Linux CI. |
+| **i18n / Apps** | `apps/{calculator,tasks,weather}/`, `site/` | Calculator / Tasks / Weather / Start | `TSK-014` (Calc/Weather i18n), `TSK-015` (Tasks date, Weather delete), Start showcase | `integration/agent-work` · `18c60e0`..`f204e8f` | **Merged to main** | All targeted unit and UI tests passed. |
 
-1. The coordinator records each assignment before work begins, including the owned area and worktree or branch.
-2. Agents report when implementation starts, verification starts, work is blocked or a result is ready. Include the commit and the tests that actually ran.
-3. The coordinator updates the row after each handoff. When a slot opens, assign the next independent backlog item whose prerequisites are ready.
-4. Record blocked checks and their dependencies in the same row. Mark a task complete when its acceptance criteria are met. Preserve links to the implementation and CI results.
+## Coordination & Merge Rules
+
+1. **One Lane per Agent:** Never assign two agents to overlapping paths (`Owned Paths` column above).
+2. **Worktree Isolation:** Always branch from latest `origin/main` in a dedicated worktree (`git worktree add ../azulejo-<id> -b <type>/<name> origin/main`).
+3. **Mandatory Multi-Device Gate:** Before merging into `main`, verify the diff introduces **zero** device-specific hardcodes (board names, fixed sysfs paths, vendor package names, or single-modem assumptions). Device-specific details belong in `device/<codename>/` or behind a trait.
+4. **Handoff Hygiene:** Record commit hash, exact tests run, and any remaining hardware/CI checks in the table above when merging.
