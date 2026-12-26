@@ -46,6 +46,8 @@ Without these it isn't a phone.
 
 ## Stage 2: what everyone uses each day
 
+See the [built-in app plan](APPS.md) for priorities, shared dependencies and acceptance tests.
+
 | Feature | State | Notes |
 | --- | --- | --- |
 | Status bar, quick settings, notifications, Settings | written | |

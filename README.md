@@ -1,135 +1,116 @@
 # AzulejoOS
 
-**[The project's page](https://luisbaker.github.io/AzulejoOS/)**
+**A Linux phone OS built around live tiles.** The Start screen brings messages, calls and app updates into one view. The shell and built-in apps share a Rust and Slint SDK, with English and Portuguese interfaces. The first hardware target is the **Pixel 7 Pro** (`cheetah`, Tensor G2).
 
-**A mobile operating system with live tiles, for everyday phones.** The goal is everything people expect from a phone, with a clean, tile-based interface, its own apps and its own app SDK. The first phone is the Pixel 7 Pro.
+[Project site](https://luisbaker.github.io/AzulejoOS/) · [Roadmap](docs/ROADMAP.md) · [App SDK](docs/SDK.md) · [Hardware tests](device/cheetah/README.md) · [Guia em português](docs/SISTEMA.pt.md)
 
-AzulejoOS is its own system, built on Linux and made for **many phones**. It began on top of [Omamobile](https://github.com/omamobile/omamobile), and [piece by piece](docs/OURS.md) every part taken from there is being replaced with our own. *Azulejo* is Portuguese for a decorated tile.
-
-<p>
-  <img src="site/img/start.png" width="19%" alt="Start screen with live tiles">
-  <img src="site/img/lock.png" width="19%" alt="The lock, with the time and how much is new">
-  <img src="site/img/panel.png" width="19%" alt="Quick settings and notifications">
-  <img src="site/img/messages.png" width="19%" alt="A conversation in the Messages app">
-  <img src="site/img/settings.png" width="19%" alt="Settings">
-</p>
-
-*The current version, drawn by its tests with example data.*
+[![System image and Rust tests](https://github.com/luisbaker/AzulejoOS/actions/workflows/system.yml/badge.svg?branch=main)](https://github.com/luisbaker/AzulejoOS/actions/workflows/system.yml?query=branch%3Amain)
+[![Recovery](https://github.com/luisbaker/AzulejoOS/actions/workflows/recovery.yml/badge.svg?branch=main)](https://github.com/luisbaker/AzulejoOS/actions/workflows/recovery.yml?query=branch%3Amain)
+[![Kernel](https://github.com/luisbaker/AzulejoOS/actions/workflows/kernel.yml/badge.svg?branch=main)](https://github.com/luisbaker/AzulejoOS/actions/workflows/kernel.yml?query=branch%3Amain)
 
 > [!WARNING]
-> **Early work, not for daily use.** Emergency calls (112, 911) don't work: always carry another phone. The phone's data isn't encrypted. Sound, Bluetooth, texts and calls don't work on the phone yet; mobile internet does. Apps aren't kept apart from each other or from your data.
+> **Development builds only. Emergency calls, including 112 and 911, do not work.** Keep a working phone available. User storage is unencrypted and apps can access each other's data. Use a spare device with test data. The first installation erases the phone.
 
-## Where it stands
+<p align="center">
+  <img src="site/img/start.png" width="19%" alt="Start screen with live tiles">
+  <img src="site/img/lock.png" width="19%" alt="Lock screen with time and notification counts">
+  <img src="site/img/panel.png" width="19%" alt="Quick settings and notifications">
+  <img src="site/img/messages.png" width="19%" alt="Conversation in Messages">
+  <img src="site/img/settings.png" width="19%" alt="Settings categories">
+</p>
 
-*Updated on 26 December 2026.*
+*Start, lock screen, quick settings, Messages and Settings. UI tests render these screens with sample data.*
 
-**Works, on a real Pixel 7 Pro**
+## What works today
 
-- [x] The recovery, with screen, touch and Wi-Fi, in its own partitions and format
-- [x] Installing a system over USB from the browser, with its checksum verified
-- [x] AzulejoOS's own small image starts, with the new look: Start, tiles, status bar and touch
-- [x] Our own start-up animation draws on the phone's screen
-- [x] Wi-Fi in the system, with the time set from the internet
-- [x] Taking the Wi-Fi and modem firmware from the phone's own partitions
-- [x] A SIM gets on 4G and the internet, through our own modem service
-- [x] Saving the radio's partitions (IMEI and calibration) on the computer
+**Hardware status · 26 December 2026.** Results apply to the tested Pixel 7 Pro and network. A passing desktop test cannot establish radio reliability, battery life or audio quality on a phone.
 
-**Written and tested on a computer, next on the phone**
+| Area | Evidence | What remains |
+| --- | --- | --- |
+| Boot and recovery | The [device log](device/cheetah/README.md) records display, touch, USB installation, radio backup and the first boot of our system. | Validate upgrades from older layouts and recovery after interrupted installs. |
+| Shell and apps | Start and touch work on the phone. The repository includes [Phone](apps/telefone), [Messages](apps/mensagens), [Notes](apps/notas), [Files](apps/ficheiros) and [Photos](apps/fotos). | Verify navigation, lock and unlock, persistence and Settings on hardware. |
+| Connectivity | Wi-Fi and network time work. [Modem tests](docs/MODEM.md) recorded LTE internet on a physical SIM and registration on an eSIM. | 5G is disabled following data failures. Bluetooth and full [eSIM management](docs/ESIM.md) remain open. |
+| Voice and messaging | The apps and modem service implement call and SMS operations. | Verify two-way SMS and voice on a real network. Speaker, earpiece and microphone bring-up is [pending](docs/AUDIO.md). |
+| Power | [Power management](docs/POWER.md) covers the power key, display blanking, idle timeout and sleep policy. | Measure idle drain and prove wake-up on calls, messages and alarms. |
+| App security and updates | Recovery checks the system image's SHA-256. The SDK can package apps. | Per-app isolation, permission enforcement, encrypted storage, signed updates and automatic rollback are [planned](docs/SECURITY.md). |
 
-- [ ] Lock, quick settings, notifications and every page of Settings
-- [ ] Phone and Messages with a real network
-- [ ] Our modem service: texts and calls over 4G, then 5G
-- [ ] The kernel and its boot images, built by GitHub
-- [ ] Installing over Wi-Fi, with no cable or computer
+### How to read a build result
 
-## Progress toward v1.0 (first stable daily-use release)
+The [system workflow](.github/workflows/system.yml) runs the Rust test suite and builds the ARM64 image in separate jobs. The image job boots the filesystem in a Linux container with a virtual display. It exercises PIN unlock, app launch, returning home, screen blanking and wake-up. It does not boot the phone's kernel or drive its hardware.
 
-**Overall estimate: ~45% toward v1.0** *(honest assessment on 26 December 2026 — usable for bring-up and mobile data on a Pixel 7 Pro, not yet safe or complete for daily use).*
+For example, the [26 December integration run](https://github.com/luisbaker/AzulejoOS/actions/runs/51874157353) produced an image and passed the container boot test. Two UI checks failed in the separate workspace job, [recursive search in Files](https://github.com/luisbaker/AzulejoOS/blob/2dd87b37326d961d4dd9b6d836be17e5dffb91bc/apps/ficheiros/tests/app.rs#L130) and [opening All apps](https://github.com/luisbaker/AzulejoOS/blob/2dd87b37326d961d4dd9b6d836be17e5dffb91bc/shell/tests/shell.rs#L1018). Treat that artifact as a development build. Check the full run for the commit you intend to use.
 
-| Area | Progress | Done | Still missing for v1.0 |
-| --- | --- | --- | --- |
-| **Boot, recovery & image build** | ~85% | Recovery, USB install + checksums, start animation, firmware extraction, own kernel repo & CI | Verified boot on phone with our own kernel, OTA A/B updates with automatic rollback |
-| **Independence from Omamobile** | ~70% | Shell, apps, SDK, recovery, splash, firmware extraction, `azulejo-modemd`, `azulejo-power`, `linux-azulejo` | Switch default image to our kernel, rewrite `omamobile-device-cheetah` & modem chip boot in Rust, delete `base/` |
-| **Modem & connectivity** | ~65% | Wi-Fi, SIM PIN, 4G & 5G NSA mobile data via `azulejo-modemd` | Voice calls with audio, verified SMS end-to-end, **emergency calls (112/911 + location)**, Bluetooth, eSIM UI |
-| **Shell, UI & built-in apps** | ~55% | Start screen, live tiles, lock screen, Settings, Notes, Files, Photos, Phone/Messages UI | Clock with waking alarms, contacts, calendar, browser, better keyboard, app switcher, People hub |
-| **Hardware & power** | ~35% | Display, touch, power button, blanking & `s2idle` policy (`azulejo-power`) | **Speakers/mic/earpiece audio**, proximity & rotation sensors, camera, GPS/GNSS, vibration, fingerprint |
-| **Security, sandbox & SDK** | ~20% | Rust + Slint SDK, theme, tiles, English/Portuguese, unit & image tests | **Encrypted storage (PIN + security chip)**, **per-app sandbox & permissions broker (`azulejo-system`)**, signed packages, read-only rootfs |
+## Start developing without a phone
 
-**Non-negotiable blockers before v1.0:**
-1. Working **audio** (speakers, earpiece, microphone, ringing, volume keys) and **voice calls + SMS**.
-2. Verified **emergency calls** (112/911) and proximity screen-off during calls.
-3. Reliable **sleep & battery life** (`s2idle`, wake on calls/texts/alarms).
-4. **Encrypted user storage**, **app sandboxing + permissions**, and **no USB debug in release builds**.
-5. **Signed OTA updates** with automatic rollback.
+### Run an app
 
-## The complete system
-
-This is what AzulejoOS has to become: everything a phone does today, and what made Windows Phone special. A little of it exists; most is still to do.
-
-| Stage | What is missing |
-| --- | --- |
-| **1. A phone you can carry** | A SIM on a network, sound and ringing, calls and texts on the phone, **emergency calls**, volume keys and vibration, SIM PIN, alarms, a battery that lasts the day, encrypted storage, setup on the first start |
-| **2. Every day** | Files, Photos and the camera, browser, clock, calculator, calendar, contacts, email, music, weather; copy and paste, switching between apps, Bluetooth, choosing the network by hand, eSIM management, updates, an app store with permissions |
-| **3. The Windows Phone soul** | People in one place, a picture on the lock and behind the tiles, tile folders, quiet hours, typing by sliding, a clock while the screen is off, kid's corner, the phone on a monitor |
-| **4. The rest of a modern phone** | 5G, VoNR and Wi-Fi calling, fingerprint, maps, hotspot, VPN, NFC, backups, screen reader, APK apps |
-| **Services inside** | One system service between apps and the phone, permissions, app life and background work, alarms, push messages, accounts and passwords, shared contacts, calendar, photos and files, sharing between apps |
-| **For developers** | An SDK interface for each of those, a sandbox for each app, signed packages, a simulator of the whole phone, logs and speed tools, a full reference, a store |
-| **Security** | Encrypted storage, verified start, a system that can't be written to, security updates with a date, a review from outside |
-| **Upkeep** | Updates over the air that go back by themselves, moving data between versions, crash reports by choice, battery and heat, tests on real phones |
-| **The law** | Emergency calls with position, public warnings, accessibility, licences, privacy |
-| **Underneath** | Our own kernel in the image, [everything else that isn't ours yet](docs/OURS.md), and [more phones](docs/PORTING.md) |
-
-Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the system is put together: [architecture](docs/ARCHITECTURE.md), [services & IPC](docs/SERVICES.md), [internal API rules](docs/INTERNAL-API.md), [power & sleep](docs/POWER.md), [audio](docs/AUDIO.md), [security](docs/SECURITY.md), [updates](docs/UPDATES.md), [modem](docs/MODEM.md), and [eSIM](docs/ESIM.md).
-
-## What is here
-
-| Folder | What it is |
-| --- | --- |
-| [`recovery/`](recovery) | The recovery: installs over USB, repairs, needs no partitions of its own: [recovery/README.md](recovery/README.md) |
-| [`system/`](system) | The recipe of the image, the session's files, and the test that starts it without a phone |
-| [`base/`](base) | What the system needs from Omamobile, with its licence: the Pixel's hardware support, kernel settings, graphics, modem, sound |
-| [`shell/`](shell) | The start screen with live tiles, all apps, settings and the lock |
-| [`apps/`](apps) | Phone, Messages and Notes |
-| [`crates/`](crates) | The app SDK: components, live tiles, calls and texts, languages, and the `azulejo` command: [docs/SDK.md](docs/SDK.md) |
-| [`device/`](device) | One folder per phone, with its corrections and what was tested: [device/README.md](device/README.md) |
-| [`docs/`](docs) | The [road map](docs/ROADMAP.md) ([em português](docs/SISTEMA.pt.md)) |
-| `plugin/`, `sdk/`, `preview/`, `bin/` | The first version, in QML and Python. To be removed when the Rust one covers it |
-
-From Omamobile the image takes only the kernel, the graphics driver and the Pixel's hardware support. All but the kernel are built here, from `base/`. What is next to be replaced: [docs/OURS.md](docs/OURS.md). There is no custom bootloader: the phone's own one, unlocked, starts the recovery, and the recovery starts the system.
-
-## Build it
-
-GitHub builds everything: the [system](.github/workflows/system.yml) and [recovery](.github/workflows/recovery.yml) workflows keep the images as downloads of each run. `system/build` also runs on any ARM Linux computer.
-
-## The first version on a PC
-
-You need Python 3.11 or later, on Windows, Linux or macOS.
+Use a Linux desktop with a graphical session, stable [Rust](https://rustup.rs/), a C toolchain and Fontconfig development files. The following example uses Ubuntu package names. The first build downloads and compiles the SDK and its dependencies.
 
 ```sh
-python -m venv .venv
-.venv/bin/pip install PySide6          # Windows: .venv\Scripts\pip
-.venv/bin/python preview/preview.py    # the start screen
-cd sdk
-../.venv/bin/python -m azulejo run ../apps/telefone    # an app, with a pretend modem
+git clone https://github.com/luisbaker/AzulejoOS.git
+cd AzulejoOS
+sudo apt-get install build-essential pkg-config libfontconfig-dev fonts-open-sans
+cargo run --locked -p azulejo-cli -- check apps/telefone
+cargo run --locked -p azulejo-cli -- run apps/telefone --sim
 ```
 
-## Helping
+The simulator supplies a pretend modem. To build your own app, follow the [SDK guide](docs/SDK.md) for the manifest, Slint components, translations, tiles and `.azl` packages. The [design guide](docs/DESIGN.md) covers layout, gestures and accessibility.
 
-| You have | Start here |
+### Build and test on GitHub Actions
+
+Fork the repository and enable Actions. Open **Actions → system → Run workflow**, select your branch and inspect both the **test** and **image** jobs. For changes to the recovery or kernel, use the corresponding workflow below. The system recipe references a specific kernel run. Fork maintainers need a matching kernel artifact in their own repository and must update the run reference in `system.yml`.
+
+| Workflow | What to inspect |
 | --- | --- |
-| A Pixel 7 Pro | [Install it](docs/INSTALL.md), then [test it and say what happened](docs/TESTING.md) |
-| Another phone | [Adding a phone](docs/PORTING.md) |
-| Only a computer | [Contributing](CONTRIBUTING.md), any line of [the road map](docs/ROADMAP.md), or [a piece to make our own](docs/OURS.md) |
+| [System](https://github.com/luisbaker/AzulejoOS/actions/workflows/system.yml) | Workspace tests, `app-screens`, `system-screens` and the `AzulejoOS-cheetah` archive containing the compressed image, checksum and package list |
+| [Recovery](https://github.com/luisbaker/AzulejoOS/actions/workflows/recovery.yml) | Standalone recovery crates, image construction and device-specific artifacts |
+| [Kernel](https://github.com/luisbaker/AzulejoOS/actions/workflows/kernel.yml) | Kernel package, boot images, module checks, checksums and [comparison with the reference build](system/kernel/README.md) |
+| [Shell and preview](https://github.com/luisbaker/AzulejoOS/actions/workflows/test.yml) | Shell scripts and the earlier desktop preview |
 
-## Tests
+For a focused Rust test, run one of these commands from the repository root in a Linux development environment or a CI job.
 
 ```sh
-cargo test --workspace                   # the start screen and the apps
-python preview/preview.py --test out     # the start screen, by touch
-python tests/test_sdk.py                 # packages, stores and the three apps
-bash tests/test_shell.sh                 # installing and switching (Linux)
+cargo test --locked -p azulejo-modem
+cargo test --locked -p azulejo-power
+cargo test --locked -p azulejo-ficheiros --test app
+cargo test --locked -p azulejo-shell --test shell
 ```
 
-## Licence
+The full Rust suite uses `cargo test --workspace --no-fail-fast`. Recovery has separate Cargo workspaces. See [the recovery workflow](.github/workflows/recovery.yml) for its test matrix and privileged filesystem tests.
 
-MIT; the icons are Google's Material Icons, Apache-2.0 ([NOTICE](NOTICE)). AzulejoOS isn't affiliated with Microsoft, Google, Omarchy or Omamobile, and contains no Microsoft code or fonts.
+## Test on a Pixel 7 Pro
+
+Read the [installation guide](docs/INSTALL.md), [recovery notes](recovery/README.md) and [test checklist](docs/TESTING.md) before connecting a device. Other models need a [device port](docs/PORTING.md), even if they share the same processor.
+
+1. **Check the hardware and layout.** Confirm the codename `cheetah` and the required boot and kernel versions. Back up personal data before unlocking. Keep radio calibration backups private.
+2. **Choose a matching set of files.** Start with [published releases](https://github.com/luisbaker/AzulejoOS/releases) when available. The system image, recovery and boot images serve different purposes. Mixing kernel versions can prevent startup.
+3. **Verify the compressed image.** In the extracted artifact directory, run `sha256sum -c AzulejoOS-cheetah.img.zst.sha256`. Compare against a trusted source. A checksum alone cannot authenticate the publisher.
+4. **Use the USB recovery.** Open [the phone's local installer](http://172.16.42.1/) on the connected computer. Check the confirmation on the phone. If an update unexpectedly proposes erasing storage, stop. Earlier two-system layouts may require repartitioning.
+
+The [update design](docs/UPDATES.md) describes the planned rollback mechanism. For development access, review the privileges granted by [USB debugging](docs/DEBUG.md).
+
+## Architecture
+
+The unlocked device bootloader starts the kernel and recovery. The installed system uses an Arch Linux ARM userspace, systemd and a Wayland session with labwc. The shell and apps run as the owner. Low-level services handle the radio and device initialization.
+
+| Component | Responsibility |
+| --- | --- |
+| [Recovery](recovery) and [system](system) | Prepare storage, install the image, extract device firmware locally and start the user session. |
+| [Device definitions](device) and [hardware support](base) | Describe each target and carry the hardware integration still required from Omamobile. |
+| [Modem](crates/modem), [power](crates/power) and [splash](crates/splash) | Manage SIM and mobile data, display and sleep policy, and the startup animation. |
+| [Shell](shell) and [apps](apps) | Provide Start, live tiles, lock, notifications, Settings and the built-in apps. |
+| [SDK](crates/azulejo), [build helpers](crates/build) and [CLI](crates/cli) | Share UI components, app storage, service clients, localization and packaging. |
+
+The [architecture guide](docs/ARCHITECTURE.md) traces boot and privileges. The [service contracts](docs/SERVICES.md) and [internal API rules](docs/INTERNAL-API.md) define resource ownership and Unix socket protocols. App clients belong in the SDK. A central permission service and separate app identities are still needed before untrusted apps can be supported.
+
+AzulejoOS started with [Omamobile](https://github.com/omamobile/omamobile) hardware support. The [dependency inventory](docs/OURS.md) tracks what remains and how each replacement is verified. The [kernel sources](https://github.com/luisbaker/linux-azulejo) are maintained separately. Device firmware and calibration stay on the owner's phone.
+
+## Contributing
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Pick a small item from the [roadmap](docs/ROADMAP.md), add a reproducible test and include Portuguese translations for new user-facing text. For hardware reports, record the device codename, commit, test steps and observed result. Remove personal identifiers, credentials and network details before sharing logs.
+
+**Security reports** belong in a private [GitHub security advisory](https://github.com/luisbaker/AzulejoOS/security/advisories/new). Follow the [security policy](SECURITY.md). Never publish firmware, calibration data or partition backups.
+
+## License and credits
+
+AzulejoOS code is available under the [MIT License](LICENSE). Imported components retain their own licenses. See [NOTICE](NOTICE) for Omamobile, Google Material Icons and other credits. *Azulejo* is Portuguese for a decorated tile.
