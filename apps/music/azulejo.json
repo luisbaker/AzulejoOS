@@ -4,5 +4,6 @@
   "names": { "pt": "Música" },
   "version": "0.2.0",
   "exec": "azulejo-music",
-  "icon": "icon.svg"
+  "icon": "icon.svg",
+  "permissions": ["files"]
 }

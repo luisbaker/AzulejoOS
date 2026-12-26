@@ -14,5 +14,6 @@
   },
   "version": "0.2.0",
   "exec": "azulejo-messages",
-  "icon": "icon.svg"
+  "icon": "icon.svg",
+  "permissions": ["texts", "contacts"]
 }

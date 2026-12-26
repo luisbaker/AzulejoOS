@@ -4,10 +4,10 @@ use std::{fs, path::Path, process::{Command, Output}};
 /// Runs the command with its files in `home`.
 fn azulejo(home: &Path, args: &[&str]) -> Output {
     let mut c = Command::new(env!("CARGO_BIN_EXE_azulejo"));
-    for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "AZULEJO_SYSTEM_APPS"] {
+    for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "AZULEJO_SYSTEM_APPS"] {
         c.env(var, home.join(var));
     }
-    c.current_dir(home).args(args).output().unwrap()
+    c.env_remove("AZULEJO_KEY").current_dir(home).args(args).output().unwrap()
 }
 fn out(o: &Output) -> String { String::from_utf8_lossy(&o.stdout).into_owned() }
 fn err(o: &Output) -> String { String::from_utf8_lossy(&o.stderr).into_owned() }
@@ -51,13 +51,23 @@ fn install_list_remove() {
     assert!(azulejo(home.path(), &["new", "app", "org.example.app"]).status.success());
     let program = home.path().join("program");
     fs::write(&program, "x").unwrap();
-    let azl = azulejo::packages::package(&home.path().join("app"), &program, std::env::consts::ARCH, Some(&home.path().join("a.azl"))).unwrap();
-    let installed = azulejo(home.path(), &["install", azl.to_str().unwrap()]);
-    assert!(installed.status.success(), "{}", err(&installed));
+    let unsigned = azulejo(home.path(), &["package", "app", "--program", "program"]);
+    assert!(!unsigned.status.success() && err(&unsigned).contains("azulejo key"), "{}", err(&unsigned));
+    let key = azulejo(home.path(), &["key"]);
+    assert!(key.status.success() && out(&key).trim().len() == 64, "{}", err(&key));
+    assert!(!azulejo(home.path(), &["key"]).status.success());
+    let made = azulejo(home.path(), &["package", "app", "--program", "program"]);
+    let azl = out(&made).trim().to_string();
+    assert!(made.status.success() && home.path().join(&azl).is_file(), "{}", err(&made));
+    let installed = azulejo(home.path(), &["install", &azl]);
+    assert!(installed.status.success() && err(&installed).contains("no permissions"), "{}", err(&installed));
     assert!(out(&azulejo(home.path(), &["list"])).starts_with("org.example.app\t0.1.0\tApp\t"));
+    assert!(azulejo(home.path(), &["permissions", "org.example.app"]).status.success());
+    for wrong in [&["permissions", "azulejo.notes"][..], &["permissions", "org.example.app", "internet", "on"], &["permissions", "org.example.app", "internet"]] { assert!(!azulejo(home.path(), wrong).status.success(), "{wrong:?}") }
     assert!(azulejo(home.path(), &["remove", "org.example.app"]).status.success());
     assert!(out(&azulejo(home.path(), &["list"])).is_empty());
     assert!(!azulejo(home.path(), &["remove", "org.example.app"]).status.success());
+    assert!(azulejo(home.path(), &["remove", "org.example.app", "--data"]).status.success());
 }
 
 #[test]
@@ -82,6 +92,7 @@ fn a_new_app_builds() {
     fs::write(home.path().join(".cargo/config.toml"), format!(
         "[patch.\"https://github.com/luisbaker/AzulejoOS\"]\nazulejo = {{ path = \"{crates}/azulejo\" }}\nazulejo-build = {{ path = \"{crates}/build\" }}\n")).unwrap();
     fs::copy(format!("{crates}/../Cargo.lock"), home.path().join("app/Cargo.lock")).unwrap();
+    assert!(azulejo(home.path(), &["key"]).status.success());
     let made = azulejo(home.path(), &["package", "app"]);
     assert!(made.status.success(), "{}", err(&made));
     let azl = out(&made).trim().to_string();

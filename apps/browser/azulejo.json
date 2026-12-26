@@ -4,5 +4,6 @@
   "names": { "pt": "Navegador" },
   "version": "0.2.0",
   "exec": "azulejo-browser",
-  "icon": "icon.svg"
+  "icon": "icon.svg",
+  "permissions": ["internet"]
 }

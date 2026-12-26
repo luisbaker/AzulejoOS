@@ -3,14 +3,17 @@
 //! `ui/azulejo.slint` and uses this for calls, texts, its live tile and
 //! what it stores. See docs/SDK.md.
 
+pub mod broker;
 pub mod contacts;
 pub mod dates;
 pub mod lang;
 pub mod packages;
 pub mod paths;
+pub mod permissions;
 pub mod phone;
 #[cfg(feature = "pictures")]
 pub mod pictures;
+pub mod signing;
 pub mod system;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -70,7 +73,10 @@ pub fn open_sim_pin() { shell("sim-pin") }
 /// Ends the app, so that the one that opened it is on the screen again.
 pub fn quit() { let _ = slint::quit_event_loop(); }
 
-fn shell(word: &str) { spawn(std::process::Command::new("azulejo-shell").arg(word)); }
+fn shell(word: &str) {
+    if broker::sandboxed() { return broker::app_later(serde_json::json!({ "action": word })) }
+    spawn(std::process::Command::new("azulejo-shell").arg(word));
+}
 fn spawn(command: &mut std::process::Command) -> bool {
     let Ok(mut child) = command.stdin(std::process::Stdio::null()).spawn() else { return false };
     std::thread::spawn(move || child.wait());
@@ -81,8 +87,9 @@ fn spawn(command: &mut std::process::Command) -> bool {
 /// number in Phone. The start screen does it, so the app is known there; on a
 /// PC, where there is none, the app is started here. Says whether it was asked.
 pub fn open_app(id: &str, with: &str) -> bool {
+    if broker::sandboxed() { return false } // an installed app can't send others about
     if spawn(std::process::Command::new("azulejo-shell").args(["open", id, with])) { return true }
-    packages::installed().remove(packages::canonical_id(id)).is_some_and(|(m, dir)| spawn(std::process::Command::new(dir.join("bin").join(m.exec)).arg(with)))
+    packages::installed().remove(packages::canonical_id(id)).is_some_and(|(m, dir)| spawn(packages::command(id, &m, &dir).arg(with)))
 }
 
 /// What another app asked this one to show.
