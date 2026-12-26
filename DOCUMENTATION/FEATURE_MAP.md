@@ -23,7 +23,7 @@
 | `FTR-15` | Media | Camera photo/video with manual Lumia controls | `apps/camera` | `IMPLEMENTED BUT PARTIAL` | UI implemented; real Pixel 7 Pro `libcamera`/ISP capture `UNVERIFIED` |
 | `FTR-16` | Media | Photos gallery viewer | `apps/photos` | `IMPLEMENTED BUT PARTIAL` | Images work; no video playback, no `SCM_RIGHTS` Photo Picker |
 | `FTR-17` | Media | Music library, playlists, shuffle/repeat, playback | `apps/music` | `IMPLEMENTED BUT DEFECTIVE` | `apps/music/src/library.rs` (pause kills `pw-play` & restarts at 0:00; 180s hardcoded duration; no ID3 tags) |
-| `FTR-18` | Media | Voice Recorder (WAV record, pause, play, rename, undo) | `apps/recorder` | `IMPLEMENTED BUT DEFECTIVE` | `apps/recorder/src/model.rs:254-269` (pause does NOT stop `pw-record`; `SIGKILL` stop; silent WAV fallback) |
+| `FTR-18` | Media | Voice Recorder (WAV record, pause, play, rename, undo) | `apps/recorder` | `IMPLEMENTED BUT DEFECTIVE` | Capture failures are reported without saving simulated audio. Microphone pause and graceful WAV finalization are still open. |
 | `FTR-19` | Utilities | Clock (alarms, timer, stopwatch, world clock) | `apps/clock`, `crates/alarms` | `IMPLEMENTED BUT PARTIAL` | `apps/clock/azulejo.json` omits `"alarms"` permission; missing 8 `.po` files |
 | `FTR-20` | Utilities | Files browser & storage info | `apps/files` | `IMPLEMENTED BUT PARTIAL` | Calls external `df`; no system File Picker (`SCM_RIGHTS`) |
 | `FTR-21` | Utilities | Calculator (basic + scientific) | `apps/calculator` | `IMPLEMENTED BUT PARTIAL` | Works; missing 8 `.po` languages |

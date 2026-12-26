@@ -1,5 +1,9 @@
 # AI Handoff — AzulejoOS
 
+## Recorder capture errors
+
+Branch `fix/recorder-capture` started from `2deb737` for `TSK-001`. The app reports capture startup and unexpected exit errors and rejects empty capture output. Silent WAV output is limited to simulation. Real microphone pause and graceful WAV finalization still need implementation and Linux verification.
+
 - **Date:** 2026-12-26
 - **Branch / Worktree:** `audit-docs` (branched from `d99d782`; `origin/main` is at `e27aae1`)
 - **Current Stage:** Phase 1 (Complete Repository Audit, Comparative Mobile Audit, Security Audit, Task Backlog, and Shared Engineering Knowledge Base) — **COMPLETED**.

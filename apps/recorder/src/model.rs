@@ -109,9 +109,12 @@ pub fn format_duration(seconds: u64) -> String {
     }
 }
 
-fn spawn_capture(path: &Path) -> Option<Child> {
+fn spawn_capture(path: &Path) -> io::Result<Child> {
     if !cfg!(target_os = "linux") {
-        return None;
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Audio capture is unavailable on this platform",
+        ));
     }
     Command::new("pw-record")
         .args(["--format", "s16", "--rate", "16000", "--channels", "1"])
@@ -129,7 +132,6 @@ fn spawn_capture(path: &Path) -> Option<Child> {
                 .stderr(Stdio::null())
                 .spawn()
         })
-        .ok()
 }
 
 fn spawn_playback(path: &Path) -> Option<Child> {
@@ -247,7 +249,7 @@ impl RecorderModel {
         let id = self.next_id();
         let path = self.dir.join(format!("rec-{id}.wav"));
         if !self.simulate_audio {
-            self.capture_proc = spawn_capture(&path);
+            self.capture_proc = Some(spawn_capture(&path)?);
         }
         self.active_id = Some(id);
         self.active_file = Some(path);
@@ -283,22 +285,43 @@ impl RecorderModel {
         }
     }
 
+    /// Clears the active recording when the capture backend exits unexpectedly.
+    pub fn poll_capture(&mut self) -> io::Result<()> {
+        let Some(child) = self.capture_proc.as_mut() else {
+            return Ok(());
+        };
+        let error = match child.try_wait() {
+            Ok(None) => return Ok(()),
+            Ok(Some(status)) => io::Error::other(format!("Audio capture exited: {status}")),
+            Err(error) => error,
+        };
+        stop_child(&mut self.capture_proc);
+        if let Some(path) = self.active_file.take() {
+            let _ = fs::remove_file(path);
+        }
+        self.active_id = None;
+        self.state = CaptureState::Idle;
+        self.elapsed_s = 0;
+        Err(error)
+    }
+
     /// Stops recording, finalizes the WAV file, and saves metadata.
     pub fn stop_recording(&mut self, default_title: &str) -> io::Result<Option<Recording>> {
         if self.state == CaptureState::Idle {
             return Ok(None);
         }
+        self.poll_capture()?;
         stop_child(&mut self.capture_proc);
         let id = self.active_id.take().unwrap_or_else(|| self.next_id());
         let filename = format!("rec-{id}.wav");
-        let path = self.active_file.take().unwrap_or_else(|| self.dir.join(&filename));
-        let duration_s = self.elapsed_s;
+        let path = self
+            .active_file
+            .take()
+            .unwrap_or_else(|| self.dir.join(&filename));
+        let duration_s = std::mem::take(&mut self.elapsed_s);
+        self.state = CaptureState::Idle;
 
-        // If no real capture backend wrote audio (or it failed), write a valid silent WAV.
-        let existing_len = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let size_bytes = if existing_len >= 44 {
-            existing_len
-        } else {
+        let size_bytes = if self.simulate_audio {
             let pcm_len = (duration_s.clamp(1, 10) as u32) * 3_200;
             let header = wav_header(SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE, pcm_len);
             let mut bytes = Vec::with_capacity(44 + pcm_len as usize);
@@ -306,6 +329,16 @@ impl RecorderModel {
             bytes.resize(44 + pcm_len as usize, 0);
             azulejo::paths::write_bytes(&path, &bytes)?;
             bytes.len() as u64
+        } else {
+            let size = fs::metadata(&path)?.len();
+            if size <= 44 {
+                let _ = fs::remove_file(&path);
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Audio capture produced no samples",
+                ));
+            }
+            size
         };
 
         let title = if default_title.trim().is_empty() {
@@ -323,9 +356,10 @@ impl RecorderModel {
             size_bytes,
         };
         self.recordings.insert(0, rec.clone());
-        self.state = CaptureState::Idle;
-        self.elapsed_s = 0;
-        self.save()?;
+        if let Err(error) = self.save() {
+            self.recordings.remove(0);
+            return Err(error);
+        }
         Ok(Some(rec))
     }
 
@@ -459,6 +493,62 @@ mod tests {
         let reloaded = RecorderModel::open(tmp.path().to_path_buf());
         assert_eq!(reloaded.recordings().len(), 1);
         assert_eq!(reloaded.recordings()[0], rec);
+    }
+
+    #[test]
+    fn empty_real_capture_is_not_saved_as_silence() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut model = RecorderModel::open(tmp.path().to_path_buf());
+        model.start_recording().unwrap();
+        model.set_simulated(false);
+        let path = model.active_file.clone().unwrap();
+        fs::write(&path, wav_header(SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE, 0)).unwrap();
+
+        assert_eq!(
+            model.stop_recording("Failed capture").unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert_eq!(model.state(), CaptureState::Idle);
+        assert!(model.recordings().is_empty());
+        assert!(!path.exists());
+        assert!(!tmp.path().join(INDEX_FILE).exists());
+    }
+
+    #[test]
+    fn unexpected_capture_exit_discards_partial_output() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut model = RecorderModel::open(tmp.path().to_path_buf());
+        model.start_recording().unwrap();
+        let path = model.active_file.clone().unwrap();
+        fs::write(&path, [0; 128]).unwrap();
+        let mut child = Command::new(env::current_exe().unwrap())
+            .arg("--list")
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        child.wait().unwrap();
+        model.capture_proc = Some(child);
+
+        assert!(model.poll_capture().is_err());
+        assert_eq!(model.state(), CaptureState::Idle);
+        assert!(model.poll_capture().is_ok());
+        assert!(model.recordings().is_empty());
+        assert!(!path.exists());
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn unavailable_capture_leaves_the_recorder_idle() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut model = RecorderModel::open(tmp.path().to_path_buf());
+        model.set_simulated(false);
+
+        assert_eq!(
+            model.start_recording().unwrap_err().kind(),
+            io::ErrorKind::Unsupported
+        );
+        assert_eq!(model.state(), CaptureState::Idle);
+        assert!(model.recordings().is_empty());
     }
 
     #[test]

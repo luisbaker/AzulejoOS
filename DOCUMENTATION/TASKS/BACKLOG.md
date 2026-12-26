@@ -5,7 +5,7 @@
 
 | Task ID | Priority | Status | App / Module | Title | Dependencies | Acceptance Criteria |
 |---|---|---|---|---|---|---|
-| `TSK-001` | **P0** | `READY` | `apps/recorder` | Fix microphone privacy bug on pause, replace `SIGKILL` with `SIGTERM`/native capture, remove silent WAV fallback | None | Pausing stops/pauses real mic capture; capture failures display error toast; unit & UI tests pass. |
+| `TSK-001` | **P0** | `IN PROGRESS` | `apps/recorder` | Fix microphone privacy bug on pause, replace `SIGKILL` with `SIGTERM`/native capture, remove silent WAV fallback | None | Pausing stops/pauses real mic capture; capture failures display error toast; unit & UI tests pass. |
 | `TSK-002` | **P0** | `READY` | `crates/sandbox`, `shell`, `apps/browser` | Launch `apps/browser` inside `crates/sandbox` (`bwrap` + Landlock + seccomp) | None | Browser cannot read `~/` or connect to `azulejo-system/owner`; web browsing works normally. |
 | `TSK-003` | **P0** | `READY` | `system/files/units/` | Harden all 7 root `systemd` daemons (dedicated users, `NoNewPrivileges`, `ProtectSystem=strict`, `CapabilityBoundingSet`, `MemoryMax`) | None | `systemd-analyze security` < 3.0 across all `azulejo-*` daemons; boot & IPC pass without regression. |
 | `TSK-004` | **P0** | `BLOCKED` (ALSA/AoC HW) | `crates/modem`, `crates/audio`, `apps/phone` | Wire bidirectional VoLTE call audio (`AoC ↔ S5300`) and enable mute/speaker controls | Kernel AoC audio routing | Live call >2 min with clear audio both ways; `Err("Calls have no sound yet")` removed. |

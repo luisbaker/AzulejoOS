@@ -69,6 +69,11 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let ui = weak.unwrap();
             let mut c = ctrl.borrow_mut();
             let mut changed = false;
+            if c.model.poll_capture().is_err() {
+                ui.global::<App>()
+                    .invoke_say(tr("Couldn't save the recording").into());
+                changed = true;
+            }
             if c.model.state() == CaptureState::Recording {
                 c.model.tick();
                 changed = true;
