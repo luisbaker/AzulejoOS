@@ -3,159 +3,450 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AzulejoOS</title>
-<meta name="description" content="An open source phone system with live tiles, built on Linux. In testing on the Pixel 7 Pro.">
-<meta property="og:title" content="AzulejoOS">
-<meta property="og:description" content="An open source phone system with live tiles, built on Linux.">
+<title>AzulejoOS — Open-Source Linux Mobile OS with Live Tiles</title>
+<meta name="description" content="AzulejoOS is an open-source mobile operating system built on Linux with Rust and Slint, featuring live tiles, its own modem and power daemons, and USB recovery. Currently ~45% toward v1.0 on the Pixel 7 Pro.">
+<meta name="keywords" content="AzulejoOS, Linux phone, mobile OS, open source mobile operating system, live tiles, Rust, Slint, Pixel 7 Pro, Wayland, labwc, privacy phone">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0072CE">
+<link rel="canonical" href="https://luisbaker.github.io/AzulejoOS/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AzulejoOS">
+<meta property="og:url" content="https://luisbaker.github.io/AzulejoOS/">
+<meta property="og:title" content="AzulejoOS — Open-Source Linux Mobile OS with Live Tiles">
+<meta property="og:description" content="A mobile operating system built on Linux in Rust and Slint, with live tiles, its own recovery, modem and power services. Honest progress (~45% to v1.0) on Pixel 7 Pro.">
 <meta property="og:image" content="https://luisbaker.github.io/AzulejoOS/img/start.png">
-<link rel="icon" href="icon.svg">
+<meta property="og:image:alt" content="AzulejoOS start screen with live tiles">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="pt_PT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AzulejoOS — Open-Source Linux Mobile OS with Live Tiles">
+<meta name="twitter:description" content="Open-source Linux phone OS in Rust + Slint with live tiles, own recovery and modem stack. ~45% toward v1.0.">
+<meta name="twitter:image" content="https://luisbaker.github.io/AzulejoOS/img/start.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "AzulejoOS",
+  "applicationCategory": "OperatingSystem",
+  "operatingSystem": "Linux (ARM64)",
+  "softwareVersion": "0.2",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://luisbaker.github.io/AzulejoOS/",
+  "codeRepository": "https://github.com/luisbaker/AzulejoOS",
+  "description": "An open-source mobile operating system with live tiles, built on Linux with Rust and Slint.",
+  "screenshot": [
+    "https://luisbaker.github.io/AzulejoOS/img/start.png",
+    "https://luisbaker.github.io/AzulejoOS/img/lock.png",
+    "https://luisbaker.github.io/AzulejoOS/img/panel.png",
+    "https://luisbaker.github.io/AzulejoOS/img/phone.png",
+    "https://luisbaker.github.io/AzulejoOS/img/messages.png",
+    "https://luisbaker.github.io/AzulejoOS/img/settings.png"
+  ],
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
 <style>
 @font-face { font-family: "Open Sans"; src: url(open-sans.woff2) format("woff2"); font-weight: 300 700; font-display: swap }
-:root { --accent: #0072CE; --deep: #005BA5; --t: clamp(52px, 7.2vw, 112px); --gap: 2px }
+:root { --accent: #0072CE; --deep: #005BA5; --t: clamp(52px, 7.2vw, 108px); --gap: 2px; --ink: #0B0B0B; --muted: #525252; --line: #E4E4E4; --surface: #F7F7F7 }
 * { box-sizing: border-box }
 html { scroll-behavior: smooth }
-body { margin: 0; font: 400 18px/1.6 "Open Sans", sans-serif; color: #000; background: #fff; overflow-x: hidden }
+body { margin: 0; font: 400 17px/1.62 "Open Sans", sans-serif; color: var(--ink); background: #fff; overflow-x: hidden }
 a { color: var(--deep); text-underline-offset: 3px }
-:focus-visible { outline: 3px solid #000; outline-offset: 3px }
-h1, h2 { font-weight: 300; line-height: 1.08; letter-spacing: -.02em; margin: 0; text-wrap: balance }
-h1 { font-size: clamp(42px, 5.6vw, 88px) }
-h2 { font-size: clamp(34px, 4vw, 60px) }
-p { margin: 0; max-width: 62ch }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+h1, h2, h3 { font-weight: 300; line-height: 1.1; letter-spacing: -.02em; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(40px, 5.2vw, 82px) }
+h2 { font-size: clamp(32px, 3.8vw, 56px) }
+h3 { font-size: 23px; font-weight: 600; letter-spacing: -.01em }
+p { margin: 0; max-width: 66ch }
 
-/* The wall: the same tiles as the start-up animation. */
-.hero { position: relative; background: var(--accent); min-height: calc(var(--t) * 7); isolation: isolate }
+/* Top bar */
+.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px clamp(16px, 4vw, 64px); background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line) }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 18px; letter-spacing: -.01em }
+.brand-mark { width: 22px; height: 22px; background: var(--accent); display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px }
+.brand-mark span { background: #fff; border-radius: 100% 0 }
+.brand-mark span:nth-child(2), .brand-mark span:nth-child(3) { border-radius: 0 100% }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; font-size: 15px }
+.nav a { text-decoration: none; color: var(--ink); font-weight: 600 }
+.nav a:hover { color: var(--deep); text-decoration: underline }
+.speak { display: flex; border: 2px solid var(--ink) }
+.speak button { font: 600 13px/1 "Open Sans", sans-serif; border: 0; padding: 7px 11px; background: #fff; color: var(--ink); cursor: pointer }
+.speak button[aria-pressed="true"] { background: var(--ink); color: #fff }
+
+/* Hero with interactive azulejo tile wall */
+.hero { position: relative; background: var(--accent); min-height: calc(var(--t) * 6.8); isolation: isolate; overflow: hidden }
 .wall { position: absolute; inset: 0; overflow: hidden; display: grid; grid-template-columns: repeat(var(--cols, 16), var(--t)); grid-auto-rows: var(--t); background: #fff; z-index: -1 }
 .wall i { padding: 0; margin: 0 var(--gap) var(--gap) 0; background: var(--accent); overflow: hidden; cursor: pointer; transition: transform .22s ease-in }
 .wall i::before { content: ""; display: block; width: 100%; height: 100%; background: #fff; border-radius: 100% 0 }
 .wall i.other::before { border-radius: 0 100% }
 .wall i.plain::before { visibility: hidden }
 .wall i.turning { transform: scaleY(0) }
-.words { position: absolute; left: 0; top: calc(var(--t) * 1); width: calc(var(--t) * 7 - var(--gap)); min-height: calc(var(--t) * 5 - var(--gap)); background: #fff; padding: calc(var(--t) * .4) calc(var(--t) * .5); display: flex; flex-direction: column; justify-content: center; gap: 22px }
+.hero-inner { max-width: 1360px; margin: 0 auto; padding: clamp(32px, 5vw, 72px) clamp(20px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 1.25fr) auto; align-items: center; gap: clamp(28px, 4vw, 64px) }
+.words { background: #fff; padding: clamp(28px, 4vw, 52px); display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 64px rgba(0,0,0,.16) }
+.eyebrow { display: inline-flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--deep) }
+.eyebrow span { background: var(--surface); padding: 4px 9px; border-left: 3px solid var(--accent) }
 .do { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px }
-.do a { padding: 11px 20px; text-decoration: none; font-weight: 600; background: var(--accent); color: #fff; border: 2px solid var(--accent) }
-.do a + a { background: #fff; color: #000; border-color: #000 }
-.phone { display: block; background: #000; border-radius: 34px; padding: 9px; box-shadow: 0 0 0 2px #333 }
-.phone img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 1040; object-fit: contain; object-position: bottom; border-radius: 26px }
-.hero .phone { position: absolute; right: calc(var(--t) * 1.5); top: calc(var(--t) * .5); width: calc(var(--t) * 3.02) }
-.speak { position: absolute; z-index: 1; right: 0; top: 0; display: flex; background: #fff }
-.speak button { font: inherit; font-size: 16px; border: 0; background: #fff; color: #000; padding: 9px 14px; cursor: pointer }
-.speak button[aria-pressed=true] { background: #000; color: #fff }
+.do a { padding: 12px 22px; text-decoration: none; font-weight: 600; font-size: 16px; background: var(--accent); color: #fff; border: 2px solid var(--accent) }
+.do a.ghost { background: #fff; color: var(--ink); border-color: var(--ink) }
+.do a:hover { filter: brightness(.92) }
+.hero-hint { font-size: 13px; color: var(--muted) }
 
-main > section { padding: clamp(64px, 9vw, 130px) clamp(20px, 5vw, 90px) }
-.colour { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: end; padding-bottom: 0 !important }
-.colour p { margin-top: 18px }
-.swatches { display: grid; grid-template-columns: repeat(6, clamp(42px, 5vw, 72px)); gap: 4px }
-.swatches button { aspect-ratio: 1; border: 0; padding: 0; cursor: pointer; background: var(--c) }
-.swatches button[aria-pressed=true] { box-shadow: inset 0 0 0 4px #000, inset 0 0 0 7px #fff }
+.phone { width: clamp(210px, 22vw, 290px); aspect-ratio: 480 / 1040; background: #000; padding: 10px; box-shadow: 0 28px 70px rgba(0,0,0,.35) }
+.phone img { display: block; width: 100%; height: 100%; object-fit: cover }
 
-.screens { background: #000; color: #fff; margin-top: clamp(64px, 9vw, 130px); padding-right: 0 !important }
-.row { display: flex; gap: clamp(24px, 3vw, 48px); overflow-x: auto; padding: 44px 40px 16px 2px; scroll-snap-type: x proximity; scroll-padding-left: 2px; scrollbar-color: #767676 #000 }
-.row figure { margin: 0; flex: 0 0 clamp(200px, 19vw, 280px); scroll-snap-align: start }
-.row figcaption { margin-top: 18px; font-size: 16px; line-height: 1.5; color: #D0D0D0 }
-.row b { display: block; font-size: 22px; font-weight: 300; color: #fff }
-.screens .note { color: #A0A0A0; font-size: 15px; margin-top: 18px }
+/* Shared sections */
+section { padding: clamp(56px, 7vw, 104px) clamp(20px, 5vw, 84px) }
+.wrap { max-width: 1240px; margin: 0 auto }
+.lead { margin-top: 16px; font-size: 19px; color: var(--muted) }
 
-.state { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 64px); margin-top: 48px }
-.state h3 { font-size: 22px; font-weight: 600; margin: 0 0 14px; padding-top: 14px; border-top: 10px solid var(--accent) }
+/* Colour picker */
+.colour { border-bottom: 1px solid var(--line) }
+.colour .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center }
+.swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px }
+.swatches button { aspect-ratio: 1; border: 0; background: var(--c); cursor: pointer; position: relative; transition: transform .12s }
+.swatches button:hover { transform: scale(.96) }
+.swatches button[aria-pressed="true"]::after { content: ""; position: absolute; inset: 7px; border: 3px solid #fff }
+.colour-name { margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--deep) }
+
+/* Screens */
+.screens { background: #000; color: #fff }
+.screens .lead { color: #B3B3B3 }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(220px, 23vw, 280px); gap: clamp(18px, 2.5vw, 32px); overflow-x: auto; padding: 36px 0 12px; scroll-snap-type: x proximity }
+.row figure { margin: 0; scroll-snap-align: start }
+.row .phone { width: 100%; padding: 6px; border: 1px solid #262626; box-shadow: none; cursor: zoom-in }
+.row figcaption { margin-top: 14px; font-size: 15px; color: #B8B8B8 }
+.row b { display: block; font-size: 21px; font-weight: 300; color: #fff; margin-bottom: 4px }
+.screens .note { color: #8C8C8C; font-size: 14px; margin-top: 14px }
+
+/* Progress toward v1.0 */
+.progress { background: var(--surface); border-bottom: 1px solid var(--line) }
+.score-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 20px }
+.big-pct { font-size: clamp(54px, 7vw, 96px); font-weight: 300; line-height: 1; color: var(--accent); letter-spacing: -.03em }
+.big-pct small { display: block; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 6px }
+.bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; margin-top: 40px }
+.bar-card { background: #fff; padding: 22px 24px; border-top: 5px solid var(--accent) }
+.bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px }
+.bar-top strong { font-size: 18px; font-weight: 600 }
+.bar-top span { font-size: 22px; font-weight: 300; color: var(--deep) }
+.track { height: 8px; background: #E6E6E6; margin-bottom: 14px }
+.fill { height: 100%; background: var(--accent); width: var(--p) }
+.bar-card p { font-size: 14px; color: var(--muted); line-height: 1.55 }
+.bar-card p + p { margin-top: 8px }
+.bar-card b { color: var(--ink) }
+
+.blockers { margin-top: 32px; background: #fff; padding: 26px 28px; border-left: 8px solid #000 }
+.blockers h3 { margin-bottom: 12px }
+.blockers ol { margin: 0; padding-left: 22px; display: grid; gap: 8px }
+.warn { background: #000; color: #fff; padding: 22px 26px; margin-top: 24px; max-width: none; font-size: 16px }
+.warn b { color: #fff }
+
+/* State 3-column grid */
+.state { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3.5vw, 52px); margin-top: 44px }
+.state h3 { font-size: 21px; font-weight: 600; margin: 0 0 14px; padding-top: 14px; border-top: 8px solid var(--accent) }
 .state div:nth-child(2) h3 { border-top-style: double }
-.state div:nth-child(3) h3 { border-top: 10px solid #E6E6E6 }
+.state div:nth-child(3) h3 { border-top-color: #D0D0D0 }
 .state ul { margin: 0; padding: 0; list-style: none }
-.state li { padding: 9px 0 }
-.warn { background: #000; color: #fff; padding: 22px 26px; margin-top: 48px; max-width: none }
+.state li { padding: 8px 0; border-bottom: 1px solid #EFEFEF; font-size: 15px }
+.state li:last-child { border-bottom: 0 }
 
+/* Architecture & Independence */
+.arch { background: #111; color: #fff }
+.arch .lead { color: #B8B8B8 }
+.stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px; margin-top: 40px }
+.tile { background: #1C1C1C; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border-top: 4px solid var(--accent) }
+.tile.ours { border-top-color: var(--accent) }
+.tile.wip { border-top-color: #9A9A9A }
+.tile small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #9ED0FF }
+.tile.wip small { color: #CCCCCC }
+.tile h3 { color: #fff; font-size: 21px }
+.tile p { font-size: 14px; color: #C9C9C9; line-height: 1.55 }
+.doc-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px }
+.doc-links a { padding: 9px 15px; background: #1E1E1E; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; border: 1px solid #333 }
+.doc-links a:hover { background: var(--accent); border-color: var(--accent) }
+
+/* Contribute / Help */
 .help { background: var(--accent); color: #fff }
-.help ul { list-style: none; margin: 44px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 4px }
-.help li a { display: flex; flex-direction: column; justify-content: space-between; gap: 44px; height: 100%; min-height: 220px; background: #fff; color: #000; padding: 20px 22px; text-decoration: none }
-.help li a:active { transform: scale(.98) }
-.help strong { font-size: 27px; font-weight: 300; line-height: 1.2 }
-.help span span { display: block; color: var(--deep); font-weight: 600; margin-top: 10px; text-decoration: underline }
+.help .lead { color: rgba(255,255,255,.88) }
+.help ul { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px }
+.help li a { display: flex; flex-direction: column; justify-content: space-between; gap: 36px; height: 100%; min-height: 210px; background: #fff; color: var(--ink); padding: 22px 24px; text-decoration: none }
+.help li a:hover { background: #F5F5F5 }
+.help strong { font-size: 24px; font-weight: 300; line-height: 1.22 }
+.help p { font-size: 14px; color: var(--muted) }
+.help .cta { display: block; color: var(--deep); font-weight: 600; margin-top: 10px; text-decoration: underline; font-size: 15px }
 .help :focus-visible { outline-color: #fff }
-footer { padding: 44px clamp(20px, 5vw, 90px) 60px; font-size: 15px; color: #595959 }
-footer p { max-width: 90ch }
 
-@media (max-width: 860px) {
-  :root { --t: calc(100vw / 6) }
-  .colour, .state { grid-template-columns: minmax(0, 1fr) }
-  .hero { min-height: 0; padding-top: calc(var(--t) * 8); background: #fff }
-  .wall { bottom: auto; height: calc(var(--t) * 8) }
-  .words { position: static; width: auto; min-height: 0; padding: 36px 20px 0 }
-  .hero .phone { right: auto; left: calc(var(--t) * 1.5); width: calc(var(--t) * 3); top: 58px }
+/* Lightbox */
+dialog.zoom { padding: 12px; border: 0; background: #000; max-width: min(92vw, 440px) }
+dialog.zoom::backdrop { background: rgba(0,0,0,.82) }
+dialog.zoom img { display: block; width: 100%; height: auto }
+dialog.zoom button { margin-top: 10px; width: 100%; padding: 10px; border: 0; background: var(--accent); color: #fff; font: 600 15px "Open Sans", sans-serif; cursor: pointer }
+
+footer { padding: 44px clamp(20px, 5vw, 84px) 60px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line) }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start }
+footer p { max-width: 78ch }
+
+@media (max-width: 900px) {
+  .hero-inner { grid-template-columns: 1fr; text-align: left }
+  .phone { margin: 0 auto }
+  .colour .wrap, .state { grid-template-columns: 1fr }
+  .nav { display: none }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .wall i { transition: none } }
 </style>
 </head>
 <body>
-<header class="hero">
-  <div class="wall" aria-hidden="true"></div>
-  <div class="speak" role="group" aria-label="Language"><button data-lang="en">English</button><button data-lang="pt" lang="pt">Português</button></div>
-  <div class="words">
-    <h1 data-pt="Um telemóvel feito de azulejos">A phone made of tiles</h1>
-    <p data-pt="O AzulejoOS é um sistema aberto para o telemóvel do dia a dia. Assenta em Linux e tem o seu próprio ecrã inicial, apps e recovery. Hoje está em testes no Pixel 7 Pro.">AzulejoOS is an open source system for everyday phones. It’s built on Linux, with its own start screen, apps and recovery. Today it’s being tested on the Pixel 7 Pro.</p>
-    <div class="do"><a href="#help" data-pt="Experimentar ou ajudar">Try it or help</a><a href="https://github.com/luisbaker/AzulejoOS" data-pt="Ver o código">See the code</a></div>
+
+<nav class="topbar" aria-label="Main navigation">
+  <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>AzulejoOS</a>
+  <div class="nav">
+    <a href="#screens" data-pt="Ecrãs">Screens</a>
+    <a href="#progress" data-pt="Progresso v1.0">v1.0 Progress</a>
+    <a href="#status" data-pt="Onde estamos">Where we are</a>
+    <a href="#architecture" data-pt="Arquitetura">Architecture</a>
+    <a href="#help" data-pt="Ajudar">Contribute</a>
   </div>
-  <div class="phone"><img src="img/start.png" width="480" height="1040" alt="The start screen, with tiles for the clock, Phone, Messages and Notes" data-pt-alt="O ecrã inicial, com tiles do relógio, Telefone, Mensagens e Notas"></div>
+  <div class="speak" role="group" aria-label="Language">
+    <button data-lang="en">EN</button>
+    <button data-lang="pt" lang="pt">PT</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wall" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="words">
+      <div class="eyebrow">
+        <span>Rust + Slint</span>
+        <span>Linux ARM64</span>
+        <span data-pt="~45% até à v1.0">~45% to v1.0</span>
+        <span data-pt="Licença MIT">MIT Licence</span>
+      </div>
+      <h1 data-pt="Um sistema móvel aberto, feito de azulejos">An open mobile OS, made of tiles</h1>
+      <p data-pt="O AzulejoOS é um sistema operativo móvel independente em Linux, escrito em Rust e Slint, com live tiles, recovery próprio e serviços de sistema próprios. Em desenvolvimento ativo no Pixel 7 Pro, pensado para muitos telemóveis.">AzulejoOS is an independent Linux mobile operating system written in Rust and Slint, with live tiles, its own recovery, and its own system daemons. In active testing on the Pixel 7 Pro, designed for many phones.</p>
+      <div class="do">
+        <a href="#progress" data-pt="Ver progresso e o que falta">See progress &amp; what’s missing</a>
+        <a class="ghost" href="https://github.com/luisbaker/AzulejoOS" data-pt="Código no GitHub">GitHub repository</a>
+      </div>
+      <p class="hero-hint" data-pt="Dica: clica em qualquer azulejo no fundo para o virar.">Tip: click any tile in the background wall to flip it.</p>
+    </div>
+    <div class="phone"><img src="img/start.png" width="480" height="1040" alt="AzulejoOS start screen with live tiles for clock, Phone, Messages, and Notes" data-pt-alt="Ecrã inicial do AzulejoOS com live tiles do relógio, Telefone, Mensagens e Notas"></div>
+  </div>
 </header>
 
 <main>
-<section class="colour">
-  <div>
-    <h2 data-pt="Escolhe a tua cor">Pick your colour</h2>
-    <p data-pt="As doze cores do sistema têm nomes de cá: Tejo, Pinhal, Barro, Cortiça. No telemóvel, a que escolheres pinta os tiles e as apps. Aqui pinta esta página.">The system’s twelve colours have Portuguese names: Tejo, Pinhal, Barro, Cortiça. On the phone, the one you pick paints the tiles and the apps. Here it paints this page.</p>
+<section class="colour" aria-labelledby="colour-h">
+  <div class="wrap">
+    <div>
+      <h2 id="colour-h" data-pt="Escolhe a tua cor">Pick your colour</h2>
+      <p class="lead" data-pt="As doze cores do sistema têm nomes portugueses: Tejo, Pinhal, Barro, Cortiça. No telemóvel, a cor escolhida pinta os tiles e as apps. Aqui pinta esta página inteira.">The system’s twelve accent colours carry Portuguese names: Tejo, Pinhal, Barro, Cortiça. On the phone, the colour you choose paints the tiles and every app. Here it paints this entire page.</p>
+      <p class="colour-name" id="colour-name"></p>
+    </div>
+    <div class="swatches" role="group" aria-label="Accent colours"></div>
   </div>
-  <div class="swatches" role="group" aria-label="Colours"></div>
 </section>
 
-<section class="screens">
-  <h2 data-pt="Vê-se num instante">Made to be read at a glance</h2>
-  <div class="row" tabindex="0" role="region" aria-label="Screens">
-    <figure><div class="phone"><img loading="lazy" src="img/lock.png" width="480" height="1040" alt=""></div><figcaption><b data-pt="Bloqueio">Lock</b><span data-pt="As horas e quantas novidades há, sem mostrar o que dizem.">The time, and how much is new, without showing what it says.</span></figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="img/panel.png" width="480" height="1040" alt=""></div><figcaption><b data-pt="Painel rápido">Quick settings</b><span data-pt="Wi-Fi, dados, brilho e notificações, a um gesto do topo.">Wi-Fi, data, brightness and notifications, one swipe from the top.</span></figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="img/messages.png" width="480" height="1040" alt=""></div><figcaption><b data-pt="Mensagens">Messages</b><span data-pt="Conversas simples, com a caixa de texto junto ao polegar.">Plain conversations, with the text box by your thumb.</span></figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="img/phone.png" width="480" height="1040" alt=""></div><figcaption><b data-pt="Telefone">Phone</b><span data-pt="Histórico, teclado e pessoas.">History, keypad and people.</span></figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="img/settings.png" width="480" height="1040" alt=""></div><figcaption><b data-pt="Definições">Settings</b><span data-pt="Uma pesquisa e sete categorias. O que ainda não funciona, o ecrã diz.">One search and seven categories. What doesn’t work yet says so.</span></figcaption></figure>
+<section class="screens" id="screens" aria-labelledby="screens-h">
+  <div class="wrap">
+    <h2 id="screens-h" data-pt="Vê-se num instante">Made to be read at a glance</h2>
+    <p class="lead" data-pt="Tipografia limpa, zero ruído visual e informação viva sem abrir dez aplicações. Clica em qualquer ecrã para ampliar.">Clean typography, zero visual clutter, and live information without opening ten apps. Click any screen to enlarge.</p>
+    <div class="row" tabindex="0" role="region" aria-label="Screenshots">
+      <figure><div class="phone"><img loading="lazy" src="img/start.png" width="480" height="1040" alt="Start screen with live tiles" data-pt-alt="Ecrã inicial com live tiles"></div><figcaption><b data-pt="Início">Start</b><span data-pt="Tiles em três tamanhos que se movem, redimensionam e mostram novidades.">Three tile sizes that move, resize, and flip with live updates.</span></figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="img/lock.png" width="480" height="1040" alt="Lock screen with time and notification counts" data-pt-alt="Ecrã de bloqueio com horas e contadores"></div><figcaption><b data-pt="Bloqueio">Lock</b><span data-pt="As horas, a imagem de fundo e quantas novidades há, sem expor o conteúdo.">Time, background photo, and unread counts without leaking private text.</span></figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="img/panel.png" width="480" height="1040" alt="Quick settings and notifications drawer" data-pt-alt="Painel rápido e notificações"></div><figcaption><b data-pt="Painel rápido">Quick settings</b><span data-pt="Wi-Fi, dados móveis, modo avião, brilho e notificações num só gesto.">Wi-Fi, mobile data, airplane mode, brightness, and notifications in one swipe.</span></figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="img/phone.png" width="480" height="1040" alt="Phone app with dialer and history" data-pt-alt="App Telefone com teclado e histórico"></div><figcaption><b data-pt="Telefone">Phone</b><span data-pt="Ligado ao nosso serviço de modem, dizendo exatamente o estado da rede ou SIM.">Connected to our modem daemon, explaining the exact network or SIM state.</span></figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="img/messages.png" width="480" height="1040" alt="Messages conversation view" data-pt-alt="Conversa na app Mensagens"></div><figcaption><b data-pt="Mensagens">Messages</b><span data-pt="Conversas SMS limpas, com a cor escolhida para o sistema.">Clean SMS threads styled with your chosen accent colour.</span></figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="img/settings.png" width="480" height="1040" alt="Settings menu" data-pt-alt="Menu de Definições"></div><figcaption><b data-pt="Definições">Settings</b><span data-pt="Rede, Wi-Fi, PIN do SIM, tempo de ecrã, idioma, escala e cor do sistema.">Network, Wi-Fi, SIM PIN, screen timeout, language, text scale, and accent.</span></figcaption></figure>
+    </div>
+    <p class="note" data-pt="Ecrãs reais renderizados pelos testes automáticos do AzulejoOS em Rust + Slint.">Real screens rendered by AzulejoOS’s automated Rust + Slint test suite.</p>
   </div>
-  <p class="note" data-pt="Imagens dos testes automáticos, com dados inventados.">Pictures from the automatic tests, with made-up data.</p>
 </section>
 
-<section>
-  <h2 data-pt="O que já funciona">Where it stands</h2>
-  <div class="state">
-    <div><h3 data-pt="Funciona num Pixel 7 Pro">Works on a Pixel 7 Pro</h3><ul>
-      <li data-pt="O recovery, com ecrã, toque e Wi-Fi">The recovery, with screen, touch and Wi-Fi</li>
-      <li data-pt="Instalar o sistema a partir do browser do computador">Installing the system from a computer’s browser</li>
-      <li data-pt="O sistema arranca, com ecrã inicial e toque">The system starts, with its start screen and touch</li>
-      <li data-pt="Internet por 4G, com cartão SIM">Internet over 4G, with a SIM</li></ul></div>
-    <div><h3 data-pt="Feito, falta provar no telemóvel">Made, still to prove on the phone</h3><ul>
-      <li data-pt="O novo aspeto e as Definições">The new look and Settings</li>
-      <li data-pt="A animação de arranque">The start-up animation</li>
-      <li data-pt="SMS e chamadas por 4G">Texts and calls over 4G</li>
-      <li data-pt="O kernel compilado por nós">The kernel we build ourselves</li></ul></div>
-    <div><h3 data-pt="Falta fazer">To do</h3><ul>
-      <li data-pt="Som, Bluetooth e câmaras">Sound, Bluetooth and cameras</li>
-      <li data-pt="Dados cifrados">Encrypted storage</li>
-      <li data-pt="Atualizações feitas no próprio telemóvel">Updates from the phone itself</li>
-      <li data-pt="Outros telemóveis">Other phones</li></ul></div>
+<section class="progress" id="progress" aria-labelledby="progress-h">
+  <div class="wrap">
+    <div class="score-head">
+      <div>
+        <h2 id="progress-h" data-pt="A quantos % estamos da v1.0?">How close are we to v1.0?</h2>
+        <p class="lead" data-pt="Avaliação honesta do caminho até à primeira versão estável de uso diário. Nada escondido, sem promessas vazias.">An honest breakdown of what already works and what is still required before the first stable daily-driver release.</p>
+      </div>
+      <div class="big-pct" aria-label="Approximately 45 percent complete">~45%<small data-pt="estimativa global para v1.0">overall estimate to v1.0</small></div>
+    </div>
+
+    <div class="bars">
+      <div class="bar-card">
+        <div class="bar-top"><strong data-pt="Arranque, Recovery e Imagem">Boot, Recovery &amp; Image</strong><span>85%</span></div>
+        <div class="track"><div class="fill" style="--p:85%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Recovery próprio com Wi-Fi e instalação USB verificada por SHA-256, animação de arranque KMS/Wayland, extração local de firmware e CI do kernel.">Own recovery with Wi-Fi and SHA-256 USB install, KMS/Wayland start animation, local firmware extraction, kernel CI.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Validar arranque no telemóvel com o nosso kernel e atualizações OTA A/B com rollback automático.">Boot-testing our own kernel on hardware and signed A/B OTA updates with automatic rollback.</span></p>
+      </div>
+
+      <div class="bar-card">
+        <div class="bar-top"><strong data-pt="Independência do Omamobile">Independence from Omamobile</strong><span>70%</span></div>
+        <div class="track"><div class="fill" style="--p:70%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Shell, apps, SDK, recovery, splash, extração de firmware, azulejo-modemd, azulejo-power e repo própria do kernel (linux-azulejo).">Shell, apps, SDK, recovery, splash, firmware extractor, azulejo-modemd, azulejo-power, and own kernel repo (linux-azulejo).</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Passar a imagem principal para o nosso kernel, absorver regras cheetah e arranque do chip modem em Rust, apagar base/.">Switch default image to our kernel, move cheetah rules &amp; modem chip boot into Rust, delete base/.</span></p>
+      </div>
+
+      <div class="bar-card">
+        <div class="bar-top"><strong data-pt="Modem e Conectividade">Modem &amp; Connectivity</strong><span>65%</span></div>
+        <div class="track"><div class="fill" style="--p:65%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Wi-Fi, PIN do SIM, dados móveis 4G e 5G NSA/SA através do nosso daemon Rust azulejo-modemd.">Wi-Fi, SIM PIN, 4G &amp; 5G NSA/SA mobile data through our own Rust daemon azulejo-modemd.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Áudio em chamadas VoLTE, SMS verificados ponta-a-ponta, chamadas de emergência (112/911 + posição), Bluetooth e gestão visual de eSIM.">VoLTE call audio, end-to-end verified SMS, emergency calls (112/911 + location), Bluetooth, and eSIM UI.</span></p>
+      </div>
+
+      <div class="bar-card">
+        <div class="bar-top"><strong data-pt="Interface e Apps Nativas">Shell, UI &amp; Built-in Apps</strong><span>55%</span></div>
+        <div class="track"><div class="fill" style="--p:55%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã inicial, live tiles, bloqueio, Definições, Notas, Ficheiros, Fotos, Telefone e Mensagens (EN + PT).">Start screen, live tiles, lock screen, Settings, Notes, Files, Photos, Phone, and Messages (EN + PT).</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Relógio com alarmes que acordam o telemóvel, Contactos, Calendário, Browser, teclado com correção, seletor de apps e hub Pessoas.">Clock with waking alarms, Contacts, Calendar, Browser, autocorrect keyboard, app switcher, People hub.</span></p>
+      </div>
+
+      <div class="bar-card">
+        <div class="bar-top"><strong data-pt="Hardware e Energia">Hardware &amp; Power</strong><span>35%</span></div>
+        <div class="track"><div class="fill" style="--p:35%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="Ecrã OLED, toque, botão power, apagar real DPMS/backlight, política s2idle e gestão térmica/GPU em azulejo-power.">OLED display, touch, power button, real DPMS/backlight blanking, s2idle sleep and GPU/thermal control in azulejo-power.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Colunas, auricular, microfone e toque; sensores de proximidade e rotação; câmara; GPS/GNSS; vibração e impressão digital.">Speakers, earpiece, mic, and ringing; proximity &amp; rotation sensors; camera; GPS/GNSS; haptics; fingerprint.</span></p>
+      </div>
+
+      <div class="bar-card">
+        <div class="bar-top"><strong data-pt="Segurança, Sandbox e SDK">Security, Sandbox &amp; SDK</strong><span>20%</span></div>
+        <div class="track"><div class="fill" style="--p:20%"></div></div>
+        <p><b data-pt="Feito:">Done:</b> <span data-pt="SDK Rust + Slint com componentes, temas, tiles, traduções e testes automáticos no CI.">Rust + Slint SDK with components, themes, live tiles, localization, and automated CI tests.</span></p>
+        <p><b data-pt="Falta:">Missing:</b> <span data-pt="Armazenamento encriptado (PIN + chip de segurança), sandbox por app, broker de permissões azulejo-system, pacotes assinados e sistema só de leitura.">Encrypted storage (PIN + security chip), per-app sandbox, azulejo-system permissions broker, signed packages, read-only rootfs.</span></p>
+      </div>
+    </div>
+
+    <div class="blockers">
+      <h3 data-pt="5 bloqueios obrigatórios antes da v1.0">5 non-negotiable blockers before v1.0</h3>
+      <ol>
+        <li data-pt="<b>Áudio completo e chamadas reais:</b> colunas com proteção, auricular, microfone, toque, teclas de volume e voz VoLTE."><b>Working audio &amp; voice calls:</b> protected speakers, earpiece, microphone, ringing, volume keys, and VoLTE voice.</li>
+        <li data-pt="<b>Chamadas de emergência (112/911)</b> com localização e sensor de proximidade a apagar o ecrã na orelha."><b>Emergency calls (112/911)</b> with emergency location and proximity screen-off during calls.</li>
+        <li data-pt="<b>Suspensão e autonomia de um dia:</b> s2idle estável a acordar para chamadas, SMS e alarmes RTC."><b>Full-day battery &amp; sleep:</b> proven s2idle waking reliably for calls, texts, and RTC alarms.</li>
+        <li data-pt="<b>Segurança real:</b> armazenamento encriptado, sandbox e permissões por app, e debug USB removido em versões normais."><b>Real security:</b> encrypted user data, per-app sandbox and permissions, and no USB debug in release images.</li>
+        <li data-pt="<b>Atualizações OTA assinadas</b> com rollback automático se uma atualização falhar o arranque."><b>Signed OTA updates</b> with automatic rollback if an update fails to boot cleanly.</li>
+      </ol>
+    </div>
+
+    <p class="warn" data-pt="<b>Ainda não é para uso diário.</b> As chamadas de emergência (112, 911) não funcionam, os dados não estão encriptados e as apps ainda não correm em sandbox. Leva sempre outro telemóvel."><b>Not for daily use yet.</b> Emergency calls (112, 911) do not work, user data is not encrypted yet, and apps are not sandboxed. Always carry another phone.</p>
   </div>
-  <p class="warn" data-pt="<b>Ainda não é para o dia a dia.</b> As chamadas de emergência (112, 911) não funcionam. Anda sempre com outro telemóvel.">
-    <b>Not for daily use yet.</b> Emergency calls (112, 911) don’t work. Always carry another phone.</p>
 </section>
 
-<section class="help" id="help">
-  <h2 data-pt="Que telemóvel tens?">Which phone do you have?</h2>
-  <ul>
-    <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/INSTALL.md"><strong data-pt="Um Pixel 7 Pro que podes apagar">A Pixel 7 Pro you can erase</strong><span><span data-pt="Instalar e testar">Install and test</span></span></a></li>
-    <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/PORTING.md"><strong data-pt="Outro telemóvel, e vontade de o pôr a funcionar">Another phone, and the will to make it run</strong><span><span data-pt="Juntar um telemóvel">Add a phone</span></span></a></li>
-    <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/SDK.md"><strong data-pt="Nenhum, só um computador">None, only a computer</strong><span><span data-pt="Fazer uma app">Make an app</span></span></a></li>
-  </ul>
+<section id="status" aria-labelledby="status-h">
+  <div class="wrap">
+    <h2 id="status-h" data-pt="Onde está o projeto hoje">Where the project stands today</h2>
+    <p class="lead" data-pt="Separamos claramente o que já correu num Pixel 7 Pro real do que está escrito em código e do que ainda falta construir.">We clearly separate what has been proven on a real Pixel 7 Pro from what is written in code and what is still ahead.</p>
+    <div class="state">
+      <div>
+        <h3 data-pt="Provado num Pixel 7 Pro">Proven on a Pixel 7 Pro</h3>
+        <ul>
+          <li data-pt="Recovery próprio com ecrã, toque, Wi-Fi e instalação USB">Own recovery with display, touch, Wi-Fi, and USB install</li>
+          <li data-pt="Imagem própria AzulejoOS com arranque animado e ecrã inicial">AzulejoOS system image with animated boot and Start screen</li>
+          <li data-pt="Extração local de firmware Wi-Fi, Bluetooth e modem das partições do telemóvel">Local extraction of Wi-Fi, Bluetooth, and modem firmware from device partitions</li>
+          <li data-pt="Wi-Fi no sistema e sincronização de hora pela rede">System Wi-Fi and automatic network time</li>
+          <li data-pt="Modem próprio em Rust (azulejo-modemd): SIM, PIN, 4G e dados móveis 5G NSA">Own Rust modem daemon (azulejo-modemd): SIM, PIN, 4G &amp; 5G NSA mobile data</li>
+          <li data-pt="Cópia de segurança das partições de rádio (IMEI/calibração) para o PC">Backup of radio partitions (IMEI/calibration) to your computer</li>
+        </ul>
+      </div>
+      <div>
+        <h3 data-pt="Escrito e em validação">Written &amp; in testing</h3>
+        <ul>
+          <li data-pt="azulejo-power: apagar real do ecrã, bloqueio de toque, s2idle, GPU e temperatura">azulejo-power: real screen blanking, touch inhibit, s2idle, GPU &amp; thermal control</li>
+          <li data-pt="Ecrã de PIN do SIM, ícones 5G / 5G+ e Telefone/Mensagens ligados ao azulejo-modemd">SIM PIN screen, 5G / 5G+ icons, and Phone/Messages wired to azulejo-modemd</li>
+          <li data-pt="Apps Ficheiros e Fotos + imagem de fundo no bloqueio e nos tiles">Files and Photos apps + wallpaper behind lock screen and live tiles</li>
+          <li data-pt="Kernel compilado pelo nosso CI a partir de luisbaker/linux-azulejo">Kernel built by our own CI from luisbaker/linux-azulejo</li>
+          <li data-pt="Documentação completa de arquitetura, IPC interno, segurança e plano de independência">Full architecture, internal API, security, and independence docs</li>
+        </ul>
+      </div>
+      <div>
+        <h3 data-pt="Próximo no caminho">Still to build</h3>
+        <ul>
+          <li data-pt="Áudio (colunas, auricular, microfone, toque) e chamadas VoLTE/emergência">Audio (speakers, earpiece, mic, ringing) and VoLTE / emergency calls</li>
+          <li data-pt="Câmara, Bluetooth, GPS/GNSS, proximidade, rotação e impressão digital">Camera, Bluetooth, GPS/GNSS, proximity, rotation, and fingerprint</li>
+          <li data-pt="Armazenamento encriptado, broker azulejo-system e sandbox por app">Encrypted storage, azulejo-system broker, and per-app sandboxing</li>
+          <li data-pt="Relógio com alarmes, Contactos, Calendário, Browser e teclado melhorado">Clock with alarms, Contacts, Calendar, Browser, and improved keyboard</li>
+          <li data-pt="Atualizações OTA A/B com rollback automático e suporte para mais telemóveis">Signed A/B OTA updates with automatic rollback and more phone models</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="arch" id="architecture" aria-labelledby="arch-h">
+  <div class="wrap">
+    <h2 id="arch-h" data-pt="Arquitetura limpa, feita para ser nossa">Clean architecture, built to stand alone</h2>
+    <p class="lead" data-pt="Tudo o que é nosso é escrito em Rust e Slint — pequeno, auditável e testável sem telemóvel. O AzulejoOS começou em cima do Omamobile para acelerar o Pixel 7 Pro e está a substituir peça por peça até à independência total.">Everything we write is Rust and Slint — small, auditable, and testable without hardware. AzulejoOS started on top of Omamobile to bring up the Pixel 7 Pro quickly and is replacing every piece until it stands completely on its own.</p>
+
+    <div class="stack">
+      <article class="tile ours">
+        <small data-pt="100% nosso · Rust + Slint">100% ours · Rust + Slint</small>
+        <h3 data-pt="Shell, Apps e SDK">Shell, Apps &amp; SDK</h3>
+        <p data-pt="azulejo-shell (tiles, bloqueio, painel, Definições), apps nativas (Telefone, Mensagens, Notas, Ficheiros, Fotos) e crates/azulejo.">azulejo-shell (live tiles, lock, panel, Settings), native apps (Phone, Messages, Notes, Files, Photos), and crates/azulejo.</p>
+      </article>
+      <article class="tile ours">
+        <small data-pt="100% nosso · Rust">100% ours · Rust</small>
+        <h3 data-pt="Daemons de Sistema">System Daemons</h3>
+        <p data-pt="azulejo-modemd (SIM, 4G/5G, dados, SMS, chamadas), azulejo-power (ecrã, botão, sleep, térmica/GPU) e azulejo-splash.">azulejo-modemd (SIM, 4G/5G, data, SMS, calls), azulejo-power (screen, button, sleep, thermal/GPU), and azulejo-splash.</p>
+      </article>
+      <article class="tile ours">
+        <small data-pt="100% nosso · Rust">100% ours · Rust</small>
+        <h3 data-pt="Recovery e Instalador">Recovery &amp; Installer</h3>
+        <p data-pt="Recovery autónomo com toque, Wi-Fi e instalação USB com verificação SHA-256, sem partições extra.">Standalone recovery with touch, Wi-Fi, and SHA-256-verified USB installation, needing no extra partitions.</p>
+      </article>
+      <article class="tile wip">
+        <small data-pt="Em transição → nosso">In transition → ours</small>
+        <h3 data-pt="Kernel e Base Hardware">Kernel &amp; Hardware Base</h3>
+        <p data-pt="Kernel próprio em luisbaker/linux-azulejo + Linux upstream (Mesa, labwc, systemd, PipeWire). Últimos scripts de base/ em migração para Rust.">Own kernel tree at luisbaker/linux-azulejo + upstream Linux (Mesa, labwc, systemd, PipeWire). Final base/ helpers moving to Rust.</p>
+      </article>
+    </div>
+
+    <div class="doc-links">
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/ROADMAP.md" data-pt="Roadmap completo">Full Roadmap</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/OURS.md" data-pt="Plano de independência">Independence Plan</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/ARCHITECTURE.md" data-pt="Arquitetura">Architecture</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/SERVICES.md" data-pt="Serviços e IPC">Services &amp; IPC</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/INTERNAL-API.md" data-pt="Regras APIs internas">Internal API Rules</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/MODEM.md">Modem</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/POWER.md" data-pt="Energia e Sleep">Power &amp; Sleep</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/AUDIO.md" data-pt="Áudio">Audio</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/SECURITY.md" data-pt="Segurança">Security</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/UPDATES.md" data-pt="Atualizações OTA">OTA Updates</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/DESIGN.md" data-pt="Regras de Design">Design Rules</a>
+      <a href="https://github.com/luisbaker/AzulejoOS/blob/main/AGENTS.md">AGENTS.md</a>
+    </div>
+  </div>
+</section>
+
+<section class="help" id="help" aria-labelledby="help-h">
+  <div class="wrap">
+    <h2 id="help-h" data-pt="Como podes experimentar ou ajudar">How to try it or contribute</h2>
+    <p class="lead" data-pt="Cada teste num telemóvel real, cada app em Rust + Slint e cada pedaço de hardware suportado aproxima o AzulejoOS da v1.0.">Every real-phone test, every Rust + Slint app, and every hardware piece brought up moves AzulejoOS closer to v1.0.</p>
+    <ul>
+      <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/INSTALL.md"><div><strong data-pt="Tens um Pixel 7 Pro para testes">You have a test Pixel 7 Pro</strong><p data-pt="Instala por USB a partir do browser e segue a lista de testes.">Install over USB from your browser and run the test checklist.</p></div><span class="cta" data-pt="Guia de instalação e testes →">Install &amp; testing guide →</span></a></li>
+      <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/PORTING.md"><div><strong data-pt="Queres trazer outro telemóvel">You want to port another phone</strong><p data-pt="Pixel 7, 7a, 8 ou qualquer telemóvel Linux mainline.">Pixel 7, 7a, 8, or any mainline Linux phone.</p></div><span class="cta" data-pt="Guia de porting →">Porting guide →</span></a></li>
+      <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/docs/SDK.md"><div><strong data-pt="Queres criar uma app">You want to build an app</strong><p data-pt="Sem telemóvel: compila e testa no teu computador em Rust + Slint.">No phone needed: build and test on your PC in Rust + Slint.</p></div><span class="cta" data-pt="Ver o SDK →">Explore the SDK →</span></a></li>
+      <li><a href="https://github.com/luisbaker/AzulejoOS/blob/main/CONTRIBUTING.md"><div><strong data-pt="Queres ajudar no sistema">You want to hack on the OS</strong><p data-pt="Escolhe um item do roadmap ou uma peça externa para substituir.">Pick any roadmap item or an external component to replace.</p></div><span class="cta" data-pt="Guia de contribuição →">Contributing guide →</span></a></li>
+    </ul>
+  </div>
 </section>
 </main>
-<footer><p data-pt="Código aberto, com licença MIT. Partes do suporte do hardware vêm do <a href='https://github.com/omamobile/omamobile'>Omamobile</a> e vão sendo trocadas pelas nossas. O AzulejoOS não tem ligação à Microsoft, à Google nem ao Omamobile.">Open source, under the MIT licence. Parts of the hardware support come from <a href="https://github.com/omamobile/omamobile">Omamobile</a> and are being replaced with our own. AzulejoOS isn’t affiliated with Microsoft, Google or Omamobile.</p></footer>
+
+<dialog class="zoom" id="zoom">
+  <img src="" alt="">
+  <button type="button" data-pt="Fechar">Close</button>
+</dialog>
+
+<footer>
+  <div class="wrap">
+    <p data-pt="Código aberto com licença MIT. Sem cookies de rastreamento, sem analytics e sem pedidos externos. Algumas peças de suporte de hardware vieram do <a href='https://github.com/omamobile/omamobile'>Omamobile</a> e estão a ser substituídas pelas nossas. O AzulejoOS não tem qualquer afiliação com a Microsoft, a Google ou o Omamobile.">Open source under the MIT licence. Zero tracking cookies, zero analytics, zero third-party CDN requests. Some initial hardware support came from <a href="https://github.com/omamobile/omamobile">Omamobile</a> and is being replaced with our own. AzulejoOS is not affiliated with Microsoft, Google, or Omamobile.</p>
+    <p><a href="https://github.com/luisbaker/AzulejoOS">GitHub</a> · <a href="https://github.com/luisbaker/AzulejoOS/blob/main/SECURITY.md" data-pt="Segurança">Security</a> · <a href="https://github.com/luisbaker/AzulejoOS/blob/main/LICENSE" data-pt="Licença MIT">MIT Licence</a></p>
+  </div>
+</footer>
 
 <script>
 const $ = (s, of = document) => [...of.querySelectorAll(s)], still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const keep = (k, v) => { try { return v ? localStorage.setItem(k, v) : localStorage.getItem(k) } catch { return null } };
 
-// The wall
+// Interactive azulejo tile wall
 const wall = $(".wall")[0];
 function turn(tile, after = 0) {
   if (still) return tile.classList.toggle("plain");
@@ -172,9 +463,8 @@ function lay() {
   wall.style.setProperty("--cols", cols);
   wall.replaceChildren(...Array.from({ length: cols * rows }, (_, n) => {
     const tile = document.createElement("i"), x = n % cols, y = Math.floor(n / cols);
-    // Four leaves meet in a flower, as in the start-up animation.
     if ((x + y) % 2) tile.className = "other";
-    if (first && !still) { tile.classList.add("plain"); turn(tile, 250 + (x + y) * 45) }
+    if (first && !still) { tile.classList.add("plain"); turn(tile, 200 + (x + y) * 38) }
     return tile;
   }));
   first = false;
@@ -183,14 +473,22 @@ wall.addEventListener("click", e => e.target.matches("i") && turn(e.target));
 addEventListener("resize", lay);
 lay();
 
-// The colours, and the darker one for text on white
-const colours = [["Azul", "0072CE", "005BA5"], ["Tejo", "007A99", "006882"], ["Água", "007F78", "006660"], ["Pinhal", "1E8230", "186826"], ["Oliva", "6B7A00", "566200"], ["Ocre", "A66300", "854F00"],
-  ["Barro", "C24A14", "9B3B10"], ["Cereja", "D3202F", "B31B28"], ["Rosa", "CF1770", "B0145F"], ["Uva", "9A3FD0", "8336B1"], ["Cortiça", "8C6239", "775330"], ["Ardósia", "5F7383", "4C5C69"]];
+// Twelve Portuguese system accent colours
+const colours = [
+  ["Azul", "0072CE", "005BA5"], ["Tejo", "007A99", "006882"], ["Água", "007F78", "006660"],
+  ["Pinhal", "1E8230", "186826"], ["Oliva", "6B7A00", "566200"], ["Ocre", "A66300", "854F00"],
+  ["Barro", "C24A14", "9B3B10"], ["Cereja", "D3202F", "B31B28"], ["Rosa", "CF1770", "B0145F"],
+  ["Uva", "9A3FD0", "8336B1"], ["Cortiça", "8C6239", "775330"], ["Ardósia", "5F7383", "4C5C69"]
+];
+const metaTheme = document.querySelector('meta[name="theme-color"]');
+const colourLabel = document.getElementById("colour-name");
 function paint(name) {
-  const [, main, deep] = colours.find(c => c[0] === name) || colours[0];
+  const [label, main, deep] = colours.find(c => c[0] === name) || colours[0];
   document.documentElement.style.setProperty("--accent", "#" + main);
   document.documentElement.style.setProperty("--deep", "#" + deep);
-  $(".swatches button").forEach(b => b.setAttribute("aria-pressed", b.title === name));
+  if (metaTheme) metaTheme.setAttribute("content", "#" + main);
+  colourLabel.textContent = label + " · #" + main;
+  $(".swatches button").forEach(b => b.setAttribute("aria-pressed", b.title === label));
 }
 $(".swatches")[0].append(...colours.map(([name, main]) => {
   const b = document.createElement("button");
@@ -200,11 +498,23 @@ $(".swatches")[0].append(...colours.map(([name, main]) => {
 }));
 paint(keep("colour") || "Azul");
 
-// The language
-const words = $("[data-pt]").map(e => [e, e.innerHTML, e.dataset.pt]), pictures = $("[data-pt-alt]").map(e => [e, e.alt, e.dataset.ptAlt]);
+// Lightbox for screenshots
+const zoom = document.getElementById("zoom"), zImg = zoom.querySelector("img");
+$(".row .phone img").forEach(img => img.addEventListener("click", () => {
+  zImg.src = img.src; zImg.alt = img.alt; zoom.showModal();
+}));
+zoom.querySelector("button").onclick = () => zoom.close();
+zoom.addEventListener("click", e => { if (e.target === zoom) zoom.close() });
+
+// Bilingual toggle (English / Portuguese)
+const words = $("[data-pt]").map(e => [e, e.innerHTML, e.dataset.pt]);
+const pictures = $("[data-pt-alt]").map(e => [e, e.alt, e.dataset.ptAlt]);
 function speak(lang) {
   const pt = lang === "pt";
   document.documentElement.lang = lang;
+  document.title = pt
+    ? "AzulejoOS — Sistema Móvel Linux Aberto com Live Tiles"
+    : "AzulejoOS — Open-Source Linux Mobile OS with Live Tiles";
   words.forEach(([e, en, p]) => e.innerHTML = pt ? p : en);
   pictures.forEach(([e, en, p]) => e.alt = pt ? p : en);
   $(".speak button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
