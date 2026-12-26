@@ -139,4 +139,18 @@ cargo test -p azulejo-cli -- --ignored          # builds and packages a new app;
 
 ## Not there yet
 
-Background tasks, permissions, push notifications, signed packages and a store. Old Windows Phone apps (`.xap`) can't run: they need Microsoft's system.
+Background tasks, permissions, push notifications, signed packages and a store.
+
+## Legacy app packages
+
+Inspect an unencrypted XAP or APPX on a development computer with
+`cargo run --locked --manifest-path tools/legacy/Cargo.toml -- path/to/app.xap`.
+The tool reads a root WMAppManifest.xml or AppxManifest.xml (up to 512 KiB)
+and prints the declared identity, version, architecture and capabilities as JSON.
+These claims are unverified. The tool neither extracts files to disk nor grants
+permissions, verifies signatures, installs packages or runs app code.
+
+The first execution target is a small, locally built Silverlight XAP with a
+single XAML page. It needs a managed runtime, a UI adapter and an isolated
+app process behind the permission broker. Native libraries and APPX apps
+need separate architecture and API checks. No legacy apps run yet.
