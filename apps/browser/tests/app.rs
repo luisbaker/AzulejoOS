@@ -110,7 +110,9 @@ fn flow(d: &Driver, language: &str, theme: &str) {
     d.tap(&ui, t("Remove", "Remover"));
     assert!(d.shows(&ui, t("No favourites yet", "Ainda não há favoritos")));
 
-    d.tap(&ui, t("history", "histórico"));
+    // The third heading can be past the edge of the screen: a finger swipes there.
+    for _ in 0..2 { d.swipe((400., 500.), (100., 500.)) }
+    assert!(d.shows(&ui, t("history", "histórico")));
     assert!(!d.shows(&ui, "Private Page"), "private tab must never enter history");
 
     // Clear browsing data via confirmation dialog.
