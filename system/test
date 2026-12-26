@@ -18,7 +18,8 @@ cat > merged/etc/systemd/system/azulejo-session@.service.d/test.conf <<'EOF'
 [Service]
 TTYPath=
 StandardInput=null
-Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 SLINT_BACKEND=winit-software AZULEJO_MODE=1440x3120
+Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 SLINT_BACKEND=winit-software AZULEJO_MODE=1440x3120 WAYLAND_DEBUG=client
+LogRateLimitIntervalSec=0
 EOF
 cat > merged/usr/bin/azulejo-test <<'EOF'
 #!/bin/bash
@@ -55,6 +56,10 @@ azulejo-shell home; sleep 1; grim /shots/5-home.png
 azulejo-shell search; sleep 1; pkill -f '^azulejo-keyboard'; sleep 4
 tap 191 954; sleep 1; grim /shots/5a-back-again.png
 azulejo-shell home; sleep 1
+# Again, with none open: the next one still brings it
+echo "TEST ends while closed"; pkill -f '^azulejo-keyboard'; sleep 4
+echo "TEST search"; azulejo-shell search; sleep 2; grim /shots/5a2-after-closed.png; azulejo-shell home; sleep 1
+echo "TEST gives up"
 # It keeps ending: the other one comes, and text still has a way in
 for _ in 1 2 3 4; do pkill -f '^azulejo-keyboard'; sleep 2; done
 sleep 2
