@@ -310,6 +310,8 @@ pub struct LayoutState {
     pub field: FieldMode,
     pub enter: EnterAction,
     pub emoji_category: EmojiCategory,
+    /// Whether the phone has a font for them.
+    pub emoji: bool,
     last_shift_ms: Option<u64>,
     last_space_ms: Option<u64>,
 }
@@ -324,6 +326,7 @@ impl Default for LayoutState {
             field: FieldMode::Normal,
             enter: EnterAction::NewLine,
             emoji_category: EmojiCategory::Smileys,
+            emoji: true,
             last_shift_ms: None,
             last_space_ms: None,
         }
@@ -505,6 +508,7 @@ impl LayoutState {
         let extra_left = match self.field {
             FieldMode::Email => KeySpec::char_key("@", 1.0),
             FieldMode::Url => KeySpec::char_key("/", 1.0),
+            _ if !self.emoji => KeySpec::char_key(",", 1.0),
             _ => KeySpec::action("emoji", "☺", KeyKind::EmojiToggle, 1.0, false, false),
         };
 

@@ -25,7 +25,8 @@ How AzulejoOS boots, what runs on the phone, who owns each piece, and where file
 8. **Inside the session** (`/usr/lib/azulejo/desktop`):
    - Sets display scale (`wlr-randr --scale 3`).
    - Starts `azulejo-splash window` (Wayland overlay fading out once `azulejo.start` appears).
-   - Starts `squeekboard` (on-screen keyboard).
+   - Starts `azulejo-keyboard` (on-screen keyboard), or `squeekboard` when ours keeps ending ([KEYBOARD.md](KEYBOARD.md)).
+   - Starts `azulejo-chrome`: the bars that the window in front doesn't draw itself. None over the start screen, the status bar over apps made with the SDK, both over other programs; and the volume while a volume key is used in an app.
    - Starts `azulejo-power run` (power button, idle timeout, display blanking, auto-sleep).
    - Starts and supervises `azulejo-shell` (start screen, live tiles, status bar, lock screen, quick settings, Settings).
 

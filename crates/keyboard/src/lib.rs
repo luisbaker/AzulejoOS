@@ -49,6 +49,9 @@ pub struct KeyboardEngine {
     pub surrounding_text: String,
     pub cursor_byte: usize,
     pub suggestions: Vec<Suggestion>,
+    /// The box never says what is in it, as most apps' don't. Then nothing that
+    /// was typed is replaced, and only what was typed here is known.
+    pub blind: bool,
     swipe_points: Vec<Point>,
 }
 
@@ -67,6 +70,7 @@ impl KeyboardEngine {
             surrounding_text: String::new(),
             cursor_byte: 0,
             suggestions: Vec::new(),
+            blind: false,
             swipe_points: Vec::new(),
         }
     }
@@ -81,14 +85,38 @@ impl KeyboardEngine {
         &self.surrounding_text[..safe]
     }
 
-    /// Synchronize surrounding text and field hints from the compositor.
-    pub fn sync_input(&mut self, text: String, cursor_byte: usize, field: FieldMode, enter: EnterAction) {
-        self.surrounding_text = text;
-        self.cursor_byte = cursor_byte.min(self.surrounding_text.len());
-        self.layout.set_field(field, enter);
-        let before = self.text_before_cursor().to_string();
-        self.layout.update_auto_cap(&before);
+    /// What the box says of itself: as it gets the focus (`fresh`), and again
+    /// after each change. `text` is what it has around the cursor, if it says so.
+    pub fn sync_input(&mut self, fresh: bool, text: Option<(String, usize)>, field: FieldMode, enter: EnterAction) {
+        self.blind = text.is_none();
+        if let Some((text, cursor)) = text {
+            self.surrounding_text = text;
+            self.cursor_byte = cursor.min(self.surrounding_text.len());
+        } else if fresh {
+            self.surrounding_text.clear();
+            self.cursor_byte = 0;
+        }
+        // Not each time, or the page of signs would close after every sign.
+        if fresh || (field, enter) != (self.layout.field, self.layout.enter) {
+            self.layout.set_field(field, enter);
+        }
+        if fresh || !self.blind {
+            self.auto_cap();
+        }
         self.refresh_suggestions();
+    }
+
+    /// A capital where a sentence starts. A box that doesn't say what it has may
+    /// have half a sentence in it, so there only after a full stop typed here.
+    fn auto_cap(&mut self) {
+        let before = self.text_before_cursor().to_string();
+        if self.blind && before.is_empty() {
+            if self.layout.shift == layout::ShiftState::Once {
+                self.layout.shift = layout::ShiftState::Off;
+            }
+        } else {
+            self.layout.update_auto_cap(&before);
+        }
     }
 
     /// Recompute top suggestions for the current word before the cursor.
@@ -99,6 +127,11 @@ impl KeyboardEngine {
         }
         let word = current_word_before_cursor(self.text_before_cursor()).to_string();
         self.suggestions = self.suggester.suggest(&word, 4);
+        if self.blind {
+            // Only those that go on from what is written.
+            self.suggestions.retain(|s| !word.is_empty() && s.word.starts_with(&word));
+            self.suggestions.iter_mut().for_each(|s| s.is_autocorrect = false);
+        }
     }
 
     /// Handle tapping a key by its `KeySpec::id`.
@@ -126,8 +159,7 @@ impl KeyboardEngine {
             }
             KeyKind::Backspace => {
                 self.delete_char_before_cursor_local();
-                let before = self.text_before_cursor().to_string();
-                self.layout.update_auto_cap(&before);
+                self.auto_cap();
                 self.refresh_suggestions();
                 out.push(EngineOutput::Backspace);
             }
@@ -146,7 +178,7 @@ impl KeyboardEngine {
             KeyKind::Space => {
                 let before = self.text_before_cursor().to_string();
                 let current_word = current_word_before_cursor(&before).to_string();
-                if !current_word.is_empty() && self.layout.field.allows_suggestions() {
+                if !current_word.is_empty() && !self.blind && self.layout.field.allows_suggestions() {
                     if let Some(fixed) = self.suggester.autocorrect_on_space(&current_word) {
                         let rep = apply_suggestion(&current_word, &fixed);
                         self.replace_before_cursor_local(rep.delete_bytes, &rep.commit_text);
@@ -167,25 +199,29 @@ impl KeyboardEngine {
                 match self.layout.on_space(now_ms, &before) {
                     SpaceOutcome::InsertSpace => {
                         self.insert_local(" ");
-                        let after = self.text_before_cursor().to_string();
-                        self.layout.update_auto_cap(&after);
+                        self.auto_cap();
                         self.suggestions.clear();
                         out.push(EngineOutput::CommitText(" ".into()));
                     }
                     SpaceOutcome::ReplaceWithPeriodSpace => {
                         self.replace_before_cursor_local(1, ". ");
                         self.suggestions.clear();
-                        out.push(EngineOutput::ReplaceAndCommit {
-                            delete_before: 1,
-                            text: ". ".into(),
-                        });
+                        if self.blind {
+                            // The space before was typed here a moment ago.
+                            out.push(EngineOutput::Backspace);
+                            out.push(EngineOutput::CommitText(". ".into()));
+                        } else {
+                            out.push(EngineOutput::ReplaceAndCommit {
+                                delete_before: 1,
+                                text: ". ".into(),
+                            });
+                        }
                     }
                 }
             }
             KeyKind::Enter => {
                 self.insert_local("\n");
-                let after = self.text_before_cursor().to_string();
-                self.layout.update_auto_cap(&after);
+                self.auto_cap();
                 self.suggestions.clear();
                 out.push(EngineOutput::Enter);
             }
@@ -218,13 +254,19 @@ impl KeyboardEngine {
         let candidate = self.suggestions.get(index)?.word.clone();
         let current = current_word_before_cursor(self.text_before_cursor()).to_string();
         let rep = apply_suggestion(&current, &candidate);
+        if self.blind {
+            let rest = rep.commit_text.strip_prefix(&current)?.to_string();
+            self.insert_local(&rest);
+            self.suggestions.clear();
+            self.auto_cap();
+            return Some(EngineOutput::CommitText(rest));
+        }
         self.replace_before_cursor_local(rep.delete_bytes, &rep.commit_text);
         if self.layout.field.allows_learning() {
             self.suggester.learn(&candidate);
         }
         self.suggestions.clear();
-        let after = self.text_before_cursor().to_string();
-        self.layout.update_auto_cap(&after);
+        self.auto_cap();
         Some(EngineOutput::ReplaceAndCommit {
             delete_before: rep.delete_bytes,
             text: rep.commit_text,
@@ -421,10 +463,36 @@ fn sync_ui(ui: &KeyboardWindow, engine: &KeyboardEngine) {
     }
 }
 
+/// Whether there is a font with pictures: without one they are empty boxes.
+#[cfg(target_os = "linux")]
+fn has_emoji() -> bool {
+    fn look(dir: &std::path::Path, deep: u8) -> bool {
+        std::fs::read_dir(dir).into_iter().flatten().flatten().any(|f| {
+            f.file_name().to_string_lossy().to_lowercase().contains("emoji") || (deep > 0 && look(&f.path(), deep - 1))
+        })
+    }
+    look(std::path::Path::new("/usr/share/fonts"), 3)
+}
+
+/// The owner's colours, which may have changed since.
+fn wear(ui: &KeyboardWindow) {
+    let (theme, look) = (ui.global::<Theme>(), azulejo::look());
+    theme.set_accent(look.accent);
+    theme.set_light(look.light);
+    theme.set_high_contrast(look.high_contrast);
+}
+
 /// Launch the keyboard UI. In `preview_mode`, runs standalone with a live text
-/// buffer; otherwise connects to Wayland `zwp_input_method_v2` on Linux.
+/// buffer; otherwise it is the phone's keyboard, and fails if it can't be.
 pub fn run(preview_mode: bool) -> Result<(), slint::PlatformError> {
-    azulejo::set_app_id("azulejo.keyboard");
+    // First of all: it takes the place of Slint's own windows.
+    #[cfg(target_os = "linux")]
+    let board = if preview_mode { None } else { Some(wayland::Board::start().map_err(|e| slint::PlatformError::Other(e.to_string()))?) };
+    #[cfg(not(target_os = "linux"))]
+    let preview_mode = { let _ = preview_mode; true };   // the only one there is elsewhere
+    if preview_mode {
+        azulejo::set_app_id("azulejo.keyboard");
+    }
     let ui = KeyboardWindow::new()?;
     azulejo::prepare!(ui);
     ui.set_preview_mode(preview_mode);
@@ -434,130 +502,49 @@ pub fn run(preview_mode: bool) -> Result<(), slint::PlatformError> {
     let now_ms = move || clock_start.elapsed().as_millis() as u64;
 
     #[cfg(target_os = "linux")]
-    let wayland_bridge: Option<Rc<wayland::WaylandBridge>> = if preview_mode {
-        None
-    } else {
-        let (ev_tx, ev_rx) = std::sync::mpsc::channel::<wayland::WaylandEvent>();
-        let ui_weak = ui.as_weak();
-        match wayland::WaylandBridge::start(move |event| {
-            let _ = ev_tx.send(event);
-            let ui_weak = ui_weak.clone();
-            let _ = slint::invoke_from_event_loop(move || {
-                if let Some(ui) = ui_weak.upgrade() {
-                    ui.invoke_wl_wake();
-                }
-            });
-        }) {
-            Ok(bridge) => {
-                let bridge = Rc::new(bridge);
-                let eng = Rc::clone(&engine);
-                let ui_weak = ui.as_weak();
-                let bridge_for_wake = Rc::clone(&bridge);
-                ui.on_wl_wake(move || {
-                    while let Ok(event) = ev_rx.try_recv() {
-                        let Some(ui) = ui_weak.upgrade() else {
-                            return;
-                        };
-                        match event {
-                            wayland::WaylandEvent::StateChanged(input) => {
-                                let reserved = if input.active { 272 } else { 0 };
-                                bridge_for_wake
-                                    .send(wayland::WaylandCommand::SetReservedHeight(reserved));
-                                let mut e = eng.borrow_mut();
-                                e.sync_input(
-                                    input.surrounding_text,
-                                    input.cursor_byte,
-                                    input.field,
-                                    input.enter,
-                                );
-                                sync_ui(&ui, &e);
-                            }
-                            wayland::WaylandEvent::Unavailable => {
-                                let _ = ui.hide();
-                            }
-                        }
-                    }
-                });
-                Some(bridge)
+    if let Some(board) = &board {
+        engine.borrow_mut().layout.emoji = has_emoji();
+        let (eng, weak) = (Rc::clone(&engine), ui.as_weak());
+        board.listen(move |input| {
+            let Some(ui) = weak.upgrade() else { return };
+            if input.fresh {
+                wear(&ui);
+                ui.set_diacritic_visible(false);
+                ui.set_preview_key_visible(false);
             }
-            Err(e) => {
-                eprintln!(
-                    "azulejo-keyboard: Wayland input-method unavailable ({e}); running in preview mode"
-                );
-                ui.set_preview_mode(true);
-                None
-            }
-        }
-    };
+            eng.borrow_mut().sync_input(input.fresh, input.text, input.field, input.enter);
+            sync_ui(&ui, &eng.borrow());
+        });
+    }
+    #[cfg(not(target_os = "linux"))]
+    wear(&ui);
 
     let dispatch_outputs = {
         #[cfg(target_os = "linux")]
-        let wl = wayland_bridge.clone();
-        let ui_weak = ui.as_weak();
+        let board = board.clone();
         move |outputs: Vec<EngineOutput>| {
-            for out in outputs {
-                match out {
-                    EngineOutput::CommitText(text) => {
-                        #[cfg(target_os = "linux")]
-                        if let Some(b) = &wl {
-                            b.send(wayland::WaylandCommand::CommitText(text));
-                        }
-                        #[cfg(not(target_os = "linux"))]
-                        let _ = text;
-                    }
-                    EngineOutput::ReplaceAndCommit {
-                        delete_before,
-                        text,
-                    } => {
-                        #[cfg(target_os = "linux")]
-                        if let Some(b) = &wl {
-                            b.send(wayland::WaylandCommand::ReplaceAndCommit {
-                                delete_before: delete_before as u32,
-                                text,
-                            });
-                        }
-                        #[cfg(not(target_os = "linux"))]
-                        let _ = (delete_before, text);
-                    }
-                    EngineOutput::Backspace => {
-                        #[cfg(target_os = "linux")]
-                        if let Some(b) = &wl {
-                            b.send(wayland::WaylandCommand::SendKey(
-                                wayland::SpecialKey::BackSpace,
-                            ));
-                        }
-                    }
-                    EngineOutput::Enter => {
-                        #[cfg(target_os = "linux")]
-                        if let Some(b) = &wl {
-                            b.send(wayland::WaylandCommand::SendKey(
-                                wayland::SpecialKey::Return,
-                            ));
-                        }
-                    }
-                    EngineOutput::CursorMove(dir) => {
-                        #[cfg(target_os = "linux")]
-                        if let Some(b) = &wl {
-                            let key = match dir {
-                                CursorDirection::Left => wayland::SpecialKey::Left,
-                                CursorDirection::Right => wayland::SpecialKey::Right,
-                                CursorDirection::Up => wayland::SpecialKey::Up,
-                                CursorDirection::Down => wayland::SpecialKey::Down,
-                            };
-                            b.send(wayland::WaylandCommand::SendKey(key));
-                        }
-                        #[cfg(not(target_os = "linux"))]
-                        let _ = dir;
-                    }
-                    EngineOutput::Dismiss => {
-                        if let Some(ui) = ui_weak.upgrade() {
-                            if !ui.get_preview_mode() {
-                                let _ = ui.hide();
-                            }
-                        }
-                    }
+            #[cfg(target_os = "linux")]
+            if let Some(b) = &board {
+                use wayland::{Command, SpecialKey};
+                for out in outputs {
+                    b.send(match out {
+                        EngineOutput::CommitText(text) => Command::Text(text),
+                        EngineOutput::ReplaceAndCommit { delete_before, text } => Command::Replace { delete_before: delete_before as u32, text },
+                        EngineOutput::Backspace => Command::Key(SpecialKey::BackSpace),
+                        EngineOutput::Enter => Command::Key(SpecialKey::Return),
+                        EngineOutput::CursorMove(dir) => Command::Key(match dir {
+                            CursorDirection::Left => SpecialKey::Left,
+                            CursorDirection::Right => SpecialKey::Right,
+                            CursorDirection::Up => SpecialKey::Up,
+                            CursorDirection::Down => SpecialKey::Down,
+                        }),
+                        EngineOutput::Dismiss => Command::Hide,
+                    });
                 }
             }
+            // In the preview the text is only here.
+            #[cfg(not(target_os = "linux"))]
+            let _ = outputs;
         }
     };
     let dispatch = Rc::new(dispatch_outputs);
@@ -730,7 +717,7 @@ pub fn run(preview_mode: bool) -> Result<(), slint::PlatformError> {
     }
 
     // Virtual cursor nub callbacks + hold-repeat timer.
-    let nub_timer = Timer::default();
+    let nub_timer = Rc::new(Timer::default());
     {
         let eng = Rc::clone(&engine);
         let ui_weak = ui.as_weak();
@@ -748,9 +735,13 @@ pub fn run(preview_mode: bool) -> Result<(), slint::PlatformError> {
             }
         });
     }
+    // Only while a finger is on it: the phone sleeps in between.
+    nub_timer.stop();
     {
         let eng = Rc::clone(&engine);
+        let timer = Rc::clone(&nub_timer);
         ui.on_nub_press(move |x, y| {
+            timer.restart();
             eng.borrow_mut().nub.press(x, y, now_ms());
         });
     }
@@ -782,7 +773,9 @@ pub fn run(preview_mode: bool) -> Result<(), slint::PlatformError> {
     {
         let eng = Rc::clone(&engine);
         let ui_weak = ui.as_weak();
+        let timer = Rc::clone(&nub_timer);
         ui.on_nub_release(move || {
+            timer.stop();
             eng.borrow_mut().nub.release();
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_nub_offset_x(0.0);
@@ -876,5 +869,53 @@ mod tests {
             }]
         );
         assert_eq!(eng.surrounding_text, "não ");
+    }
+
+    /// Types into a box that never says what it has, and gives what it then holds.
+    fn typed(eng: &mut KeyboardEngine, keys: &[&str]) -> String {
+        let mut there = String::new();
+        for (i, key) in keys.iter().enumerate() {
+            for out in eng.handle_key_tap(key, 10 + i as u64 * 100) {
+                match out {
+                    EngineOutput::CommitText(t) => there.push_str(&t),
+                    EngineOutput::Backspace => { there.pop(); }
+                    EngineOutput::Enter => there.push('\n'),
+                    other => panic!("it doesn't listen to {other:?}"),
+                }
+                eng.sync_input(false, None, FieldMode::Normal, EnterAction::NewLine);
+            }
+        }
+        there
+    }
+
+    #[test]
+    fn a_box_that_says_nothing_of_its_text() {
+        let mut eng = KeyboardEngine::new(Language::Bilingual);
+        eng.sync_input(true, None, FieldMode::Normal, EnterAction::NewLine);
+        // No word is written twice, and no capital comes by itself.
+        assert_eq!(typed(&mut eng, &["char:n", "char:a", "char:o", "space", "char:o"]), "nao o");
+        // Two spaces are a full stop, and a capital follows.
+        eng.sync_input(true, None, FieldMode::Normal, EnterAction::NewLine);
+        assert_eq!(typed(&mut eng, &["char:o", "char:k", "space", "space", "char:N", "char:o"]), "ok. No");
+        // The page of signs stays open until it's closed.
+        assert_eq!(typed(&mut eng, &["symbols", "char:1", "char:2", "alpha", "char:x"]), "12x");
+        // A suggestion only adds the rest of the word.
+        eng.sync_input(true, None, FieldMode::Normal, EnterAction::NewLine);
+        typed(&mut eng, &["char:h", "char:e", "char:l"]);
+        assert!(eng.suggestions.iter().all(|s| s.word.starts_with("hel")), "{:?}", eng.suggestions);
+        let i = eng.suggestions.iter().position(|s| s.word == "hello").unwrap();
+        assert_eq!(eng.apply_suggestion_index(i), Some(EngineOutput::CommitText("lo ".into())));
+        // Another box starts with nothing of this one.
+        eng.sync_input(true, None, FieldMode::Password, EnterAction::Done);
+        assert!(eng.surrounding_text.is_empty() && eng.suggestions.is_empty());
+    }
+
+    #[test]
+    fn a_box_that_says_its_text() {
+        let mut eng = KeyboardEngine::new(Language::Bilingual);
+        eng.sync_input(true, Some(("Ja nao".into(), 6)), FieldMode::Normal, EnterAction::NewLine);
+        assert_eq!(eng.handle_key_tap("space", 10), [EngineOutput::ReplaceAndCommit { delete_before: 3, text: "não ".into() }]);
+        eng.sync_input(true, Some((String::new(), 9)), FieldMode::Normal, EnterAction::NewLine);
+        assert!(eng.layout.shift.is_upper());
     }
 }

@@ -36,6 +36,8 @@ pub struct Status {
     pub battery: Option<Battery>,
     /// Local wall-clock time formatted as `HH:MM`.
     pub time: String,
+    /// The owner has the light theme.
+    pub light: bool,
 }
 
 /// Reads the live system status without blocking or spawning subprocesses.
@@ -50,7 +52,18 @@ pub fn read_status() -> Status {
         wifi,
         battery,
         time: current_time(),
+        light: read_light(),
     }
+}
+
+/// From the start screen's settings.
+fn read_light() -> bool {
+    let of = |var: &str| std::env::var_os(var).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    let config = of("XDG_CONFIG_HOME").unwrap_or_else(|| of("HOME").unwrap_or_default().join(".config"));
+    fs::read_to_string(config.join("azulejo/start.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .is_some_and(|v| v["light"] == true)
 }
 
 /// Returns the current local time as `HH:MM`.

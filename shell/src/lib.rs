@@ -83,6 +83,10 @@ pub fn show(ui: &MainWindow, word: &str) {
     } else if word == "search" {
         ui.invoke_arrive();
         if !ui.get_locked() { ui.invoke_search_apps() }
+    } else if word == "panel" {
+        // From the status bar over an app.
+        ui.invoke_arrive();
+        if !ui.get_locked() { ui.invoke_close_all(); ui.set_panel(true) }
     } else if word == "sim-pin" {
         ui.invoke_arrive();
         if !ui.get_locked() {

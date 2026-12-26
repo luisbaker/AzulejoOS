@@ -1,6 +1,6 @@
 # On-screen keyboard (`azulejo-keyboard`)
 
-`azulejo-keyboard` (`crates/keyboard`) is AzulejoOS's own Rust + Slint on-screen keyboard, designed to replace `squeekboard` once verified on hardware.
+`azulejo-keyboard` (`crates/keyboard`) is AzulejoOS's own Rust + Slint on-screen keyboard, and the one the session starts. `squeekboard` comes in its place only when ours can't run. Tried in the image test; not yet on a phone.
 
 ## Features
 
@@ -11,7 +11,7 @@
 - **Offline suggestions & autocorrect (`src/suggest.rs`):** Built-in English and European Portuguese word lists with accent-folding (`nao` → `não`, `definicoes` → `definições`), Damerau-Levenshtein edit-distance-1 typo correction, frequency ranking, and session-learned words (disabled in password fields).
 - **Swipe typing (`src/wordflow.rs`):** Pure-Rust geometric path recognizer over normalized key-center coordinates for `QWERTY`, `AZERTY`, and `QWERTZ`.
 - **Virtual cursor nub (`src/cursor.rs`):** Drag the pointing stick beside Space past the deadzone to emit smooth `Left`, `Right`, `Up`, and `Down` cursor steps with hold-to-repeat acceleration.
-- **Wayland input method (`src/wayland.rs`):** Connects to `zwp_input_method_v2`, `zwp_virtual_keyboard_v1`, and `zwlr_layer_shell_v1` on Linux to show/hide on text-input focus, commit UTF-8 text, and send navigation/control keys.
+- **Wayland input method (`src/wayland.rs`):** A layer at the bottom edge that takes its room from the window and never the focus (`zwlr_layer_shell_v1`). It is there while a text box has the focus, writes with `zwp_input_method_v2` and sends Backspace, Enter and the arrows with `zwp_virtual_keyboard_v1`. A held Backspace repeats.
 
 ## Previewing on desktop
 
@@ -21,16 +21,12 @@ Run the standalone preview window with a live text buffer (no `zwp_input_method_
 cargo run -p azulejo-keyboard -- --preview
 ```
 
-## Switching from `squeekboard` on the phone
+## Boxes that don't say what is in them
 
-`system/build-inside` installs `/usr/bin/azulejo-keyboard` alongside `squeekboard`. Once `azulejo-keyboard` is verified on hardware, switch `system/files/bin/azulejo-desktop` from:
+Slint's text boxes never tell the keyboard what is written in them, and don't let it replace what is there. Then the keyboard only knows what it typed itself since the box got the focus: it changes no word by itself, starts no box with a capital, and suggests only words that go on from what is written. With a box that tells, all of the above works.
 
-```sh
-/usr/bin/squeekboard &
-```
+The emoji page needs a font with pictures. Without one, as in today's image, there is a comma key in its place.
 
-to:
+## When it can't run
 
-```sh
-/usr/bin/azulejo-keyboard &
-```
+`system/files/bin/azulejo-desktop` starts it again when it ends. After three ends in a row, each within 10 seconds of its start, `squeekboard` starts instead, until the next session. `system/test` types with our keyboard, then ends it until it is given up, and checks that the other one came.

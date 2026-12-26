@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Starts the built system on the build computer, with a pretend screen, as the
-# phone would: first start, lock, PIN, tiles, an app. Pictures go to OUT/shots.
+# phone would: first start, lock, PIN, tiles, an app, the keyboard. Pictures go to OUT/shots.
 #   system/test OUT
 set -euo pipefail
 out=$(realpath "$1")
@@ -38,10 +38,24 @@ tap 240 600; tap 240 688; tap 240 776; tap 240 864; tap 392 864; sleep 2
 grim /shots/3-start.png
 tap 394 134; sleep 1   # the first app: the phone
 wlrctl toplevel list | tee /shots/windows.txt
+# Our keyboard, over the 272 at the bottom: "cale" finds only the calendar, as
+# "cal" is the calculator's too, and Enter opens the first one found
+pgrep -f '^azulejo-keyboard' || { echo "our keyboard isn't there"; exit 1; }
+pgrep -f '^/usr/bin/squeekboard' && { echo "two keyboards"; exit 1; }
+azulejo-shell search; sleep 2; grim /shots/3a-keyboard.png
+tap 191 954; tap 43 898; tap 437 898; tap 121 842; sleep 1; grim /shots/3b-typed.png
+tap 438 1010; sleep 5; grim /shots/3c-calendar.png
+wlrctl toplevel list | tee /shots/typed.txt
+grep -q azulejo.calendar /shots/typed.txt || { echo "what was typed didn't arrive"; exit 1; }
 /usr/lib/azulejo/apps/notes/bin/azulejo-notes & sleep 5
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 azulejo-shell home; sleep 1; grim /shots/5-home.png
+# Ours keeps ending: the other one comes, and text still has a way in
+for _ in 1 2 3 4; do pkill -f '^azulejo-keyboard'; sleep 2; done
+sleep 2
+pgrep -f '^/usr/bin/squeekboard' || { echo "no keyboard in place of ours"; exit 1; }
+azulejo-shell search; sleep 2; grim /shots/5a-other-keyboard.png; azulejo-shell home
 # The screen: off by hand, on again to the lock, then off by itself
 azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
 azulejo-power on; sleep 1; [[ $(azulejo-power status) == on ]] || { echo "the screen stayed off"; exit 1; }
@@ -57,13 +71,19 @@ cat > merged/etc/systemd/system/azulejo-test.service <<'EOF'
 After=azulejo-firstboot.service
 [Service]
 Type=oneshot
-TimeoutStartSec=150
+TimeoutStartSec=200
 ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test'
 ExecStopPost=/bin/bash -c 'journalctl -b --no-pager > /shots/journal.txt; systemctl --failed --no-pager > /shots/failed.txt; systemctl poweroff --no-block'
 EOF
 ln -sfn ../azulejo-test.service merged/etc/systemd/system/multi-user.target.wants/azulejo-test.service
 chmod 777 "$out/shots"
-timeout 240 systemd-nspawn -q -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
+timeout 300 systemd-nspawn -q -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
 cat "$out/shots/failed.txt" || true
 grep -E "azulejo|labwc|squeekboard|azulejo-power" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
 [[ -e $out/shots/passed ]] || { echo "::error::the system didn't get to the start screen and an app"; exit 1; }
+# The bars: over an app only the one it lacks, and none over the start screen
+said=$(grep -o "azulejo-chrome: status bar .*" "$out/shots/journal.txt" || true)
+echo "$said"
+grep -q "status bar true, navigation bar false" <<< "$said" || { echo "::error::no status bar over an app"; exit 1; }
+grep -q "status bar false, navigation bar false" <<< "$said" || { echo "::error::the start screen has its bars twice"; exit 1; }
+if grep -q "navigation bar true" <<< "$said"; then echo "::error::an app has its navigation bar twice"; exit 1; fi

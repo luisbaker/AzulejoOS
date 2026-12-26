@@ -124,6 +124,7 @@ What nobody sees, and most of what separates an operating system from a set of a
 | Files and photos | to do | A picker, so that an app gets the one file chosen and not all of them |
 | Sharing between apps | to do | "Share with…", opening links and files with the right app, default apps |
 | Sound | written | The rules; no sound comes out of the phone yet |
+| Our keyboard and bars | written | In the session, with squeekboard when our keyboard cannot run. Typed with and seen in the image test, not on a phone |
 | Camera and microphone | to do | Shared fairly, with a light in the status bar while in use |
 | Position | to do | Satellites, Wi-Fi and cells; exact or rough, once or always |
 | Sensors and vibration | written | The service; the phone's sensors aren't on yet |

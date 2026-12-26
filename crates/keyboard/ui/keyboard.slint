@@ -3,7 +3,7 @@
 // top suggestion bar, floating key preview, long-press diacritic popup,
 // virtual cursor nub, one-handed docking and categorized emoji grid.
 
-import { Theme, App } from "@azulejo";
+import { Theme, App, Icons } from "@azulejo";
 export { Theme, App }
 
 export struct KeyItem {
@@ -26,6 +26,15 @@ export struct EmojiTab {
     index: int,
     icon: string,
     active: bool,
+}
+
+// The phone's font has none of these signs, so they are pictures.
+component Sign inherits Image {
+    in property <string> id;
+    in property <string> label;
+    width: 24px; height: 24px;
+    source: id == "backspace" ? Icons.backspace : id == "enter" ? @image-url("icons/enter.svg")
+        : id == "emoji" ? @image-url("icons/smile.svg") : label == "⇪" ? @image-url("icons/caps.svg") : @image-url("icons/shift.svg");
 }
 
 component KeyCap inherits Rectangle {
@@ -55,9 +64,12 @@ component KeyCap inherits Rectangle {
     border-width: Theme.high-contrast ? Theme.border : 0px;
     border-color: Theme.foreground;
 
-    if !key.is-nub: Text {
+    private property <bool> signed: key.id == "backspace" || key.id == "shift" || key.id == "emoji";
+    private property <brush> ink: (key.accent || key.active) && !(is-pressed || ta.pressed) ? Theme.on-fill : Theme.foreground;
+    if root.signed: Sign { id: key.id; label: key.label; colorize: root.ink; }
+    if !key.is-nub && !root.signed: Text {
         text: key.label;
-        color: (key.accent || key.active) && !(is-pressed || ta.pressed) ? Theme.on-fill : Theme.foreground;
+        color: root.ink;
         font-family: Theme.font;
         font-size: key.small-label ? Theme.text-caption : Theme.text-subheading;
         font-weight: (key.accent || key.active) ? Theme.weight-strong : Theme.weight-regular;
@@ -90,15 +102,16 @@ component KeyCap inherits Rectangle {
         interval: 420ms;
         running: false;
         triggered => {
-            self.running = false;
             root.held = true;
-            root.long-pressed();
+            // This one goes on for as long as it's held.
+            if (key.id == "backspace") { self.interval = 60ms; root.released-up(); }
+            else { self.running = false; root.long-pressed(); }
         }
     }
 
     ta := TouchArea {
         accessible-role: button;
-        accessible-label: key.is-nub ? @tr("cursor control") : key.label;
+        accessible-label: key.is-nub ? @tr("cursor control") : root.signed || key.id == "space" ? key.id : key.label;
         pointer-event(ev) => {
             if (key.is-nub) {
                 if (ev.kind == PointerEventKind.down) {
@@ -112,7 +125,8 @@ component KeyCap inherits Rectangle {
                 if (ev.kind == PointerEventKind.down) {
                     root.held = false;
                     root.pressed-down();
-                    if (key.has-diacritics) {
+                    if (key.has-diacritics || key.id == "backspace") {
+                        hold-timer.interval = 420ms;
                         hold-timer.running = true;
                     }
                 } else if (ev.kind == PointerEventKind.up) {
@@ -132,7 +146,8 @@ component KeyCap inherits Rectangle {
 
 export component KeyboardWindow inherits Window {
     title: @tr("Keyboard");
-    width: 480px;
+    preferred-width: 480px;
+    min-width: 320px;
     height: root.preview-mode ? 430px : 272px;
     background: Theme.background;
     default-font-family: Theme.font;
@@ -195,9 +210,6 @@ export component KeyboardWindow inherits Window {
     callback swipe-start(float, float);
     callback swipe-move(float, float);
     callback swipe-end();
-
-    // Internal wakeup triggered by the Linux Wayland thread.
-    callback wl-wake();
 
     private property <length> dock-width: root.dock-mode == 0 ? root.width : root.width * 0.82;
     private property <length> dock-x: root.dock-mode == 2 ? (root.width - root.dock-width) : 0px;
@@ -292,13 +304,7 @@ export component KeyboardWindow inherits Window {
                     Rectangle {
                         height: 48px;
                         background: Theme.chrome;
-                        Text {
-                            text: "↔";
-                            color: Theme.accent-text;
-                            font-size: Theme.text-subheading;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
+                        Image { width: 24px; height: 24px; source: @image-url("icons/full.svg"); colorize: Theme.accent-text; }
                         TouchArea {
                             accessible-role: button;
                             accessible-label: @tr("full width");
@@ -380,13 +386,7 @@ export component KeyboardWindow inherits Window {
                             Rectangle {
                                 width: 40px;
                                 background: root.dock-mode != 0 ? Theme.fill : Theme.chrome;
-                                Text {
-                                    text: root.dock-mode == 0 ? "⇥" : (root.dock-mode == 1 ? "⇤" : "⇥");
-                                    color: root.dock-mode != 0 ? Theme.on-fill : Theme.subtle;
-                                    font-size: Theme.text-body;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
+                                Image { width: 24px; height: 24px; source: @image-url("icons/dock.svg"); colorize: root.dock-mode != 0 ? Theme.on-fill : Theme.subtle; }
                                 TouchArea {
                                     accessible-role: button;
                                     accessible-label: @tr("dock right");
@@ -398,13 +398,7 @@ export component KeyboardWindow inherits Window {
                             Rectangle {
                                 width: 40px;
                                 background: Theme.chrome;
-                                Text {
-                                    text: "⌄";
-                                    color: Theme.subtle;
-                                    font-size: Theme.text-subheading;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
+                                Image { width: 24px; height: 24px; source: @image-url("icons/hide.svg"); colorize: Theme.subtle; }
                                 TouchArea {
                                     accessible-role: button;
                                     accessible-label: @tr("hide keyboard");

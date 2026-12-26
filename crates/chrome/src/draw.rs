@@ -4,9 +4,12 @@
 use crate::status::{Battery, Mobile, Status};
 
 /// Logical height of the top status bar in Wayland surface coordinates.
-pub const TOP_HEIGHT: u32 = 28;
+pub const TOP_HEIGHT: u32 = 48;
 /// Logical height of the bottom navigation bar in Wayland surface coordinates.
 pub const BOTTOM_HEIGHT: u32 = 48;
+
+/// Logical height of what shows the volume over an app.
+pub const VOLUME_HEIGHT: u32 = 56;
 
 pub const BLACK: u32 = 0xFF00_0000;
 pub const WHITE: u32 = 0xFFFF_FFFF;
@@ -197,12 +200,12 @@ pub fn draw_status_bar(buf: &mut [u32], width: usize, height: usize, scale: u32,
     let mut canvas = Canvas::new(buf, width, height, scale);
     canvas.clear(BLACK);
 
-    let cell = 2; // 10x14 logical px glyphs for crisp legibility in a 28px bar
+    let cell = 2; // 10x14 logical px glyphs for crisp legibility
     let text_y = (logical_h - 7 * cell) / 2;
     let baseline = (logical_h + 12) / 2;
 
     // Left cluster: cellular signal + network label + Wi-Fi
-    let mut left_x = 10;
+    let mut left_x = 24;
     if let Some(mobile) = &status.mobile {
         left_x = draw_mobile(&mut canvas, mobile, left_x, baseline, text_y, cell);
         left_x += 8;
@@ -212,7 +215,7 @@ pub fn draw_status_bar(buf: &mut [u32], width: usize, height: usize, scale: u32,
     }
 
     // Right cluster (laid out right-to-left): clock, battery percentage, battery icon
-    let mut right_x = logical_w - 10;
+    let mut right_x = logical_w - 24;
     if !status.time.is_empty() {
         let tw = text_width(&status.time, cell);
         right_x -= tw;
@@ -233,6 +236,32 @@ pub fn draw_status_bar(buf: &mut [u32], width: usize, height: usize, scale: u32,
         let bat_y = (logical_h - bat_h) / 2;
         draw_battery(&mut canvas, bat, right_x, bat_y, bat_w, bat_h);
     }
+    if status.light {
+        // Black on white, as the page under it; the red stays.
+        buf.iter_mut().filter(|p| **p != LOW_BATTERY).for_each(|p| *p ^= 0x00FF_FFFF);
+    }
+}
+
+/// Shows the volume, 0 to 100: a loudspeaker, how much, and the number.
+pub fn draw_volume(buf: &mut [u32], width: usize, height: usize, scale: u32, percent: u8) {
+    if buf.len() < width * height || width == 0 || height == 0 {
+        return;
+    }
+    let scale = scale.max(1);
+    let (w, h) = (width as i32 / scale as i32, height as i32 / scale as i32);
+    let mut canvas = Canvas::new(buf, width, height, scale);
+    canvas.clear(PRESS_BG);
+    let middle = h / 2;
+    canvas.fill_rect(24, middle - 4, 6, 8, WHITE);
+    for i in 0..8 {
+        canvas.fill_rect(30 + i, middle - 4 - i, 1, 8 + 2 * i, WHITE);
+    }
+    let percent = percent.min(100) as i32;
+    let (x, end) = (56, w - 72);
+    canvas.fill_rect(x, middle - 2, end - x, 4, MUTED);
+    canvas.fill_rect(x, middle - 2, (end - x) * percent / 100, 4, WHITE);
+    let text = percent.to_string();
+    canvas.draw_text(&text, w - 24 - text_width(&text, 2), middle - 7, 2, WHITE);
 }
 
 fn draw_mobile(
@@ -463,6 +492,7 @@ mod tests {
                 charging: true,
             }),
             time: "14:32".into(),
+            light: false,
         };
 
         draw_status_bar(&mut buf, w, h, scale, &status);
@@ -471,6 +501,31 @@ mod tests {
         let bg = buf.iter().filter(|&&p| p == BLACK).count();
         assert!(lit > 500, "expected crisp white status pixels, got {lit}");
         assert!(bg > lit, "expected black bar background, got {bg}");
+    }
+
+    #[test]
+    fn light_is_the_other_way_round() {
+        let (w, h) = (480, TOP_HEIGHT as usize);
+        let drawn = |light| {
+            let mut buf = vec![0u32; w * h];
+            draw_status_bar(&mut buf, w, h, 1, &Status { time: "14:32".into(), light, ..Default::default() });
+            buf
+        };
+        let (dark, light) = (drawn(false), drawn(true));
+        assert!(dark.iter().zip(&light).all(|(d, l)| *d ^ *l == 0x00FF_FFFF));
+        // Nothing under the camera hole.
+        assert!(dark.chunks(w).all(|row| row[204..276].iter().all(|p| *p == BLACK)));
+    }
+
+    #[test]
+    fn volume_goes_with_the_number() {
+        let (w, h) = (480, VOLUME_HEIGHT as usize);
+        let lit = |percent| {
+            let mut buf = vec![0u32; w * h];
+            draw_volume(&mut buf, w, h, 1, percent);
+            buf[h / 2 * w..(h / 2 + 1) * w][56..w - 72].iter().filter(|p| **p == WHITE).count()
+        };
+        assert_eq!((lit(0), lit(50), lit(100)), (0, 176, 352));
     }
 
     #[test]
