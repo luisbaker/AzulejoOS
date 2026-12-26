@@ -21,7 +21,7 @@ use crate::{
     suggest::{apply_suggestion, current_word_before_cursor, Language, Suggester, Suggestion},
     wordflow::{recognize_swipe, Point},
 };
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -397,32 +397,44 @@ impl KeyboardEngine {
     }
 }
 
-fn to_key_items(keys: &[KeySpec]) -> ModelRc<KeyItem> {
-    ModelRc::new(VecModel::from(
-        keys.iter()
-            .map(|k| KeyItem {
-                id: k.id.clone().into(),
-                label: k.label.clone().into(),
-                weight: k.weight,
-                active: k.active,
-                accent: k.accent,
-                is_nub: k.kind == KeyKind::CursorNub,
-                has_diacritics: k.has_diacritics,
-                small_label: k.label.chars().count() > 2,
-            })
-            .collect::<Vec<_>>(),
-    ))
+/// Changes a list where it is. A new one would make its keys anew, and the one
+/// under a finger would never know that the finger left.
+fn renew<T: Clone + PartialEq + 'static>(old: ModelRc<T>, items: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+    if old.row_count() != items.len() {
+        return set(ModelRc::new(VecModel::from(items)));
+    }
+    for (i, item) in items.into_iter().enumerate() {
+        if old.row_data(i).as_ref() != Some(&item) {
+            old.set_row_data(i, item);
+        }
+    }
+}
+
+fn to_key_items(keys: &[KeySpec]) -> Vec<KeyItem> {
+    keys.iter()
+        .map(|k| KeyItem {
+            id: k.id.clone().into(),
+            label: k.label.clone().into(),
+            weight: k.weight,
+            active: k.active,
+            accent: k.accent,
+            is_nub: k.kind == KeyKind::CursorNub,
+            has_diacritics: k.has_diacritics,
+            small_label: k.label.chars().count() > 2,
+        })
+        .collect()
 }
 
 fn sync_ui(ui: &KeyboardWindow, engine: &KeyboardEngine) {
     let rows = engine.layout.rows();
+    let keys = |i: usize| rows.get(i).map(|r| to_key_items(r)).unwrap_or_default();
     ui.set_emoji_mode(engine.layout.layer == Layer::Emoji);
     ui.set_layout_code(engine.layout.alpha.code().into());
     ui.set_dock_mode(engine.layout.dock.as_index());
-    ui.set_row0(rows.first().map_or_else(ModelRc::default, |r| to_key_items(r)));
-    ui.set_row1(rows.get(1).map_or_else(ModelRc::default, |r| to_key_items(r)));
-    ui.set_row2(rows.get(2).map_or_else(ModelRc::default, |r| to_key_items(r)));
-    ui.set_row3(rows.get(3).map_or_else(ModelRc::default, |r| to_key_items(r)));
+    renew(ui.get_row0(), keys(0), |m| ui.set_row0(m));
+    renew(ui.get_row1(), keys(1), |m| ui.set_row1(m));
+    renew(ui.get_row2(), keys(2), |m| ui.set_row2(m));
+    renew(ui.get_row3(), keys(3), |m| ui.set_row3(m));
 
     let suggs = engine
         .suggestions
@@ -432,7 +444,7 @@ fn sync_ui(ui: &KeyboardWindow, engine: &KeyboardEngine) {
             autocorrect: s.is_autocorrect,
         })
         .collect::<Vec<_>>();
-    ui.set_suggestions(ModelRc::new(VecModel::from(suggs)));
+    renew(ui.get_suggestions(), suggs, |m| ui.set_suggestions(m));
 
     let tabs = EmojiCategory::ALL
         .iter()
@@ -443,7 +455,7 @@ fn sync_ui(ui: &KeyboardWindow, engine: &KeyboardEngine) {
             active: cat == engine.layout.emoji_category,
         })
         .collect::<Vec<_>>();
-    ui.set_emoji_tabs(ModelRc::new(VecModel::from(tabs)));
+    renew(ui.get_emoji_tabs(), tabs, |m| ui.set_emoji_tabs(m));
 
     let emojis = engine
         .layout
@@ -452,7 +464,7 @@ fn sync_ui(ui: &KeyboardWindow, engine: &KeyboardEngine) {
         .iter()
         .map(|&e| SharedString::from(e))
         .collect::<Vec<_>>();
-    ui.set_emoji_items(ModelRc::new(VecModel::from(emojis)));
+    renew(ui.get_emoji_items(), emojis, |m| ui.set_emoji_items(m));
 
     let (ox, oy) = engine.nub.visual_offset();
     ui.set_nub_offset_x(ox);
@@ -917,5 +929,15 @@ mod tests {
         assert_eq!(eng.handle_key_tap("space", 10), [EngineOutput::ReplaceAndCommit { delete_before: 3, text: "não ".into() }]);
         eng.sync_input(true, Some((String::new(), 9)), FieldMode::Normal, EnterAction::NewLine);
         assert!(eng.layout.shift.is_upper());
+    }
+
+    #[test]
+    fn lists_change_where_they_are() {
+        let old = ModelRc::new(VecModel::from(vec![1, 2, 3]));
+        renew(old.clone(), vec![1, 5, 3], |_| panic!("a new list for the same number of keys"));
+        assert_eq!(old.iter().collect::<Vec<_>>(), [1, 5, 3]);
+        let mut new = None;
+        renew(old, vec![7], |m| new = Some(m));
+        assert_eq!(new.unwrap().iter().collect::<Vec<_>>(), [7]);
     }
 }
