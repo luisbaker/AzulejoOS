@@ -105,17 +105,22 @@ class Sim:
     def after(self, delay, fn):
         heapq.heappush(self.timers, (time.monotonic() + delay, id(fn), fn))
 
+    def tell(self, raw):
+        try:
+            if self.conn:
+                self.conn.send(raw)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # it left; the main loop sees that too
+
     def respond(self, mid, token, err=0, params=b''):
         raw = struct.pack('<BBHHIBB', 1, 0, mid, 12 + len(params), token, err, 0) + params
         self.log(dir='out', type='resp', id=mid, len=len(raw), err=err)
-        if self.conn:
-            self.conn.send(raw)
+        self.tell(raw)
 
     def indicate(self, mid, params=b''):
         raw = struct.pack('<BBHHH', 2, 0, mid, 8 + len(params), 0) + params
         self.log(dir='out', type='ind', id=mid, len=len(raw))
-        if self.conn:
-            self.conn.send(raw)
+        self.tell(raw)
 
     # ---- AT on the router channel ----------------------------------------
 
@@ -371,6 +376,15 @@ def listen(path, kind):
     return s
 
 
+def receive(conn, most):
+    # A client that was killed with something still unread resets the line:
+    # it left, like any other.
+    try:
+        return conn.recv(most)
+    except ConnectionResetError:
+        return b''
+
+
 def main():
     p = argparse.ArgumentParser(description='SIT modem simulator')
     p.add_argument('--ipc', required=True)
@@ -416,15 +430,15 @@ def main():
             elif r is router:
                 at_conns.append(router.accept()[0])
             elif r is sim.conn:
-                data = r.recv(65568)
+                data = receive(r, 65568)
                 if not data:
                     sim.conn.close()
                     sim.conn = None
                     sim.log(event='disconnected')
                 else:
                     sim.handle(data)
-            else:
-                data = r.recv(4096)
+            elif r in at_conns:
+                data = receive(r, 4096)
                 if not data:
                     at_conns.remove(r)
                     r.close()
