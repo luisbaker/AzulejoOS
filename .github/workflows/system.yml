@@ -103,6 +103,9 @@ jobs:
     needs: [packages, driver, shim]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
@@ -135,8 +138,14 @@ jobs:
           name: driver
           path: packages/driver
       - run: for t in packed/*.tar; do tar -xf "$t"; done; ls packages packages/driver
+      - name: The kernel built here
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51865227685 -R "$GITHUB_REPOSITORY" -n kernel
+          tar -xf kernel.tar && cp kernel/linux-omamobile-*.pkg.tar.zst packages/
       - name: The image
-        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out
+        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out kernel
       - name: It starts
         run: sudo bash system/test out
       - uses: actions/upload-artifact@v4
