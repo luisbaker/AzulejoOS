@@ -67,12 +67,16 @@ export component MainWindow inherits AppWindow {
     in property <string> scale-label;
     in property <float> grid-offset-x: 0.0;
     in property <float> grid-offset-y: 0.0;
+    in property <image> map-tiles;
+    in property <bool> has-tiles: false;
     in property <[MapMarker]> markers;
     // Where the phone is
     in property <bool> here;
     in property <float> here-x;
     in property <float> here-y;
     callback located(bool, float, float, float);
+    callback tiles-updated();
+    callback async-ready();
 
     in property <string> selected-id;
     in property <string> selected-name;
@@ -175,6 +179,16 @@ export component MainWindow inherits AppWindow {
                             height: canvas.height * 0.18;
                             background: Theme.light ? #CCE2CE : #132A1E;
                             opacity: 0.7;
+                        }
+
+                        // Rendered OpenStreetMap PNG tiles (transparent where uncached).
+                        if root.has-tiles: Image {
+                            x: 0;
+                            y: 0;
+                            width: canvas.width;
+                            height: canvas.height;
+                            source: root.map-tiles;
+                            image-fit: fill;
                         }
 
                         // Center crosshair.

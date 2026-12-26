@@ -609,6 +609,7 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "azulejo-build",
+ "png",
  "serde",
  "serde_json",
  "slint",

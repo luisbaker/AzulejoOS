@@ -738,8 +738,9 @@ impl MapsState {
         search_local(query, &self.saved_places).into_iter().next()
     }
 
-    /// Computes a route between `from_query` and `to_query`, falling back cleanly
-    /// to an offline haversine estimate when offline.
+    /// Computes a route between `from_query` and `to_query`, resolving unknown
+    /// places via Nominatim when `try_online` is true, and falling back cleanly
+    /// to an offline haversine estimate when network routing is unavailable.
     pub fn compute_route(
         &mut self,
         from_query: &str,
@@ -747,21 +748,66 @@ impl MapsState {
         mode: TravelMode,
         try_online: bool,
     ) -> Result<Route, String> {
-        let from = self
-            .resolve_place(from_query)
-            .ok_or_else(|| format!("unknown origin: {from_query}"))?;
-        let to = self
-            .resolve_place(to_query)
-            .ok_or_else(|| format!("unknown destination: {to_query}"))?;
-
         let route = if try_online {
-            fetch_osrm_route(&from, &to, mode).unwrap_or_else(|_| offline_route(&from, &to, mode))
+            compute_route_with(
+                from_query,
+                to_query,
+                mode,
+                &self.saved_places,
+                fetch_nominatim,
+                fetch_osrm_route,
+            )?
         } else {
-            offline_route(&from, &to, mode)
+            compute_route_with(
+                from_query,
+                to_query,
+                mode,
+                &self.saved_places,
+                |_| Err("offline".to_string()),
+                |_, _, _| Err("offline".to_string()),
+            )?
         };
         self.active_route = Some(route.clone());
         Ok(route)
     }
+}
+
+/// Resolves a place name locally first, then via `remote_lookup` if not found locally.
+pub fn resolve_place_with<F>(query: &str, saved: &[Place], remote_lookup: F) -> Option<Place>
+where
+    F: FnOnce(&str) -> Result<Vec<Place>, String>,
+{
+    if let Some(local) = search_local(query, saved).into_iter().next() {
+        return Some(local);
+    }
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    remote_lookup(trimmed).ok()?.into_iter().next()
+}
+
+/// Computes a route between `from_query` and `to_query` using local places first,
+/// falling back to `geocode` (Nominatim) for unknown places and `fetch_route` (OSRM)
+/// with an automatic offline haversine estimate fallback if routing fails.
+pub fn compute_route_with<FG, FR>(
+    from_query: &str,
+    to_query: &str,
+    mode: TravelMode,
+    saved: &[Place],
+    geocode: FG,
+    fetch_route: FR,
+) -> Result<Route, String>
+where
+    FG: Fn(&str) -> Result<Vec<Place>, String>,
+    FR: Fn(&Place, &Place, TravelMode) -> Result<Route, String>,
+{
+    let from = resolve_place_with(from_query, saved, |q| geocode(q))
+        .ok_or_else(|| format!("unknown origin: {from_query}"))?;
+    let to = resolve_place_with(to_query, saved, |q| geocode(q))
+        .ok_or_else(|| format!("unknown destination: {to_query}"))?;
+    let route = fetch_route(&from, &to, mode).unwrap_or_else(|_| offline_route(&from, &to, mode));
+    Ok(route)
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
@@ -897,5 +943,88 @@ mod tests {
         assert_eq!(vp.zoom, DEFAULT_ZOOM + 1);
         assert!(vp.zoom_out());
         assert_eq!(vp.zoom, DEFAULT_ZOOM);
+    }
+
+    #[test]
+    fn route_resolution_uses_nominatim_and_falls_back_offline() {
+        let nominatim_mock = |q: &str| -> Result<Vec<Place>, String> {
+            match q {
+                "Guimarães" => Ok(vec![Place {
+                    id: "osm-501".into(),
+                    name: "Guimarães".into(),
+                    category: "city".into(),
+                    country: "Portugal".into(),
+                    lat: 41.4425,
+                    lon: -8.2918,
+                    saved: false,
+                }]),
+                "Viana do Castelo" => Ok(vec![Place {
+                    id: "osm-502".into(),
+                    name: "Viana do Castelo".into(),
+                    category: "city".into(),
+                    country: "Portugal".into(),
+                    lat: 41.6932,
+                    lon: -8.8329,
+                    saved: false,
+                }]),
+                _ => Ok(Vec::new()),
+            }
+        };
+
+        // 1. Both places are not in starter_places -> resolved via Nominatim, routed via OSRM mock.
+        let online_route = compute_route_with(
+            "Guimarães",
+            "Viana do Castelo",
+            TravelMode::Drive,
+            &[],
+            nominatim_mock,
+            |from, to, mode| {
+                Ok(Route {
+                    from_name: from.name.clone(),
+                    to_name: to.name.clone(),
+                    mode,
+                    distance_km: 68.4,
+                    duration_s: 3300.0,
+                    steps: vec![RouteStep {
+                        instruction: "Head west on A11".into(),
+                        road: "A11".into(),
+                        distance_m: 68_400.0,
+                        duration_s: 3300.0,
+                    }],
+                    offline_estimate: false,
+                })
+            },
+        )
+        .unwrap();
+        assert!(!online_route.offline_estimate);
+        assert_eq!(online_route.from_name, "Guimarães");
+        assert_eq!(online_route.to_name, "Viana do Castelo");
+        assert!((online_route.distance_km - 68.4).abs() < 1e-3);
+
+        // 2. Nominatim resolves destination, OSRM fails -> graceful offline route estimate.
+        let fallback_route = compute_route_with(
+            "Porto",
+            "Guimarães",
+            TravelMode::Cycle,
+            &[],
+            nominatim_mock,
+            |_, _, _| Err("osrm unreachable".into()),
+        )
+        .unwrap();
+        assert!(fallback_route.offline_estimate);
+        assert_eq!(fallback_route.from_name, "Porto");
+        assert_eq!(fallback_route.to_name, "Guimarães");
+        assert!(fallback_route.distance_km > 30.0);
+
+        // 3. Offline with unknown destination returns an error cleanly.
+        let missing = compute_route_with(
+            "Porto",
+            "Unknown Village",
+            TravelMode::Walk,
+            &[],
+            |_| Err("offline".into()),
+            |_, _, _| Err("offline".into()),
+        );
+        assert!(missing.is_err());
     }
 }
