@@ -2,7 +2,7 @@
 
 Rules for how AzulejoOS system daemons (`azulejo-modemd`, `azulejo-power`, `azulejo-shell`, and future daemons such as `azulejo-audio`, `azulejo-system`, and `azulejo-update`) talk to each other.
 
-This is **not** the public app SDK ([SDK.md](SDK.md)). Apps never speak these internal protocols directly once the central broker (`azulejo-system`) is in place.
+This is **not** the public app SDK ([SDK.md](SDK.md)). Apps never speak these internal protocols directly : installed apps go through `azulejo-system`, and built-in ones use the SDK.
 
 ## 1. One owner per hardware resource
 
@@ -14,7 +14,7 @@ Each piece of hardware or system state has **one owning daemon**. Other daemons 
 | Display blanking (`zwlr_output_power_v1`, `bl_power`), touch inhibit, `KEY_POWER`, `systemctl suspend` | `azulejo-power` | `labwc` keybinds, direct `bl_power` writes from apps |
 | Start screen, lock screen, tiles, Settings UI | `azulejo-shell` | Drawing lock overlays from other daemons |
 | Speaker amplifiers, UCM profiles, call audio routing (planned) | `azulejo-audio` | Direct ALSA mixer writes from `azulejo-modemd` or apps |
-| App permissions & identity broker (planned) | `azulejo-system` | Apps opening privileged daemon sockets directly |
+| Permissions of installed apps, and who is asking | `azulejo-system` | Giving an installed app any other socket |
 
 ## 2. Transport and paths
 

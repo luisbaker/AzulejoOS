@@ -745,9 +745,6 @@ msgstr "يوقف حركة المربعات الحية ويقلل الحركة ل
 msgid "Peek"
 msgstr "نظرة خاطفة"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "تُطلب الأذونات عندما يحتاجها التطبيق أول مرة. مفاتيح كل تطبيق غير متاحة على هذا الهاتف بعد."
-
 msgid "Privacy & security"
 msgstr "الخصوصية والأمان"
 
@@ -885,3 +882,90 @@ msgstr "لا يوجد صوت في هذا الهاتف بعد. يُحفظ ما ت
 
 msgid "Calls and messages make no sound. Alarms still ring."
 msgstr "لا تصدر المكالمات والرسائل صوتًا. تظل المنبهات ترن."
+
+msgid "{} wants to use the internet."
+msgstr "يريد {} استخدام الإنترنت."
+
+msgid "{} wants to make calls."
+msgstr "يريد {} إجراء مكالمات."
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "يريد {} إرسال رسائل، وقد يكلف ذلك مالًا."
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "يريد {} قراءة جهات اتصالك: الأسماء والأرقام."
+
+msgid "{} wants to read your calendar."
+msgstr "يريد {} قراءة تقويمك."
+
+msgid "{} wants to see all your pictures."
+msgstr "يريد {} رؤية كل صورك."
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "يريد {} قراءة مستنداتك وتنزيلاتك وموسيقاك وصورك ومقاطع الفيديو وتغييرها وحذفها."
+
+msgid "{} wants to take pictures and film."
+msgstr "يريد {} التقاط الصور وتصوير الفيديو."
+
+msgid "{} wants to record sound."
+msgstr "يريد {} تسجيل الصوت."
+
+msgid "{} wants to know where you are."
+msgstr "يريد {} معرفة مكانك."
+
+msgid "{} wants to show notifications."
+msgstr "يريد {} عرض الإشعارات."
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "يريد {} ضبط منبهات توقظ الهاتف."
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "يريد {} مواصلة العمل عندما لا يكون على الشاشة."
+
+msgid "Internet"
+msgstr "الإنترنت"
+
+msgid "Text messages"
+msgstr "الرسائل"
+
+msgid "Contacts"
+msgstr "جهات الاتصال"
+
+msgid "Calendar"
+msgstr "التقويم"
+
+msgid "Pictures"
+msgstr "الصور"
+
+msgid "Files"
+msgstr "الملفات"
+
+msgid "Camera"
+msgstr "الكاميرا"
+
+msgid "Microphone"
+msgstr "الميكروفون"
+
+msgid "Work in the background"
+msgstr "العمل في الخلفية"
+
+msgid "The permission couldn't be changed"
+msgstr "تعذر تغيير الإذن"
+
+msgid "Nothing allowed"
+msgstr "لا شيء مسموح"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "التطبيق الذي تثبته يسأل قبل أن يستخدم أشياءك. يحصل على الإنترنت والإشعارات فورًا إلى أن توقفها هنا. التطبيقات التي جاءت مع الهاتف ليست مقيدة."
+
+msgid "This app asks for nothing."
+msgstr "هذا التطبيق لا يطلب شيئًا."
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "إيقاف شيء يسري فورًا، وقد يغلق التطبيق."
+
+msgid "allow"
+msgstr "السماح"
+
+msgid "don't allow"
+msgstr "عدم السماح"

@@ -80,8 +80,9 @@ fn ask(request: Value) {
 }
 
 impl Shown {
-    /// Whether this is the app a notification came from.
-    pub fn sent(&self, h: &Held) -> bool { self.id == h.app_id || (!h.app.is_empty() && self.name == h.app) }
+    /// Whether this is the app a notification came from. The name alone is only
+    /// enough for the phone's own: an installed app can call itself anything.
+    pub fn sent(&self, h: &Held) -> bool { self.id == h.app_id || (!self.own && !h.app.is_empty() && self.name == h.app) }
 }
 
 impl Shell {

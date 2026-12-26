@@ -730,9 +730,6 @@ msgstr "暂停动态磁贴翻转并减少动画以省电。"
 msgid "Peek"
 msgstr "速览"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "应用首次需要权限时会询问您。此手机暂不支持按应用开关权限。"
-
 msgid "Privacy & security"
 msgstr "隐私与安全"
 
@@ -870,3 +867,90 @@ msgstr "这部手机还没有声音。您在这里的选择会保留到有声音
 
 msgid "Calls and messages make no sound. Alarms still ring."
 msgstr "来电和消息不发出声音，闹钟仍会响。"
+
+msgid "{} wants to use the internet."
+msgstr "{}想使用互联网。"
+
+msgid "{} wants to make calls."
+msgstr "{}想拨打电话。"
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "{}想发送短信，这可能会产生费用。"
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "{}想读取你的联系人：姓名和号码。"
+
+msgid "{} wants to read your calendar."
+msgstr "{}想读取你的日历。"
+
+msgid "{} wants to see all your pictures."
+msgstr "{}想查看你的所有图片。"
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "{}想读取、更改和删除你的文档、下载、音乐、图片和视频。"
+
+msgid "{} wants to take pictures and film."
+msgstr "{}想拍照和录像。"
+
+msgid "{} wants to record sound."
+msgstr "{}想录音。"
+
+msgid "{} wants to know where you are."
+msgstr "{}想知道你的位置。"
+
+msgid "{} wants to show notifications."
+msgstr "{}想显示通知。"
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "{}想设置会唤醒手机的闹钟。"
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "{}想在不显示时继续运行。"
+
+msgid "Internet"
+msgstr "互联网"
+
+msgid "Text messages"
+msgstr "短信"
+
+msgid "Contacts"
+msgstr "联系人"
+
+msgid "Calendar"
+msgstr "日历"
+
+msgid "Pictures"
+msgstr "图片"
+
+msgid "Files"
+msgstr "文件"
+
+msgid "Camera"
+msgstr "相机"
+
+msgid "Microphone"
+msgstr "麦克风"
+
+msgid "Work in the background"
+msgstr "后台运行"
+
+msgid "The permission couldn't be changed"
+msgstr "无法更改权限"
+
+msgid "Nothing allowed"
+msgstr "未允许任何权限"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "你安装的应用在使用你的内容之前会先询问。它会立即获得互联网和通知权限，直到你在这里关闭。手机自带的应用不受限制。"
+
+msgid "This app asks for nothing."
+msgstr "此应用不请求任何权限。"
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "关闭后立即生效，并可能关闭应用。"
+
+msgid "allow"
+msgstr "允许"
+
+msgid "don't allow"
+msgstr "不允许"

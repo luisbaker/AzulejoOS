@@ -105,6 +105,15 @@ fn send(request: Value) {
     let _ = queue.send(request);
 }
 
+/// An installed app reaches only the permission service, which knows by itself
+/// which app asks, and can only post.
+fn deliver(request: &Value) -> Result<(), String> {
+    if !crate::broker::sandboxed() { return service::ask("notifications", request, 5).map(drop) }
+    if request["action"] != "post" { return Ok(()) }
+    let text = |k: &str| request[k].as_str().unwrap_or("");
+    crate::broker::notify(text("title"), text("body")).map_err(|e| e.to_string())
+}
+
 fn work(todo: &mpsc::Receiver<Value>) {
     let mut waiting = VecDeque::new();
     loop {
@@ -117,7 +126,7 @@ fn work(todo: &mpsc::Receiver<Value>) {
         waiting.extend(todo.try_iter());
         while waiting.len() > MOST_WAITING { waiting.pop_front(); }
         while let Some(request) = waiting.front() {
-            match service::ask("notifications", request, 5) {
+            match deliver(request) {
                 Err(e) if e == NO_SERVICE => break,
                 Err(e) => eprintln!("azulejo: notifications: {e}"),
                 Ok(_) => {}

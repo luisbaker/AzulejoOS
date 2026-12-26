@@ -29,4 +29,6 @@ The emoji page needs a font with pictures. Without one, as in today's image, the
 
 ## When it can't run
 
-`system/files/bin/azulejo-desktop` starts it again when it ends. After three ends in a row, each within 10 seconds of its start, `squeekboard` starts instead, until the next session. `system/test` types with our keyboard, then ends it until it is given up, and checks that the other one came.
+`system/files/bin/azulejo-desktop` starts it again when it ends. After three ends in a row, each within 10 seconds of its start, `squeekboard` starts instead, until the next session. `system/test` types with our keyboard, then ends it until it is given up, and checks that the other one shows itself for a text box.
+
+Known fault, in the toolkit (winit 0.30): when a mouse or another input device is taken away, programs that are open forget their text input, and no keyboard comes up in them until some device is added or they are opened again. The touch screen never goes away, so this needs a mouse.

@@ -8,6 +8,7 @@ mod news;
 #[cfg(target_os = "linux")]
 mod notices;
 mod ring;
+pub mod permissions;
 mod settings;
 mod sim;
 mod start;
@@ -283,6 +284,7 @@ struct Shell {
     last: RefCell<Option<String>>,
     /// Keeps texts and missed calls, and tells of them, while their apps are closed.
     _phone: Option<azulejo::Phone>,
+    asks: permissions::Asks,
     #[cfg(target_os = "linux")]
     notices: RefCell<Option<notices::Notices>>,
 }
@@ -315,6 +317,9 @@ impl Shell {
         self.list();
         self.place();
         self.panel();
+        self.limits();
+        self.show_ask();
+        self.not_opened();
     }
 
     /// The app list and its letters.
@@ -571,6 +576,17 @@ impl Shell {
             t.back = !t.back;
             self.model.set_row_data(i, t);
         }
+    }
+
+    /// An installed app that couldn't be closed in, and so didn't start.
+    fn not_opened(&self) {
+        let mut running = self.running.borrow_mut();
+        let failed: Vec<String> = running.iter_mut().filter_map(|(id, c)| {
+            let ended = c.try_wait().ok().flatten()?;
+            (ended.code() == Some(packages::NOT_STARTED)).then(|| id.clone())
+        }).collect();
+        for id in &failed { running.remove(id); }
+        if !failed.is_empty() { self.ui().invoke_arrive(); self.say(&tr("The app didn't open"), false) }
     }
 
     fn open(&self, id: &str) { self.open_with(id, None) }
@@ -840,6 +856,7 @@ impl Shell {
             ui.set_locked(false);
             self.show_ring();
             self.sims_soon();
+            self.show_ask();
             if !after.is_empty() { self.open(&after) }
             return;
         }
@@ -857,7 +874,7 @@ fn launch(id: &str, what: Option<&str>, open: &mut HashMap<String, Child>) -> io
         }
     }
     let (m, dir) = packages::installed().remove(packages::canonical_id(id)).ok_or(io::ErrorKind::NotFound)?;
-    if let Some(mut old) = open.insert(id.into(), Command::new(dir.join("bin").join(&m.exec)).args(what).stdin(Stdio::null()).spawn()?) {
+    if let Some(mut old) = open.insert(id.into(), packages::command(packages::canonical_id(id), &m, &dir).args(what).stdin(Stdio::null()).spawn()?) {
         let _ = old.kill();
         let _ = old.wait();
     }
@@ -935,6 +952,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         rings: Default::default(),
         last: Default::default(),
         _phone: (!azulejo::simulated()).then(|| azulejo::Phone::start(false)),
+        asks: Default::default(),
         #[cfg(target_os = "linux")]
         notices: Default::default(),
     });
@@ -1066,6 +1084,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
     });
     connect_settings(&ui, &s);
+    permissions::connect(&ui, &s);
+    permissions::follow(&ui);
     Ok(ui)
 }
 

@@ -1,14 +1,21 @@
 [package]
 name = "azulejo-system"
-description = "AzulejoOS system service broker"
+description = "AzulejoOS permission broker: what installed apps may do"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
+azulejo.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1", features = ["net", "process"] }
+rustix = { version = "1", features = ["event", "fs", "net", "process"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+azulejo-notifications = { path = "../notifications" }

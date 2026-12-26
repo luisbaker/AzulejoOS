@@ -736,9 +736,6 @@ msgstr "Останавливает живые плитки и уменьшает
 msgid "Peek"
 msgstr "Взглянуть"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "Разрешения запрашиваются, когда они впервые нужны приложению. Переключатели для отдельных приложений на этом телефоне пока недоступны."
-
 msgid "Privacy & security"
 msgstr "Конфиденциальность и безопасность"
 
@@ -876,3 +873,90 @@ msgstr "На этом телефоне пока нет звука. Ваш выб
 
 msgid "Calls and messages make no sound. Alarms still ring."
 msgstr "Вызовы и сообщения без звука. Будильники всё равно звонят."
+
+msgid "{} wants to use the internet."
+msgstr "{} хочет пользоваться интернетом."
+
+msgid "{} wants to make calls."
+msgstr "{} хочет звонить."
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "{} хочет отправлять сообщения, это может стоить денег."
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "{} хочет читать контакты: имена и номера."
+
+msgid "{} wants to read your calendar."
+msgstr "{} хочет читать календарь."
+
+msgid "{} wants to see all your pictures."
+msgstr "{} хочет видеть все ваши снимки."
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "{} хочет читать, менять и удалять ваши документы, загрузки, музыку, снимки и видео."
+
+msgid "{} wants to take pictures and film."
+msgstr "{} хочет фотографировать и снимать видео."
+
+msgid "{} wants to record sound."
+msgstr "{} хочет записывать звук."
+
+msgid "{} wants to know where you are."
+msgstr "{} хочет знать, где вы."
+
+msgid "{} wants to show notifications."
+msgstr "{} хочет показывать уведомления."
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "{} хочет ставить будильники, которые будят телефон."
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "{} хочет работать, когда её нет на экране."
+
+msgid "Internet"
+msgstr "Интернет"
+
+msgid "Text messages"
+msgstr "Сообщения"
+
+msgid "Contacts"
+msgstr "Контакты"
+
+msgid "Calendar"
+msgstr "Календарь"
+
+msgid "Pictures"
+msgstr "Снимки"
+
+msgid "Files"
+msgstr "Файлы"
+
+msgid "Camera"
+msgstr "Камера"
+
+msgid "Microphone"
+msgstr "Микрофон"
+
+msgid "Work in the background"
+msgstr "Работа в фоне"
+
+msgid "The permission couldn't be changed"
+msgstr "Не удалось изменить разрешение"
+
+msgid "Nothing allowed"
+msgstr "Ничего не разрешено"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "Установленное вами приложение спрашивает, прежде чем пользоваться вашими данными. Интернет и уведомления оно получает сразу, пока вы не отключите их здесь. Приложения, которые были в телефоне, не ограничены."
+
+msgid "This app asks for nothing."
+msgstr "Это приложение ничего не просит."
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "Отключение действует сразу и может закрыть приложение."
+
+msgid "allow"
+msgstr "разрешить"
+
+msgid "don't allow"
+msgstr "не разрешать"

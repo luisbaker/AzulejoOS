@@ -32,7 +32,7 @@
 | Connectivity | Wi-Fi and network time work. [Modem tests](docs/MODEM.md) recorded LTE internet on a physical SIM and registration on an eSIM. | The modem now gets its 5G capability files, and data passes with 5G allowed; a 5G carrier in use hasn't been seen yet. Bluetooth and full [eSIM management](docs/ESIM.md) remain open. |
 | Voice and messaging | The apps and modem service implement call and SMS operations. | Verify two-way SMS and voice on a real network. Speaker, earpiece and microphone bring-up is [pending](docs/AUDIO.md). |
 | Power | [Power management](docs/POWER.md) covers the power key, display blanking, idle timeout and sleep policy. | Measure idle drain and prove wake-up on calls, messages and alarms. |
-| App security and updates | Recovery checks the system image's SHA-256. The SDK can package apps. | Per-app isolation, permission enforcement, encrypted storage, signed updates and automatic rollback are [planned](docs/SECURITY.md). |
+| App security and updates | Recovery checks the system image's SHA-256. The SDK signs packages, and installed apps run in a [sandbox](docs/SECURITY.md) with permissions, tried in the image on a computer. | A sandbox for the built-in apps, a review by others, encrypted storage, signed updates and automatic rollback are [planned](docs/SECURITY.md). |
 
 ### How to read a build result
 
@@ -101,7 +101,7 @@ The unlocked device bootloader starts the kernel and recovery. The installed sys
 | [Shell](shell) and [apps](apps) | Provide Start, live tiles, lock, notifications, Settings and the built-in apps. |
 | [SDK](crates/azulejo), [build helpers](crates/build) and [CLI](crates/cli) | Share UI components, app storage, service clients, localization and packaging. |
 
-The [architecture guide](docs/ARCHITECTURE.md) traces boot and privileges. The [platform design](docs/PLATFORM.md) plans Lumia phones, the SDK's growth and old Windows Phone apps; none of these run yet. The [service contracts](docs/SERVICES.md) and [internal API rules](docs/INTERNAL-API.md) define resource ownership and Unix socket protocols. App clients belong in the SDK. A central permission service and separate app identities are still needed before untrusted apps can be supported.
+The [architecture guide](docs/ARCHITECTURE.md) traces boot and privileges. The [platform design](docs/PLATFORM.md) plans Lumia phones, the SDK's growth and old Windows Phone apps; none of these run yet. The [service contracts](docs/SERVICES.md) and [internal API rules](docs/INTERNAL-API.md) define resource ownership and Unix socket protocols. App clients belong in the SDK. Installed apps go through a permission service; built-in apps don't yet.
 
 AzulejoOS started with [Omamobile](https://github.com/omamobile/omamobile) hardware support. The [dependency inventory](docs/OURS.md) tracks what remains and how each replacement is verified. The [kernel sources](https://github.com/luisbaker/linux-azulejo) are maintained separately. Device firmware and calibration stay on the owner's phone.
 

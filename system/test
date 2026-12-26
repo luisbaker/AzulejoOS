@@ -4,6 +4,7 @@
 # phone would: first start, lock, PIN, tiles, an app, the keyboard. Pictures go to OUT/shots.
 #   system/test OUT
 set -euo pipefail
+tests=$(cd -- "$(dirname -- "$0")" && pwd)
 out=$(realpath "$1")
 cd "$out/work"
 mkdir -p upper overlay merged "$out/shots"
@@ -18,9 +19,10 @@ cat > merged/etc/systemd/system/azulejo-session@.service.d/test.conf <<'EOF'
 [Service]
 TTYPath=
 StandardInput=null
-Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 SLINT_BACKEND=winit-software AZULEJO_MODE=1440x3120 WAYLAND_DEBUG=client
-LogRateLimitIntervalSec=0
+Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 SLINT_BACKEND=winit-software AZULEJO_MODE=1440x3120
 EOF
+install -Dm755 azulejo-escape merged/usr/lib/azulejo-test/azulejo-escape
+install -m755 "$tests/test-apps" merged/usr/bin/azulejo-test-apps
 cat > merged/usr/bin/azulejo-test <<'EOF'
 #!/bin/bash
 # As ana, inside the session.
@@ -52,32 +54,32 @@ grep -q azulejo.calendar /shots/typed.txt || { echo "what was typed didn't arriv
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 azulejo-shell home; sleep 1; grim /shots/5-home.png
+# Installed apps, with the screen kept on
+mkdir -p ~/.config/azulejo && printf '{"screenOff": 600}\n' > ~/.config/azulejo/start.json; azulejo-power settings
+azulejo-test-apps > /shots/apps.txt 2>&1 || exit 1
 # Ours ends once while a text box is open, and is back by itself with it
 azulejo-shell search; sleep 1; pkill -f '^azulejo-keyboard'; sleep 4
 tap 191 954; sleep 1; grim /shots/5a-back-again.png
 azulejo-shell home; sleep 1
-# Again, with none open: the next one still brings it
-echo "TEST ends while closed"; pkill -f '^azulejo-keyboard'; sleep 4
-echo "TEST search"; azulejo-shell search; sleep 2; grim /shots/5a2-after-closed.png; azulejo-shell home; sleep 1
-echo "TEST gives up"
+# Again, with none open: the next one types too. Search is opened with its button:
+# wlrctl's pointer is only there while it taps, and as a pointer leaves, the
+# toolkit forgets its text input until another comes. A phone's touch stays.
+wlrctl toplevel close app_id:azulejo.calendar; sleep 1
+wlrctl toplevel list | grep azulejo.calendar && { echo "the calendar doesn't close"; exit 1; }
+pkill -f '^azulejo-keyboard'; sleep 4
+tap 400 1016; sleep 2; tap 191 954; tap 43 898; tap 437 898; tap 121 842; sleep 1; grim /shots/5a2-after-closed.png
+tap 438 1010; sleep 5
+wlrctl toplevel list | grep azulejo.calendar || { echo "the keyboard that came back doesn't type"; exit 1; }
+azulejo-shell home; sleep 1
 # It keeps ending: the other one comes, and text still has a way in
 for _ in 1 2 3 4; do pkill -f '^azulejo-keyboard'; sleep 2; done
 sleep 2
 pgrep -f '^/usr/bin/squeekboard' || { echo "no keyboard in place of ours"; exit 1; }
-gsettings get org.gnome.desktop.a11y.applications screen-keyboard-enabled
-azulejo-shell search
+tap 400 1016
 shown() { busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible; }
 for _ in $(seq 10); do [[ $(shown) == "b true" ]] && break; sleep 1; done
 sleep 1; grim /shots/5b-other-keyboard.png
-if [[ $(shown) != "b true" ]]; then
-  echo "the other keyboard doesn't show"
-  # What it is told, from its start on: with the box open, then with the box opened again
-  pkill -f '^/usr/bin/squeekboard'; sleep 1
-  WAYLAND_DEBUG=1 /usr/bin/squeekboard > /shots/other-keyboard.txt 2>&1 &
-  sleep 3; shown; azulejo-shell home; sleep 1; azulejo-shell search; sleep 2; shown; grim /shots/5c-other-again.png
-  busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true; sleep 1; shown; grim /shots/5d-other-asked.png
-  exit 1
-fi
+[[ $(shown) == "b true" ]] || { echo "the other keyboard doesn't show"; exit 1; }
 azulejo-shell home
 # The screen: off by hand, on again to the lock, then off by itself
 azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
@@ -94,15 +96,24 @@ cat > merged/etc/systemd/system/azulejo-test.service <<'EOF'
 After=azulejo-firstboot.service
 [Service]
 Type=oneshot
-TimeoutStartSec=200
-ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test'
+TimeoutStartSec=500
+# The container covers parts of /proc, and then the kernel gives no sandbox a
+# new one unless a whole one is somewhere; it also makes /proc/sys read only.
+# A phone has it whole.
+ExecStartPre=/bin/bash -c 'mkdir /run/whole-proc && mount -t proc proc /run/whole-proc && mount -o bind,remount,rw /proc/sys'
+ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test && mv /usr/bin/bwrap /usr/bin/no-bwrap && runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test-apps no-bwrap >> /shots/apps.txt 2>&1 && touch /shots/passed-apps'
 ExecStopPost=/bin/bash -c 'journalctl -b --no-pager > /shots/journal.txt; systemctl --failed --no-pager > /shots/failed.txt; systemctl poweroff --no-block'
 EOF
 ln -sfn ../azulejo-test.service merged/etc/systemd/system/multi-user.target.wants/azulejo-test.service
 chmod 777 "$out/shots"
-timeout 300 systemd-nspawn -q -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
+# Ubuntu keeps user namespaces from most programs. The phone's kernel has no such rule.
+sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+timeout 620 systemd-nspawn -q --system-call-filter="@sandbox" -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
 cat "$out/shots/failed.txt" || true
 grep -E "azulejo|labwc|squeekboard|azulejo-power" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
+grep -E "azulejo-session\[" "$out/shots/journal.txt" | tail -n 40 || true
+cat "$out/shots/apps.txt" || true
+[[ -e $out/shots/passed-apps ]] || { echo "::error::installed apps: see apps.txt above"; exit 1; }
 [[ -e $out/shots/passed ]] || { echo "::error::the system didn't get to the start screen and an app"; exit 1; }
 # The bars: over an app only the one it lacks, and none over the start screen
 said=$(grep -o "azulejo-chrome: status bar .*" "$out/shots/journal.txt" || true)

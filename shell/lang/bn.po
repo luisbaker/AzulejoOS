@@ -733,9 +733,6 @@ msgstr "শক্তি বাঁচাতে লাইভ টাইলের �
 msgid "Peek"
 msgstr "এক ঝলক"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "কোনও অ্যাপের প্রথমবার দরকার হলে অনুমতি চাওয়া হয়। প্রতি অ্যাপের আলাদা সুইচ এই ফোনে এখনও নেই।"
-
 msgid "Privacy & security"
 msgstr "গোপনীয়তা ও নিরাপত্তা"
 
@@ -873,3 +870,90 @@ msgstr "এই ফোনে এখনও শব্দ নেই। এখান�
 
 msgid "Calls and messages make no sound. Alarms still ring."
 msgstr "কল ও মেসেজে শব্দ হয় না। অ্যালার্ম তবুও বাজে।"
+
+msgid "{} wants to use the internet."
+msgstr "{} ইন্টারনেট ব্যবহার করতে চায়।"
+
+msgid "{} wants to make calls."
+msgstr "{} কল করতে চায়।"
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "{} বার্তা পাঠাতে চায়, এতে টাকা লাগতে পারে।"
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "{} আপনার পরিচিতি পড়তে চায়: নাম ও নম্বর।"
+
+msgid "{} wants to read your calendar."
+msgstr "{} আপনার ক্যালেন্ডার পড়তে চায়।"
+
+msgid "{} wants to see all your pictures."
+msgstr "{} আপনার সব ছবি দেখতে চায়।"
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "{} আপনার নথি, ডাউনলোড, গান, ছবি ও ভিডিও পড়তে, বদলাতে ও মুছতে চায়।"
+
+msgid "{} wants to take pictures and film."
+msgstr "{} ছবি তুলতে ও ভিডিও করতে চায়।"
+
+msgid "{} wants to record sound."
+msgstr "{} শব্দ রেকর্ড করতে চায়।"
+
+msgid "{} wants to know where you are."
+msgstr "{} জানতে চায় আপনি কোথায় আছেন।"
+
+msgid "{} wants to show notifications."
+msgstr "{} বিজ্ঞপ্তি দেখাতে চায়।"
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "{} ফোন জাগায় এমন অ্যালার্ম দিতে চায়।"
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "{} পর্দায় না থাকলেও কাজ চালিয়ে যেতে চায়।"
+
+msgid "Internet"
+msgstr "ইন্টারনেট"
+
+msgid "Text messages"
+msgstr "বার্তা"
+
+msgid "Contacts"
+msgstr "পরিচিতি"
+
+msgid "Calendar"
+msgstr "ক্যালেন্ডার"
+
+msgid "Pictures"
+msgstr "ছবি"
+
+msgid "Files"
+msgstr "ফাইল"
+
+msgid "Camera"
+msgstr "ক্যামেরা"
+
+msgid "Microphone"
+msgstr "মাইক্রোফোন"
+
+msgid "Work in the background"
+msgstr "পটভূমিতে কাজ"
+
+msgid "The permission couldn't be changed"
+msgstr "অনুমতি বদলানো যায়নি"
+
+msgid "Nothing allowed"
+msgstr "কিছুই অনুমোদিত নয়"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "আপনার ইনস্টল করা অ্যাপ আপনার জিনিস ব্যবহারের আগে জিজ্ঞেস করে। ইন্টারনেট ও বিজ্ঞপ্তি সে সঙ্গে সঙ্গেই পায়, যতক্ষণ না আপনি এখানে বন্ধ করেন। ফোনের সঙ্গে আসা অ্যাপগুলো সীমিত নয়।"
+
+msgid "This app asks for nothing."
+msgstr "এই অ্যাপ কিছুই চায় না।"
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "কিছু বন্ধ করলে তা সঙ্গে সঙ্গে কার্যকর হয়, আর অ্যাপ বন্ধ হতে পারে।"
+
+msgid "allow"
+msgstr "অনুমতি দিন"
+
+msgid "don't allow"
+msgstr "অনুমতি দেবেন না"

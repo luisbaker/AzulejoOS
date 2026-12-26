@@ -730,9 +730,6 @@ msgstr "Menjeda ubin langsung dan mengurangi gerakan untuk menghemat daya."
 msgid "Peek"
 msgstr "Intip"
 
-msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
-msgstr "Izin diminta saat aplikasi pertama kali membutuhkannya. Sakelar per aplikasi belum tersedia di ponsel ini."
-
 msgid "Privacy & security"
 msgstr "Privasi & keamanan"
 
@@ -870,3 +867,90 @@ msgstr "Ponsel ini belum punya suara. Pilihan Anda di sini disimpan untuk nanti.
 
 msgid "Calls and messages make no sound. Alarms still ring."
 msgstr "Panggilan dan pesan tidak bersuara. Alarm tetap berbunyi."
+
+msgid "{} wants to use the internet."
+msgstr "{} ingin memakai internet."
+
+msgid "{} wants to make calls."
+msgstr "{} ingin melakukan panggilan."
+
+msgid "{} wants to send text messages, which can cost money."
+msgstr "{} ingin mengirim pesan, yang bisa memakan biaya."
+
+msgid "{} wants to read your contacts: names and numbers."
+msgstr "{} ingin membaca kontakmu: nama dan nomor."
+
+msgid "{} wants to read your calendar."
+msgstr "{} ingin membaca kalendermu."
+
+msgid "{} wants to see all your pictures."
+msgstr "{} ingin melihat semua gambarmu."
+
+msgid "{} wants to read, change and delete your documents, downloads, music, pictures and videos."
+msgstr "{} ingin membaca, mengubah, dan menghapus dokumen, unduhan, musik, gambar, dan videomu."
+
+msgid "{} wants to take pictures and film."
+msgstr "{} ingin mengambil gambar dan merekam video."
+
+msgid "{} wants to record sound."
+msgstr "{} ingin merekam suara."
+
+msgid "{} wants to know where you are."
+msgstr "{} ingin tahu di mana kamu berada."
+
+msgid "{} wants to show notifications."
+msgstr "{} ingin menampilkan notifikasi."
+
+msgid "{} wants to set alarms that wake the phone."
+msgstr "{} ingin memasang alarm yang membangunkan ponsel."
+
+msgid "{} wants to go on working when it isn't on the screen."
+msgstr "{} ingin tetap bekerja saat tidak ada di layar."
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Text messages"
+msgstr "Pesan"
+
+msgid "Contacts"
+msgstr "Kontak"
+
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Pictures"
+msgstr "Gambar"
+
+msgid "Files"
+msgstr "Berkas"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Work in the background"
+msgstr "Bekerja di latar belakang"
+
+msgid "The permission couldn't be changed"
+msgstr "Izin tidak dapat diubah"
+
+msgid "Nothing allowed"
+msgstr "Tidak ada yang diizinkan"
+
+msgid "An app you install asks before it uses your things. It gets the internet and notifications at once, until you turn them off here. The apps that came with the phone aren't limited."
+msgstr "Aplikasi yang kamu pasang bertanya sebelum memakai milikmu. Internet dan notifikasi langsung didapatnya, sampai kamu mematikannya di sini. Aplikasi bawaan ponsel tidak dibatasi."
+
+msgid "This app asks for nothing."
+msgstr "Aplikasi ini tidak meminta apa pun."
+
+msgid "Turning something off counts at once, and can close the app."
+msgstr "Yang kamu matikan langsung berlaku, dan bisa menutup aplikasi."
+
+msgid "allow"
+msgstr "izinkan"
+
+msgid "don't allow"
+msgstr "jangan izinkan"

@@ -4,5 +4,6 @@
   "names": { "pt": "Câmara" },
   "version": "0.2.0",
   "exec": "azulejo-camera",
-  "icon": "icon.svg"
+  "icon": "icon.svg",
+  "permissions": ["camera", "photos"]
 }
