@@ -129,10 +129,24 @@ impl Phone {
         self.send(WindowEvent::PointerReleased { position: LogicalPosition::new(x, y), button: PointerEventButton::Left });
         self.send(WindowEvent::PointerExited);
     }
+    /// Moves Start with a finger until all of a tile is between the bars.
+    #[track_caller]
+    fn scroll_to(&self, label: &str) {
+        for _ in 0..8 {
+            let e = self.all(label).into_iter().find(|e| (0. ..W as f32).contains(&e.absolute_position().x)).expect(label);
+            let (top, end) = (e.absolute_position().y, e.absolute_position().y + e.size().height);
+            if top >= 48. && end <= H as f32 - 48. { return }
+            let (from, to) = if top < 48. { (400., 700.) } else { (700., 400.) };
+            self.swipe((240., from), (240., to));
+            self.wait(400);
+        }
+        panic!("{label} can't be reached");
+    }
     /// From Start, page by page.
     #[track_caller]
     fn settings(&self, pages: &[&str]) {
         self.tap("Start");
+        self.scroll_to("Settings");
         self.tap("Settings");
         self.wait(300);
         for page in pages { self.row(page) }
