@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Calendar"
+msgstr "Calendário"
+
+msgid "calendar"
+msgstr "calendário"
+
+msgid "agenda"
+msgstr "agenda"
+
+msgid "month"
+msgstr "mês"
+
+msgid "No upcoming events"
+msgstr "Sem eventos próximos"
+
+msgid "Tap new event to add one."
+msgstr "Toca em novo evento para adicionar."
+
+msgid "Previous month"
+msgstr "Mês anterior"
+
+msgid "Next month"
+msgstr "Mês seguinte"
+
+msgid "No events on this day"
+msgstr "Sem eventos neste dia"
+
+msgid "new event"
+msgstr "novo evento"
+
+msgid "today"
+msgstr "hoje"
+
+msgid "edit event"
+msgstr "editar evento"
+
+msgid "Title"
+msgstr "Título"
+
+msgid "Date (YYYY-MM-DD)"
+msgstr "Data (AAAA-MM-DD)"
+
+msgid "Start (HH:MM)"
+msgstr "Início (HH:MM)"
+
+msgid "End (HH:MM)"
+msgstr "Fim (HH:MM)"
+
+msgid "Location"
+msgstr "Local"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "Repeat"
+msgstr "Repetir"
+
+msgid "Once"
+msgstr "Uma vez"
+
+msgid "Daily"
+msgstr "Diário"
+
+msgid "Weekly"
+msgstr "Semanal"
+
+msgid "Monthly"
+msgstr "Mensal"
+
+msgid "Only this occurrence"
+msgstr "Apenas esta ocorrência"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "All day"
+msgstr "Todo o dia"
+
+msgid "Enter a title."
+msgstr "Escreve um título."
+
+msgid "Use YYYY-MM-DD for the date."
+msgstr "Usa AAAA-MM-DD na data."
+
+msgid "Use HH:MM for times."
+msgstr "Usa HH:MM nas horas."
+
+msgid "End time must be after start time."
+msgstr "A hora de fim tem de ser depois do início."
+
+msgid "Couldn't save the calendar"
+msgstr "Não foi possível guardar o calendário"
+
+msgid "Event deleted"
+msgstr "Evento apagado"
+
+msgid "Occurrence removed"
+msgstr "Ocorrência removida"
+
+msgid "undo"
+msgstr "anular"

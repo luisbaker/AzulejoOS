@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.calendar",
+  "name": "Calendar",
+  "names": { "pt": "Calendário" },
+  "version": "0.2.0",
+  "exec": "azulejo-calendar",
+  "icon": "icon.svg"
+}

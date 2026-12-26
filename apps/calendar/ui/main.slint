@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, MetroButton, Page, Pivot, PivotPage, TextBox, Theme, Toggle, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct EventRow {
+    id: string,
+    date: string,
+    title: string,
+    subtitle: string,
+    detail: string,
+    recurring: bool,
+}
+
+export struct DayCell {
+    date: string,
+    label: string,
+    in-month: bool,
+    is-today: bool,
+    is-selected: bool,
+    has-events: bool,
+}
+
+export component MainWindow inherits AppWindow {
+    in property <[EventRow]> agenda;
+    in property <[EventRow]> day-events;
+    in property <[DayCell]> month-cells;
+    in property <[string]> weekdays;
+    in property <string> month-label;
+    in property <string> selected-day-label;
+    in-out property <int> tab;
+
+    // Event editor state (page 1)
+    in property <bool> editing-existing;
+    in property <bool> editing-recurring;
+    in-out property <bool> edit-single-occurrence;
+    in-out property <string> edit-title;
+    in-out property <string> edit-date;
+    in-out property <string> edit-start;
+    in-out property <string> edit-end;
+    in-out property <string> edit-location;
+    in-out property <string> edit-notes;
+    in-out property <int> edit-recurrence;
+    in-out property <string> title-error;
+    in-out property <string> date-error;
+    in-out property <string> time-error;
+
+    callback new-event();
+    callback open-event(string, string);
+    callback select-day(string);
+    callback prev-month();
+    callback next-month();
+    callback go-today();
+    callback save-event();
+    callback delete-event();
+
+    private property <length> agenda-y;
+    private property <length> day-y;
+
+    title: @tr("Calendar");
+    fixed-bottom: Theme.bar-height;
+
+    if root.page == 0: Page {
+        app-title: @tr("calendar");
+        bar: true;
+        parts := Pivot {
+            headers: [@tr("agenda"), @tr("month")];
+            current <=> root.tab;
+
+            PivotPage {
+                index: 0;
+                position: parts.position;
+                ListView {
+                    content-y <=> root.agenda-y;
+                    for ev[i] in root.agenda: ListRow {
+                        index: i;
+                        title: ev.title;
+                        subtitle: ev.subtitle;
+                        detail: ev.detail;
+                        tapped => { root.open-event(ev.id, ev.date); }
+                    }
+                }
+                if root.agenda.length == 0: Empty {
+                    text: @tr("No upcoming events");
+                    hint: @tr("Tap new event to add one.");
+                }
+            }
+
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    // Month navigation header
+                    HorizontalLayout {
+                        padding-left: Theme.margin;
+                        padding-right: Theme.margin;
+                        height: Theme.touch-min;
+                        alignment: space-between;
+                        Touchable {
+                            width: Theme.touch-min;
+                            height: Theme.touch-min;
+                            accessible-role: button;
+                            accessible-label: @tr("Previous month");
+                            accessible-action-default => { root.prev-month(); }
+                            tapped => { root.prev-month(); }
+                            background: self.pressed ? Theme.pressed : transparent;
+                            Text { text: "‹"; color: Theme.foreground; font-size: Theme.text-heading; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        Text {
+                            text: root.month-label;
+                            color: Theme.foreground;
+                            font-size: Theme.text-subheading;
+                            font-weight: Theme.weight-strong;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        Touchable {
+                            width: Theme.touch-min;
+                            height: Theme.touch-min;
+                            accessible-role: button;
+                            accessible-label: @tr("Next month");
+                            accessible-action-default => { root.next-month(); }
+                            tapped => { root.next-month(); }
+                            background: self.pressed ? Theme.pressed : transparent;
+                            Text { text: "›"; color: Theme.foreground; font-size: Theme.text-heading; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                    }
+
+                    // Weekday names (Monday first)
+                    HorizontalLayout {
+                        padding-left: Theme.margin;
+                        padding-right: Theme.margin;
+                        for w in root.weekdays: Text {
+                            horizontal-stretch: 1;
+                            preferred-width: 0;
+                            text: w;
+                            color: Theme.subtle;
+                            font-size: Theme.text-caption;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    // 6x7 Month Grid
+                    grid := Rectangle {
+                        x: Theme.margin;
+                        width: parent.width - 2 * Theme.margin;
+                        private property <length> cell-w: self.width / 7;
+                        private property <length> cell-h: 46px;
+                        height: 6 * self.cell-h;
+                        for cell[i] in root.month-cells: Touchable {
+                            x: mod(i, 7) * grid.cell-w;
+                            y: floor(i / 7) * grid.cell-h;
+                            width: grid.cell-w;
+                            height: grid.cell-h;
+                            background: cell.is-today ? Theme.fill : cell.is-selected ? Theme.chrome : self.pressed ? Theme.pressed : transparent;
+                            border-width: cell.is-selected && !cell.is-today ? Theme.border : 0px;
+                            border-color: Theme.fill;
+                            accessible-role: button;
+                            accessible-label: cell.date;
+                            accessible-action-default => { root.select-day(cell.date); }
+                            tapped => { root.select-day(cell.date); }
+                            Text {
+                                y: 6px;
+                                width: parent.width;
+                                text: cell.label;
+                                font-size: Theme.text-body;
+                                font-weight: cell.is-today || cell.is-selected ? Theme.weight-strong : Theme.weight-regular;
+                                color: cell.is-today ? Theme.on-fill : cell.in-month ? Theme.foreground : Theme.subtle;
+                                horizontal-alignment: center;
+                            }
+                            if cell.has-events: Rectangle {
+                                x: (parent.width - 6px) / 2;
+                                y: parent.height - 10px;
+                                width: 6px;
+                                height: 6px;
+                                border-radius: 3px;
+                                background: cell.is-today ? Theme.on-fill : Theme.accent-text;
+                            }
+                        }
+                    }
+
+                    // Selected day label and events
+                    Text {
+                        x: Theme.margin;
+                        width: parent.width - 2 * Theme.margin;
+                        text: root.selected-day-label;
+                        color: Theme.accent-text;
+                        font-size: Theme.text-secondary;
+                        font-weight: Theme.weight-strong;
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        ListView {
+                            content-y <=> root.day-y;
+                            for ev[i] in root.day-events: ListRow {
+                                index: i;
+                                title: ev.title;
+                                subtitle: ev.subtitle;
+                                tapped => { root.open-event(ev.id, ev.date); }
+                            }
+                        }
+                        if root.day-events.length == 0: Empty {
+                            text: @tr("No events on this day");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if root.page == 0: AppBar {
+        AppBarButton { glyph: Icons.add; text: @tr("new event"); tapped => { root.new-event(); } }
+        AppBarButton { glyph: Icons.event; text: @tr("today"); tapped => { root.go-today(); } }
+    }
+
+    if root.page == 1: editor := Page {
+        app-title: @tr("calendar");
+        title: root.editing-existing ? @tr("edit event") : @tr("new event");
+        bar: true;
+        Flickable {
+            y: 0;
+            height: editor.content-height;
+            content-width: self.width;
+            content-height: form.preferred-height + Theme.gap-group;
+            form := VerticalLayout {
+                y: 0;
+                width: parent.width;
+                padding-left: Theme.margin;
+                padding-right: Theme.margin;
+                spacing: Theme.margin;
+                alignment: start;
+
+                TextBox {
+                    label: @tr("Title");
+                    text <=> root.edit-title;
+                    error: root.title-error;
+                    edited => { root.title-error = ""; }
+                }
+                TextBox {
+                    label: @tr("Date (YYYY-MM-DD)");
+                    text <=> root.edit-date;
+                    error: root.date-error;
+                    edited => { root.date-error = ""; }
+                }
+                HorizontalLayout {
+                    spacing: Theme.gap;
+                    TextBox {
+                        horizontal-stretch: 1;
+                        preferred-width: 0;
+                        label: @tr("Start (HH:MM)");
+                        text <=> root.edit-start;
+                        edited => { root.time-error = ""; }
+                    }
+                    TextBox {
+                        horizontal-stretch: 1;
+                        preferred-width: 0;
+                        label: @tr("End (HH:MM)");
+                        text <=> root.edit-end;
+                        edited => { root.time-error = ""; }
+                    }
+                }
+                if root.time-error != "": Text {
+                    text: root.time-error;
+                    color: Theme.danger;
+                    font-size: Theme.text-secondary;
+                    wrap: word-wrap;
+                }
+                TextBox {
+                    label: @tr("Location");
+                    text <=> root.edit-location;
+                }
+                TextBox {
+                    label: @tr("Notes");
+                    multiline: true;
+                    text <=> root.edit-notes;
+                }
+                if root.editing-recurring: Toggle {
+                    text: @tr("Only this occurrence");
+                    on <=> root.edit-single-occurrence;
+                }
+                if !root.editing-recurring || !root.edit-single-occurrence: VerticalLayout {
+                    spacing: Theme.gap;
+                    Text { text: @tr("Repeat"); color: Theme.subtle; font-size: Theme.text-secondary; }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("Once"); on: root.edit-recurrence == 0; tapped => { root.edit-recurrence = 0; } }
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("Daily"); on: root.edit-recurrence == 1; tapped => { root.edit-recurrence = 1; } }
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("Weekly"); on: root.edit-recurrence == 2; tapped => { root.edit-recurrence = 2; } }
+                        MetroButton { horizontal-stretch: 1; preferred-width: 0; min-width: 0; text: @tr("Monthly"); on: root.edit-recurrence == 3; tapped => { root.edit-recurrence = 3; } }
+                    }
+                }
+            }
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton { glyph: Icons.check; text: @tr("save"); tapped => { root.save-event(); } }
+        if root.editing-existing: AppBarButton { glyph: Icons.bin; text: @tr("delete"); tapped => { root.delete-event(); } }
+    }
+}
