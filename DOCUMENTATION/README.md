@@ -38,7 +38,8 @@ This `DOCUMENTATION/` directory is the **canonical shared engineering context** 
 ### 4. Developer Documentation (`DEVELOPERS/`)
 - [DEVELOPERS/README_DEVELOPERS.md](DEVELOPERS/README_DEVELOPERS.md) — Developer onboarding, environment setup, build/run, testing, APIs, coding standards, deployment, and troubleshooting.
 
-### 5. Multi-Agent Engineering Context (`AI/`)
+### 5. Multi-Agent Engineering Context (`AI/`) & Workspace Skills (`.agents/skills/`)
+- [AI/AI_CONTEXT_MAP.md](AI/AI_CONTEXT_MAP.md) — Master routing table across all repo `.md` docs, workspace skills, and parallel agent lanes.
 - [AI/AI_CONTEXT.md](AI/AI_CONTEXT.md) — Fast-load technical context for any agent entering the repository.
 - [AI/AI_PROJECT_RULES.md](AI/AI_PROJECT_RULES.md) — Non-negotiable engineering, i18n, security, git, and real-phone safety rules.
 - [AI/AI_WORKFLOW_AND_COORDINATION.md](AI/AI_WORKFLOW_AND_COORDINATION.md) — Development workflow, code review gates, conflict resolution, and agent coordination protocol.
