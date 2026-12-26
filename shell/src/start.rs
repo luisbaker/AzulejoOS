@@ -118,10 +118,13 @@ fn defaults(apps: &[String]) -> Vec<Pinned> {
         (CLOCK, Size::Wide), ("azulejo.phone", Size::Medium), ("azulejo.messages", Size::Wide), ("azulejo.notes", Size::Medium),
         ("azulejo.photos", Size::Wide), ("azulejo.calendar", Size::Medium), ("azulejo.contacts", Size::Medium),
         ("azulejo.clock", Size::Small), ("azulejo.calculator", Size::Small), ("azulejo.files", Size::Small),
+        ("azulejo.camera", Size::Medium), ("azulejo.browser", Size::Medium),
     ];
     let there = |id: &str| id == CLOCK || apps.iter().any(|a| a == id);
     let mut tiles: Vec<_> = first.iter().filter(|(id, _)| there(id)).map(|(id, s)| pinned(id, *s)).collect();
-    tiles.extend(apps.iter().filter(|a| *a != SETTINGS && !first.iter().any(|(id, _)| id == a)).map(|a| pinned(a, Size::Medium)));
+    // The system's other apps are in the list, one swipe away, so that the way
+    // to it stays on the first screen. The owner's own apps are here.
+    tiles.extend(apps.iter().filter(|a| *a != SETTINGS && !a.starts_with("azulejo.")).map(|a| pinned(a, Size::Medium)));
     tiles.push(pinned(SETTINGS, Size::Small));
     tiles
 }

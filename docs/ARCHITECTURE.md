@@ -1,6 +1,6 @@
 # System architecture
 
-How AzulejoOS boots, what runs on the phone, who owns each piece, and where files and sockets live.
+How AzulejoOS boots, what runs on the phone, who owns each piece, and where files and sockets live. Where it is going, with more phones and old apps, is in [PLATFORM.md](PLATFORM.md).
 
 ## Boot chain
 
