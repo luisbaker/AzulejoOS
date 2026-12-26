@@ -559,7 +559,10 @@ impl Shell {
     /// An installed app that couldn't be closed in, and so didn't start.
     fn not_opened(&self) {
         let mut running = self.running.borrow_mut();
-        let failed: Vec<String> = running.iter_mut().filter(|(_, c)| c.try_wait().ok().flatten().is_some_and(|s| s.code() == Some(packages::NOT_STARTED))).map(|(id, _)| id.clone()).collect();
+        let failed: Vec<String> = running.iter_mut().filter_map(|(id, c)| {
+            let ended = c.try_wait().ok().flatten()?;
+            (ended.code() == Some(packages::NOT_STARTED)).then(|| id.clone())
+        }).collect();
         for id in &failed { running.remove(id); }
         if !failed.is_empty() { self.ui().invoke_arrive(); self.say(&tr("The app didn't open"), false) }
     }
