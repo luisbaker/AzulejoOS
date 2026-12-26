@@ -80,7 +80,7 @@ done_
 
 step "Every program finds its libraries"
 missing=$(for p in labwc bwrap squeekboard wlrctl wlr-randr grim NetworkManager sshd pipewire wireplumber wpctl pw-play amixer ../lib/wpe-webkit-2.0/WPEWebProcess ../lib/wpe-webkit-2.0/WPENetworkProcess; do
-  chroot "$T" /usr/bin/env LD_TRACE_LOADED_OBJECTS=1 "/usr/bin/$p" 2>/dev/null | sed -n "s/ => not found/ for $p/p"
+  chroot "$T" /usr/bin/env LD_TRACE_LOADED_OBJECTS=1 "/usr/bin/$p" 2>/dev/null | sed -n "s| => not found| for $p|p"
 done)
 [[ -e $T/usr/lib/libWPEWebKit-2.0.so.1 ]] || missing="the web engine"
 [[ -z $missing ]] || { echo "::error::missing: $missing"; exit 1; }
