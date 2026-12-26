@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: MIT
+import { Theme } from "@azulejo";
+
+// One picture as large as fits, on black. A swipe goes to the next; two
+// fingers, or two taps, make it larger, and then a finger moves it.
+export component Viewer inherits Rectangle {
+    in property <image> before;
+    in property <image> now;
+    in property <image> after;
+    in property <bool> has-before;
+    in property <bool> has-after;
+    in property <string> label;
+    in property <string> trouble;       // why there is no picture
+    callback turned(int);               // -1 the one before, 1 the next
+    callback tapped();
+    out property <float> zoom: 1;
+    private property <length> off-x;    // from the middle, when larger
+    private property <length> off-y;
+    private property <length> shift;    // of all three, under the finger
+    private property <bool> loose;      // the finger let go: it moves by itself
+    animate shift { duration: root.loose && !Theme.reduced-motion ? Theme.time-page : 0ms; easing: Theme.ease-enter; }
+    private property <int> going;
+
+    // The room the picture takes at its first size.
+    private property <float> fit: min(root.width / 1px / max(root.now.width, 1), root.height / 1px / max(root.now.height, 1));
+    private property <length> room-x: max(0px, (root.now.width * root.fit * root.zoom * 1px - root.width) / 2);
+    private property <length> room-y: max(0px, (root.now.height * root.fit * root.zoom * 1px - root.height) / 2);
+    function hold-in() {
+        root.off-x = clamp(root.off-x, -root.room-x, root.room-x);
+        root.off-y = clamp(root.off-y, -root.room-y, root.room-y);
+    }
+    // To another size, with what is under (x, y) staying there.
+    function grow(to: float, x: length, y: length) {
+        root.off-x = (x - root.width / 2) - (x - root.width / 2 - root.off-x) * (to / root.zoom);
+        root.off-y = (y - root.height / 2) - (y - root.height / 2 - root.off-y) * (to / root.zoom);
+        root.zoom = to;
+        root.hold-in();
+    }
+    public function rest() { root.zoom = 1; root.off-x = 0; root.off-y = 0; }
+    function turn(by: int) {
+        root.loose = true;
+        root.going = by;
+        root.shift = -by * root.width;
+    }
+    Timer {
+        interval: Theme.reduced-motion ? 1ms : Theme.time-page;
+        running: root.going != 0;
+        triggered => {
+            root.loose = false;
+            root.shift = 0;
+            root.rest();
+            root.turned(root.going);
+            root.going = 0;
+        }
+    }
+
+    background: black;
+    clip: true;
+    forward-focus: keys;
+    accessible-role: image;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    accessible-action-increment => { if (root.has-after) { root.turned(1); } }
+    accessible-action-decrement => { if (root.has-before) { root.turned(-1); } }
+
+    if root.has-before && root.shift > 0: Image { x: root.shift - root.width; width: root.width; height: root.height; source: root.before; image-fit: contain; }
+    Image {
+        x: root.shift + root.off-x - (self.width - root.width) / 2; y: root.off-y - (self.height - root.height) / 2;
+        width: root.width * root.zoom; height: root.height * root.zoom;
+        source: root.now; image-fit: contain; image-rendering: smooth;
+    }
+    if root.has-after && root.shift < 0: Image { x: root.shift + root.width; width: root.width; height: root.height; source: root.after; image-fit: contain; }
+    if root.trouble != "": Text { x: Theme.margin + root.shift; width: parent.width - 2 * Theme.margin; text: root.trouble; color: white; font-size: Theme.text-body; wrap: word-wrap; horizontal-alignment: center; }
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.RightArrow && root.has-after) { root.turn(1); return accept; }
+            if (e.text == Key.LeftArrow && root.has-before) { root.turn(-1); return accept; }
+            return reject;
+        }
+    }
+    pinch := ScaleRotateGestureHandler {
+        private property <float> first;
+        private property <Point> at;
+        started => { self.first = root.zoom; self.at = self.center; root.loose = false; root.shift = 0; }
+        updated => {
+            root.off-x += self.center.x - self.at.x;
+            root.off-y += self.center.y - self.at.y;
+            self.at = self.center;
+            root.grow(clamp(self.first * self.scale, 1, 6), self.center.x, self.center.y);
+        }
+        touch := TouchArea {
+            private property <length> from-x;
+            private property <length> from-y;
+            private property <bool> moving;
+            pointer-event(e) => {
+                if (root.going != 0) { return; }
+                if (e.kind == PointerEventKind.down) {
+                    root.loose = false;
+                    self.moving = false;
+                    self.from-x = root.off-x; self.from-y = root.off-y;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    if (!self.moving) { return; }
+                    if (root.shift < -60px && root.has-after && e.kind == PointerEventKind.up) { root.turn(1); }
+                    else if (root.shift > 60px && root.has-before && e.kind == PointerEventKind.up) { root.turn(-1); }
+                    else { root.loose = true; root.shift = 0; }
+                }
+            }
+            moved => {
+                if (root.going != 0) { return; }
+                if (abs((self.mouse-x - self.pressed-x) / 1px) + abs((self.mouse-y - self.pressed-y) / 1px) > 10) { self.moving = true; }
+                if (!self.moving) { return; }
+                if (root.zoom > 1) {
+                    root.off-x = self.from-x + self.mouse-x - self.pressed-x;
+                    root.off-y = self.from-y + self.mouse-y - self.pressed-y;
+                    root.hold-in();
+                } else {
+                    // Where there is no other picture it gives only a little.
+                    root.shift = self.mouse-x - self.pressed-x;
+                    if ((root.shift > 0 && !root.has-before) || (root.shift < 0 && !root.has-after)) { root.shift = root.shift / 5; }
+                }
+            }
+            // One tap waits, as it may be the first of two. (`double-clicked`
+            // only counts those of a mouse: a finger is gone in between.)
+            clicked => {
+                if (self.moving) { return; }
+                if (!one.running) { one.running = true; return; }
+                one.running = false;
+                if (root.zoom > 1) { root.rest(); } else { root.grow(2.5, self.mouse-x, self.mouse-y); }
+            }
+        }
+    }
+    one := Timer { interval: 300ms; running: false; triggered => { self.running = false; root.tapped(); } }
+}

@@ -3,10 +3,13 @@
 //! `ui/azulejo.slint` and uses this for calls, texts, its live tile and
 //! what it stores. See docs/SDK.md.
 
+pub mod dates;
 pub mod lang;
 pub mod packages;
 pub mod paths;
 pub mod phone;
+#[cfg(feature = "pictures")]
+pub mod pictures;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod tile;
@@ -59,25 +62,48 @@ pub fn accent() -> slint::Color { look().accent }
 pub fn go_home() { shell("home") }
 /// The Search button: apps, people, settings and files of the whole phone.
 pub fn search() { shell("search") }
+/// Asks the start screen to show the SIM PIN screen.
+pub fn open_sim_pin() { shell("sim-pin") }
 
-fn shell(word: &str) {
-    if let Ok(mut child) = std::process::Command::new("azulejo-shell").arg(word).spawn() {
-        std::thread::spawn(move || child.wait());
-    }
+/// Ends the app, so that the one that opened it is on the screen again.
+pub fn quit() { let _ = slint::quit_event_loop(); }
+
+fn shell(word: &str) { spawn(std::process::Command::new("azulejo-shell").arg(word)); }
+fn spawn(command: &mut std::process::Command) -> bool {
+    let Ok(mut child) = command.stdin(std::process::Stdio::null()).spawn() else { return false };
+    std::thread::spawn(move || child.wait());
+    true
 }
 
-/// "14:05" today, "24 Dec" before.
+/// Opens another app with something to show: a picture's path in Photos, a
+/// number in Phone. The start screen does it, so the app is known there; on a
+/// PC, where there is none, the app is started here. Says whether it was asked.
+pub fn open_app(id: &str, with: &str) -> bool {
+    if spawn(std::process::Command::new("azulejo-shell").args(["open", id, with])) { return true }
+    packages::installed().remove(id).is_some_and(|(m, dir)| spawn(std::process::Command::new(dir.join("bin").join(m.exec)).arg(with)))
+}
+
+/// What another app asked this one to show.
+pub fn asked() -> Option<String> { std::env::args().skip(1).find(|a| !a.starts_with("--") && !a.is_empty()) }
+
+/// "734 bytes", "12.3 GB", or "12,3 GB".
+pub fn bytes(n: u64) -> String {
+    let (unit, by) = match n { 0..1_000 => return tr("{} bytes").replace("{}", &n.to_string()), 1_000..1_000_000 => ("kB", 1e3), 1_000_000..1_000_000_000 => ("MB", 1e6), _ => ("GB", 1e9) };
+    let text = format!("{:.1} {unit}", n as f64 / by);
+    if lang::locale().starts_with("pt") { text.replace('.', ",") } else { text }
+}
+
+/// "14:05" today, "24 Dec" before, and "24 Dec 2024" in another year.
 pub fn when(ms: i64) -> String {
     let Some(t) = Local.timestamp_millis_opt(ms).single() else { return String::new() };
     if t.date_naive() == Local::now().date_naive() {
         t.format("%H:%M").to_string()
     } else {
-        short(&t)
+        dates::short(t.date_naive())
     }
 }
 /// Today, as "25 Dec".
-pub fn day() -> String { short(&Local::now()) }
-fn short(t: &chrono::DateTime<Local>) -> String { format!("{} {}", t.format("%-d"), tr(&t.format("%b").to_string())) }
+pub fn day() -> String { dates::short(Local::now().date_naive()) }
 
 /// Gives a window the system's language, colours and text size, and connects its
 /// Start and Search buttons. The window's Slint file must export `App` and `Theme` from "@azulejo".
@@ -94,6 +120,7 @@ macro_rules! prepare {
         theme.set_text_scale(look.text_scale);
         $ui.global::<App>().on_go_home($crate::go_home);
         $ui.global::<App>().on_search($crate::search);
+        $ui.global::<App>().on_quit($crate::quit);
     }};
 }
 

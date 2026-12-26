@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, IconButton, Page, TextBox, Theme } from "@azulejo";
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, IconButton, MetroButton, Page, TextBox, Theme } from "@azulejo";
 import { ListView } from "std-widgets.slint";
 export { App, Theme }
 
@@ -9,6 +9,8 @@ export struct Bubble { body: string, at: string, mine: bool }
 export struct Person { name: string, number: string }
 
 export component MainWindow inherits AppWindow {
+    in property <string> notice;
+    in property <bool> sim-pin;
     in property <[Conversation]> conversations;
     in property <[Bubble]> bubbles;
     in property <string> who;
@@ -26,6 +28,7 @@ export component MainWindow inherits AppWindow {
     callback search(string);
     callback send();
     callback drafted();         // keep what is written so far
+    callback open-sim-pin();
     private property <length> scrolled;
     title: @tr("Messages");
     fixed-bottom: root.page == 1 && !root.group ? 76px : root.page == 1 ? 0px : Theme.bar-height;
@@ -33,8 +36,25 @@ export component MainWindow inherits AppWindow {
 
     if root.page == 0: Page {
         app-title: @tr("messages"); title: @tr("conversations"); bar: true;
-        ListView { content-y <=> root.scrolled; for c[i] in root.conversations: ListRow { index: i; person: true; title: c.name; subtitle: c.body; detail: c.at; strong: c.unread; subtitle-color: c.unread ? Theme.accent-text : Theme.subtle; tapped => { root.open(c.id); } } }
-        if root.conversations.length == 0: Empty { text: @tr("No messages yet"); }
+        VerticalLayout {
+            if root.notice != "": Rectangle {
+                background: Theme.chrome;
+                border-width: Theme.edge; border-color: Theme.foreground;
+                VerticalLayout {
+                    padding-left: Theme.margin; padding-right: Theme.margin; padding-top: 10px; padding-bottom: 10px; spacing: 8px;
+                    Text { text: root.notice; color: Theme.foreground; font-size: Theme.text-secondary; wrap: word-wrap; }
+                    if root.sim-pin: MetroButton {
+                        height: Theme.control; filled: true; text: @tr("enter SIM PIN");
+                        tapped => { root.open-sim-pin(); }
+                    }
+                }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                ListView { width: 100%; height: 100%; content-y <=> root.scrolled; for c[i] in root.conversations: ListRow { index: i; person: true; title: c.name; subtitle: c.body; detail: c.at; strong: c.unread; subtitle-color: c.unread ? Theme.accent-text : Theme.subtle; tapped => { root.open(c.id); } } }
+                if root.conversations.length == 0: Empty { text: @tr("No messages yet"); }
+            }
+        }
     }
     if root.page == 0: AppBar { AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.compose(); } } }
 

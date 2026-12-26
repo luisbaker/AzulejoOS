@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, Page, Pivot, PivotPage, Theme, Tick, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+import { Viewer } from "viewer.slint";
+export { App, Theme }
+
+export struct Shot { picture: image, name: string, chosen: bool, broken: bool }
+// A day's name, or up to four pictures by their place among all of them.
+export struct Line { day: string, shots: [int] }
+export struct Album { name: string, count: string, cover: int }
+export struct Fact { name: string, value: string }
+
+component Thumb inherits Touchable {
+    in property <Shot> shot;
+    in property <int> index;
+    in property <bool> choosing;
+    callback want(int);
+    init => { root.want(root.index); }
+    changed index => { root.want(root.index); }
+    holds: true;
+    background: Theme.chrome;
+    accessible-role: button;
+    accessible-label: root.shot.name;
+    accessible-checkable: root.choosing;
+    accessible-checked: root.shot.chosen;
+    accessible-action-default => { root.tapped(); }
+    accessible-action-expand => { root.held(); }
+    if !root.shot.broken: Image { width: 100%; height: 100%; source: root.shot.picture; image-fit: cover; }
+    if root.shot.broken: Image { width: 32px; height: 32px; source: Icons.photo; colorize: Theme.subtle; }
+    if root.choosing: Rectangle {
+        background: root.shot.chosen ? Theme.accent.with-alpha(50%) : transparent;
+        border-width: root.shot.chosen ? 4px : 0px; border-color: Theme.fill;
+        Rectangle { x: parent.width - 32px; y: 4px; width: 28px; height: 28px; background: #000000A0; Tick { on: root.shot.chosen; } }
+    }
+}
+
+component Shots inherits Rectangle {
+    in property <[Line]> lines;
+    in property <[Shot]> shots;
+    in property <bool> choosing;
+    callback want(int);
+    callback tapped(int);
+    callback held(int);
+    private property <length> gap: 4px;
+    private property <length> side: (root.width - 3 * root.gap) / 4;
+    clip: true;
+    ListView {
+        for line in root.lines: Rectangle {
+            height: line.day != "" ? Theme.text-subheading * 1.4 + 2 * Theme.gap : root.side + root.gap;
+            if line.day != "": Text { x: Theme.margin; y: parent.height - self.height - 6px; width: parent.width - 2 * Theme.margin; text: line.day; color: Theme.accent-text; font-size: Theme.text-subheading; overflow: elide; }
+            for shot[i] in line.shots: Thumb {
+                x: i * (root.side + root.gap); y: 0; width: root.side; height: root.side;
+                index: shot; shot: root.shots[shot]; choosing: root.choosing;
+                want(n) => { root.want(n); }
+                tapped => { root.tapped(shot); }
+                held => { root.held(shot); }
+            }
+        }
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    // Pages: 0 the pictures and the albums, 1 an album, 2 a picture, 3 about it.
+    in property <[Shot]> shots;         // all, the newest first
+    in property <[Line]> lines;
+    in property <[Album]> albums;
+    in property <[int]> album-lines;    // the first of each two
+    in property <string> album;
+    in property <[Line]> album-shots;
+    in property <bool> searching: true;
+    in-out property <int> part;
+
+    in-out property <bool> choosing;
+    in property <int> chosen;
+
+    in property <image> before;
+    in property <image> now;
+    in property <image> after;
+    in property <bool> has-before;
+    in property <bool> has-after;
+    in property <string> name;
+    in property <string> trouble;
+    in property <string> day;
+    in property <string> place;         // "3 of 20"
+    in property <[Fact]> facts;
+    in-out property <bool> bars: true;
+    in property <bool> working;         // a picture is being made ready for the lock or Start
+
+    callback want(int);
+    callback open(int);
+    callback open-album(int);
+    callback choose(int);
+    callback leave-choosing();
+    callback turned(int);
+    callback go-up();
+    callback details();
+    callback set-behind(bool);          // the lock, or Start
+    // From the threads that read the folders and the pictures.
+    callback scanned();
+    callback loaded();
+    callback set-done();
+
+    title: @tr("Photos");
+    fixed-bottom: root.page == 0 || root.page == 1 || (root.page == 2 && root.bars) ? Theme.bar-height : 0px;
+    back => {
+        if (root.choosing) { root.leave-choosing(); }
+        else if (root.page == 0) { App.done(); }
+        else { root.go-up(); }
+    }
+
+    if root.page == 0: main := Page {
+        app-title: @tr("photos"); bar: true;
+        Pivot {
+            y: 0; height: main.content-height;
+            headers: root.choosing ? [@tr("{n} chosen" | "{n} chosen" % root.chosen)] : [@tr("collection"), @tr("albums")];
+            current <=> root.part;
+            pages := Rectangle {
+                PivotPage {
+                    index: 0; position: root.choosing ? 0 : root.part;
+                    Shots { lines: root.lines; shots: root.shots; choosing: root.choosing; want(i) => { root.want(i); } tapped(i) => { if (root.choosing) { root.choose(i); } else { root.open(i); } } held(i) => { if (!root.choosing) { root.choosing = true; root.choose(i); } } }
+                    if root.shots.length == 0: Empty { text: root.searching ? @tr("Looking for pictures…") : @tr("No pictures yet"); hint: root.searching ? "" : @tr("Pictures in the folders Pictures and Downloads show up here."); }
+                }
+                PivotPage {
+                    index: 1; position: root.choosing ? 0 : root.part;
+                    private property <length> side: (self.width - 2 * Theme.margin - Theme.gap) / 2;
+                    pair-view := ListView {
+                        for first in root.album-lines: Rectangle {
+                            height: pair-view.width / 2 + Theme.text-body * 1.4 + Theme.text-secondary * 1.4 + Theme.gap;
+                            for k in 2: Rectangle {
+                                private property <int> n: first + k;
+                                private property <bool> there: self.n < root.albums.length;
+                                x: Theme.margin + k * (self.width + Theme.gap); y: 0;
+                                width: (parent.width - 2 * Theme.margin - Theme.gap) / 2;
+                                if self.there: cover := Thumb {
+                                    y: 0; height: self.width; holds: false;
+                                    index: root.albums[n].cover; shot: { picture: root.shots[root.albums[n].cover].picture, broken: root.shots[root.albums[n].cover].broken, chosen: false, name: root.albums[n].name + ", " + root.albums[n].count };
+                                    want(i) => { root.want(i); }
+                                    tapped => { root.open-album(n); }
+                                }
+                                if self.there: Text { y: parent.width + 4px; width: parent.width; text: root.albums[n].name; color: Theme.foreground; font-size: Theme.text-body; overflow: elide; accessible-role: none; }
+                                if self.there: Text { y: parent.width + 4px + Theme.text-body * 1.4; width: parent.width; text: root.albums[n].count; color: Theme.subtle; font-size: Theme.text-secondary; overflow: elide; accessible-role: none; }
+                            }
+                        }
+                    }
+                    if root.albums.length == 0: Empty { text: root.searching ? @tr("Looking for pictures…") : @tr("No albums yet"); }
+                }
+            }
+        }
+    }
+    if root.page == 1: one := Page {
+        app-title: @tr("photos"); title: root.choosing ? @tr("{n} chosen" | "{n} chosen" % root.chosen) : root.album; bar: true;
+        Shots { y: 0; height: one.content-height; lines: root.album-shots; shots: root.shots; choosing: root.choosing; want(i) => { root.want(i); } tapped(i) => { if (root.choosing) { root.choose(i); } else { root.open(i); } } held(i) => { if (!root.choosing) { root.choosing = true; root.choose(i); } } }
+    }
+    if root.page < 2 && root.shots.length > 0 && (root.page == 1 || root.part == 0 || root.choosing): AppBar {
+        if !root.choosing: AppBarButton { glyph: Icons.select; text: @tr("choose"); tapped => { root.choosing = true; } }
+        if root.choosing && root.chosen > 0: AppBarButton {
+            glyph: Icons.bin; text: @tr("delete");
+            tapped => { App.ask(@tr("Delete {n} picture?" | "Delete {n} pictures?" % root.chosen), @tr("This can't be undone."), @tr("delete"), true); }
+        }
+        if root.choosing: AppBarButton { glyph: Icons.close; text: @tr("cancel"); tapped => { root.leave-choosing(); } }
+    }
+
+    if root.page == 2: Rectangle {
+        background: black;
+        view := Viewer {
+            y: 0; height: root.content-height;
+            before: root.before; now: root.now; after: root.after; has-before: root.has-before; has-after: root.has-after;
+            label: root.name; trouble: root.trouble;
+            turned(by) => { root.turned(by); }
+            tapped => { root.bars = !root.bars; }
+        }
+        if root.bars: Rectangle {
+            y: 0; height: date.preferred-height + where.preferred-height + 20px;
+            background: #000000A0;
+            date := Text { x: Theme.margin; y: 8px; width: parent.width - 2 * Theme.margin; text: root.day; color: white; font-size: Theme.text-body; overflow: elide; }
+            where := Text { x: Theme.margin; y: 8px + date.preferred-height; text: root.place; color: white; font-size: Theme.text-secondary; }
+        }
+    }
+    if root.page == 2 && root.bars: AppBar {
+        menu: root.trouble != "" || root.working ? [@tr("details")] : [@tr("details"), @tr("use on the lock screen"), @tr("use behind the tiles")];
+        chosen(i) => { if (i == 0) { root.details(); } else { root.set-behind(i == 1); } }
+        AppBarButton { glyph: Icons.bin; text: @tr("delete"); tapped => { App.ask(@tr("Delete this picture?"), @tr("This can't be undone."), @tr("delete"), true); } }
+    }
+
+    if root.page == 3: about := Page {
+        app-title: @tr("photos"); title: @tr("details");
+        Flickable {
+            y: 0; height: about.content-height;
+            content-width: self.width; content-height: list.preferred-height + Theme.gap-group;
+            list := VerticalLayout {
+                y: 0; alignment: start; padding-left: Theme.margin; padding-right: Theme.margin; spacing: Theme.margin;
+                for f in root.facts: VerticalLayout {
+                    accessible-role: AccessibleRole.text;
+                    accessible-label: f.name + ", " + f.value;
+                    Text { text: f.name; color: Theme.subtle; font-size: Theme.text-secondary; accessible-role: none; }
+                    Text { text: f.value; color: Theme.foreground; font-size: Theme.text-body; wrap: char-wrap; accessible-role: none; }
+                }
+            }
+        }
+    }
+}

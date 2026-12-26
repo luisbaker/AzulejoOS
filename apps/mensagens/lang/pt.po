@@ -54,3 +54,6 @@ msgstr "Para"
 
 msgid "Message"
 msgstr "Mensagem"
+
+msgid "enter SIM PIN"
+msgstr "escrever PIN do SIM"

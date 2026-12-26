@@ -17,6 +17,13 @@ impl Tile {
         report("tile", paths::write_atomic(&self.file, &format!("{v}\n")));
     }
 
+    /// Pictures that take turns on the tile, at most five. Use small ones of
+    /// the app's own, about 906 × 444: the start screen loads them.
+    pub fn pictures(&self, pictures: &[PathBuf]) {
+        let v = serde_json::json!({ "id": self.id, "count": 0, "title": "", "body": "", "pictures": pictures });
+        report("tile", paths::write_atomic(&self.file, &format!("{v}\n")));
+    }
+
     pub fn clear(&self) {
         match fs::remove_file(&self.file) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => report("tile", Err(e)),

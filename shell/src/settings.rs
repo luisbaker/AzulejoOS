@@ -6,7 +6,7 @@ use std::{env, fs};
 use azulejo::tr;
 use slint::{ComponentHandle, SharedString};
 
-use crate::{system::{modem::{Cell, Sim}, wifi::Network, State}, Device, MainWindow, Net, Status};
+use crate::{system::{modem::{Cell, Sim}, wifi::Network, State}, Device, MainWindow, Net, SimRow, Status};
 
 /// 1 to 4.
 fn bars(n: &Network) -> i32 { (n.signal as i32 + 24).clamp(25, 100) / 25 }
@@ -16,11 +16,18 @@ fn cell(c: &Cell) -> (&'static str, String) {
     match c.sim {
         _ if c.radio == Some(false) => ("", tr("Turned off")),
         Sim::Absent => ("no-sim", tr("No SIM")),
-        Sim::Pin | Sim::Puk => ("locked", tr("SIM locked by a PIN")),
+        Sim::Pin => ("locked", tr("SIM locked by a PIN")),
+        Sim::Puk => ("locked", tr("SIM locked: it wants its PUK")),
         Sim::NetworkLocked => ("locked", tr("SIM not accepted by this phone")),
         Sim::Broken => ("locked", tr("The SIM can't be read")),
         _ if c.registered => {
-            let on = if c.tech.is_empty() { tr("Connected") } else { format!("{} {}", c.tech, c.mode).trim_end().into() };
+            let on = if c.tech.is_empty() {
+                tr("Connected")
+            } else if c.mode.is_empty() {
+                c.tech.into()
+            } else {
+                format!("{} {}", c.tech.trim_end_matches('+'), c.mode)
+            };
             ("on", if c.roaming { tr("{}, roaming").replace("{}", &on) } else { on })
         }
         Sim::Unknown => ("", tr("Not known yet")),
@@ -53,11 +60,7 @@ fn net(n: &Network) -> Net {
     }
 }
 
-/// "12.3 GB", or "12,3 GB".
-fn size(bytes: u64) -> SharedString {
-    let text = format!("{:.1} GB", bytes as f64 / 1e9);
-    if azulejo::lang::locale().starts_with("pt") { text.replace('.', ",") } else { text }.into()
-}
+fn size(bytes: u64) -> SharedString { azulejo::bytes(bytes).into() }
 
 pub fn show(ui: &MainWindow, s: &State, (battery, charging): (i32, bool)) {
     let d = ui.global::<Device>();
@@ -80,15 +83,19 @@ pub fn show(ui: &MainWindow, s: &State, (battery, charging): (i32, bool)) {
         d.set_operator(c.operator.as_str().into());
         d.set_network(cell(c).1.into());
         d.set_signal(if c.registered { signal(c) } else { String::new() }.into());
-        d.set_sim(match c.sim {
-            Sim::Ready => tr("Ready"),
-            Sim::Absent => tr("No SIM"),
-            Sim::Pin => tr("Locked by a PIN. Turn the PIN off in another phone to use it here."),
-            Sim::Puk => tr("Locked. Only its PUK, from the operator, opens it."),
-            Sim::NetworkLocked => tr("SIM not accepted by this phone"),
-            Sim::Broken => tr("The SIM can't be read"),
-            Sim::Unknown => tr("Not known yet"),
-        }.into());
+        let sims = c.sims.iter().enumerate().map(|(i, card)| SimRow {
+            name: crate::sim::name(i, c.sims.len()).into(), asks: matches!(card.sim, Sim::Pin | Sim::Puk),
+            about: match card.sim {
+                Sim::Ready => tr("Ready"),
+                Sim::Absent => tr("No SIM"),
+                Sim::Pin => tr("Wants its PIN. Tap to type it."),
+                Sim::Puk => tr("Locked. Only its PUK, from the operator, opens it."),
+                Sim::NetworkLocked => tr("SIM not accepted by this phone"),
+                Sim::Broken => tr("The SIM can't be read"),
+                Sim::Unknown => tr("Not known yet"),
+            }.into(),
+        }).collect();
+        crate::put(d.get_sims(), sims, |s| d.set_sims(s));
     }
     d.set_has_clock(s.clock.is_some());
     if let Some((zone, auto)) = &s.clock {
@@ -130,7 +137,11 @@ mod tests {
         assert_eq!((s.cell.as_str(), s.bars, s.tech.as_str()), ("", 0, ""), "the radio is off");
         assert_eq!(icon(Cell { registered: false, ..on.clone() }).cell, "none");
         assert_eq!(icon(Cell { sim: Sim::Absent, registered: false, ..on.clone() }).cell, "no-sim");
-        assert_eq!(icon(Cell { sim: Sim::Pin, registered: false, ..on }).cell, "locked");
+        assert_eq!(icon(Cell { sim: Sim::Pin, registered: false, ..on.clone() }).cell, "locked");
+        let nsa = Cell { tech: "5G", mode: "NSA", ..on.clone() };
+        assert_eq!((icon(nsa.clone()).tech.as_str(), cell(&nsa).1.as_str()), ("5G", "5G NSA"));
+        let sa = Cell { tech: "5G+", mode: "SA", ..on };
+        assert_eq!((icon(sa.clone()).tech.as_str(), cell(&sa).1.as_str()), ("5G+", "5G SA"));
     }
 
     #[test]

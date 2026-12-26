@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "photos"
+msgstr "fotos"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} escolhida"
+msgstr[1] "{n} escolhidas"
+
+msgid "collection"
+msgstr "coleção"
+
+msgid "albums"
+msgstr "álbuns"
+
+msgid "Looking for pictures…"
+msgstr "À procura de imagens…"
+
+msgid "No pictures yet"
+msgstr "Ainda não há imagens"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "As imagens das pastas Imagens e Transferências aparecem aqui."
+
+msgid "No albums yet"
+msgstr "Ainda não há álbuns"
+
+msgid "choose"
+msgstr "escolher"
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "cancel"
+msgstr "cancelar"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "Apagar {n} imagem?"
+msgstr[1] "Apagar {n} imagens?"
+
+msgid "This can't be undone."
+msgstr "Não se pode anular."
+
+msgid "details"
+msgstr "detalhes"
+
+msgid "use on the lock screen"
+msgstr "usar no ecrã de bloqueio"
+
+msgid "use behind the tiles"
+msgstr "usar atrás dos mosaicos"
+
+msgid "Delete this picture?"
+msgstr "Apagar esta imagem?"
+
+msgid "Today"
+msgstr "Hoje"
+
+msgid "Yesterday"
+msgstr "Ontem"
+
+msgid "{day} {year}"
+msgstr "{day} de {year}"
+
+msgid "Pictures"
+msgstr "Imagens"
+
+msgid "Downloads"
+msgstr "Transferências"
+
+msgid "Camera"
+msgstr "Câmara"
+
+msgid "Screenshots"
+msgstr "Capturas de ecrã"
+
+msgid "1 picture"
+msgstr "1 imagem"
+
+msgid "{} pictures"
+msgstr "{} imagens"
+
+msgid "This picture can't be shown"
+msgstr "Não foi possível mostrar esta imagem"
+
+msgid "{n} of {all}"
+msgstr "{n} de {all}"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Pixels"
+msgstr "Píxeis"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "The phone couldn't delete that"
+msgstr "O telemóvel não conseguiu apagar isso"
+
+msgid "This picture is on the lock screen now"
+msgstr "Esta imagem está agora no ecrã de bloqueio"
+
+msgid "This picture is behind the tiles now"
+msgstr "Esta imagem está agora atrás dos mosaicos"
+
+msgid "The phone couldn't use this picture"
+msgstr "O telemóvel não conseguiu usar esta imagem"

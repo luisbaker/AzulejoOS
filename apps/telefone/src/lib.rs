@@ -8,20 +8,11 @@ use slint::{ComponentHandle, Timer, TimerMode};
 
 slint::include_modules!();
 
-fn carrier(phone: &Phone) -> String {
+fn show_network(ui: &MainWindow, phone: &Phone) {
     let n = phone.network();
-    if !n.modem { return tr("no modem") }
-    match n.state.as_str() {
-        "no-sim" => tr("no SIM"),
-        "locked" => tr("SIM locked by a PIN"),
-        "off" => tr("radio off"),
-        "searching" => tr("looking for a network"),
-        "failed" => tr("modem error"),
-        _ => {
-            let on = if n.tech.is_empty() { tr("connected") } else { tr("{} network").replace("{}", &n.tech) };
-            if n.roaming { tr("{} (roaming)").replace("{}", &on) } else { on }
-        }
-    }
+    ui.set_carrier(n.summary().into());
+    ui.set_notice(n.call_problem().into());
+    ui.set_sim_pin(n.wants_pin());
 }
 
 fn outcome(r: &Logged) -> String {
@@ -92,7 +83,7 @@ fn show_data(ui: &MainWindow, phone: &Phone) {
 pub fn open(phone: Phone) -> Result<MainWindow, slint::PlatformError> {
     let ui = MainWindow::new()?;
     azulejo::prepare!(ui);
-    ui.set_carrier(carrier(&phone).into());
+    show_network(&ui, &phone);
     show_data(&ui, &phone);
     show_call(&ui, &phone);
 
@@ -102,7 +93,7 @@ pub fn open(phone: Phone) -> Result<MainWindow, slint::PlatformError> {
             let phone = phone.lock().unwrap().clone();
             let _ = weak.upgrade_in_event_loop(move |ui| match event {
                 Event::Calls => show_call(&ui, &phone),
-                Event::Network => ui.set_carrier(carrier(&phone).into()),
+                Event::Network => show_network(&ui, &phone),
                 Event::Data => show_data(&ui, &phone),
                 Event::Failed(why) => ui.global::<App>().invoke_say(why.into()),
             });
@@ -154,6 +145,7 @@ pub fn open(phone: Phone) -> Result<MainWindow, slint::PlatformError> {
     ui.on_tone(move |k| if let Some(c) = current(&p) { p.tones(&c.id, &k) });
     let p = phone.clone();
     ui.on_mute(move |on| p.set_muted(on));
+    ui.on_open_sim_pin(|| azulejo::open_sim_pin());
     // Lives as long as the window does.
     ui.on_loud(move |on| { let _ = &timer; phone.set_speaker(on) });
     Ok(ui)

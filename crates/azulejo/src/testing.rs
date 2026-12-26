@@ -32,7 +32,7 @@ pub struct Driver { time: Rc<Cell<Duration>>, window: Rc<MinimalSoftwareWindow>,
 
 /// Call first, before the app's window is made. Keeps files in a new folder.
 pub fn start(home: &Path) -> Driver {
-    for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] {
+    for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "HOME"] {
         std::env::set_var(var, home.join(var));
     }
     let (w, h) = (480, 992);   // the screen without the status bar
@@ -138,6 +138,26 @@ impl Driver {
             self.window.dispatch_event(WindowEvent::KeyReleased { text });
         }
         self.wait(60);
+    }
+    /// Holds a finger on the middle of an element, as for a menu.
+    pub fn hold(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) {
+        let e = self.all(ui, label).into_iter().next().unwrap_or_else(|| panic!("nothing on the screen is called {label:?}"));
+        let (p, s) = (e.absolute_position(), e.size());
+        let (x, y) = (p.x + s.width / 2., p.y + s.height / 2.);
+        self.press(x, y);
+        self.wait(600);
+        self.release(x, y);
+        self.wait(300);
+    }
+    /// Waits for what another thread does.
+    #[track_caller]
+    pub fn until(&self, what: &str, f: impl Fn() -> bool) {
+        for _ in 0..400 {
+            self.wait(16);
+            if f() { return }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("never: {what}");
     }
     /// The phone's Back gesture.
     pub fn back(&self) { self.keys("\u{1b}"); self.wait(350); }

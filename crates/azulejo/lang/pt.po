@@ -99,3 +99,231 @@ msgstr "Limpar"
 
 msgid "Show the password"
 msgstr "Mostrar a palavra-passe"
+
+msgid "Monday"
+msgstr "segunda-feira"
+
+msgid "Tuesday"
+msgstr "terça-feira"
+
+msgid "Wednesday"
+msgstr "quarta-feira"
+
+msgid "Thursday"
+msgstr "quinta-feira"
+
+msgid "Friday"
+msgstr "sexta-feira"
+
+msgid "Saturday"
+msgstr "sábado"
+
+msgid "Sunday"
+msgstr "domingo"
+
+msgid "Mon"
+msgstr "seg"
+
+msgid "Tue"
+msgstr "ter"
+
+msgid "Wed"
+msgstr "qua"
+
+msgid "Thu"
+msgstr "qui"
+
+msgid "Fri"
+msgstr "sex"
+
+msgid "Sat"
+msgstr "sáb"
+
+msgid "Sun"
+msgstr "dom"
+
+msgid "January"
+msgstr "janeiro"
+
+msgid "February"
+msgstr "fevereiro"
+
+msgid "March"
+msgstr "março"
+
+msgid "April"
+msgstr "abril"
+
+msgid "May (long)"
+msgstr "maio"
+
+msgid "June"
+msgstr "junho"
+
+msgid "July"
+msgstr "julho"
+
+msgid "August"
+msgstr "agosto"
+
+msgid "September"
+msgstr "setembro"
+
+msgid "October"
+msgstr "outubro"
+
+msgid "November"
+msgstr "novembro"
+
+msgid "December"
+msgstr "dezembro"
+
+msgid "{day}, {n} {month}"
+msgstr "{day}, {n} de {month}"
+
+msgid "{month} {year}"
+msgstr "{month} de {year}"
+
+msgid "{} bytes"
+msgstr "{} bytes"
+
+msgid "service off"
+msgstr "serviço desligado"
+
+msgid "no modem"
+msgstr "sem modem"
+
+msgid "aeroplane mode"
+msgstr "modo de avião"
+
+msgid "starting"
+msgstr "a iniciar"
+
+msgid "no SIM"
+msgstr "sem SIM"
+
+msgid "SIM wants PIN"
+msgstr "o SIM pede o PIN"
+
+msgid "SIM wants PUK"
+msgstr "o SIM pede o PUK"
+
+msgid "SIM not accepted"
+msgstr "SIM não aceite"
+
+msgid "SIM error"
+msgstr "erro no SIM"
+
+msgid "network refused"
+msgstr "rede recusada"
+
+msgid "looking for a network"
+msgstr "à procura de rede"
+
+msgid "{} network"
+msgstr "rede {}"
+
+msgid "connected"
+msgstr "rede ligada"
+
+msgid "{} (roaming)"
+msgstr "{} (roaming)"
+
+msgid "{} · no calls"
+msgstr "{} · sem chamadas"
+
+msgid "This SIM can't make calls. Another SIM wants its PIN."
+msgstr "Este SIM não faz chamadas. Outro SIM pede o PIN."
+
+msgid "Connected to the network, but this SIM has no calls (data only or no voice service)."
+msgstr "Ligado à rede, mas este SIM não tem chamadas (só dados ou sem serviço de voz)."
+
+msgid "Calls have no sound yet."
+msgstr "As chamadas ainda não têm som."
+
+msgid "This SIM can't send messages. Another SIM wants its PIN."
+msgstr "Este SIM não envia mensagens. Outro SIM pede o PIN."
+
+msgid "Connected to the network, but this SIM can't send or receive messages."
+msgstr "Ligado à rede, mas este SIM não envia nem recebe mensagens."
+
+msgid "The modem service isn't running."
+msgstr "O serviço do modem não está a correr."
+
+msgid "No mobile modem was found."
+msgstr "Não foi encontrado nenhum modem móvel."
+
+msgid "Aeroplane mode is on. Turn it off to make calls."
+msgstr "O modo de avião está ligado. Desliga-o para fazer chamadas."
+
+msgid "Aeroplane mode is on. Turn it off to send messages."
+msgstr "O modo de avião está ligado. Desliga-o para enviar mensagens."
+
+msgid "The modem is starting. Wait a moment."
+msgstr "O modem está a iniciar. Espera um momento."
+
+msgid "There is no SIM in this phone."
+msgstr "Não há nenhum SIM neste telemóvel."
+
+msgid "The SIM can't be read."
+msgstr "Não é possível ler o SIM."
+
+msgid "This SIM wants its PIN before it can join a network."
+msgstr "Este SIM pede o PIN antes de se ligar à rede."
+
+msgid "This SIM is locked and needs its PUK from the operator."
+msgstr "Este SIM está bloqueado e precisa do PUK da operadora."
+
+msgid "This SIM isn't accepted by this phone."
+msgstr "Este SIM não é aceite por este telemóvel."
+
+msgid "The network refused this SIM."
+msgstr "A rede recusou este SIM."
+
+msgid "Looking for a mobile network."
+msgstr "À procura de rede móvel."
+
+msgid "Short numbers can't be called yet"
+msgstr "Ainda não é possível ligar para números curtos"
+
+msgid "End the current call before placing another"
+msgstr "Termina a chamada atual antes de fazer outra"
+
+msgid "Cellular service isn't ready yet"
+msgstr "A rede móvel ainda não está pronta"
+
+msgid "The carrier rejected the call"
+msgstr "A operadora recusou a chamada"
+
+msgid "The call didn't go through; try again"
+msgstr "A chamada não seguiu; tenta outra vez"
+
+msgid "The call is no longer ringing"
+msgstr "A chamada já não está a tocar"
+
+msgid "Call waiting isn't supported yet"
+msgstr "Chamada em espera ainda não é suportada"
+
+msgid "Touch tones only work during a call"
+msgstr "Os tons só funcionam durante uma chamada"
+
+msgid "Invalid touch tones"
+msgstr "Tons inválidos"
+
+msgid "Calls have no sound yet"
+msgstr "As chamadas ainda não têm som"
+
+msgid "The message is too long"
+msgstr "A mensagem é demasiado longa"
+
+msgid "The carrier rejected this message"
+msgstr "A operadora recusou esta mensagem"
+
+msgid "Part of the message was sent; check before trying again"
+msgstr "Parte da mensagem foi enviada; verifica antes de tentar outra vez"
+
+msgid "It's not clear if the message was sent"
+msgstr "Não se sabe se a mensagem foi enviada"
+
+msgid "It wasn't possible"
+msgstr "Não foi possível"

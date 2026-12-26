@@ -921,16 +921,27 @@ fn mobile(p: &Phone, home: &Path) {
                 let mut state: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
                 state["data"]["on"] = asked["on"].clone();
                 azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+            } else if asked["action"] == "sim-pin" {
+                let mut state: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+                if asked["pin"] == "1234" {
+                    state["modem"]["sim"] = serde_json::json!({ "state": "ready", "pin_tries": null });
+                    azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+                } else {
+                    state["modem"]["sim"]["pin_tries"] = serde_json::json!(1);
+                    azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
+                    writeln!(client, r#"{{"ok":false,"error":"The SIM did not accept this PIN"}}"#).unwrap();
+                    continue;
+                }
             }
             writeln!(client, r#"{{"ok":true,"result":{{}}}}"#).unwrap();
         }
     });
     let on = data.clone();
-    let say = |registration: &str, tech: &str, signal: i32, sim: &str| {
-        let state = serde_json::json!({ "data": { "on": data.load(std::sync::atomic::Ordering::SeqCst) }, "modem": { "present": true, "registration": registration, "tech": tech, "signal": signal, "radio": "on", "operator_name": "Rede Azul", "sim": { "state": sim } } });
+    let say = |registration: &str, network: &str, tech: &str, signal: i32, sim: &str| {
+        let state = serde_json::json!({ "data": { "on": data.load(std::sync::atomic::Ordering::SeqCst) }, "modem": { "present": true, "registration": registration, "network": network, "tech": tech, "signal": signal, "radio": "on", "operator_name": "Rede Azul", "sim": { "state": sim, "pin_tries": if sim == "pin" { serde_json::json!(2) } else { serde_json::Value::Null } } } });
         azulejo::paths::write_atomic(&file, &state.to_string()).unwrap();
     };
-    say("home", "LTE-CA", 75, "ready");
+    say("home", "4G", "LTE-CA", 75, "ready");
     p.settings(&["Network & wireless"]);
     p.until("the signal", || p.shows("Mobile signal, 4 of 5"));
     assert_eq!(ui.get_status().tech, "4G");
@@ -951,16 +962,39 @@ fn mobile(p: &Phone, home: &Path) {
     assert!(p.shows("Mobile signal, 4 of 5") && p.all("Casa").is_empty() && p.all("Rede Azul").is_empty());
     p.shot("en-74-lock-4g");
     p.unlock("Unlock");
-    for (registration, sim, says) in [("roaming", "ready", "Mobile signal, 1 of 5"), ("searching", "ready", "Looking for a network"), ("not-registered", "absent", "No SIM"), ("not-registered", "pin", "SIM locked by a PIN")] {
-        say(registration, "NR", 12, sim);
+    for (registration, network, tech, sim, says) in [
+        ("roaming", "5G SA", "NR", "ready", "Mobile signal, 1 of 5"),
+        ("searching", "", "NR", "ready", "Looking for a network"),
+        ("not-registered", "", "NR", "absent", "No SIM"),
+        ("not-registered", "", "NR", "pin", "SIM locked by a PIN"),
+    ] {
+        say(registration, network, tech, 12, sim);
         p.until(says, || p.shows(says));
-        assert_eq!(ui.get_status().tech, if registration == "roaming" { "5G" } else { "" });
+        assert_eq!(ui.get_status().tech, if registration == "roaming" { "5G+" } else { "" });
         p.shot(&format!("en-75-status-{registration}-{sim}"));
     }
-    say("home", "NR", 60, "ready");
+    // The SIM PIN screen opens by itself, can be skipped, reopened via `sim-pin`, and unlocked.
+    assert!(ui.get_sim_ask().on);
+    p.tap("skip");
+    assert!(!ui.get_sim_ask().on);
+    azulejo_shell::show(&ui, "sim-pin");
+    p.wait(200);
+    assert!(ui.get_sim_ask().on);
+    for d in ["0", "0", "0", "0"] { p.tap(d) }
+    p.tap("ok");
+    p.until("wrong sim pin", || ui.get_sim_ask().trouble == "That's not the PIN" && ui.get_sim_ask().tries == 1);
+    for d in ["1", "2", "3", "4"] { p.tap(d) }
+    p.tap("ok");
+    assert!(ui.get_sim_ask().warning, "warns on the last try");
+    p.tap("try it");
+    p.until("sim unlocked", || !ui.get_sim_ask().on);
+    say("home", "5G NSA", "LTE", 60, "ready");
     p.settings(&["Network & wireless", "Mobile & SIM"]);
+    p.until("5G NSA", || p.shows("Network, 5G NSA"));
+    assert_eq!(ui.get_status().tech, "5G", "NSA shows 5G");
+    say("home", "5G SA", "NR", 60, "ready");
     p.until("which 5G it is", || p.shows("Network, 5G SA"));
-    assert_eq!(ui.get_status().tech, "5G", "the status bar has only the generation");
+    assert_eq!(ui.get_status().tech, "5G+", "SA shows 5G+");
     fs::remove_file(&file).unwrap();
     p.until("no news, no icon", || ui.get_status().cell.is_empty());
 }

@@ -14,6 +14,39 @@ fn messages() {
             flow(&d, language, theme);
         }
     }
+    d.settings("{}");
+    for language in ["en", "pt"] {
+        modem_states(&d, home.path(), language);
+    }
+}
+
+fn modem_states(d: &Driver, home: &std::path::Path, language: &str) {
+    azulejo::lang::set(language);
+    let t = |en: &'static str, pt: &'static str| if language == "pt" { pt } else { en };
+    let run = home.join(format!("modem-sms-{language}"));
+    let data = home.join(format!("data-sms-{language}"));
+    std::fs::create_dir_all(&run).unwrap();
+    let state = run.join("state.json");
+
+    // 1. SIM wants its PIN -> shows the button to open the SIM PIN screen.
+    std::fs::write(&state, r#"{"modem":{"present":true,"stage":"running","radio":"on","sim":{"state":"pin","pin_tries":3},"registration":"not-registered"}}"#).unwrap();
+    let phone = Phone::connect(run.clone(), data);
+    let ui = azulejo_mensagens::open(phone.clone()).unwrap();
+    ui.show().unwrap();
+    d.wait(100);
+    assert!(ui.get_sim_pin() && d.shows(&ui, t("enter SIM PIN", "escrever PIN do SIM")));
+    assert_eq!(ui.get_notice().as_str(), t("This SIM wants its PIN before it can join a network.", "Este SIM pede o PIN antes de se ligar à rede."));
+
+    // 2. Data-only / no SMS SIM.
+    std::fs::write(&state, r#"{"modem":{"present":true,"stage":"running","radio":"on","sim":{"state":"ready"},"registration":"home","network":"4G","tech":"LTE","voice":false,"sms":false}}"#).unwrap();
+    for _ in 0..40 {
+        d.wait(50);
+        if !ui.get_sim_pin() { break }
+    }
+    assert_eq!(ui.get_notice().as_str(), t(
+        "Connected to the network, but this SIM can't send or receive messages.",
+        "Ligado à rede, mas este SIM não envia nem recebe mensagens.",
+    ));
 }
 
 fn flow(d: &Driver, language: &str, theme: &str) {

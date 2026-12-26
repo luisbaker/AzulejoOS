@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 //! The start screen, with the lock over it.
 
+mod behind;
 #[cfg(target_os = "linux")]
 mod notices;
 mod settings;
+mod sim;
 mod start;
 mod system;
 
@@ -37,14 +39,14 @@ pub fn tell(word: &str) -> io::Result<()> {
 #[cfg(not(unix))]
 pub fn tell(_: &str) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
 
-/// Does what `azulejo-shell home`, `lock` and `search` ask.
+/// Does what `azulejo-shell home`, `lock`, `search` and `open` ask.
 #[cfg(unix)]
 pub fn hear(ui: &MainWindow) -> io::Result<()> {
     let _ = fs::remove_file(socket());
     let s = std::os::unix::net::UnixDatagram::bind(socket())?;
     let weak = ui.as_weak();
     thread::spawn(move || {
-        let mut b = [0; 16];
+        let mut b = [0; 8192]; // a path has at most 4096
         while let Ok(n) = s.recv(&mut b) {
             let word = String::from_utf8_lossy(&b[..n]).into_owned();
             let _ = weak.upgrade_in_event_loop(move |ui| show(&ui, &word));
@@ -64,6 +66,16 @@ pub fn show(ui: &MainWindow, word: &str) {
     } else if word == "search" {
         ui.invoke_arrive();
         if !ui.get_locked() { ui.invoke_search_apps() }
+    } else if word == "sim-pin" {
+        ui.invoke_arrive();
+        if !ui.get_locked() {
+            ui.invoke_close_all();
+            with(ui, |s| { s.open_first_sim(); s.ask(system::Job::Read); });
+        }
+    } else if let Some((id, what)) = word.strip_prefix("open\0").and_then(|w| w.split_once('\0')) {
+        // Nothing opens over the lock.
+        if !ui.get_locked() { with(ui, |s| s.open_with(id, Some(what))) }
+        return;
     } else {
         ui.invoke_home();
     }
@@ -111,7 +123,7 @@ fn date() -> String {
 
 /// An app of the list or the tiles, with what its live tile says.
 #[derive(Clone, PartialEq)]
-struct Shown { id: String, name: String, icon: slint::Image, own: bool, count: i32, title: String, body: String }
+struct Shown { id: String, name: String, icon: slint::Image, own: bool, count: i32, title: String, body: String, pictures: Vec<PathBuf> }
 
 fn picture(svg: &'static [u8]) -> slint::Image { slint::Image::load_from_svg_data(svg).unwrap_or_default() }
 
@@ -126,11 +138,12 @@ fn shown(icons: &mut HashMap<PathBuf, slint::Image>) -> Vec<Shown> {
             own: dir.starts_with(paths::apps()),
             count: live["count"].as_i64().unwrap_or(0).clamp(0, 999) as i32,
             title: text("title"), body: text("body"),
+            pictures: live["pictures"].as_array().into_iter().flatten().filter_map(|p| p.as_str().map(PathBuf::from)).take(5).collect(),
             id,
         }
     }).collect();
     let part = |id: &str, name: String, svg| Shown {
-        id: id.into(), name, own: false, count: 0, title: String::new(), body: String::new(),
+        id: id.into(), name, own: false, count: 0, title: String::new(), body: String::new(), pictures: Vec::new(),
         icon: icons.entry(id.into()).or_insert_with(|| picture(svg)).clone(),
     };
     let mut part = part;
@@ -177,6 +190,8 @@ struct Shell {
     joining: RefCell<String>,
     zones: RefCell<Vec<String>>,
     tries: Cell<u32>,
+    album: behind::Album,
+    asking: sim::Asking,
     #[cfg(target_os = "linux")]
     notices: RefCell<Option<notices::Notices>>,
 }
@@ -202,6 +217,7 @@ impl Shell {
         ui.set_day(azulejo::day().into());
         let apps = shown(&mut self.icons.borrow_mut());
         if *self.apps.borrow() != apps { *self.apps.borrow_mut() = apps }
+        self.look_behind();
         self.list();
         self.place();
         self.panel();
@@ -235,7 +251,9 @@ impl Shell {
         ui.set_rows_end(end);
         let new: Vec<_> = there.into_iter().zip(at).map(|((t, a), p)| {
             let back = self.model.iter().any(|m| m.id == a.id.as_str() && m.back) && t.size == Size::Medium && !a.title.is_empty();
+            let (picture, last_picture, picture_no) = self.album.on_tile(&a.id, &a.pictures);
             TileData {
+                picture, last_picture, picture_no,
                 id: a.id.into(), name: a.name.into(), icon: a.icon, count: a.count, title: a.title.into(), body: a.body.into(),
                 size: t.size as i32, x: p.x, y: p.y, w: p.w, h: p.h, back,
             }
@@ -321,21 +339,26 @@ impl Shell {
         let ui = self.ui();
         if ui.get_locked() || ui.get_away() || ui.get_editing() || ui.get_page() != 0 || ui.get_panel() { return }
         let still = ui.global::<Theme>().get_reduced_motion();
-        let live: Vec<_> = (0..self.model.row_count()).filter(|&i| self.model.row_data(i).is_some_and(|t| t.size == 1 && !t.title.is_empty())).collect();
+        let live: Vec<_> = (0..self.model.row_count()).filter(|&i| self.model.row_data(i).is_some_and(|t| t.live())).collect();
         // With less motion the news stays up.
         for i in live.iter().copied().filter(|i| still || Some(i) == live.get(tick % live.len().max(1))) {
             let mut t = self.model.row_data(i).unwrap();
+            if t.picture.size().width > 0 {
+                if !still { self.album.next(&t.id); self.place() }
+                continue
+            }
             if still && t.back { continue }
             t.back = !t.back;
             self.model.set_row_data(i, t);
         }
     }
 
-    fn open(&self, id: &str) {
+    fn open(&self, id: &str) { self.open_with(id, None) }
+    fn open_with(&self, id: &str, what: Option<&str>) {
         if id == start::CLOCK { return }
         if id == start::SETTINGS { return self.ui().invoke_settings("".into()) }
         self.ui().invoke_leave(); // moves while the app starts
-        match launch(id, &mut self.running.borrow_mut()) {
+        match launch(id, what, &mut self.running.borrow_mut()) {
             Ok(()) => {}
             Err(e) => {
                 self.ui().invoke_arrive();
@@ -508,6 +531,7 @@ impl Shell {
                 if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
                 *self.system.borrow_mut() = state;
                 self.panel();
+                self.sims();
             }
             system::Event::Refused => self.say(&tr("The phone didn't accept that change"), false),
             system::Event::Joined => self.joined(true),
@@ -530,6 +554,7 @@ impl Shell {
             let after = ui.get_after();
             ui.set_after("".into());
             ui.set_locked(false);
+            self.sims_soon();
             if !after.is_empty() { self.open(&after) }
             return;
         }
@@ -538,25 +563,31 @@ impl Shell {
     }
 }
 
-/// Opens an app, or shows it again when it's still open.
-fn launch(id: &str, open: &mut HashMap<String, Child>) -> io::Result<()> {
+/// Opens an app, or shows it again when it's still open. With something to
+/// show it starts again, as it reads that when it starts.
+fn launch(id: &str, what: Option<&str>, open: &mut HashMap<String, Child>) -> io::Result<()> {
     if let Some(c) = open.get_mut(id) {
-        if c.try_wait()?.is_none() && focus(id) {
+        if what.is_none() && c.try_wait()?.is_none() && focus(id) {
             return Ok(());
         }
     }
     let (m, dir) = packages::installed().remove(id).ok_or(io::ErrorKind::NotFound)?;
-    if let Some(mut old) = open.insert(id.into(), Command::new(dir.join("bin").join(&m.exec)).stdin(Stdio::null()).spawn()?) {
+    if let Some(mut old) = open.insert(id.into(), Command::new(dir.join("bin").join(&m.exec)).args(what).stdin(Stdio::null()).spawn()?) {
         let _ = old.kill();
         let _ = old.wait();
     }
     Ok(())
 }
 
+impl TileData {
+    /// Has something to turn to: its news, or another picture.
+    fn live(&self) -> bool { (self.size == 1 && !self.title.is_empty()) || (self.size > 0 && self.picture.size().width > 0) }
+}
+
 /// Turns the live tiles over, one at a time: each shows a face for 6 to 10 s.
 fn flip(s: std::rc::Weak<Shell>, tick: usize) {
     let Some(shell) = s.upgrade() else { return };
-    let live = shell.model.iter().filter(|t| t.size == 1 && !t.title.is_empty()).count().max(1) as u64;
+    let live = shell.model.iter().filter(TileData::live).count().max(1) as u64;
     let some = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.subsec_micros() as u64 % 4000);
     Timer::single_shot(Duration::from_millis(((6000 + some) / live).max(1000)), move || {
         if let Some(shell) = s.upgrade() { shell.turn(tick) }
@@ -582,6 +613,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     device.set_language(azulejo::lang::locale().starts_with("pt") as i32);
     device.set_scale(SCALES.iter().rposition(|s| *s <= theme.get_text_scale()).unwrap_or(0) as i32);
     device.set_show_waiting(start::setting("showWaiting") != false);
+    device.set_tile_opacity(start::setting("tileOpacity").as_f64().unwrap_or(0.8).clamp(0., 1.) as f32);
     device.set_show_banners(start::setting("showBanners") != false);
     device.set_screen_off(start::setting("screenOff").as_u64().unwrap_or(60) as i32);
     ui.set_emergency_text(azulejo::phone::emergency_text().into());
@@ -601,6 +633,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         joining: Default::default(),
         zones: Default::default(),
         tries: Cell::new(0),
+        album: behind::Album::new(ui.as_weak()),
+        asking: Default::default(),
         #[cfg(target_os = "linux")]
         notices: Default::default(),
     });
@@ -700,6 +734,12 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let _ = back.upgrade_in_event_loop(move |ui| with(&ui, |s| s.answered(right)));
         })
     });
+    on!(on_sim_digit, |s, d| s.sim_digit(&d));
+    on!(on_sim_erase, |s, all| s.sim_erase(all));
+    on!(on_sim_ok, |s, sure| s.try_sim(sure));
+    on!(on_sim_unsure, |s| s.sim_unsure());
+    on!(on_sim_skip, |s| s.skip_sim());
+    on!(on_sim_first, |s| s.open_first_sim());
     on!(on_power, |s, what| {
         let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into())).arg(what.as_str()).stdin(Stdio::null()).status();
         if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
@@ -738,6 +778,12 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
             s.setting("accent", format!("#{:02X}{:02X}{:02X}", c.red(), c.green(), c.blue()).into())
         }
     });
+    on!(on_open_sim, |s, i| s.open_sim(i as usize));
+    on!(on_find_pictures, |s| s.find_pictures());
+    on!(on_want_picture, |s, i| s.want_picture(i));
+    on!(on_use_picture, |s, lock, i| s.use_picture(lock, i));
+    on!(on_no_picture, |s, lock| s.no_picture(lock));
+    on!(on_see_through, |s, to| { s.ui().global::<Device>().set_tile_opacity(to); s.setting("tileOpacity", ((to * 5.).round() as f64 / 5.).into()) });
     on!(on_large, |s, on| { s.setting("largeTiles", on.into()); s.large() });
     on!(on_clock, |s, on| if on { s.pin(start::CLOCK, Size::Wide) } else { s.unpin(start::CLOCK) });
     on!(on_waiting, |s, on| { s.ui().global::<Device>().set_show_waiting(on); s.setting("showWaiting", on.into()); s.panel() });

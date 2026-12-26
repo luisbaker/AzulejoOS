@@ -8,6 +8,10 @@ import { Bar, Button, Pic, Pics, RadioRow, Slide, ToggleRow } from "parts.slint"
 
 export struct Net { name: string, bars: int, password: bool, can-join: bool, saved: bool, on: bool }
 
+export struct SimRow { name: string, about: string, asks: bool }
+export struct Shot { picture: image, name: string, broken: bool }
+export struct PictureRow { first: int, count: int }
+
 // What the program knows and does. src/settings.rs fills it in.
 export global Device {
     in property <string> version;
@@ -34,7 +38,8 @@ export global Device {
     in property <string> operator;
     in property <string> network;       // "4G", "Looking for a network"
     in property <string> signal;
-    in property <string> sim;
+    in property <[SimRow]> sims;
+    callback open-sim(int);             // asks for its PIN
     in property <bool> has-data;
     in property <bool> data;
     in property <bool> has-radios;
@@ -50,6 +55,13 @@ export global Device {
     in-out property <bool> show-waiting: true;
     in-out property <bool> show-banners: true;
     in property <int> scale;            // 0 to 5
+    // Behind the lock and the tiles; no width: black, or the background.
+    in property <image> lock-picture;
+    in property <image> start-picture;
+    in property <float> tile-opacity: 0.8;  // over a picture
+    in property <bool> finding;             // it looks for pictures
+    in property <[Shot]> shots;             // to choose from
+    in property <[PictureRow]> picture-rows;
 
     callback toggle(string);            // "wifi", "data", "bluetooth", "plane"
     callback opened(string);
@@ -64,6 +76,11 @@ export global Device {
     callback still(bool);
     callback light(bool);
     callback colour(int);
+    callback find-pictures();
+    callback want-picture(int);         // it is on the screen
+    callback use-picture(bool, int);    // for the lock, or the tiles
+    callback no-picture(bool);
+    callback see-through(float);
     callback large(bool);
     callback clock(bool);
     callback waiting(bool);
@@ -93,10 +110,10 @@ global Map {
         { id: "wifi", in: "network", name: "Wi-Fi", about: !Device.has-wifi ? @tr("Not available") : !Device.wifi ? @tr("Off") : Device.nets.length > 0 && Device.nets[0].on ? Device.nets[0].name : @tr("Not connected"), icon: Pics.wifi },
         { id: "mobile", in: "network", name: @tr("Mobile & SIM"), about: Device.has-modem ? Device.network : @tr("Not available"), icon: Pics.sim },
         { id: "plane", in: "network", name: @tr("Aeroplane mode"), about: Device.plane ? @tr("On") : @tr("Off"), icon: Pics.plane },
-        { id: "tiles", in: "personal", name: @tr("Start"), about: @tr("Tiles"), icon: Pics.tiles },
+        { id: "tiles", in: "personal", name: @tr("Start"), about: @tr("Tiles, picture"), icon: Pics.tiles },
         { id: "colours", in: "personal", name: @tr("Colours"), about: @tr("The accent of tiles and buttons"), icon: Pics.colours },
         { id: "background", in: "personal", name: @tr("Background"), about: Theme.light ? @tr("Light") : @tr("Dark"), icon: Pics.background },
-        { id: "lock", in: "personal", name: @tr("Lock screen"), about: @tr("What shows before the PIN"), icon: Pics.lock },
+        { id: "lock", in: "personal", name: @tr("Lock screen"), about: @tr("Picture, what shows before the PIN"), icon: Pics.lock },
         { id: "clock", in: "time", name: @tr("Date & time"), about: Device.zone, icon: Pics.zone },
         { id: "language", in: "time", name: @tr("Language"), about: Device.languages[Device.language], icon: Pics.language },
         { id: "text", in: "ease", name: @tr("Text size"), about: round(Theme.text-scale * 100) + "%", icon: Pics.text },
@@ -107,6 +124,8 @@ global Map {
         // Under a page, so not in a list or a search.
         { id: "net", in: "wifi", name: Device.net.name, about: "", icon: Pics.wifi },
         { id: "esim", in: "mobile", name: "eSIM", about: "", icon: Pics.sim },
+        { id: "lock-pictures", in: "lock", name: @tr("Choose a picture"), about: "", icon: Pics.background },
+        { id: "start-pictures", in: "tiles", name: @tr("Choose a picture"), about: "", icon: Pics.background },
         { id: "zones", in: "clock", name: @tr("Time zone"), about: "", icon: Pics.zone },
     ];
     out property <int> places: 27;      // those that are in a list
@@ -219,7 +238,10 @@ component MobilePage inherits Scroll {
     if Device.has-modem && Device.operator != "": Fact { name: @tr("Operator"); value: Device.operator; }
     if Device.has-modem: Fact { name: @tr("Network"); value: Device.network; }
     if Device.has-modem && Device.signal != "": Fact { name: @tr("Signal"); value: Device.signal; }
-    if Device.has-modem: Fact { name: "SIM"; value: Device.sim; }
+    for s[i] in Device.sims: VerticalLayout {
+        if Device.has-modem && !s.asks: Fact { name: s.name; value: s.about; }
+        if Device.has-modem && s.asks: Row { icon: Pics.sim-lock; name: s.name; about: s.about; tapped => { Device.open-sim(i); } }
+    }
     if Device.has-data: ToggleRow { text: @tr("Mobile data"); on: Device.data; tapped => { Device.toggle("data"); } }
     Row { icon: Pics.sim; name: "eSIM"; tapped => { root.go("esim"); } }
 }
@@ -241,6 +263,65 @@ component ZonesPage inherits Rectangle {
     ListView {
         y: Theme.control + 12px; width: 100%; height: parent.height - self.y;
         for z in Device.zones: RadioRow { text: z; on: z == Device.zone; tapped => { Device.pick-zone(z); root.done(); } }
+    }
+}
+
+// The picture behind something, as it looks there, and the ways to change it.
+component Behind inherits VerticalLayout {
+    in property <image> picture;
+    in property <string> label;
+    in property <float> tiles: -1;      // how much of it tiles there cover; less than 0: none
+    callback choose();
+    callback clear();
+    if Theme.high-contrast: Note { text: @tr("With high contrast there is no picture."); }
+    if root.picture.width > 0: Rectangle {
+        height: 240px;
+        Rectangle {
+            x: Theme.margin; y: 12px; width: 105px; height: 228px; clip: true;
+            background: black;
+            accessible-role: image;
+            accessible-label: root.label;
+            Image { width: 100%; height: 100%; source: root.picture; image-fit: cover; }
+            Rectangle { background: #000000A6; }
+            if root.tiles < 0: Text { x: 8px; y: 132px; text: "12:30"; color: white; font-size: 24px; font-weight: Theme.weight-light; accessible-role: none; }
+            if root.tiles >= 0: Rectangle { x: 6px; y: 12px; width: 60px; height: 29px; background: Theme.tile.with-alpha(root.tiles); }
+            if root.tiles >= 0: Rectangle { x: 70px; y: 12px; width: 29px; height: 29px; background: Theme.tile.with-alpha(root.tiles); }
+            if root.tiles >= 0: Rectangle { x: 6px; y: 45px; width: 29px; height: 29px; background: Theme.tile.with-alpha(root.tiles); }
+            if root.tiles >= 0: Rectangle { x: 39px; y: 45px; width: 60px; height: 29px; background: Theme.tile.with-alpha(root.tiles); }
+        }
+    }
+    Buttons {
+        Button { horizontal-stretch: 1; preferred-width: 0; text: root.picture.width > 0 ? @tr("other picture") : @tr("choose a picture"); tapped => { root.choose(); } }
+        if root.picture.width > 0: Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("no picture"); tapped => { root.clear(); } }
+    }
+}
+
+component PicturesPage inherits Rectangle {
+    in property <bool> lock;
+    callback done();
+    private property <length> side: (root.width - 3 * 4px) / 4;
+    init => { Device.find-pictures(); }
+    if Device.shots.length == 0: Scroll { Note { text: Device.finding ? @tr("Looking for pictures…") : @tr("There are no pictures yet. Those in the folders Pictures and Downloads show up here."); } }
+    ListView {
+        width: 100%; height: 100%;
+        for row in Device.picture-rows: Rectangle {
+            height: root.side + 4px;
+            for k in row.count: Rectangle {
+                private property <int> n: row.first + k;
+                private property <Shot> shot: Device.shots[self.n];
+                x: k * (root.side + 4px); y: 0; width: root.side; height: root.side; clip: true;
+                background: Theme.chrome;
+                init => { Device.want-picture(self.n); }
+                changed n => { Device.want-picture(self.n); }
+                accessible-role: button;
+                accessible-label: self.shot.name;
+                accessible-enabled: !self.shot.broken;
+                accessible-action-default => { pick.clicked(); }
+                if !self.shot.broken: Image { width: 100%; height: 100%; source: shot.picture; image-fit: cover; }
+                if self.shot.broken: Pic { width: 32px; source: Icons.photo; colorize: Theme.subtle; }
+                pick := TouchArea { enabled: !shot.broken; clicked => { Device.use-picture(root.lock, n); root.done(); } }
+            }
+        }
     }
 }
 
@@ -360,6 +441,9 @@ export component Settings inherits Rectangle {
         if root.place == "plane": PlanePage { }
         if root.place == "tiles": Scroll {
             ToggleRow { text: @tr("Clock"); on: Device.clock-tile; tapped => { Device.clock(!Device.clock-tile); } }
+            Behind { picture: Device.start-picture; label: @tr("The picture behind the tiles"); tiles: Device.tile-opacity; choose => { root.go("start-pictures"); } clear => { Device.no-picture(false); } }
+            if Device.start-picture.width > 0: Heading { text: @tr("Colour of the tiles, {}%", round(Device.tile-opacity * 100)); }
+            if Device.start-picture.width > 0: Slide { label: @tr("Colour of the tiles"); value: Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(to); } }
             // Large text always has them.
             if Theme.text-scale < 1.5: ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { Device.large(!Theme.large-tiles); } }
         }
@@ -369,7 +453,9 @@ export component Settings inherits Rectangle {
             RadioRow { text: @tr("Light"); on: Theme.light; tapped => { Device.light(true); } }
             if Theme.high-contrast: Note { text: @tr("High contrast is on, and is always dark."); }
         }
+        if root.place == "lock-pictures" || root.place == "start-pictures": PicturesPage { lock: root.place == "lock-pictures"; done => { root.back(); } }
         if root.place == "lock": Scroll {
+            Behind { picture: Device.lock-picture; label: @tr("The picture on the lock screen"); choose => { root.go("lock-pictures"); } clear => { Device.no-picture(true); } }
             ToggleRow { text: @tr("Show how many wait on the lock screen"); on: Device.show-waiting; tapped => { Device.waiting(!Device.show-waiting); } }
             Note { text: @tr("Only the app and the number show, never what a message says."); }
         }

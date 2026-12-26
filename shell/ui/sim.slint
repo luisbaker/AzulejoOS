@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT
+// A SIM that wants its PIN. The digits never come here, only how many.
+import { Theme, Icons } from "@azulejo";
+import { Dialog, Pace } from "parts.slint";
+import { Key } from "lock.slint";
+
+export struct SimAsk {
+    on: bool,
+    name: string,       // "SIM 1"
+    operator: string,   // when it is known
+    puk: bool,          // it is locked: no PIN opens it now
+    tries: int,         // left; less than 0: not known
+    typed: int,         // digits
+    checking: bool,
+    trouble: string,
+    warning: bool,      // asks before the last try
+}
+
+// As Button, but on black.
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <bool> filled;
+    in property <bool> enabled: true;
+    callback tapped();
+    horizontal-stretch: 1; preferred-width: 0px;
+    opacity: root.enabled ? 1 : 0.4;
+    background: touch.pressed ? white : root.filled ? Theme.fill : black;
+    border-width: root.filled ? 0px : Theme.border; border-color: white;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.tapped(); } }
+    Text { text: root.text; color: touch.pressed ? black : root.filled ? Theme.on-fill : white; font-size: Theme.text-body; }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.tapped(); } }
+}
+
+export component SimPin inherits Rectangle {
+    in property <SimAsk> sim;
+    callback digit(string);
+    callback erase();
+    callback wipe();
+    callback ok();
+    callback sure();
+    callback unsure();
+    callback skip();
+    private property <bool> live: !root.sim.checking && !root.sim.puk && !root.sim.warning;
+    private property <bool> ready: root.live && root.sim.typed >= 4;
+    private property <length> keys-y: root.height - 432px;
+    private property <float> up;
+    animate up { duration: Pace.below; easing: Theme.ease-enter; }
+    init => { root.up = 1; }
+    opacity: root.up;
+    // Black in both themes, as the lock is.
+    background: black;
+    TouchArea { }
+    VerticalLayout {
+        y: 0; height: root.sim.puk ? root.height - 88px : root.keys-y - 40px; alignment: start; padding: Theme.margin; padding-top: 12px; spacing: 6px;
+        Text { text: (root.sim.operator == "" ? root.sim.name : root.sim.name + " · " + root.sim.operator).to-uppercase(); color: white; font-size: Theme.text-caption; font-weight: Theme.weight-strong; overflow: elide; accessible-label: root.sim.name; }
+        Text { text: root.sim.puk ? @tr("SIM locked") : @tr("SIM PIN"); color: white; font-size: Theme.text-title; font-weight: Theme.weight-light; overflow: elide; }
+        if root.sim.puk: Text { text: @tr("Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."); color: white; font-size: Theme.text-body; wrap: word-wrap; }
+        if !root.sim.puk && root.sim.trouble != "": Text { text: root.sim.trouble; color: #FF6B5E; font-size: Theme.text-body; wrap: word-wrap; }
+        if !root.sim.puk: Text {
+            text: root.sim.checking ? @tr("Checking. This can take some seconds.")
+                : root.sim.tries < 0 ? @tr("How many tries are left isn't known.")
+                : @tr("{n} try left" | "{n} tries left" % root.sim.tries);
+            color: !root.sim.checking && root.sim.tries < 2 ? #FF6B5E : white; font-size: Theme.text-body; wrap: word-wrap;
+        }
+    }
+    if !root.sim.puk: HorizontalLayout {
+        y: root.keys-y - 32px; width: parent.width; height: 16px; alignment: center; spacing: 10px;
+        accessible-role: AccessibleRole.text;
+        accessible-label: @tr("{n} digit" | "{n} digits" % root.sim.typed);
+        for i in root.sim.typed: Rectangle { width: 14px; Rectangle { width: 14px; height: 14px; border-radius: 7px; background: white; } }
+    }
+    if !root.sim.puk: Rectangle {
+        y: root.keys-y; height: 352px; opacity: root.sim.checking ? 0.4 : 1;
+        for k[i] in [
+            { k: "1", l: "" }, { k: "2", l: "ABC" }, { k: "3", l: "DEF" }, { k: "4", l: "GHI" }, { k: "5", l: "JKL" }, { k: "6", l: "MNO" },
+            { k: "7", l: "PQRS" }, { k: "8", l: "TUV" }, { k: "9", l: "WXYZ" }, { k: "", l: "" }, { k: "0", l: "" }, { k: "", l: "" },
+        ]: Rectangle {
+            x: Theme.margin + mod(i, 3) * (self.width + Theme.gap); y: floor(i / 3) * 88px;
+            width: (parent.width - 2 * Theme.margin - 2 * Theme.gap) / 3; height: 80px;
+            if i != 9: Key {
+                live: root.live;
+                text: k.k; letters: k.l;
+                glyph: i == 11 ? Icons.backspace : Icons.none;
+                label: i == 11 ? @tr("Delete digit") : k.k;
+                tapped => { if (!root.live) { return; } if (i == 11) { root.erase(); } else { root.digit(k.k); } }
+                hold => { if (i == 11 && root.live) { root.wipe(); } }
+            }
+        }
+    }
+    HorizontalLayout {
+        y: root.height - 72px; height: 56px; padding-left: Theme.margin; padding-right: Theme.margin; spacing: Theme.gap;
+        if !root.sim.puk: Choice { text: @tr("ok"); filled: true; enabled: root.ready; tapped => { root.ok(); } }
+        Choice { text: root.sim.puk ? @tr("close") : @tr("skip"); tapped => { root.skip(); } }
+    }
+    if root.sim.warning: Dialog {
+        width: 100%; height: 100%;
+        title: @tr("Try the last time?");
+        text: root.sim.tries < 0 ? @tr("The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed.")
+            : @tr("If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed.");
+        action: @tr("try it"); fill: Theme.danger-fill;
+        done => { root.sure(); }
+        cancelled => { root.unsure(); }
+    }
+}

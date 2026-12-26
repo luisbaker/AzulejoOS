@@ -13,6 +13,56 @@ fn phone() {
             flow(&d, language, theme);
         }
     }
+    d.settings("{}");
+    for language in ["en", "pt"] {
+        modem_states(&d, home.path(), language);
+    }
+}
+
+fn modem_states(d: &Driver, home: &std::path::Path, language: &str) {
+    azulejo::lang::set(language);
+    let t = |en: &'static str, pt: &'static str| if language == "pt" { pt } else { en };
+    let run = home.join(format!("modem-{language}"));
+    let data = home.join(format!("data-{language}"));
+    std::fs::create_dir_all(&run).unwrap();
+    let state = run.join("state.json");
+
+    // 1. Service not running.
+    let phone = Phone::connect(run.clone(), data);
+    let ui = azulejo_telefone::open(phone.clone()).unwrap();
+    ui.show().unwrap();
+    d.wait(100);
+    assert_eq!(ui.get_notice().as_str(), t("The modem service isn't running.", "O serviço do modem não está a correr."));
+    assert!(!ui.get_sim_pin());
+
+    // 2. SIM wants its PIN -> shows the button to open the SIM PIN screen.
+    std::fs::write(&state, r#"{"modem":{"present":true,"stage":"running","radio":"on","sim":{"state":"pin","pin_tries":3},"registration":"not-registered"}}"#).unwrap();
+    for _ in 0..40 {
+        d.wait(50);
+        if ui.get_sim_pin() { break }
+    }
+    assert!(ui.get_sim_pin() && d.shows(&ui, t("enter SIM PIN", "escrever PIN do SIM")));
+    assert_eq!(ui.get_notice().as_str(), t("This SIM wants its PIN before it can join a network.", "Este SIM pede o PIN antes de se ligar à rede."));
+
+    // 3. Connected on 4G with a data-only SIM (no calls).
+    std::fs::write(&state, r#"{"modem":{"present":true,"stage":"running","radio":"on","sim":{"state":"ready"},"registration":"home","network":"4G","tech":"LTE","operator_name":"Bouygues","voice":false,"calls_by":"none","sms":false}}"#).unwrap();
+    for _ in 0..40 {
+        d.wait(50);
+        if !ui.get_sim_pin() && ui.get_carrier().contains("Bouygues") { break }
+    }
+    assert!(!ui.get_sim_pin());
+    assert_eq!(ui.get_notice().as_str(), t(
+        "Connected to the network, but this SIM has no calls (data only or no voice service).",
+        "Ligado à rede, mas este SIM não tem chamadas (só dados ou sem serviço de voz).",
+    ));
+
+    // 4. Aeroplane mode.
+    std::fs::write(&state, r#"{"modem":{"present":true,"stage":"running","radio":"off","sim":{"state":"ready"},"registration":"not-registered"}}"#).unwrap();
+    for _ in 0..40 {
+        d.wait(50);
+        if ui.get_notice().as_str() == t("Aeroplane mode is on. Turn it off to make calls.", "O modo de avião está ligado. Desliga-o para fazer chamadas.") { break }
+    }
+    assert_eq!(ui.get_notice().as_str(), t("Aeroplane mode is on. Turn it off to make calls.", "O modo de avião está ligado. Desliga-o para fazer chamadas."));
 }
 
 fn flow(d: &Driver, language: &str, theme: &str) {
