@@ -8,3 +8,138 @@ msgstr "الطقس"
 
 msgid "remove {}"
 msgstr "إزالة {}"
+
+msgid "weather"
+msgstr "الطقس"
+
+msgid "forecast"
+msgstr "التوقعات"
+
+msgid "cities"
+msgstr "المدن"
+
+msgid "5-day forecast"
+msgstr "توقعات 5 أيام"
+
+msgid "No forecast saved yet"
+msgstr "لا توجد توقعات محفوظة بعد"
+
+msgid "Tap refresh when connected to load the forecast."
+msgstr "اضغط على تحديث عند الاتصال لتحميل التوقعات."
+
+msgid "search cities"
+msgstr "البحث عن مدن"
+
+msgid "active"
+msgstr "الحالية"
+
+msgid "No matching cities"
+msgstr "لا توجد مدن مطابقة"
+
+msgid "Try another name or add custom coordinates."
+msgstr "جرّب اسمًا آخر أو أضف إحداثيات مخصّصة."
+
+msgid "refresh"
+msgstr "تحديث"
+
+msgid "custom city"
+msgstr "مدينة مخصّصة"
+
+msgid "City name"
+msgstr "اسم المدينة"
+
+msgid "Region or country"
+msgstr "المنطقة أو البلد"
+
+msgid "Latitude (-90 to 90)"
+msgstr "خط العرض (من ‎-90 إلى 90)"
+
+msgid "Longitude (-180 to 180)"
+msgstr "خط الطول (من ‎-180 إلى 180)"
+
+msgid "save"
+msgstr "حفظ"
+
+msgid "Clear sky"
+msgstr "سماء صافية"
+
+msgid "Mainly clear"
+msgstr "صافٍ في الغالب"
+
+msgid "Partly cloudy"
+msgstr "غائم جزئيًا"
+
+msgid "Overcast"
+msgstr "غائم"
+
+msgid "Fog"
+msgstr "ضباب"
+
+msgid "Drizzle"
+msgstr "رذاذ"
+
+msgid "Rain"
+msgstr "مطر"
+
+msgid "Freezing rain"
+msgstr "مطر متجمّد"
+
+msgid "Snow"
+msgstr "ثلج"
+
+msgid "Rain showers"
+msgstr "زخّات مطر"
+
+msgid "Snow showers"
+msgstr "زخّات ثلج"
+
+msgid "Thunderstorm"
+msgstr "عاصفة رعدية"
+
+msgid "Unknown"
+msgstr "غير معروف"
+
+msgid "Offline — no forecast yet"
+msgstr "غير متصل — لا توجد توقعات بعد"
+
+msgid "Feels like {}"
+msgstr "الحرارة المحسوسة {}"
+
+msgid "Humidity {}%"
+msgstr "الرطوبة {}٪"
+
+msgid "Wind {} km/h"
+msgstr "الرياح {} كم/س"
+
+msgid "H {} · L {}"
+msgstr "العظمى {} · الصغرى {}"
+
+msgid "Last updated {}"
+msgstr "آخر تحديث {}"
+
+msgid "Offline · showing saved forecast"
+msgstr "غير متصل · عرض التوقعات المحفوظة"
+
+msgid "Showing saved forecast for {}"
+msgstr "عرض التوقعات المحفوظة لـ {}"
+
+msgid "Updating forecast…"
+msgstr "جارٍ تحديث التوقعات…"
+
+msgid "Couldn't reach the weather service"
+msgstr "تعذّر الاتصال بخدمة الطقس"
+
+msgid "Couldn't save weather data"
+msgstr "تعذّر حفظ بيانات الطقس"
+
+msgid "Enter a city name."
+msgstr "أدخل اسم المدينة."
+
+msgid "Enter valid coordinates (lat -90..90, lon -180..180)."
+msgstr "أدخل إحداثيات صالحة (خط العرض من ‎-90 إلى 90، وخط الطول من ‎-180 إلى 180)."
+
+msgid "use °F"
+msgstr "استخدام °F"
+
+msgid "use °C"
+msgstr "استخدام °C"

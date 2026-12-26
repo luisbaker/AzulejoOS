@@ -8,3 +8,138 @@ msgstr "Cuaca"
 
 msgid "remove {}"
 msgstr "hapus {}"
+
+msgid "weather"
+msgstr "cuaca"
+
+msgid "forecast"
+msgstr "prakiraan"
+
+msgid "cities"
+msgstr "kota"
+
+msgid "5-day forecast"
+msgstr "prakiraan 5 hari"
+
+msgid "No forecast saved yet"
+msgstr "Belum ada prakiraan tersimpan"
+
+msgid "Tap refresh when connected to load the forecast."
+msgstr "Ketuk segarkan saat terhubung untuk memuat prakiraan."
+
+msgid "search cities"
+msgstr "cari kota"
+
+msgid "active"
+msgstr "aktif"
+
+msgid "No matching cities"
+msgstr "Tidak ada kota yang cocok"
+
+msgid "Try another name or add custom coordinates."
+msgstr "Coba nama lain atau tambahkan koordinat sendiri."
+
+msgid "refresh"
+msgstr "segarkan"
+
+msgid "custom city"
+msgstr "kota khusus"
+
+msgid "City name"
+msgstr "Nama kota"
+
+msgid "Region or country"
+msgstr "Wilayah atau negara"
+
+msgid "Latitude (-90 to 90)"
+msgstr "Lintang (-90 hingga 90)"
+
+msgid "Longitude (-180 to 180)"
+msgstr "Bujur (-180 hingga 180)"
+
+msgid "save"
+msgstr "simpan"
+
+msgid "Clear sky"
+msgstr "Langit cerah"
+
+msgid "Mainly clear"
+msgstr "Umumnya cerah"
+
+msgid "Partly cloudy"
+msgstr "Berawan sebagian"
+
+msgid "Overcast"
+msgstr "Mendung"
+
+msgid "Fog"
+msgstr "Kabut"
+
+msgid "Drizzle"
+msgstr "Gerimis"
+
+msgid "Rain"
+msgstr "Hujan"
+
+msgid "Freezing rain"
+msgstr "Hujan beku"
+
+msgid "Snow"
+msgstr "Salju"
+
+msgid "Rain showers"
+msgstr "Hujan sesaat"
+
+msgid "Snow showers"
+msgstr "Hujan salju sesaat"
+
+msgid "Thunderstorm"
+msgstr "Badai petir"
+
+msgid "Unknown"
+msgstr "Tidak diketahui"
+
+msgid "Offline — no forecast yet"
+msgstr "Luring — belum ada prakiraan"
+
+msgid "Feels like {}"
+msgstr "Terasa seperti {}"
+
+msgid "Humidity {}%"
+msgstr "Kelembapan {}%"
+
+msgid "Wind {} km/h"
+msgstr "Angin {} km/jam"
+
+msgid "H {} · L {}"
+msgstr "Maks. {} · Min. {}"
+
+msgid "Last updated {}"
+msgstr "Terakhir diperbarui {}"
+
+msgid "Offline · showing saved forecast"
+msgstr "Luring · menampilkan prakiraan tersimpan"
+
+msgid "Showing saved forecast for {}"
+msgstr "Menampilkan prakiraan tersimpan untuk {}"
+
+msgid "Updating forecast…"
+msgstr "Memperbarui prakiraan…"
+
+msgid "Couldn't reach the weather service"
+msgstr "Tidak dapat menghubungi layanan cuaca"
+
+msgid "Couldn't save weather data"
+msgstr "Tidak dapat menyimpan data cuaca"
+
+msgid "Enter a city name."
+msgstr "Masukkan nama kota."
+
+msgid "Enter valid coordinates (lat -90..90, lon -180..180)."
+msgstr "Masukkan koordinat yang valid (lintang -90 hingga 90, bujur -180 hingga 180)."
+
+msgid "use °F"
+msgstr "gunakan °F"
+
+msgid "use °C"
+msgstr "gunakan °C"

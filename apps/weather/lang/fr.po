@@ -8,3 +8,138 @@ msgstr "Météo"
 
 msgid "remove {}"
 msgstr "retirer {}"
+
+msgid "weather"
+msgstr "météo"
+
+msgid "forecast"
+msgstr "prévisions"
+
+msgid "cities"
+msgstr "villes"
+
+msgid "5-day forecast"
+msgstr "prévisions sur 5 jours"
+
+msgid "No forecast saved yet"
+msgstr "Aucune prévision enregistrée"
+
+msgid "Tap refresh when connected to load the forecast."
+msgstr "Une fois connecté, appuyez sur Actualiser pour charger les prévisions."
+
+msgid "search cities"
+msgstr "rechercher des villes"
+
+msgid "active"
+msgstr "active"
+
+msgid "No matching cities"
+msgstr "Aucune ville correspondante"
+
+msgid "Try another name or add custom coordinates."
+msgstr "Essayez un autre nom ou ajoutez des coordonnées personnalisées."
+
+msgid "refresh"
+msgstr "actualiser"
+
+msgid "custom city"
+msgstr "ville personnalisée"
+
+msgid "City name"
+msgstr "Nom de la ville"
+
+msgid "Region or country"
+msgstr "Région ou pays"
+
+msgid "Latitude (-90 to 90)"
+msgstr "Latitude (de -90 à 90)"
+
+msgid "Longitude (-180 to 180)"
+msgstr "Longitude (de -180 à 180)"
+
+msgid "save"
+msgstr "enregistrer"
+
+msgid "Clear sky"
+msgstr "Ciel dégagé"
+
+msgid "Mainly clear"
+msgstr "Généralement dégagé"
+
+msgid "Partly cloudy"
+msgstr "Partiellement nuageux"
+
+msgid "Overcast"
+msgstr "Couvert"
+
+msgid "Fog"
+msgstr "Brouillard"
+
+msgid "Drizzle"
+msgstr "Bruine"
+
+msgid "Rain"
+msgstr "Pluie"
+
+msgid "Freezing rain"
+msgstr "Pluie verglaçante"
+
+msgid "Snow"
+msgstr "Neige"
+
+msgid "Rain showers"
+msgstr "Averses de pluie"
+
+msgid "Snow showers"
+msgstr "Averses de neige"
+
+msgid "Thunderstorm"
+msgstr "Orage"
+
+msgid "Unknown"
+msgstr "Inconnu"
+
+msgid "Offline — no forecast yet"
+msgstr "Hors ligne — aucune prévision pour l’instant"
+
+msgid "Feels like {}"
+msgstr "Ressenti {}"
+
+msgid "Humidity {}%"
+msgstr "Humidité {} %"
+
+msgid "Wind {} km/h"
+msgstr "Vent {} km/h"
+
+msgid "H {} · L {}"
+msgstr "Max. {} · Min. {}"
+
+msgid "Last updated {}"
+msgstr "Dernière mise à jour {}"
+
+msgid "Offline · showing saved forecast"
+msgstr "Hors ligne · prévisions enregistrées"
+
+msgid "Showing saved forecast for {}"
+msgstr "Prévisions enregistrées pour {}"
+
+msgid "Updating forecast…"
+msgstr "Actualisation des prévisions…"
+
+msgid "Couldn't reach the weather service"
+msgstr "Impossible de joindre le service météo"
+
+msgid "Couldn't save weather data"
+msgstr "Impossible d’enregistrer les données météo"
+
+msgid "Enter a city name."
+msgstr "Saisissez le nom d’une ville."
+
+msgid "Enter valid coordinates (lat -90..90, lon -180..180)."
+msgstr "Saisissez des coordonnées valides (latitude de -90 à 90, longitude de -180 à 180)."
+
+msgid "use °F"
+msgstr "utiliser °F"
+
+msgid "use °C"
+msgstr "utiliser °C"

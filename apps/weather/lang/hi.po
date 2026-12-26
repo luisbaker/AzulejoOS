@@ -8,3 +8,138 @@ msgstr "मौसम"
 
 msgid "remove {}"
 msgstr "{} हटाएँ"
+
+msgid "weather"
+msgstr "मौसम"
+
+msgid "forecast"
+msgstr "पूर्वानुमान"
+
+msgid "cities"
+msgstr "शहर"
+
+msgid "5-day forecast"
+msgstr "5 दिनों का पूर्वानुमान"
+
+msgid "No forecast saved yet"
+msgstr "अभी कोई पूर्वानुमान सहेजा नहीं गया"
+
+msgid "Tap refresh when connected to load the forecast."
+msgstr "कनेक्ट होने पर पूर्वानुमान लोड करने के लिए रीफ़्रेश पर टैप करें।"
+
+msgid "search cities"
+msgstr "शहर खोजें"
+
+msgid "active"
+msgstr "सक्रिय"
+
+msgid "No matching cities"
+msgstr "कोई मेल खाता शहर नहीं मिला"
+
+msgid "Try another name or add custom coordinates."
+msgstr "कोई दूसरा नाम आज़माएँ या अपने निर्देशांक जोड़ें।"
+
+msgid "refresh"
+msgstr "रीफ़्रेश करें"
+
+msgid "custom city"
+msgstr "कस्टम शहर"
+
+msgid "City name"
+msgstr "शहर का नाम"
+
+msgid "Region or country"
+msgstr "क्षेत्र या देश"
+
+msgid "Latitude (-90 to 90)"
+msgstr "अक्षांश (-90 से 90)"
+
+msgid "Longitude (-180 to 180)"
+msgstr "देशांतर (-180 से 180)"
+
+msgid "save"
+msgstr "सहेजें"
+
+msgid "Clear sky"
+msgstr "साफ़ आसमान"
+
+msgid "Mainly clear"
+msgstr "अधिकतर साफ़"
+
+msgid "Partly cloudy"
+msgstr "आंशिक रूप से बादल"
+
+msgid "Overcast"
+msgstr "बादल छाए हैं"
+
+msgid "Fog"
+msgstr "कोहरा"
+
+msgid "Drizzle"
+msgstr "बूँदाबाँदी"
+
+msgid "Rain"
+msgstr "बारिश"
+
+msgid "Freezing rain"
+msgstr "जमने वाली बारिश"
+
+msgid "Snow"
+msgstr "बर्फ़बारी"
+
+msgid "Rain showers"
+msgstr "बारिश की बौछारें"
+
+msgid "Snow showers"
+msgstr "बर्फ़ की बौछारें"
+
+msgid "Thunderstorm"
+msgstr "गरज के साथ तूफ़ान"
+
+msgid "Unknown"
+msgstr "अज्ञात"
+
+msgid "Offline — no forecast yet"
+msgstr "ऑफ़लाइन — अभी कोई पूर्वानुमान नहीं"
+
+msgid "Feels like {}"
+msgstr "महसूस होता है {}"
+
+msgid "Humidity {}%"
+msgstr "आर्द्रता {}%"
+
+msgid "Wind {} km/h"
+msgstr "हवा {} किमी/घं"
+
+msgid "H {} · L {}"
+msgstr "अधिकतम {} · न्यूनतम {}"
+
+msgid "Last updated {}"
+msgstr "पिछली बार अपडेट हुआ {}"
+
+msgid "Offline · showing saved forecast"
+msgstr "ऑफ़लाइन · सहेजा गया पूर्वानुमान दिख रहा है"
+
+msgid "Showing saved forecast for {}"
+msgstr "{} का सहेजा गया पूर्वानुमान दिख रहा है"
+
+msgid "Updating forecast…"
+msgstr "पूर्वानुमान अपडेट हो रहा है…"
+
+msgid "Couldn't reach the weather service"
+msgstr "मौसम सेवा से संपर्क नहीं हो सका"
+
+msgid "Couldn't save weather data"
+msgstr "मौसम का डेटा सहेजा नहीं जा सका"
+
+msgid "Enter a city name."
+msgstr "शहर का नाम दर्ज करें।"
+
+msgid "Enter valid coordinates (lat -90..90, lon -180..180)."
+msgstr "मान्य निर्देशांक दर्ज करें (अक्षांश -90 से 90, देशांतर -180 से 180)।"
+
+msgid "use °F"
+msgstr "°F इस्तेमाल करें"
+
+msgid "use °C"
+msgstr "°C इस्तेमाल करें"
