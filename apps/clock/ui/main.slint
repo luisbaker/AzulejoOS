@@ -1,0 +1,496 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, MetroButton, Page, Pivot, PivotPage, TextBox, Theme, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct AlarmRow { id: string, time: string, summary: string, enabled: bool }
+export struct LapRow { title: string, split: string, total: string }
+
+component AlarmItem inherits Rectangle {
+    in property <AlarmRow> alarm;
+    callback open();
+    callback toggled(bool);
+    height: Theme.row;
+
+    Touchable {
+        x: 0;
+        width: parent.width - switch-area.width - Theme.gap;
+        accessible-role: button;
+        accessible-label: root.alarm.time;
+        accessible-description: root.alarm.summary;
+        accessible-action-default => { root.open(); }
+        tapped => { root.open(); }
+        VerticalLayout {
+            padding-left: Theme.margin;
+            padding-right: Theme.gap;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.alarm.time;
+                font-size: Theme.text-heading;
+                font-weight: Theme.weight-light;
+                color: root.alarm.enabled ? Theme.foreground : Theme.subtle;
+                accessible-role: none;
+            }
+            Text {
+                text: root.alarm.summary;
+                font-size: Theme.text-secondary;
+                color: Theme.subtle;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+    }
+
+    switch-area := Touchable {
+        x: parent.width - self.width - Theme.margin;
+        width: 56px + Theme.margin;
+        height: parent.height;
+        accessible-role: switch;
+        accessible-label: @tr("Toggle {}", root.alarm.time);
+        accessible-checkable: true;
+        accessible-checked: root.alarm.enabled;
+        accessible-action-default => { root.toggled(!root.alarm.enabled); }
+        tapped => { root.toggled(!root.alarm.enabled); }
+        Rectangle {
+            x: parent.width - self.width;
+            width: 56px;
+            height: 28px;
+            background: root.alarm.enabled ? Theme.fill : transparent;
+            border-width: root.alarm.enabled ? 0px : Theme.border;
+            border-color: Theme.foreground;
+            Rectangle {
+                x: root.alarm.enabled ? parent.width - 22px : 6px;
+                width: 16px;
+                height: 16px;
+                background: root.alarm.enabled ? Theme.on-fill : Theme.foreground;
+                animate x { duration: Theme.reduced-motion ? 0ms : Theme.time-press; }
+            }
+        }
+    }
+}
+
+component Stepper inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <string> inc-label;
+    in property <string> dec-label;
+    in property <bool> enabled: true;
+    callback up();
+    callback down();
+    spacing: Theme.gap;
+    alignment: center;
+
+    Text {
+        text: root.label;
+        font-size: Theme.text-caption;
+        color: Theme.subtle;
+        horizontal-alignment: center;
+        accessible-role: none;
+    }
+    Touchable {
+        height: Theme.control;
+        enabled: root.enabled;
+        opacity: root.enabled ? 1 : 0.4;
+        background: self.pressed ? Theme.pressed : Theme.chrome;
+        border-width: Theme.edge;
+        border-color: Theme.foreground;
+        accessible-role: button;
+        accessible-label: root.inc-label;
+        accessible-enabled: root.enabled;
+        accessible-action-default => { if (root.enabled) { root.up(); } }
+        tapped => { root.up(); }
+        Text {
+            text: "+";
+            font-size: Theme.text-heading;
+            font-weight: Theme.weight-light;
+            color: Theme.foreground;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    Text {
+        text: root.value;
+        font-size: Theme.text-title;
+        font-weight: Theme.weight-light;
+        color: Theme.foreground;
+        horizontal-alignment: center;
+        accessible-role: none;
+    }
+    Touchable {
+        height: Theme.control;
+        enabled: root.enabled;
+        opacity: root.enabled ? 1 : 0.4;
+        background: self.pressed ? Theme.pressed : Theme.chrome;
+        border-width: Theme.edge;
+        border-color: Theme.foreground;
+        accessible-role: button;
+        accessible-label: root.dec-label;
+        accessible-enabled: root.enabled;
+        accessible-action-default => { if (root.enabled) { root.down(); } }
+        tapped => { root.down(); }
+        Text {
+            text: "−";
+            font-size: Theme.text-heading;
+            font-weight: Theme.weight-light;
+            color: Theme.foreground;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> tab: 0;
+    in property <[AlarmRow]> alarms;
+    in property <string> next-alarm-text;
+
+    in property <string> timer-display: "00:05:00";
+    in property <bool> timer-running: false;
+    in property <bool> timer-finished: false;
+    in property <int> timer-hours: 0;
+    in property <int> timer-minutes: 5;
+    in property <int> timer-seconds: 0;
+
+    in property <string> stopwatch-display: "00:00.00";
+    in property <bool> stopwatch-running: false;
+    in property <bool> stopwatch-has-time: false;
+    in property <[LapRow]> laps;
+
+    in-out property <bool> edit-new: true;
+    in-out property <int> edit-hour: 7;
+    in-out property <int> edit-minute: 30;
+    in-out property <string> edit-label: "";
+    in-out property <[bool]> edit-days: [false, false, false, false, false, false, false];
+    in-out property <int> edit-snooze: 10;
+    in property <[string]> day-labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    callback open-alarm(string);
+    callback toggle-alarm(string, bool);
+    callback save-alarm();
+    callback delete-alarm();
+    callback snooze-editing();
+    callback toggle-edit-day(int);
+    callback adjust-edit-hour(int);
+    callback adjust-edit-minute(int);
+    callback set-edit-snooze(int);
+
+    callback adjust-timer(int, int, int);
+    callback timer-toggle();
+    callback timer-reset();
+
+    callback stopwatch-toggle();
+    callback stopwatch-lap();
+    callback stopwatch-reset();
+
+    title: @tr("Clock");
+    fixed-bottom: Theme.bar-height;
+
+    if root.page == 0: Page {
+        app-title: @tr("clock");
+        bar: true;
+        parts := Pivot {
+            headers: [@tr("alarms"), @tr("timer"), @tr("stopwatch")];
+            current <=> root.tab;
+
+            // Tab 0: Alarms
+            PivotPage {
+                index: 0;
+                position: parts.position;
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    Rectangle {
+                        height: exp-note.preferred-height + Theme.gap;
+                        exp-note := Text {
+                            x: Theme.margin;
+                            y: 0;
+                            width: parent.width - 2 * Theme.margin;
+                            text: @tr("Alarms are experimental until wake and audio pass hardware tests.");
+                            font-size: Theme.text-caption;
+                            color: Theme.subtle;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if root.next-alarm-text != "": Rectangle {
+                        height: next-text.preferred-height + 4px;
+                        next-text := Text {
+                            x: Theme.margin;
+                            y: 0;
+                            width: parent.width - 2 * Theme.margin;
+                            text: root.next-alarm-text;
+                            font-size: Theme.text-secondary;
+                            color: Theme.accent-text;
+                            wrap: word-wrap;
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        ListView {
+                            for item in root.alarms: AlarmItem {
+                                alarm: item;
+                                open => { root.open-alarm(item.id); }
+                                toggled(on) => { root.toggle-alarm(item.id, on); }
+                            }
+                        }
+                        if root.alarms.length == 0: Empty {
+                            text: @tr("No alarms yet");
+                            hint: @tr("Tap new to add an alarm");
+                        }
+                    }
+                }
+            }
+
+            // Tab 1: Countdown Timer
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                VerticalLayout {
+                    padding: Theme.margin;
+                    spacing: Theme.gap-group;
+                    alignment: start;
+
+                    Text {
+                        text: root.timer-display;
+                        font-size: Theme.text-hero;
+                        font-weight: Theme.weight-light;
+                        color: root.timer-finished ? Theme.accent-text : Theme.foreground;
+                        horizontal-alignment: center;
+                        accessible-label: @tr("Timer readout");
+                        accessible-value: root.timer-display;
+                    }
+
+                    if root.timer-finished: Text {
+                        text: @tr("Time's up");
+                        font-size: Theme.text-heading;
+                        font-weight: Theme.weight-light;
+                        color: Theme.accent-text;
+                        horizontal-alignment: center;
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        Stepper {
+                            horizontal-stretch: 1;
+                            label: @tr("hours");
+                            value: root.timer-hours < 10 ? "0" + root.timer-hours : "" + root.timer-hours;
+                            inc-label: @tr("add hour");
+                            dec-label: @tr("subtract hour");
+                            enabled: !root.timer-running;
+                            up => { root.adjust-timer(1, 0, 0); }
+                            down => { root.adjust-timer(-1, 0, 0); }
+                        }
+                        Stepper {
+                            horizontal-stretch: 1;
+                            label: @tr("minutes");
+                            value: root.timer-minutes < 10 ? "0" + root.timer-minutes : "" + root.timer-minutes;
+                            inc-label: @tr("add minute");
+                            dec-label: @tr("subtract minute");
+                            enabled: !root.timer-running;
+                            up => { root.adjust-timer(0, 1, 0); }
+                            down => { root.adjust-timer(0, -1, 0); }
+                        }
+                        Stepper {
+                            horizontal-stretch: 1;
+                            label: @tr("seconds");
+                            value: root.timer-seconds < 10 ? "0" + root.timer-seconds : "" + root.timer-seconds;
+                            inc-label: @tr("add second");
+                            dec-label: @tr("subtract second");
+                            enabled: !root.timer-running;
+                            up => { root.adjust-timer(0, 0, 1); }
+                            down => { root.adjust-timer(0, 0, -1); }
+                        }
+                    }
+                }
+            }
+
+            // Tab 2: Stopwatch
+            PivotPage {
+                index: 2;
+                position: parts.position;
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    Rectangle {
+                        height: sw-text.preferred-height + Theme.gap-group;
+                        sw-text := Text {
+                            y: Theme.gap;
+                            width: parent.width;
+                            text: root.stopwatch-display;
+                            font-size: Theme.text-hero;
+                            font-weight: Theme.weight-light;
+                            color: Theme.foreground;
+                            horizontal-alignment: center;
+                            accessible-label: @tr("Stopwatch readout");
+                            accessible-value: root.stopwatch-display;
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        ListView {
+                            for lap[i] in root.laps: ListRow {
+                                index: i;
+                                title: lap.title;
+                                subtitle: lap.split;
+                                detail: lap.total;
+                            }
+                        }
+                        if root.laps.length == 0: Empty {
+                            text: @tr("No laps yet");
+                            hint: @tr("Start the stopwatch and tap lap to record splits");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Command bar for Page 0 changes with the active Pivot tab.
+    if root.page == 0 && root.tab == 0: AppBar {
+        AppBarButton {
+            glyph: Icons.add;
+            text: @tr("new");
+            tapped => { root.open-alarm(""); }
+        }
+    }
+    if root.page == 0 && root.tab == 1: AppBar {
+        AppBarButton {
+            glyph: root.timer-running ? Icons.pause : Icons.play;
+            text: root.timer-running ? @tr("pause") : @tr("start");
+            tapped => { root.timer-toggle(); }
+        }
+        AppBarButton {
+            glyph: Icons.reset;
+            text: @tr("reset");
+            tapped => { root.timer-reset(); }
+        }
+    }
+    if root.page == 0 && root.tab == 2: AppBar {
+        AppBarButton {
+            glyph: root.stopwatch-running ? Icons.pause : Icons.play;
+            text: root.stopwatch-running ? @tr("pause") : @tr("start");
+            tapped => { root.stopwatch-toggle(); }
+        }
+        AppBarButton {
+            glyph: Icons.flag;
+            text: @tr("lap");
+            enabled: root.stopwatch-running || root.stopwatch-has-time;
+            tapped => { root.stopwatch-lap(); }
+        }
+        AppBarButton {
+            glyph: Icons.reset;
+            text: @tr("reset");
+            enabled: root.stopwatch-running || root.stopwatch-has-time;
+            tapped => { root.stopwatch-reset(); }
+        }
+    }
+
+    // Page 1: Alarm Editor
+    if root.page == 1: Page {
+        app-title: @tr("clock");
+        title: root.edit-new ? @tr("new alarm") : @tr("edit alarm");
+        bar: true;
+        Flickable {
+            content-height: form.preferred-height + Theme.gap-group;
+            form := VerticalLayout {
+                padding: Theme.margin;
+                spacing: Theme.gap-group;
+                alignment: start;
+
+                HorizontalLayout {
+                    spacing: Theme.gap-group;
+                    Stepper {
+                        horizontal-stretch: 1;
+                        label: @tr("hour");
+                        value: root.edit-hour < 10 ? "0" + root.edit-hour : "" + root.edit-hour;
+                        inc-label: @tr("next hour");
+                        dec-label: @tr("previous hour");
+                        up => { root.adjust-edit-hour(1); }
+                        down => { root.adjust-edit-hour(-1); }
+                    }
+                    Stepper {
+                        horizontal-stretch: 1;
+                        label: @tr("minute");
+                        value: root.edit-minute < 10 ? "0" + root.edit-minute : "" + root.edit-minute;
+                        inc-label: @tr("next minute");
+                        dec-label: @tr("previous minute");
+                        up => { root.adjust-edit-minute(1); }
+                        down => { root.adjust-edit-minute(-1); }
+                    }
+                }
+
+                TextBox {
+                    label: @tr("Label");
+                    placeholder: @tr("Alarm");
+                    text <=> root.edit-label;
+                }
+
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    Text {
+                        text: @tr("Repeat");
+                        font-size: Theme.text-secondary;
+                        color: Theme.subtle;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        for day[i] in root.day-labels: Touchable {
+                            horizontal-stretch: 1;
+                            height: Theme.control;
+                            background: root.edit-days[i] ? Theme.fill : Theme.chrome;
+                            border-width: Theme.edge;
+                            border-color: Theme.foreground;
+                            accessible-role: button;
+                            accessible-label: day;
+                            accessible-checkable: true;
+                            accessible-checked: root.edit-days[i];
+                            accessible-action-default => { root.toggle-edit-day(i); }
+                            tapped => { root.toggle-edit-day(i); }
+                            Text {
+                                text: day;
+                                font-size: Theme.text-caption;
+                                color: root.edit-days[i] ? Theme.on-fill : Theme.foreground;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: Theme.gap;
+                    Text {
+                        text: @tr("Snooze");
+                        font-size: Theme.text-secondary;
+                        color: Theme.subtle;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        for mins in [5, 10, 15, 30]: MetroButton {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: @tr("{} min", mins);
+                            on: root.edit-snooze == mins;
+                            tapped => { root.set-edit-snooze(mins); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if root.page == 1: AppBar {
+        menu: !root.edit-new ? [@tr("snooze now")] : [];
+        chosen => { root.snooze-editing(); }
+        AppBarButton {
+            glyph: Icons.check;
+            text: @tr("save");
+            tapped => { root.save-alarm(); }
+        }
+        if !root.edit-new: AppBarButton {
+            glyph: Icons.bin;
+            text: @tr("delete");
+            tapped => { root.delete-alarm(); }
+        }
+    }
+}

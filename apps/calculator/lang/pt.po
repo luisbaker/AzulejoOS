@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Calculator"
+msgstr "Calculadora"
+
+msgid "calculator"
+msgstr "calculadora"
+
+msgid "history"
+msgstr "histórico"
+
+msgid "No calculations yet"
+msgstr "Ainda não há cálculos"
+
+msgid "Results appear here when you press ="
+msgstr "Os resultados aparecem aqui quando carregas em ="
+
+msgid "clear"
+msgstr "limpar"
+
+msgid "backspace"
+msgstr "apagar"
+
+msgid "Cannot divide by zero"
+msgstr "Não é possível dividir por zero"
+
+msgid "Result is out of range"
+msgstr "Resultado fora do intervalo"
+
+msgid "History cleared"
+msgstr "Histórico limpo"
+
+msgid "undo"
+msgstr "anular"
+
+msgid "History couldn't be saved"
+msgstr "Não foi possível guardar o histórico"
+
+msgid "Display"
+msgstr "Visor"
+
+msgid "Expression"
+msgstr "Expressão"

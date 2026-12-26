@@ -453,11 +453,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-calculator"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-cli"
 version = "0.2.0"
 dependencies = [
  "azulejo",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-clock"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "chrono",
+ "serde",
+ "serde_json",
+ "slint",
  "tempfile",
 ]
 
