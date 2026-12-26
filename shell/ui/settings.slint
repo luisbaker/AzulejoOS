@@ -8,6 +8,7 @@ import { Bar, Button, Pic, Pics, RadioRow, Slide, ToggleRow } from "parts.slint"
 
 export struct Net { name: string, bars: int, password: bool, can-join: bool, saved: bool, on: bool }
 
+export struct SimRow { name: string, about: string, asks: bool }
 export struct Shot { picture: image, name: string, broken: bool }
 export struct PictureRow { first: int, count: int }
 
@@ -36,7 +37,8 @@ export global Device {
     in property <string> operator;
     in property <string> network;       // "4G", "Looking for a network"
     in property <string> signal;
-    in property <string> sim;
+    in property <[SimRow]> sims;
+    callback open-sim(int);             // asks for its PIN
     in property <bool> has-data;
     in property <bool> data;
     in property <bool> has-radios;
@@ -234,7 +236,10 @@ component MobilePage inherits Scroll {
     if Device.has-modem && Device.operator != "": Fact { name: @tr("Operator"); value: Device.operator; }
     if Device.has-modem: Fact { name: @tr("Network"); value: Device.network; }
     if Device.has-modem && Device.signal != "": Fact { name: @tr("Signal"); value: Device.signal; }
-    if Device.has-modem: Fact { name: "SIM"; value: Device.sim; }
+    for s[i] in Device.sims: VerticalLayout {
+        if Device.has-modem && !s.asks: Fact { name: s.name; value: s.about; }
+        if Device.has-modem && s.asks: Row { icon: Pics.sim-lock; name: s.name; about: s.about; tapped => { Device.open-sim(i); } }
+    }
     if Device.has-data: ToggleRow { text: @tr("Mobile data"); on: Device.data; tapped => { Device.toggle("data"); } }
     Row { icon: Pics.sim; name: "eSIM"; tapped => { root.go("esim"); } }
 }

@@ -5,6 +5,7 @@ mod behind;
 #[cfg(target_os = "linux")]
 mod notices;
 mod settings;
+mod sim;
 mod start;
 mod system;
 
@@ -65,6 +66,12 @@ pub fn show(ui: &MainWindow, word: &str) {
     } else if word == "search" {
         ui.invoke_arrive();
         if !ui.get_locked() { ui.invoke_search_apps() }
+    } else if word == "sim-pin" {
+        ui.invoke_arrive();
+        if !ui.get_locked() {
+            ui.invoke_close_all();
+            with(ui, |s| { s.open_first_sim(); s.ask(system::Job::Read); });
+        }
     } else if let Some((id, what)) = word.strip_prefix("open\0").and_then(|w| w.split_once('\0')) {
         // Nothing opens over the lock.
         if !ui.get_locked() { with(ui, |s| s.open_with(id, Some(what))) }
@@ -184,6 +191,7 @@ struct Shell {
     zones: RefCell<Vec<String>>,
     tries: Cell<u32>,
     album: behind::Album,
+    asking: sim::Asking,
     #[cfg(target_os = "linux")]
     notices: RefCell<Option<notices::Notices>>,
 }
@@ -523,6 +531,7 @@ impl Shell {
                 if let Some(l) = state.light { if (ui.get_light() - l).abs() > 0.02 { ui.set_light(l) } }
                 *self.system.borrow_mut() = state;
                 self.panel();
+                self.sims();
             }
             system::Event::Refused => self.say(&tr("The phone didn't accept that change"), false),
             system::Event::Joined => self.joined(true),
@@ -545,6 +554,7 @@ impl Shell {
             let after = ui.get_after();
             ui.set_after("".into());
             ui.set_locked(false);
+            self.sims_soon();
             if !after.is_empty() { self.open(&after) }
             return;
         }
@@ -623,6 +633,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         zones: Default::default(),
         tries: Cell::new(0),
         album: behind::Album::new(ui.as_weak()),
+        asking: Default::default(),
         #[cfg(target_os = "linux")]
         notices: Default::default(),
     });
@@ -722,6 +733,12 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
             let _ = back.upgrade_in_event_loop(move |ui| with(&ui, |s| s.answered(right)));
         })
     });
+    on!(on_sim_digit, |s, d| s.sim_digit(&d));
+    on!(on_sim_erase, |s, all| s.sim_erase(all));
+    on!(on_sim_ok, |s, sure| s.try_sim(sure));
+    on!(on_sim_unsure, |s| s.sim_unsure());
+    on!(on_sim_skip, |s| s.skip_sim());
+    on!(on_sim_first, |s| s.open_first_sim());
     on!(on_power, |s, what| {
         let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into())).arg(what.as_str()).stdin(Stdio::null()).status();
         if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
@@ -754,6 +771,7 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
             s.setting("accent", format!("#{:02X}{:02X}{:02X}", c.red(), c.green(), c.blue()).into())
         }
     });
+    on!(on_open_sim, |s, i| s.open_sim(i as usize));
     on!(on_find_pictures, |s| s.find_pictures());
     on!(on_want_picture, |s, i| s.want_picture(i));
     on!(on_use_picture, |s, lock, i| s.use_picture(lock, i));

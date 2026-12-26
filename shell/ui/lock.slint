@@ -6,7 +6,7 @@ import { Dialog, Pace, Pic, Pics, Press, Status, StatusBar } from "parts.slint";
 
 export struct Waiting { id: string, name: string, icon: image, count: int }
 
-component Key inherits Rectangle {
+export component Key inherits Rectangle {
     in property <string> text;
     in property <string> letters;
     in property <image> glyph;

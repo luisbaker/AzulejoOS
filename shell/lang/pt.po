@@ -276,9 +276,6 @@ msgstr "Nível"
 msgid "Lock screen"
 msgstr "Ecrã de bloqueio"
 
-msgid "Locked by a PIN. Turn the PIN off in another phone to use it here."
-msgstr "Bloqueado por um PIN. Desliga o PIN noutro telemóvel para o usares aqui."
-
 msgid "Locked. Only its PUK, from the operator, opens it."
 msgstr "Bloqueado. Só o PUK, que a operadora dá, o abre."
 
@@ -548,3 +545,58 @@ msgstr "É esta a nova imagem"
 
 msgid "The phone couldn't use this picture"
 msgstr "O telemóvel não conseguiu usar esta imagem"
+
+msgid "SIM locked"
+msgstr "SIM bloqueado"
+
+msgid "SIM PIN"
+msgstr "PIN do SIM"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "Demasiados PINs errados bloquearam este SIM. Só o PUK o abre: a operadora tem-no, e pode estar no cartão em que o SIM vinha. Este telemóvel ainda não aceita um PUK."
+
+msgid "Checking. This can take some seconds."
+msgstr "A verificar. Pode demorar alguns segundos."
+
+msgid "How many tries are left isn't known."
+msgstr "Não se sabe quantas tentativas restam."
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "Resta {n} tentativa"
+msgstr[1] "Restam {n} tentativas"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} algarismo"
+msgstr[1] "{n} algarismos"
+
+msgid "ok"
+msgstr "ok"
+
+msgid "skip"
+msgstr "saltar"
+
+msgid "Try the last time?"
+msgstr "Tentar pela última vez?"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "O telemóvel não sabe quantas tentativas restam. Se esta for a última e o PIN estiver errado, o SIM fica bloqueado até ser escrito o PUK, que a operadora tem."
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Se este PIN também estiver errado, o SIM fica bloqueado até ser escrito o PUK, que a operadora tem."
+
+msgid "try it"
+msgstr "tentar"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "Só resta uma tentativa. Escreve o PIN outra vez."
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "O SIM não respondeu. Essa tentativa pode ter contado."
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "Pede o PIN. Toca para o escrever."
+
+msgid "SIM locked: it wants its PUK"
+msgstr "SIM bloqueado: pede o PUK"

@@ -7,6 +7,7 @@ import { Board, TileData } from "start.slint";
 import { AppList, AppRow, Letter, Letters } from "apps.slint";
 import { Banner, Notice, Panel, Switch } from "panel.slint";
 import { Device, Settings } from "settings.slint";
+import { SimAsk, SimPin } from "sim.slint";
 export { Theme, App, Icons, Pics, Device }
 
 export component MainWindow inherits Window {
@@ -28,6 +29,15 @@ export component MainWindow inherits Window {
     in-out property <string> after;     // the app to open once unlocked
     callback try(string);
     callback erase();
+
+    // ---- a SIM's PIN; its digits stay in the program
+    in-out property <SimAsk> sim-ask;
+    callback sim-digit(string);
+    callback sim-erase(bool);           // one, or all
+    callback sim-ok(bool);              // whether the user agreed to the last try
+    callback sim-unsure();
+    callback sim-skip();
+    callback sim-first();
 
     // ---- the tiles
     in property <[TileData]> tiles;
@@ -103,7 +113,7 @@ export component MainWindow inherits Window {
     title: "AzulejoOS";
     preferred-width: 480px;
     preferred-height: 1040px;
-    background: root.locked ? black : Theme.background;
+    background: root.locked || root.sim-ask.on ? black : Theme.background;
     default-font-family: Theme.font;
     default-font-size: Theme.text-body;
 
@@ -111,7 +121,7 @@ export component MainWindow inherits Window {
     function clear-search() { root.search = ""; root.searched(""); keys.focus(); }
     // All that is open over a page.
     public function close-all() {
-        root.reach = false; root.question = ""; root.menu-app = ""; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
+        root.reach = false; root.question = ""; root.sim-skip(); root.menu-app = ""; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
         if (root.search != "") { root.clear-search(); }
         if (root.editing) { root.finish(); }
         keys.focus();
@@ -137,6 +147,8 @@ export component MainWindow inherits Window {
             if (root.emergency) { root.emergency = false; } else { root.rest(); }
         }
         else if (root.reach) { root.reach = false; }
+        else if (root.sim-ask.warning) { root.sim-unsure(); }
+        else if (root.sim-ask.on) { root.sim-skip(); }
         else if (root.question != "") { root.question = ""; }
         else if (root.menu-app != "") { root.menu-app = ""; }
         else if (root.letters-open) { root.letters-open = false; }
@@ -231,7 +243,7 @@ export component MainWindow inherits Window {
             Timer { interval: 8s; running: root.reach; triggered => { root.reach = false; } }
             // What is under the panel and the pages over this one: gone once
             // they have come, for the screen reader too.
-            private property <bool> over: root.panel || root.letters-open || root.page == 2;
+            private property <bool> over: root.sim-ask.on || root.panel || root.letters-open || root.page == 2;
             private property <bool> covered;
             changed over => { if (!self.over) { self.covered = false; } }
             Timer { interval: 300ms; running: body.over && !body.covered; triggered => { body.covered = true; } }
@@ -312,8 +324,10 @@ export component MainWindow inherits Window {
                 // that one has it.
                 TouchArea {
                     y: 0; height: Theme.status-height;
-                    enabled: !root.panel;
+                    enabled: !root.panel && !root.sim-ask.on;
                     moved => { if (self.mouse-y - self.pressed-y > 8px || root.pulling-y) { root.pull(0px, self.mouse-y - self.pressed-y); } }
+                    // Where the SIM's icon is, when it wants something.
+                    clicked => { if (root.status.cell == "locked" && self.mouse-x < Theme.corner + 80px) { root.sim-first(); } }
                     pointer-event(e) => {
                         if (root.pulling-y && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
                             if (e.kind == PointerEventKind.up && self.mouse-y - self.pressed-y > 40px) { root.panel = true; }
@@ -321,7 +335,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     StatusBar {
-                        ink: root.pictured && root.slide < 0.5 && root.page != 2 && !root.panel ? white : Theme.foreground;
+                        ink: root.sim-ask.on ? white : root.pictured && root.slide < 0.5 && root.page != 2 && !root.panel ? white : Theme.foreground;
                         time: root.time; status: root.status;
                         accessible-role: button;
                         accessible-label: @tr("Notifications and quick settings");
@@ -405,6 +419,17 @@ export component MainWindow inherits Window {
                     y: Theme.status-height; data: root.banner;
                     open => { root.open-notice(root.banner.id); }
                     gone => { root.banner = { id: 0 }; }
+                }
+                if root.sim-ask.on: SimPin {
+                    y: Theme.status-height; height: parent.height - self.y;
+                    sim: root.sim-ask;
+                    digit(d) => { root.sim-digit(d); }
+                    erase => { root.sim-erase(false); }
+                    wipe => { root.sim-erase(true); }
+                    ok => { root.sim-ok(false); }
+                    sure => { root.sim-ok(true); }
+                    unsure => { root.sim-unsure(); }
+                    skip => { root.sim-skip(); }
                 }
                 if root.question != "" || root.asked > 0: Dialog {
                     private property <string> what: root.question != "" ? root.question : root.last-question;

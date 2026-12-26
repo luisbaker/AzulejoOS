@@ -8,8 +8,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let said: Vec<String> = std::env::args().skip(1).collect();
     match &said.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => {}
-        ["home" | "lock" | "search"] | ["open", _, _] => return Ok(azulejo_shell::tell(&said.join("\0"))?),
-        _ => return Err("usage: azulejo-shell [home|lock|search|open <app> <what>]".into()),
+        ["home" | "lock" | "search" | "sim-pin"] | ["open", _, _] => return Ok(azulejo_shell::tell(&said.join("\0"))?),
+        _ => return Err("usage: azulejo-shell [home|lock|search|sim-pin|open <app> <what>]".into()),
     }
     if let Some(l) = azulejo_shell::chosen_language() {
         std::env::set_var("LANG", l); // before anything reads it, and for the apps
