@@ -54,7 +54,7 @@ Without these it isn't a phone.
 | Switching between open apps, by holding Back | to do | |
 | Camera and photos | to do | |
 | Browser | to do | |
-| Contacts: edit, import, sync | to do | |
+| Contacts | started | Search, add, edit and delete local vCards with undo. Other address books are read-only. Import and sync are still to do. |
 | Pictures and groups in Messages | to do | |
 | Calendar, calculator, email, files, music and video | to do | |
 | Weather | to do | With a live tile |

@@ -247,6 +247,10 @@ pub fn emergency(number: &str) -> bool {
 
 /// One row per number, from folders of vCards.
 pub fn read_contacts(base: &Path) -> Vec<Contact> {
+    contact_files(base).into_iter().map(|(_, contact)| contact).collect()
+}
+
+pub(crate) fn contact_files(base: &Path) -> Vec<(PathBuf, Contact)> {
     let files = |dir: &Path| fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect::<Vec<_>>();
     let mut rows = Vec::new();
     for file in files(base).iter().flat_map(|book| files(book)).filter(|f| f.extension().is_some_and(|e| e == "vcf")) {
@@ -262,14 +266,14 @@ pub fn read_contacts(base: &Path) -> Vec<Contact> {
             } else if field.eq_ignore_ascii_case("TEL") {
                 numbers.push(value.trim_start_matches("tel:").trim().to_string());
             } else if field.eq_ignore_ascii_case("END") {
-                rows.extend(numbers.drain(..).filter(|n| !n.is_empty()).map(|number| Contact {
+                rows.extend(numbers.drain(..).filter(|n| !n.is_empty()).map(|number| (file.clone(), Contact {
                     name: if name.is_empty() { number.clone() } else { name.clone() }, number,
-                }));
+                })));
                 name.clear();
             }
         }
     }
-    rows.sort_by_key(|c| (c.name.to_lowercase(), c.number.clone()));
+    rows.sort_by_key(|(_, c)| (c.name.to_lowercase(), c.number.clone()));
     rows
 }
 
@@ -998,8 +1002,9 @@ fn subscribe_loop(inner: &Arc<Inner>) -> bool {
 fn watch_store(inner: &Arc<Inner>) {
     let weak = Arc::downgrade(inner);
     let data = inner.data_dir.clone();
-    let stamp = move || ["phone.db", "phone.db-wal"]
-        .map(|f| fs::metadata(data.join("azulejo").join(f)).ok().map(|m| (m.modified().ok(), m.len())));
+    let stamp = move || (fs::metadata(data.join("contacts/azulejo")).and_then(|m| m.modified()).ok(),
+        ["phone.db", "phone.db-wal"]
+        .map(|f| fs::metadata(data.join("azulejo").join(f)).ok().map(|m| (m.modified().ok(), m.len()))));
     thread::spawn(move || {
         let mut last = stamp();
         loop {

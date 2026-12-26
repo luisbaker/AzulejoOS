@@ -442,7 +442,6 @@ dependencies = [
  "serde_json",
  "slint",
  "tempfile",
- "zbus",
  "zip",
 ]
 
@@ -459,6 +458,16 @@ version = "0.2.0"
 dependencies = [
  "azulejo",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-contactos"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "slint",
  "tempfile",
 ]
 

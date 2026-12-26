@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, Page, TextBox, Theme } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct Person { index: int, name: string, number: string }
+
+export component MainWindow inherits AppWindow {
+    in property <[Person]> people;
+    in-out property <string> query;
+    in-out property <string> full-name;
+    in-out property <string> number;
+    in-out property <string> name-error;
+    in-out property <string> number-error;
+    in property <bool> existing;
+    callback filter();
+    callback open(int);
+    callback save();
+    callback remove();
+    title: @tr("Contacts");
+    fixed-bottom: Theme.bar-height;
+
+    if root.page == 0: book := Page {
+        app-title: @tr("contacts"); title: @tr("all"); bar: true;
+        search := TextBox {
+            x: Theme.margin; y: 0; width: parent.width - 2 * self.x;
+            placeholder: @tr("search by name or number"); glyph: Icons.search;
+            text <=> root.query;
+            edited => { root.filter(); }
+        }
+        ListView {
+            y: search.height + Theme.gap; height: book.content-height - self.y;
+            for p[i] in root.people: ListRow {
+                index: i; person: true; title: p.name; subtitle: p.number;
+                tapped => { root.open(p.index); }
+            }
+        }
+        if root.people.length == 0: Empty {
+            y: search.height + Theme.gap; height: book.content-height - self.y;
+            text: root.query == "" ? @tr("No contacts yet") : @tr("No matches");
+            hint: root.query == "" ? @tr("Tap new to add a contact.") : @tr("Try another name or number.");
+        }
+    }
+    if root.page == 0: AppBar {
+        AppBarButton { glyph: Icons.add; text: @tr("new"); tapped => { root.open(-1); } }
+    }
+
+    if root.page == 1: Page {
+        app-title: @tr("contacts"); title: root.existing ? @tr("edit contact") : @tr("new contact"); bar: true;
+        name-box := TextBox {
+            x: Theme.margin; y: 0; width: parent.width - 2 * self.x;
+            label: @tr("Name"); text <=> root.full-name; error: root.name-error;
+            edited => { root.name-error = ""; }
+            accepted => { number-box.focus(); }
+        }
+        number-box := TextBox {
+            x: Theme.margin; y: name-box.height + Theme.margin; width: parent.width - 2 * self.x;
+            label: @tr("Phone number"); text <=> root.number; error: root.number-error;
+            edited => { root.number-error = ""; }
+            accepted => { root.save(); }
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton { glyph: Icons.check; text: @tr("save"); tapped => { root.save(); } }
+        if root.existing: AppBarButton { glyph: Icons.bin; text: @tr("delete"); tapped => { root.remove(); } }
+    }
+    if root.page == 2: Page {
+        app-title: @tr("contacts"); title: @tr("contact");
+        ListRow { person: true; title: root.full-name; subtitle: root.number; detail: @tr("read only"); }
+    }
+}

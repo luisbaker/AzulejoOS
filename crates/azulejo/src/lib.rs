@@ -3,6 +3,7 @@
 //! `ui/azulejo.slint` and uses this for calls, texts, its live tile and
 //! what it stores. See docs/SDK.md.
 
+pub mod contacts;
 pub mod dates;
 pub mod lang;
 pub mod packages;
