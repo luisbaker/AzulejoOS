@@ -13,5 +13,7 @@ omamobile-modem lpac
 # fonts (e.g. noto-fonts, noto-fonts-cjk) can be added when image size allows.
 labwc wlr-randr wlrctl squeekboard libbsd dconf gsettings-desktop-schemas
 fontconfig libxkbcommon ttf-opensans
+# Closes installed apps in: docs/SECURITY.md
+bubblewrap
 # Debugging over the cable, off until the owner allows a computer: docs/DEBUG.md
 openssh grim

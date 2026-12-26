@@ -1,12 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Runs inside labwc: sizes the screen, then the keyboard, the screen's
-# timeout and the start screen. Ends when the start screen can't stay up.
+# Runs inside labwc: sizes the screen, then the keyboard, the permissions, the
+# screen's timeout and the start screen. Ends when the start screen can't stay up.
 set -u
 out=$(wlr-randr | awk 'NR == 1 {print $1}')
 wlr-randr --output "$out" ${AZULEJO_MODE:+--custom-mode "$AZULEJO_MODE"} --scale 3 || echo "azulejo-desktop: could not set the scale"
 azulejo-splash window &   # until the start screen has drawn itself
 /usr/bin/squeekboard &
+while kill -0 $$ 2>/dev/null; do azulejo-system; sleep 1; done &   # what installed apps may do
 while kill -0 $$ 2>/dev/null; do azulejo-power run; sleep 1; done &   # the button, the timeout and sleep
 fast=0
 while ((fast < 5)); do

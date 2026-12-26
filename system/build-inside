@@ -65,7 +65,7 @@ ls -l "$T/$gpu" "$T/usr/share/licenses/mali-firmware" || true
 done_
 
 step "Every program finds its libraries"
-missing=$(for p in labwc squeekboard wlrctl wlr-randr grim NetworkManager sshd; do
+missing=$(for p in labwc bwrap squeekboard wlrctl wlr-randr grim NetworkManager sshd; do
   chroot "$T" /usr/bin/env LD_TRACE_LOADED_OBJECTS=1 "/usr/bin/$p" 2>/dev/null | sed -n "s/ => not found/ for $p/p"
 done)
 [[ -z $missing ]] || { echo "::error::missing: $missing"; exit 1; }
@@ -84,6 +84,9 @@ install -Dm755 /programs/azulejo-audiod "$T/usr/bin/azulejo-audiod"
 install -Dm755 /programs/azulejo-notifyd "$T/usr/bin/azulejo-notifyd"
 install -Dm755 /programs/azulejo-btd "$T/usr/bin/azulejo-btd"
 install -Dm755 /programs/azulejo-power "$T/usr/bin/azulejo-power"
+install -Dm755 /programs/azulejo-system "$T/usr/bin/azulejo-system"
+install -Dm755 /programs/azulejo-sandbox "$T/usr/bin/azulejo-sandbox"
+install -Dm755 /programs/azulejo "$T/usr/bin/azulejo"
 install -Dm755 /programs/azulejo-keyboard "$T/usr/bin/azulejo-keyboard"
 install -Dm755 /programs/azulejo-sensord "$T/usr/bin/azulejo-sensord"
 install -Dm755 /programs/azulejo-alarmd "$T/usr/bin/azulejo-alarmd"
@@ -162,5 +165,6 @@ truncate -s "$((used * 12 / 10 + 256))M" /out/AzulejoOS-cheetah.img
 mkfs.ext4 -q -L omamobile-root -m 1 -d "$T" /out/AzulejoOS-cheetah.img
 e2fsck -fn /out/AzulejoOS-cheetah.img
 cp /usr/bin/grim /out/work/grim
+cp /programs/azulejo-escape /out/work/azulejo-escape   # only for system/test
 echo "$used MiB of files"
 done_

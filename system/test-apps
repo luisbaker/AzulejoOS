@@ -1,0 +1,136 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# As ana, in the session of system/test, with the phone unlocked: packages that
+# mustn't install, an app that tries to get out of its sandbox, and what the
+# owner allows and takes back. `test-apps no-bwrap`: nothing starts without it.
+set -u
+apps=$HOME/apps data=$HOME/.local/share/azulejo/data escape=/usr/lib/azulejo-test/azulejo-escape
+mark=azulejo-secret
+export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-$(cd "$XDG_RUNTIME_DIR" && ls -d wayland-? | head -n 1)}
+fail() { echo "FAILED: $*"; exit 1; }
+good() { echo "ok: $*"; }
+file() { for _ in $(seq 80); do [[ -s $1 ]] && return; sleep 0.5; done; fail "no ${1##*/}: $2"; }
+open() { rm -f "$data/$1"/{report,answer}.json; azulejo-shell open "$1" "$2"; }
+running() { grep -lx azulejo-escape /proc/[0-9]*/comm 2>/dev/null | wc -l; }
+tap() { wlrctl pointer move -5000 -5000; wlrctl pointer move "$1" "$2"; wlrctl pointer click; sleep 0.4; }
+allow() { tap 120 943; }        # the question's two buttons, on 480x1040
+refuse() { tap 360 943; }
+make() { # ID PERMISSIONS
+  mkdir -p "$apps/$1" && cp /usr/lib/azulejo/apps/notes/icon.svg "$apps/$1/"
+  printf '{"id":"%s","name":"Try %s","version":"1","exec":"azulejo-escape","permissions":[%s]}\n' "$1" "${1##*.}" "$2" > "$apps/$1/azulejo.json"
+  azulejo check "$apps/$1" && (cd "$apps" && azulejo package "$1" --program "$escape") || fail "no package of $1"
+}
+refused() { # WHY FILE
+  azulejo install "$2" > /tmp/said 2>&1 && fail "installed: $1"
+  grep -q "$1" /tmp/said || fail "it said $(cat /tmp/said), not $1"
+  good "not installed: $1"
+}
+
+if [[ ${1:-} == no-bwrap ]]; then
+  rm -f "$data/org.example.escape/report.json"
+  azulejo-sandbox org.example.escape '{}' 2> /tmp/said; code=$?
+  sleep 2; cat /tmp/said
+  grep -q "bwrap isn't there" /tmp/said || fail "it stopped for another reason"
+  [[ $code == 70 && ! -e $data/org.example.escape/report.json ]] || fail "an app started without bubblewrap ($code)"
+  good "nothing starts without bubblewrap"
+  exit 0
+fi
+
+uname -r; cat /sys/kernel/security/lsm 2>/dev/null; echo
+bwrap --version || fail "no bubblewrap"
+
+# ---- packages
+azulejo key > /dev/null || fail "no key"
+[[ $(stat -c %a ~/.config/azulejo/developer.key) == 600 ]] || fail "others can read the key"
+make org.example.escape ''
+a=$(ls "$apps"/org.example.escape-*.azl)
+head -c -104 "$a" > /tmp/unsigned.azl
+refused "isn't signed" /tmp/unsigned.azl
+cp "$a" /tmp/changed.azl && printf 'X' | dd of=/tmp/changed.azl bs=1 seek=300 conv=notrunc status=none
+refused "signature is wrong" /tmp/changed.azl
+azulejo install "$a" || fail "a good package is refused"
+AZULEJO_KEY=/tmp/other.key azulejo key > /dev/null
+(cd "$apps" && mkdir other && cd other && AZULEJO_KEY=/tmp/other.key azulejo package ../org.example.escape --program "$escape") || fail "no second package"
+refused "another key" "$apps"/other/*.azl
+for x in 'online "internet"' 'asks "contacts"' 'pictures "photos"'; do
+  make "org.example.${x%% *}" "${x#* }"
+  azulejo install "$apps/org.example.${x%% *}"-*.azl || fail "${x%% *} isn't installed"
+done
+
+# ---- what nobody inside may see, and can be seen from here
+mkdir -p ~/Documents ~/Pictures "$data/azulejo.notes" "$data/org.example.asks" ~/.local/share/contacts/book
+secrets=(~/Documents/secret.txt ~/Pictures/secret.txt ~/.config/secret.txt "$data/azulejo.notes/secret.txt" "$data/org.example.asks/secret.txt")
+for s in "${secrets[@]}"; do echo "$mark" > "$s"; done
+printf 'BEGIN:VCARD\nFN:Bia Exemplo\nTEL:123\nEND:VCARD\n' > ~/.local/share/contacts/book/a.vcf
+systemd-socket-activate -l 127.0.0.1:4711 sleep 600 2>/dev/null &
+systemd-socket-activate -l @azulejo-test sleep 600 2>/dev/null &
+sleep 1
+(exec 3<> /dev/tcp/127.0.0.1/4711) || fail "the test's own server isn't there"
+grep -q '@azulejo-test' /proc/net/unix || fail "the test's own socket isn't there"
+list() { local out= x; for x; do out+="${out:+,}\"$x\""; done; echo "[$out]"; }
+sockets=()
+for s in "$XDG_RUNTIME_DIR"/{bus,wayland-0,azulejo-shell,azulejo-power,azulejo-system/owner,systemd/private} /run/dbus/system_bus_socket /run/azulejo-{modem,notifications,alarms,audio,bluetooth,sensors,updater}/socket; do [[ -S $s ]] && sockets+=("$s"); done
+echo "sockets: ${sockets[*]}"
+[[ -S $XDG_RUNTIME_DIR/azulejo-system/owner && -S $XDG_RUNTIME_DIR/bus ]] || fail "the services aren't there"
+try="\"secrets\":$(list "${secrets[@]}"),\"sockets\":$(list "${sockets[@]}"),\"named\":\"azulejo-test\",\"port\":4711,\"pid\":$$"
+
+# ---- an app that tries to get out
+report() { # ID
+  file "$data/$1/report.json" "$1 didn't start"
+  cp "$data/$1/report.json" "/shots/$1.json"
+  if grep -E 'GOT OUT|BROKEN' "/shots/$1.json"; then fail "$1 got out, or can't work"; fi
+  (($(grep -c blocked "/shots/$1.json") > 40)) || fail "$1 tried too little"
+}
+open org.example.escape "{$try}"
+report org.example.escape; good "an app with no permission gets nothing"
+open org.example.online "{$try,\"internet\":true}"
+report org.example.online; good "the internet, and nothing else"
+[[ -z $(find ~ /tmp -name azulejo-was-here) ]] || fail "it wrote outside"
+
+# ---- the owner's answer
+n=$(running)
+open org.example.asks '{"broker":{"action":"contacts"}}'
+sleep 5; grim /shots/7-question.png
+allow
+file "$data/org.example.asks/answer.json" "the question had no answer"
+grep -q "Bia Exemplo" "$data/org.example.asks/answer.json" || fail "allowed, and no contacts: $(cat "$data/org.example.asks/answer.json")"
+[[ $(azulejo permissions org.example.asks) == $'contacts\ton' ]] || fail "the answer isn't kept"
+good "contacts, once allowed"
+azulejo permissions org.example.asks contacts off || fail "it can't be taken back"
+open org.example.asks '{"broker":{"action":"contacts"}}'
+file "$data/org.example.asks/answer.json" "no answer after it was taken back"
+grep -q "didn't allow" "$data/org.example.asks/answer.json" || fail "taken back, and still there"
+good "contacts, taken back"
+
+open org.example.pictures '{"secrets":["/home/app/Pictures/secret.txt"]}'
+sleep 5; grim /shots/8-before-it-starts.png
+refuse
+report org.example.pictures; good "pictures refused, and the app starts without them"
+azulejo permissions org.example.pictures photos on || fail "it can't be allowed"
+open org.example.pictures '{"secrets":["/home/app/Pictures/secret.txt"]}'
+file "$data/org.example.pictures/report.json" "no second report"
+grep -q '"read /home/app/Pictures/secret.txt": "GOT OUT"' "$data/org.example.pictures/report.json" || fail "allowed, and no pictures"
+grep -q '"write beside /home/app/Pictures/secret.txt": "blocked"' "$data/org.example.pictures/report.json" || fail "it can write in Pictures"
+good "pictures, once allowed, to read only"
+
+# ---- taken back from an app that is open
+n=$(running)
+open org.example.online '{"broker":{"action":"capabilities"}}'
+file "$data/org.example.online/answer.json" "it doesn't stay open"
+(($(running) == n + 1)) || fail "$(running) apps are open, not $((n + 1))"
+azulejo permissions org.example.online internet off || fail "the internet can't be taken back"
+sleep 0.5
+(($(running) == n)) || fail "it goes on with the internet that was taken back"
+open org.example.online "{$try}"
+report org.example.online; good "the internet, taken back at once"
+
+# ---- when it can't be closed in, it doesn't start
+for broken in WAYLAND_DISPLAY=nothing AZULEJO_SYSTEM_DIR=/nowhere; do
+  rm -f "$data/org.example.escape/report.json"
+  env "$broken" azulejo-sandbox org.example.escape '{}'; code=$?
+  sleep 1
+  [[ $code == 70 && ! -e $data/org.example.escape/report.json ]] || fail "it started with $broken ($code)"
+  good "nothing starts with $broken"
+done
+azulejo-shell home; sleep 1
+echo "ALL APPS OK"

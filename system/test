@@ -4,6 +4,7 @@
 # phone would: first start, lock, PIN, tiles, an app. Pictures go to OUT/shots.
 #   system/test OUT
 set -euo pipefail
+tests=$(cd -- "$(dirname -- "$0")" && pwd)
 out=$(realpath "$1")
 cd "$out/work"
 mkdir -p upper overlay merged "$out/shots"
@@ -20,6 +21,8 @@ TTYPath=
 StandardInput=null
 Environment=WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 SLINT_BACKEND=winit-software AZULEJO_MODE=1440x3120
 EOF
+install -Dm755 azulejo-escape merged/usr/lib/azulejo-test/azulejo-escape
+install -m755 "$tests/test-apps" merged/usr/bin/azulejo-test-apps
 cat > merged/usr/bin/azulejo-test <<'EOF'
 #!/bin/bash
 # As ana, inside the session.
@@ -42,6 +45,9 @@ wlrctl toplevel list | tee /shots/windows.txt
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 azulejo-shell home; sleep 1; grim /shots/5-home.png
+# Installed apps, with the screen kept on
+mkdir -p ~/.config/azulejo && printf '{"screenOff": 600}\n' > ~/.config/azulejo/start.json; azulejo-power settings
+azulejo-test-apps > /shots/apps.txt 2>&1 || exit 1
 # The screen: off by hand, on again to the lock, then off by itself
 azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
 azulejo-power on; sleep 1; [[ $(azulejo-power status) == on ]] || { echo "the screen stayed off"; exit 1; }
@@ -57,13 +63,19 @@ cat > merged/etc/systemd/system/azulejo-test.service <<'EOF'
 After=azulejo-firstboot.service
 [Service]
 Type=oneshot
-TimeoutStartSec=150
-ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test'
+TimeoutStartSec=420
+# The container covers parts of /proc; a phone does not.
+ExecStartPre=/bin/mount -t proc proc /proc
+ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test && mv /usr/bin/bwrap /usr/bin/no-bwrap && runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test-apps no-bwrap >> /shots/apps.txt 2>&1 && touch /shots/passed-apps'
 ExecStopPost=/bin/bash -c 'journalctl -b --no-pager > /shots/journal.txt; systemctl --failed --no-pager > /shots/failed.txt; systemctl poweroff --no-block'
 EOF
 ln -sfn ../azulejo-test.service merged/etc/systemd/system/multi-user.target.wants/azulejo-test.service
 chmod 777 "$out/shots"
-timeout 240 systemd-nspawn -q -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
+# Ubuntu keeps user namespaces from most programs. The phone's kernel has no such rule.
+sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+timeout 540 systemd-nspawn -q --system-call-filter="@sandbox" -D merged --boot --bind="$out/shots:/shots" > "$out/shots/console.txt" 2>&1 || echo "it ended with $?"
 cat "$out/shots/failed.txt" || true
 grep -E "azulejo|labwc|squeekboard|azulejo-power" "$out/shots/journal.txt" | tail -n 90 || tail -n 60 "$out/shots/console.txt"
+cat "$out/shots/apps.txt" || true
+[[ -e $out/shots/passed-apps ]] || { echo "::error::installed apps: see apps.txt above"; exit 1; }
 [[ -e $out/shots/passed ]] || { echo "::error::the system didn't get to the start screen and an app"; exit 1; }
