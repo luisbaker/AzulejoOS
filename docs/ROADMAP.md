@@ -64,7 +64,8 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Bluetooth: headphones, car, watch | written | On and off, search, pair, connect, forget and battery, in Settings and on the panel. No phone's Bluetooth tried; no pairing with a code |
 | Rotation, brightness by itself | to do | The sensor service is written; the phone's sensors aren't on yet |
 | Taking a picture of the screen | to do | |
-| eSIM management | to do | [ESIM.md](ESIM.md) |
+| Two SIMs at once | written | Turn each off, choose one for the internet and one for calls and texts |
+| eSIM profiles | to do | [ESIM.md](ESIM.md) |
 | Updates on the phone | written | The checks and going back; downloading and installing are missing |
 | App store | to do | Permissions and signed packages are written |
 
