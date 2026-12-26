@@ -6,7 +6,10 @@ Read this file first before editing any code or running any command. It tells yo
 
 | If you are working on… | Read first |
 | --- | --- |
-| Anything in the repo (first time) | `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` |
+| Anything in the repo (first time) | `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `DOCUMENTATION/AI/AI_CONTEXT_MAP.md` |
+| Multi-agent status, backlog & handoff | `DOCUMENTATION/PROJECT_STATUS.md`, `DOCUMENTATION/TASKS/BACKLOG.md`, `DOCUMENTATION/AI/AI_HANDOFF.md` |
+| Workspace agent skills | `.agents/skills/*/SKILL.md` (`azulejo-multi-agent-workflow`, `azulejo-app-dev`, `azulejo-security-audit`, `azulejo-multi-device`, `azulejo-hardware-validation`) |
+| Multi-device architecture & ADRs | `DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md`, `DOCUMENTATION/ARCHITECTURE_DECISIONS.md` |
 | Picking the next feature or milestone | `docs/ROADMAP.md` (status by stage), `docs/OURS.md` (independence checklist) |
 | Daemon IPC, sockets, or adding a service | `docs/SERVICES.md`, `docs/INTERNAL-API.md` |
 | UI, shell, tiles, Settings, or apps | `docs/DESIGN.md`, `docs/SDK.md` |
