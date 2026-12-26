@@ -1,0 +1,8 @@
+{
+  "id": "azulejo.recorder",
+  "name": "Recorder",
+  "names": { "pt": "Gravador" },
+  "version": "0.2.0",
+  "exec": "azulejo-recorder",
+  "icon": "icon.svg"
+}
