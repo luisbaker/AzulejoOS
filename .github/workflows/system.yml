@@ -9,34 +9,55 @@ permissions:
   contents: read
 concurrency:
   group: system-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a branch makes the older one's tests useless.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    # Every package is in exactly one part: the shell in the first, the rest
+    # dealt out in turn, so that a new one is never left out.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
       - run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev netpbm fonts-open-sans > /dev/null
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
             target
           key: apps-test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: apps-test-
-      - run: cargo test --workspace --no-fail-fast
+      - run: |
+          cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name' | sort > all
+          { echo azulejo-shell; grep -vx azulejo-shell all; } | awk -v part=${{ matrix.part }} '(NR == 1 ? 0 : (NR - 2) % 5 + 1) == part' > mine
+          cat mine; test -s mine
+          cargo test $(sed 's/^/-p /' mine) --no-fail-fast
         env:
           AZULEJO_SHOTS: ${{ github.workspace }}/shots
       # The start-up picture, with the font the image has
-      - run: mkdir -p shots && cargo run -p azulejo-splash --example frames shots
+      - if: matrix.part == 0
+        run: mkdir -p shots && cargo run -p azulejo-splash --example frames shots
       - if: always()
-        run: for f in shots/*.ppm; do [ -e "$f" ] && pnmtopng "$f" > "${f%.ppm}.png"; done; rm -f shots/*.ppm
+        run: mkdir -p shots; for f in shots/*.ppm; do [ -e "$f" ] && pnmtopng "$f" > "${f%.ppm}.png"; done; rm -f shots/*.ppm
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: app-screens
+          name: app-screens-${{ matrix.part }}
           path: shots
+          if-no-files-found: ignore
+      # One is enough: the parts share what takes long to build.
+      - uses: actions/cache/save@v4
+        if: matrix.part == 1 && github.ref == 'refs/heads/main'
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: apps-test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
   packages:
     runs-on: ubuntu-24.04-arm
