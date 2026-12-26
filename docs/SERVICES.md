@@ -2,6 +2,24 @@
 
 Apps and the shell talk to system hardware only through our own daemons and the Rust SDK (`crates/azulejo`). Never add a second side-channel into hardware or private device nodes from an app.
 
+## Service ownership and boot
+
+The [systemd units](../system/files/units/) define process identity, startup dependencies and access. The [device integration contract](../DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md) defines which hardware inputs can vary. A port should reuse these services and supply device configuration or a backend where needed.
+
+| Layer | Units or programs | Responsibility |
+| --- | --- | --- |
+| Storage and provisioning | `azulejo-keep.service`, `azulejo-firstboot.service`, `azulejo-firmware.service`, `azulejo-modem.service` | Prepare persistent state, the owner account and firmware before their consumers start. The modem preparation unit runs before the modem daemon. |
+| Boot display | `azulejo-splash.service` | Drive the early display and hand it over to the session. |
+| System daemons | `azulejo-modemd`, `azulejo-audiod`, `azulejo-sensord`, `azulejo-alarmd`, `azulejo-btd`, `azulejo-notifyd`, `azulejo-updated` | Provide the persistent hardware and system services described below. Their current system units run as root with per-service restrictions. |
+| Owner session | `azulejo-session@.service`, `azulejo-desktop`, the compositor, shell, permission broker and power service | Run as the owner. The permission broker controls app access, and the desktop supervisor restarts the shell within the same compositor session. |
+
+### Adding a service or supporting a new device
+
+1. Reuse an existing service when it already owns the resource. Put hardware transport and board-specific settings behind that service's interface.
+2. Select the execution identity from the access required. Keep user-owned work in the session. For privileged work, declare the devices, capabilities and writable paths the unit needs.
+3. Keep persistent state and runtime sockets in the unit's declared directories. Route sandboxed app requests through the permission broker and expose only the required operations.
+4. Declare the unit's real startup dependencies. Test that it starts with the expected device present, reports an unavailable device cleanly, and keeps its callers working after a restart. Confirm hardware access separately from the container boot test.
+
 ## 1. Modem service (`azulejo-modemd`)
 
 Defined in `crates/modem/src/service.rs`; chip internals are in [MODEM.md](MODEM.md).

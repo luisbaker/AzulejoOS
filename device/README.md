@@ -16,6 +16,7 @@ One folder per phone, by codename. Each has a `device.json`, with the correction
 
 ## What goes where
 
+- **Architecture and services:** The [device integration contract](../DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md) covers hardware profiles and drivers. [Service ownership and boot](../docs/SERVICES.md#service-ownership-and-boot) shows how the system uses them.
 - **Here:** what is particular to one phone, its corrections, and what was tested on it.
 - **In the system:** everything that phones have in common. A driver is chosen by what the phone has, never by its name.
 - **Still in `base/`:** the Pixel 7 Pro's device tree and hardware support. They [move here](../docs/OURS.md) piece by piece.

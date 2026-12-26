@@ -58,6 +58,8 @@ Today, [`device.json`](../device/cheetah/device.json) records identity, the devi
 
 Keep the profile declarative. Reuse a backend when two devices expose the same protocol, and keep board-specific calibration and wiring in the device integration layer. As a port grows, record the exact paths and driver requirements in its `README.md`. Follow the [porting sequence](../docs/PORTING.md) to verify each layer.
 
+The [service ownership guide](../docs/SERVICES.md#service-ownership-and-boot) explains which boot units, system daemons, and owner-session programs consume those inputs.
+
 ---
 
 ## 4. Target-selectable builds
