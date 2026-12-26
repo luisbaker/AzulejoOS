@@ -3,6 +3,10 @@
   "name": "Pixel 7 Pro",
   "compatible": "google,gs201-cheetah",
   "status": "boots",
+  "build": {
+    "devicePackage": "omamobile-device-cheetah",
+    "audioProfile": "audio.json"
+  },
   "shell": {
     "columns": 6,
     "sideMargin": 10,

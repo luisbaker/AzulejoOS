@@ -30,6 +30,10 @@ One folder per phone, by codename. Each has a `device.json`, with the correction
 | `status` | `untested`, `boots` or `works`. Only claim what you ran on your own phone |
 | `shell.columns` | Small tiles across the screen, 4 to 12 (default 6) |
 | `shell.sideMargin`, `shell.topMargin` | Space around the tiles, in logical pixels (default 10) |
+| `build.devicePackage` | Device package installed into the image. It must match `PACKAGE` in the kernel artifact. |
+| `build.audioProfile` | Audio profile filename in this device folder. |
+
+An image build selects the descriptor by codename and checks both `codename` and `compatible` against the kernel artifact. A device folder without the `build` fields can still document a planned port.
 
 ## Adding a phone
 

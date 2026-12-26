@@ -48,7 +48,7 @@ Every hardware capability MUST expose a device-agnostic interface so `shell/` an
 
 ## 3. Device integration contract (`device/<codename>/`)
 
-Today, [`device.json`](../device/cheetah/device.json) records identity, the device-tree compatibility string, and shell sizing. [`audio.json`](../device/cheetah/audio.json) describes audio for the reference device. The [system workflow](../.github/workflows/system.yml) still assembles a Pixel 7 Pro image. The complete target profile below describes the planned build contract.
+Today, [`device.json`](../device/cheetah/device.json) records identity, the device-tree compatibility string, shell sizing, the device package and the audio profile filename. [The image builder](../system/build) checks the selected device profile against the kernel artifact, installs its device and audio inputs, and names the image after the target. The [system workflow](../.github/workflows/system.yml) still supplies packages and a kernel for the Pixel 7 Pro. The rest of the table describes the planned build contract.
 
 | Profile area | What a port supplies | What stays shared |
 | --- | --- | --- |

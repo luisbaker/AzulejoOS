@@ -3,7 +3,7 @@ name: system
 on:
   push:
     branches: ["**"]
-    paths: ["system/**", "base/**", "shell/**", "apps/**", "crates/**", "recovery/vendor/**", "Cargo.*", ".github/workflows/system.yml", ".github/workflows/driver.yml"]
+    paths: ["system/**", "base/**", "device/**", "shell/**", "apps/**", "crates/**", "recovery/vendor/**", "tests/test_image_profile.sh", "Cargo.*", ".github/workflows/system.yml", ".github/workflows/driver.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
       - run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev netpbm fonts-open-sans > /dev/null
+      - if: matrix.part == 0
+        run: bash tests/test_image_profile.sh
       - uses: actions/cache/restore@v4
         with:
           path: |
@@ -127,10 +129,12 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      DEVICE: cheetah
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
-      - run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig-dev systemd-container lz4 zstd > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y jq libfontconfig-dev systemd-container lz4 zstd > /dev/null
       - uses: actions/cache/restore@v4
         id: apps
         with:
@@ -166,7 +170,7 @@ jobs:
           gh run download 51865227685 -R "$GITHUB_REPOSITORY" -n kernel
           tar -xf kernel.tar && cp kernel/linux-omamobile-*.pkg.tar.zst packages/
       - name: The image
-        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out kernel
+        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out kernel "$DEVICE"
       - name: It starts
         run: sudo bash system/test out
       - uses: actions/upload-artifact@v4
@@ -176,15 +180,16 @@ jobs:
           path: out/shots
       - name: Pack it
         run: |
-          sudo chown "$USER" out out/AzulejoOS-cheetah.img out/packages.txt
-          cd out && zstd -T0 -12 -q AzulejoOS-cheetah.img
-          sha256sum AzulejoOS-cheetah.img.zst | tee AzulejoOS-cheetah.img.zst.sha256
-          ls -lh AzulejoOS-cheetah.img*
+          image="AzulejoOS-$DEVICE.img"
+          sudo chown "$USER" out "out/$image" out/packages.txt
+          cd out && zstd -T0 -12 -q "$image"
+          sha256sum "$image.zst" | tee "$image.zst.sha256"
+          ls -lh "$image"*
       - uses: actions/upload-artifact@v4
         with:
-          name: AzulejoOS-cheetah
+          name: AzulejoOS-${{ env.DEVICE }}
           compression-level: 0
           path: |
-            out/AzulejoOS-cheetah.img.zst
-            out/AzulejoOS-cheetah.img.zst.sha256
+            out/AzulejoOS-${{ env.DEVICE }}.img.zst
+            out/AzulejoOS-${{ env.DEVICE }}.img.zst.sha256
             out/packages.txt

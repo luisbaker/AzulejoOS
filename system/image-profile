@@ -1,0 +1,38 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Resolve a device profile and match it to the kernel artifact.
+set -euo pipefail
+src=$(cd -- "$(dirname -- "$0")/.." && pwd)
+device=${1:?device codename required}
+kernel=${2:?kernel artifact directory required}
+die() { echo "image profile: $*" >&2; exit 1; }
+
+[[ $device =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "invalid device codename"
+folder=$src/device/$device
+[[ -f $folder/device.json ]] || die "no profile for $device"
+[[ -f $kernel/device.conf ]] || die "the kernel artifact has no device.conf"
+
+fields=$(jq -ers --arg device "$device" '
+  def matches($pattern): type == "string" and test($pattern);
+  if length == 1 and (.[0] | type == "object" and .codename == $device
+      and (.compatible | matches("\\A[a-z0-9][a-z0-9,._+-]*\\z"))
+      and (.build.devicePackage | matches("\\A[a-z0-9][a-z0-9@._+-]*\\z"))
+      and (.build.audioProfile | matches("\\A[a-z0-9][a-z0-9._-]*[.]json\\z")))
+  then .[0] | [.compatible, .build.devicePackage, .build.audioProfile] | @tsv
+  else error("invalid or incomplete image profile")
+  end
+' "$folder/device.json")
+IFS=$'\t' read -r compatible package audio <<< "$fields"
+[[ -f $folder/$audio ]] || die "the profile's audio file is missing"
+
+match_kernel() {
+  local -a values
+  mapfile -t values < <(sed -n "s/^$1=//p" "$kernel/device.conf")
+  [[ ${#values[@]} == 1 && ( ${values[0]} == "$2" || ${values[0]} == "\"$2\"" ) ]] ||
+    die "the kernel artifact's $1 does not match the device profile"
+}
+match_kernel CODENAME "$device"
+match_kernel COMPATIBLE "$compatible"
+match_kernel PACKAGE "$package"
+
+printf '%s\t%s\n' "$package" "$audio"

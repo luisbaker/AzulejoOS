@@ -3,6 +3,7 @@
 # The part of system/build that runs in Arch Linux ARM.
 set -euo pipefail
 T=/out/work/target
+image=/out/AzulejoOS-${DEVICE:?}.img
 step() { echo "::group::$*"; }
 done_() { echo "::endgroup::"; }
 
@@ -19,9 +20,9 @@ done_
 step "The packages"
 mapfile -t packages < <(sed 's/#.*//' /src/system/packages | tr -s ' ' '\n' | grep .)
 # Boot files are the recovery's, so the base's writer of them isn't needed.
-pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" --assume-installed omamobile-boot-update=1 \
+pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" "$DEVICE_PACKAGE" --assume-installed omamobile-boot-update=1 \
   --assume-installed "omamobile-gnss=$(cat /src/base/packages/omamobile-gnss/version)"
-for p in linux-omamobile omamobile-device-cheetah omamobile-keyring mesa wlrctl omamobile-modem omamobile-audio lpac; do
+for p in linux-omamobile "$DEVICE_PACKAGE" omamobile-keyring mesa wlrctl omamobile-modem omamobile-audio lpac; do
   grep -q '^AzulejoOS <' < <(pacman -r "$T" -Qi "$p" | sed -n 's/^Packager *: //p') || { echo "::error::$p isn't our own build"; exit 1; }
 done
 got=$(cat "$T/usr/share/omamobile/linux/kernel.release")
@@ -108,7 +109,7 @@ install -Dm755 /programs/azulejo-alarmd "$T/usr/bin/azulejo-alarmd"
 install -Dm755 /programs/azulejo-updated "$T/usr/bin/azulejo-updated"
 install -Dm755 /programs/azulejo-web "$T/usr/bin/azulejo-web"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
-install -Dm644 /src/device/cheetah/audio.json "$T/usr/share/azulejo/device/audio.json"
+install -Dm644 "/src/device/$DEVICE/$DEVICE_AUDIO_PROFILE" "$T/usr/share/azulejo/device/audio.json"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
 install -Dm644 -t "$T/usr/lib/systemd/system" "$f"/units/*
 install -Dm644 -t "$T/usr/share/polkit-1/rules.d" "$f"/polkit/*
@@ -179,10 +180,10 @@ done_
 
 step "The image"
 used=$(du -sxm "$T" | cut -f1)
-truncate -s "$((used * 12 / 10 + 256))M" /out/AzulejoOS-cheetah.img
+truncate -s "$((used * 12 / 10 + 256))M" "$image"
 # The label is the one the recovery and the base look for.
-mkfs.ext4 -q -L omamobile-root -m 1 -d "$T" /out/AzulejoOS-cheetah.img
-e2fsck -fn /out/AzulejoOS-cheetah.img
+mkfs.ext4 -q -L omamobile-root -m 1 -d "$T" "$image"
+e2fsck -fn "$image"
 cp /usr/bin/grim /out/work/grim
 cp /programs/azulejo-escape /out/work/azulejo-escape   # only for system/test
 echo "$used MiB of files"

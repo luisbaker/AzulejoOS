@@ -35,11 +35,13 @@ Do them in this order: each one can be tested by itself.
 
 | File | For | Used today |
 | --- | --- | --- |
-| `device.json` | Name, device-tree compatibility, status and shell sizing | Contains the current descriptor. The new shell still needs to read its sizing values. |
+| `device.json` | Name, device-tree compatibility, status, shell sizing and image build inputs | The image builder reads the build fields. The shell still needs to read its sizing values. |
 | `audio.json` | Device-specific audio routing | Present for the reference device where it has a documented audio profile. |
 | `README.md` | What was tested, when, and what is wrong | Yes |
 
 The kernel's part (device tree, overlays, boot settings) is in `base/device/cheetah` and will move to `device/<codename>/` too.
+
+The image build accepts the device as its fifth argument, for example `sudo bash system/build target/release packages out kernel cheetah`. It defaults to `cheetah`. The builder verifies the kernel artifact and matches its device descriptor before assembling the image. Use a separate output directory for each target. The CI package, kernel, recovery and firmware recipes still target the reference phone.
 
 ## What to verify on a new target
 
@@ -54,7 +56,7 @@ The kernel's part (device tree, overlays, boot settings) is in `base/device/chee
 
 These have to be made general. **Doing one of them is a real help, even without another phone.**
 
-- [ ] The image is always `AzulejoOS-cheetah`: `system/build`, `system/build-inside`, `system/packages`, the `system` and `release` workflows. They should take the phone's name
+- [ ] The `system` workflow still builds the reference device's packages and downloads its kernel. The `release` workflow still targets that device. The image builder already takes a target and names the image after it.
 - [ ] The kernel workflow builds one set of settings and one device tree
 - [ ] The recovery downloads one image by name (`recovery/net/src/release.rs`), and looks for one Wi-Fi firmware (`recovery/wifi/start.sh`)
 - [ ] Taking the firmware from the phone knows one partition layout (`recovery/vendor`)
