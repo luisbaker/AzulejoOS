@@ -59,7 +59,7 @@ This is what AzulejoOS has to become: everything a phone does today, and what ma
 | **The law** | Emergency calls with position, public warnings, accessibility, licences, privacy |
 | **Underneath** | Our own kernel in the image, [everything else that isn't ours yet](docs/OURS.md), and [more phones](docs/PORTING.md) |
 
-Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the system is put together: [architecture](docs/ARCHITECTURE.md), [services & IPC](docs/SERVICES.md), [power & sleep](docs/POWER.md), [audio](docs/AUDIO.md), [security](docs/SECURITY.md), [updates](docs/UPDATES.md), [modem](docs/MODEM.md), and [eSIM](docs/ESIM.md).
+Each feature, one by one, with its state: the [road map](docs/ROADMAP.md). How everything should look and behave: the [design rules](docs/DESIGN.md). How the system is put together: [architecture](docs/ARCHITECTURE.md), [services & IPC](docs/SERVICES.md), [internal API rules](docs/INTERNAL-API.md), [power & sleep](docs/POWER.md), [audio](docs/AUDIO.md), [security](docs/SECURITY.md), [updates](docs/UPDATES.md), [modem](docs/MODEM.md), and [eSIM](docs/ESIM.md).
 
 ## What is here
 
