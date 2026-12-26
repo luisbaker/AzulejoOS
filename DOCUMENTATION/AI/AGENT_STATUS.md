@@ -14,7 +14,10 @@ Updated 2026-12-26. The [engineering backlog](../TASKS/BACKLOG.md) tracks featur
 | All apps | Check the reported All apps regression with large text | Read-only verification · `e212c3d` | Fixed on main | The historical fix is already on main. The shell suite passed on [Linux CI](https://github.com/luisbaker/AzulejoOS/actions/runs/51959261281/job/160648531900). |
 | Recorder pause | TSK-001 · Pause microphone capture and finalize WAV files | `fix/recorder-pause-wav` · `72640a1` | Ready for review locally | Nine unit tests and the UI flow passed. After the buffer alignment change, four capture tests and the ARM64 Linux compile check passed again. Microphone routing still needs device verification. |
 | Start showcase | Show tile sizes, live content and personalization in the Start demo | `feat/start-showcase` · `ca727a7` | Ready for review locally | The dedicated shell test passed. The shell produced the new site screenshot, which was inspected visually. |
-| Weather localization | TSK-014 · Complete the Weather translation catalogs | `feat/weather-localization` · `102c269` | Ready for review locally | Verified all 47 strings and placeholders across the nine translated catalogs. Five model tests and the UI flow passed. |
+| Weather localization | TSK-014 · Complete the Weather translation catalogs | `feat/weather-localization` · `102c269` | Merged to main | Verified all 47 strings and placeholders across the nine translated catalogs. Five model tests and the UI flow passed. |
+| Browser sandbox | TSK-002 · Launch built-in browser inside `azulejo-sandbox` | `feat/browser-sandbox` · `91a029c` | Merged to main | `azulejo-sandbox` (4/4), `azulejo --test packages` (3/3), and `azulejo-cli` (4/4) passed on Windows. Full container E2E runs on Linux CI. |
+| Systemd hardening | TSK-003 · Harden all 7 root `systemd` daemons | `feat/systemd-hardening` | In progress | Hardening `system/files/units/azulejo-*.service` with least-privilege directives and validation tests. |
+| Maps tiles & async | TSK-007 · Render OSM PNG tiles and async Nominatim/OSRM | `feat/maps-tiles-async` | In progress | Decoding/compositing OSM PNG tiles in Slint canvas and moving network requests off the UI thread. |
 
 ## Updating the board
 
