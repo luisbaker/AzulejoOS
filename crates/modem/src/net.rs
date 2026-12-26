@@ -4,7 +4,7 @@
 
 use std::{env, fs, net::IpAddr, path::PathBuf, process::{Command, Stdio}, sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender}, thread::JoinHandle, time::{Duration, Instant}};
 
-use crate::modem::Connection;
+use crate::{clat::{self, Clat}, modem::Connection};
 
 /// Wi-Fi's is 600: the lower one is used.
 const METRIC: u32 = 700;
@@ -16,6 +16,12 @@ const PROOF6: [&str; 2] = ["2606:4700:4700::1111", "2001:4860:4860::8888"];
 /// Says only whether it worked: its words may have addresses in them.
 fn run(program: &str, args: &[&str]) -> bool {
     Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+/// The network's gateway to IPv4, when it has one. Names are asked through
+/// this line: another network's gateway is no use.
+fn gateway(device: &str) -> Option<clat::Prefix> {
+    let asked = Command::new("timeout").args(["5", "resolvectl", "query", "-6", "--legend=no", "-i", device, "ipv4only.arpa"]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    String::from_utf8_lossy(&asked.stdout).split_whitespace().find_map(|w| clat::prefix(&w.parse().ok()?))
 }
 fn proven(device: &str) -> bool { PROOF.iter().chain(&PROOF6).any(|to| run("ping", &["-n", "-c", "1", "-W", "3", "-I", device, to])) }
 fn folder() -> PathBuf { env::var_os("AZULEJO_MODEM_NET").map_or_else(|| "/sys/class/net".into(), PathBuf::from) }
@@ -46,14 +52,18 @@ struct Up {
     /// Bytes sent and received when it was last looked at.
     bytes: (u64, u64),
     looked: Instant,
+    /// The way to IPv4 where the network has none, and when it was tried.
+    old: Option<Clat>,
+    tried: Option<Instant>,
 }
 
 impl Up {
     fn new(connection: &Connection) -> Option<Up> {
         let addresses: Vec<IpAddr> = connection.address.map(IpAddr::V4).into_iter().chain(connection.address6.map(IpAddr::V6)).collect();
         let there = connection.devices.iter().enumerate().filter(|(i, d)| folder().join(d).exists() && (*i == 0 || !has_address(d)));
-        for (_, device) in there {
-            let up = Up { device: device.clone(), addresses: addresses.clone(), names: None, routed: true, bytes: (0, 0), looked: Instant::now() };
+        let last = connection.devices.len() - 1;
+        for (i, device) in there {
+            let up = Up { device: device.clone(), addresses: addresses.clone(), names: None, routed: true, bytes: (0, 0), looked: Instant::now(), old: None, tried: None };
             // An earlier run may have left one.
             run("ip", &["-4", "addr", "flush", "dev", device]);
             run("ip", &["-6", "addr", "flush", "dev", device]);
@@ -65,9 +75,11 @@ impl Up {
                 if address.is_ipv6() { asked.push("nodad") }
                 run("ip", &asked) && route(kind, device, true)
             };
-            if run("ip", &["link", "set", device, "up"]) && addresses.iter().all(set) && proven(device) {
+            if run("ip", &["link", "set", device, "up"]) && addresses.iter().all(set) && (i == last || proven(device)) {
                 let servers: Vec<String> = connection.dns.iter().filter(|s| addresses.iter().any(|a| a.is_ipv4() == s.is_ipv4())).map(IpAddr::to_string).collect();
                 if !servers.is_empty() { run("resolvectl", &[&["dns", device], &servers.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat()); }
+                // The names' servers are the network's own. One that answers
+                // nothing yet stays all the same: it is the modem's line.
                 return Some(up);
             }
             up.down();
@@ -77,7 +89,8 @@ impl Up {
 
     fn route(&self, on: bool) -> bool { self.addresses.iter().map(|a| route(kind(a).0, &self.device, on)).fold(true, |all, one| all && one) }
 
-    fn down(self) {
+    fn down(mut self) {
+        self.old = None;
         if self.names.is_some() { run("resolvectl", &["revert", &self.device]); }
         if self.routed { self.route(false); }
         for address in &self.addresses {
@@ -87,6 +100,22 @@ impl Up {
         run("ip", &["link", "set", &self.device, "down"]);
     }
 
+    /// Only with IPv6, and only when this is the way out.
+    fn reach_old(&mut self, only: bool) {
+        if !only { self.old = None; self.tried = None; return }
+        let Some(near) = self.addresses.iter().find_map(|a| if let IpAddr::V6(a) = a { Some(*a) } else { None }) else { return };
+        if self.old.is_some() || self.addresses.iter().any(IpAddr::is_ipv4) || self.tried.is_some_and(|t| t.elapsed() < PROVE) { return }
+        self.tried = Some(Instant::now());
+        let Some(gateway) = gateway(&self.device) else { return };
+        match Clat::start(&self.device, &near, gateway, METRIC) {
+            Ok(old) => {
+                println!("IPv4 goes through the network's gateway");
+                self.old = Some(old);
+            }
+            Err(e) => println!("no way to IPv4: {e}"),
+        }
+    }
+
     fn look(&mut self) {
         let read = |path: &str| fs::read_to_string(path).unwrap_or_default();
         let other = another_way(&read("/proc/net/route"), &self.device) || another_way6(&read("/proc/net/ipv6_route"), &self.device);
@@ -94,6 +123,7 @@ impl Up {
             run("resolvectl", &["default-route", &self.device, if other { "no" } else { "yes" }]);
             self.names = Some(!other);
         }
+        self.reach_old(!other);
         if self.looked.elapsed() < PROVE { return }
         self.looked = Instant::now();
         let now = (count(&self.device, "tx_bytes"), count(&self.device, "rx_bytes"));

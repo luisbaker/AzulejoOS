@@ -584,8 +584,8 @@ impl Stack {
         self.log.push(format!("connected, {}", match (address, address6) { (Some(_), Some(_)) => "IPv4 and IPv6", (None, _) => "IPv6", _ => "IPv4" }));
         self.internet = Link { state: State::On, failures: 0 };
         self.line.connection = Some(Connection {
-            // Its own as a rule; the calls' one is the modem's.
-            devices: [0, 2, 3, 4, 5, 6, 7].map(|n| format!("rmnet{n}")).into(),
+            // Each connection has its own, by its number.
+            devices: vec![format!("rmnet{}", INTERNET - 1)],
             address, address6,
             dns: [0x1a, 0x2e].into_iter().flat_map(|at| [four(at).map(IpAddr::V4), six(at).map(IpAddr::V6)]).flatten().collect(),
         });

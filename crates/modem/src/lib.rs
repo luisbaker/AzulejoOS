@@ -5,6 +5,7 @@
 //! `net` touch the phone.
 
 pub mod apn;
+pub mod clat;
 pub mod modem;
 #[cfg(unix)]
 pub mod net;
