@@ -64,8 +64,9 @@ After=azulejo-firstboot.service
 [Service]
 Type=oneshot
 TimeoutStartSec=420
-# The container covers parts of /proc; a phone does not.
-ExecStartPre=/bin/mount -t proc proc /proc
+# The container covers parts of /proc, and then the kernel gives no sandbox a
+# new one unless a whole one is somewhere. A phone's is whole.
+ExecStartPre=/bin/bash -c 'mkdir /run/whole-proc && mount -t proc proc /run/whole-proc'
 ExecStart=/bin/bash -c 'for i in $(seq 40); do u=$(id -u ana 2>/dev/null) && [[ -d /run/user/$u ]] && break; sleep 1; done; runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test && mv /usr/bin/bwrap /usr/bin/no-bwrap && runuser -u ana -- env XDG_RUNTIME_DIR=/run/user/$u HOME=/home/ana LANG=C.UTF-8 azulejo-test-apps no-bwrap >> /shots/apps.txt 2>&1 && touch /shots/passed-apps'
 ExecStopPost=/bin/bash -c 'journalctl -b --no-pager > /shots/journal.txt; systemctl --failed --no-pager > /shots/failed.txt; systemctl poweroff --no-block'
 EOF
