@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Recorder"
+msgstr "Gravador"
+
+msgid "recorder"
+msgstr "gravador"
+
+msgid "record"
+msgstr "gravar"
+
+msgid "start"
+msgstr "iniciar"
+
+msgid "recordings"
+msgstr "gravações"
+
+msgid "Recording"
+msgstr "A gravar"
+
+msgid "Paused"
+msgstr "Em pausa"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "pause"
+msgstr "pausar"
+
+msgid "resume"
+msgstr "retomar"
+
+msgid "stop"
+msgstr "parar"
+
+msgid "play"
+msgstr "reproduzir"
+
+msgid "stop playback"
+msgstr "parar reprodução"
+
+msgid "No recordings yet"
+msgstr "Ainda não há gravações"
+
+msgid "Tap record to capture audio."
+msgstr "Toca em gravar para captar áudio."
+
+msgid "recording"
+msgstr "gravação"
+
+msgid "Title"
+msgstr "Título"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "Recording {}"
+msgstr "Gravação {}"
+
+msgid "Playing"
+msgstr "A reproduzir"
+
+msgid "Enter a title."
+msgstr "Escreve um título."
+
+msgid "Couldn't save the recording"
+msgstr "Não foi possível guardar a gravação"
+
+msgid "Couldn't rename the recording"
+msgstr "Não foi possível mudar o nome da gravação"
+
+msgid "Couldn't delete the recording"
+msgstr "Não foi possível apagar a gravação"
+
+msgid "Recording deleted"
+msgstr "Gravação apagada"
+
+msgid "undo"
+msgstr "anular"

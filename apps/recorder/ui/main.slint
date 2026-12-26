@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, MetroButton, Page, Pivot, PivotPage, TextBox, Theme } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct RecordingRow {
+    id: string,
+    title: string,
+    subtitle: string,
+    detail: string,
+    playing: bool,
+}
+
+export component MainWindow inherits AppWindow {
+    in property <bool> recording;
+    in property <bool> paused;
+    in property <string> elapsed: "00:00";
+    in property <[RecordingRow]> recordings;
+    in-out property <int> tab;
+    in-out property <string> edit-title;
+    in-out property <string> title-error;
+    in property <string> edit-info;
+
+    callback start-record();
+    callback toggle-pause();
+    callback stop-record();
+    callback toggle-play(string);
+    callback open-recording(string);
+    callback save-rename();
+    callback delete-recording();
+
+    private property <length> list-y;
+    private property <bool> active: root.recording || root.paused;
+
+    title: @tr("Recorder");
+    fixed-bottom: root.page == 1 ? Theme.bar-height : 0px;
+    back => {
+        if (root.page == 0) { App.leave(); }
+        else { root.page = 0; }
+    }
+
+    if root.page == 0: Page {
+        app-title: @tr("recorder");
+        parts := Pivot {
+            headers: [@tr("record"), @tr("recordings")];
+            current <=> root.tab;
+
+            PivotPage {
+                index: 0;
+                position: parts.position;
+
+                VerticalLayout {
+                    padding: Theme.margin;
+                    spacing: Theme.gap-group;
+                    alignment: space-between;
+
+                    // Live recording status indicator
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 14px;
+                                height: 14px;
+                                border-radius: 7px;
+                                background: root.recording ? Theme.danger-fill : root.paused ? Theme.subtle : Theme.chrome;
+                                border-width: root.active ? 0px : Theme.border;
+                                border-color: Theme.line;
+                            }
+                        }
+                        Text {
+                            text: root.recording ? @tr("Recording") : root.paused ? @tr("Paused") : @tr("Ready");
+                            color: root.recording ? Theme.danger : Theme.subtle;
+                            font-size: Theme.text-subheading;
+                            font-weight: root.recording ? Theme.weight-strong : Theme.weight-regular;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    // Large elapsed timer
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: root.elapsed;
+                            color: Theme.foreground;
+                            font-size: Theme.text-hero;
+                            font-weight: Theme.weight-light;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    // Record / Pause / Stop controls
+                    VerticalLayout {
+                        spacing: Theme.gap;
+                        if !root.active: MetroButton {
+                            height: Theme.touch-large;
+                            filled: true;
+                            glyph: Icons.mic;
+                            text: @tr("start");
+                            tapped => { root.start-record(); }
+                        }
+                        if root.active: HorizontalLayout {
+                            spacing: Theme.gap;
+                            MetroButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0;
+                                height: Theme.touch-large;
+                                filled: root.paused;
+                                glyph: Theme.text-scale < 1.5 ? (root.paused ? Icons.play : Icons.pause) : @image-url("");
+                                text: root.paused ? @tr("resume") : @tr("pause");
+                                tapped => { root.toggle-pause(); }
+                            }
+                            MetroButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0;
+                                height: Theme.touch-large;
+                                danger: true;
+                                glyph: Theme.text-scale < 1.5 ? Icons.check : @image-url("");
+                                text: @tr("stop");
+                                tapped => { root.stop-record(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                ListView {
+                    content-y <=> root.list-y;
+                    for rec[i] in root.recordings: ListRow {
+                        index: i;
+                        glyph: Icons.mic;
+                        title: rec.title;
+                        subtitle: rec.subtitle;
+                        detail: rec.detail;
+                        action: rec.playing ? Icons.pause : Icons.play;
+                        action-label: rec.playing ? @tr("stop playback") : @tr("play");
+                        tapped => { root.open-recording(rec.id); }
+                        acted => { root.toggle-play(rec.id); }
+                    }
+                }
+                if root.recordings.length == 0: Empty {
+                    text: @tr("No recordings yet");
+                    hint: @tr("Tap record to capture audio.");
+                }
+            }
+        }
+    }
+
+    if root.page == 1: Page {
+        app-title: @tr("recorder");
+        title: @tr("recording");
+        bar: true;
+        VerticalLayout {
+            padding: Theme.margin;
+            spacing: Theme.gap-group;
+            alignment: start;
+            title-box := TextBox {
+                label: @tr("Title");
+                text <=> root.edit-title;
+                error: root.title-error;
+                edited => { root.title-error = ""; }
+                accepted => { root.save-rename(); }
+            }
+            Text {
+                text: root.edit-info;
+                color: Theme.subtle;
+                font-size: Theme.text-secondary;
+            }
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton { glyph: Icons.check; text: @tr("save"); tapped => { root.save-rename(); } }
+        AppBarButton { glyph: Icons.bin; text: @tr("delete"); tapped => { root.delete-recording(); } }
+    }
+}

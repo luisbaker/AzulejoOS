@@ -1,0 +1,16 @@
+[Unit]
+Description=AzulejoOS: OTA update and boot-health service
+After=local-fs.target
+ConditionPathExists=/usr/bin/azulejo-updated
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/azulejo-updated
+RuntimeDirectory=azulejo-updater
+RuntimeDirectoryMode=0755
+StateDirectory=azulejo
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
