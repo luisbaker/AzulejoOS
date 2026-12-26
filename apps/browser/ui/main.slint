@@ -101,7 +101,11 @@ export component MainWindow inherits AppWindow {
                 Page {
                     app-title: @tr("browser");
                     title: root.is-private ? @tr("private") : @tr("start");
-                    ListView {
+                    Flickable {
+                        y: 0;
+                        width: parent.width; height: parent.height;
+                        content-width: self.width;
+                        content-height: start-body.preferred-height;
                         Rectangle {
                             width: parent.width;
                             height: start-body.preferred-height;
@@ -166,7 +170,11 @@ export component MainWindow inherits AppWindow {
             if !root.is-start-page && root.page-error == "": Rectangle {
                 x: 0; y: private-bar.y + private-bar.height;
                 width: parent.width; height: parent.height - self.y;
-                ListView {
+                Flickable {
+                    content-width: self.width;
+                    content-height: page-body.preferred-height;
+                    page-body := VerticalLayout {
+                    alignment: start;
                     // Page header block.
                     Rectangle {
                         width: parent.width;
@@ -190,7 +198,7 @@ export component MainWindow inherits AppWindow {
                     // Parsed content blocks.
                     for block in root.blocks: Rectangle {
                         width: parent.width;
-                        height: block.kind == 6 ? max(Theme.control, link-inner.preferred-height) : text-inner.preferred-height;
+                        min-height: block.kind == 6 ? Theme.control : 0px;
                         background: block.matched ? Theme.chrome : transparent;
 
                         if block.matched: Rectangle {
@@ -198,7 +206,7 @@ export component MainWindow inherits AppWindow {
                             background: Theme.fill;
                         }
 
-                        if block.kind != 6: text-inner := VerticalLayout {
+                        if block.kind != 6: VerticalLayout {
                             padding-left: root.reader-mode ? Theme.gap-group : Theme.margin;
                             padding-right: root.reader-mode ? Theme.gap-group : Theme.margin;
                             padding-top: block.kind <= 3 ? Theme.margin : Theme.gap;
@@ -215,7 +223,7 @@ export component MainWindow inherits AppWindow {
                         }
 
                         if block.kind == 6: link-touch := Touchable {
-                            width: parent.width; height: parent.height;
+                            width: parent.width; height: parent.height; preferred-height: link-inner.preferred-height;
                             background: self.pressed ? Theme.pressed : transparent;
                             accessible-role: button;
                             accessible-label: block.text;
@@ -240,6 +248,7 @@ export component MainWindow inherits AppWindow {
                         width: parent.width;
                         height: empty-page.preferred-height;
                         empty-page := Empty { text: @tr("This page has no readable text"); }
+                    }
                     }
                 }
             }

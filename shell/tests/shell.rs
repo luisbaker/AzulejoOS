@@ -517,7 +517,8 @@ fn apps(p: &Phone) {
     p.wait(300);
     let names: Vec<String> = ui.get_rows().iter().filter(|r| !r.id.is_empty()).map(|r| r.name.to_string()).collect();
     assert_eq!(names.first().map(String::as_str), Some("Água"), "{names:?}");
-    assert!(names.contains(&"Settings".into()) && !names.contains(&"Clock".into()));
+    // The clock tile isn't an app; the app of the same name is there once.
+    assert!(names.contains(&"Settings".into()) && names.iter().filter(|n| *n == "Clock").count() == 1, "{names:?}");
     p.shot("en-20-apps");
     p.tap("Letters, a");
     assert!(ui.get_letters_open());

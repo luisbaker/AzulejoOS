@@ -160,8 +160,14 @@ fn alarms_ipc_set_rtc_fire_snooze_dismiss_and_cancel() {
     assert_eq!(read_wakealarm(&rtc_path).as_deref(), Some(wake_epoch.to_string().as_str()));
 
     // 7. Verify atomic state.json matches
-    let state_json: Value =
-        serde_json::from_str(&fs::read_to_string(run_dir.join("state.json")).unwrap()).unwrap();
+    let read = || -> Value { serde_json::from_str(&fs::read_to_string(run_dir.join("state.json")).unwrap()).unwrap() };
+    let mut state_json = read();
+    // Written on the service's next round, just after the answer.
+    for _ in 0..100 {
+        if state_json["next_wake_epoch_s"] == wake_epoch { break }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        state_json = read();
+    }
     assert_eq!(state_json["next_wake_epoch_s"], wake_epoch);
     assert_eq!(state_json["rtc_available"], true);
 

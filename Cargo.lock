@@ -446,6 +446,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-alarms"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-audio"
 version = "0.2.0"
 dependencies = [
@@ -456,10 +466,67 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-bluetooth"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-browser"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-build"
 version = "0.2.0"
 dependencies = [
  "slint-build",
+]
+
+[[package]]
+name = "azulejo-calculator"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-calendar"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-camera"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
 ]
 
 [[package]]
@@ -483,6 +550,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-clock"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "chrono",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-contacts"
 version = "0.2.0"
 dependencies = [
@@ -501,6 +581,20 @@ dependencies = [
  "chrono",
  "slint",
  "tempfile",
+]
+
+[[package]]
+name = "azulejo-keyboard"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "libc",
+ "slint",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-misc",
+ "wayland-protocols-wlr",
 ]
 
 [[package]]
@@ -560,6 +654,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-notifications"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-phone"
 version = "0.2.0"
 dependencies = [
@@ -591,6 +694,28 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
+]
+
+[[package]]
+name = "azulejo-recorder"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-sensors"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -633,6 +758,29 @@ dependencies = [
 
 [[package]]
 name = "azulejo-tasks"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-updater"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "azulejo-weather"
 version = "0.2.0"
 dependencies = [
  "azulejo",
@@ -704,6 +852,15 @@ name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+
+[[package]]
+name = "block-buffer"
+version = "0.10.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
+dependencies = [
+ "generic-array",
+]
 
 [[package]]
 name = "block2"
@@ -1034,6 +1191,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7704b5fdd17b18ae31c4c1da5a2e0305a2bf17b5249300a9ee9ed7b72114c636"
 
 [[package]]
+name = "cpufeatures"
+version = "0.2.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "crc32fast"
 version = "1.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1089,6 +1255,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
+name = "crypto-common"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
+dependencies = [
+ "generic-array",
+ "typenum",
+]
+
+[[package]]
 name = "ctor"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1130,6 +1306,16 @@ dependencies = [
  "rustc_version",
  "syn 2.0.119",
  "unicode-xid",
+]
+
+[[package]]
+name = "digest"
+version = "0.10.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
+dependencies = [
+ "block-buffer",
+ "crypto-common",
 ]
 
 [[package]]
@@ -1631,6 +1817,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c13a5f2acc785d8fb6bf6b7ab6bfb0ef5dad4f4d97e8e70bb8e470722312f76f"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "generic-array"
+version = "0.14.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
+dependencies = [
+ "typenum",
+ "version_check",
 ]
 
 [[package]]
@@ -4073,6 +4269,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4783,6 +4990,12 @@ name = "typed-path"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+
+[[package]]
+name = "typenum"
+version = "1.20.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "udev"

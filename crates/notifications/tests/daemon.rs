@@ -49,7 +49,7 @@ fn spawn_daemon(
     let sock_path = runtime_dir.join("socket");
     let state_path = runtime_dir.join("state.json");
     wait_until("notifyd socket and state.json", || {
-        (sock_path.exists() && state_path.exists()).then_some(())
+        (UnixStream::connect(&sock_path).is_ok() && state_path.exists()).then_some(())
     });
     RunningDaemon(child)
 }

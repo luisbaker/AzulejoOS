@@ -94,7 +94,8 @@ STATE="{state}"
 . "$STATE"
 
 save() {{
-  cat > "$STATE" <<EOF
+  # Whole or not at all: another run may be reading it.
+  cat > "$STATE.$$" <<EOF
 POWERED=$POWERED
 DISCOVERING=$DISCOVERING
 PAIRED=$PAIRED
@@ -102,6 +103,7 @@ TRUSTED=$TRUSTED
 CONNECTED=$CONNECTED
 PRESENT_DEV=$PRESENT_DEV
 EOF
+  mv "$STATE.$$" "$STATE"
 }}
 
 if [ "${{1:-}}" = "--timeout" ]; then

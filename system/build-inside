@@ -121,10 +121,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod azulejo-splash azulejo-debug.socket
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-sensord azulejo-alarmd azulejo-splash azulejo-debug.socket
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-notifyd azulejo-btd azulejo-splash azulejo-debug.socket
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-updated azulejo-splash azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-audiod azulejo-sensord azulejo-alarmd azulejo-notifyd azulejo-btd azulejo-updated azulejo-splash azulejo-debug.socket
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }

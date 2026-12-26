@@ -87,7 +87,7 @@ impl Driver {
         (p.x, p.y)
     }
 
-    /// Touches the middle of an element, as a finger would, and waits for what follows.
+    /// Touches the middle of what shows of an element, as a finger would, and waits for what follows.
     pub fn tap(&self, ui: &(impl ComponentHandle + ElementRoot + 'static), label: &str) {
         self.tap_only(ui, label);
         self.wait(400);
@@ -97,7 +97,7 @@ impl Driver {
         let found = self.all(ui, label);
         let e = found.first().unwrap_or_else(|| panic!("nothing on the screen is called {label:?}"));
         let (p, s) = (e.absolute_position(), e.size());
-        let (x, y) = (p.x + s.width / 2., p.y + s.height / 2.);
+        let (x, y) = ((p.x.max(0.) + (p.x + s.width).min(480.)) / 2., p.y + s.height / 2.);
         self.press(x, y);
         self.wait(30);
         self.release(x, y);

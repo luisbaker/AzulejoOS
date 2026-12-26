@@ -57,13 +57,13 @@ component Face inherits Rectangle {
             private property <length> cell: (self.box - 6px) / 2;
             width: self.box; height: self.box;
             y: (parent.height - self.height) / 2 - (root.data.size == 0 ? 0px : 10px);
-            for ic[idx] in root.data.folder-icons: Rectangle {
+            for ic[idx] in root.data.folder-icons: folder-cell := Rectangle {
                 visible: idx < 4;
                 x: mod(idx, 2) * (parent.cell + 6px);
                 y: floor(idx / 2) * (parent.cell + 6px);
                 width: parent.cell; height: parent.cell;
                 background: #FFFFFF22;
-                Pic { width: parent.cell * 0.65; source: ic; colorize: Theme.on-accent; }
+                Pic { width: folder-cell.width * 0.65; source: ic; colorize: Theme.on-accent; }
             }
         }
         if root.news: Text {

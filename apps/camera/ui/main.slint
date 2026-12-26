@@ -112,6 +112,7 @@ export component MainWindow inherits AppWindow {
 
     // Pro manual controls
     in-out property <bool> pro-open: false;
+    private property <length> pro-height: 0px;
     in property <bool> pro-manual: false;
     // -1 = none, 0 = WB, 1 = MF, 2 = ISO, 3 = Shutter, 4 = EV
     in-out property <int> active-dial: -1;
@@ -140,7 +141,8 @@ export component MainWindow inherits AppWindow {
 
     title: @tr("Camera");
     background: #000000;
-    fixed-bottom: 120px;
+    // Messages show above the controls, not on them.
+    fixed-bottom: 120px + (root.pro-open ? root.pro-height : 0px);
 
     back => {
         if (root.active-dial >= 0) {
@@ -385,6 +387,8 @@ export component MainWindow inherits AppWindow {
             y: bottom-bar.y - self.height;
             width: parent.width;
             height: pro-layout.preferred-height;
+            init => { root.pro-height = self.height; }
+            changed height => { root.pro-height = self.height; }
             background: #000000CC;
             border-width: 1px;
             border-color: #FFFFFF20;
