@@ -437,8 +437,17 @@ fn navigation(p: &Phone) {
     p.hold("Start");
     assert!(ui.get_reach());
     p.shot("en-11-reach");
+    p.touch(240., 120.);
+    assert!(!ui.get_reach(), "tapping the dark top space exits reachability");
+    p.hold("Start");
+    assert!(ui.get_reach());
     p.back();
     assert!(!ui.get_reach());
+    // Hold Back opens the horizontal App Switcher.
+    p.hold("Back");
+    assert!(ui.get_switcher_open() && p.shows("Open apps") && p.shows("No open apps"));
+    p.back();
+    assert!(!ui.get_switcher_open());
     p.tap("Settings");
     assert_eq!((ui.get_page(), ui.get_place().as_str()), (2, ""));
     p.wait(300);
@@ -669,7 +678,7 @@ fn panel(p: &Phone, home: &Path) {
     p.until("dimmer, never dark", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "20");
     assert!(!p.shows("Dark"));
     p.tap("Expand");
-    assert!(p.shows("Dark") && p.shows("Quiet hours") && p.shows("Battery saver") && p.shows("Brightness level"));
+    assert!(p.shows("Dark") && p.shows("Quiet hours") && p.shows("Battery saver") && p.shows("Brightness level") && p.shows("Rotation lock") && p.shows("Flashlight") && p.shows("Location") && p.shows("Hotspot"));
     p.shot("en-30-panel-expanded");
     p.tap("Quiet hours");
     assert!(ui.global::<Device>().get_quiet_hours() && settings()["quietHours"] == true);
@@ -707,6 +716,18 @@ fn panel(p: &Phone, home: &Path) {
     p.settings(&["Personalisation", "Lock screen"]);
     p.tap("Show notification text on the lock screen");
     assert!(!ui.global::<Device>().get_show_lock_preview());
+    // Glance screen setting + live OLED preview.
+    p.tap("Peek");
+    assert_eq!((ui.global::<Device>().get_glance_mode(), settings()["glanceMode"].as_u64()), (1, Some(1)));
+    p.tap("preview glance");
+    assert!(ui.get_locked() && ui.get_glance());
+    p.tap("Wake from Glance screen");
+    assert!(ui.get_locked() && !ui.get_glance());
+    p.unlock("Unlock");
+    // Tile transparency slider under Personalisation -> Start.
+    p.settings(&["Personalisation"]);
+    p.row("Start");
+    assert!(p.shows("Tile transparency") && p.shows("Show more tiles"));
     p.tap("Start");
     p.shot("en-33-start-light");
     p.swipe((100., 20.), (110., 300.));

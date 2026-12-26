@@ -20,8 +20,19 @@ impl Size {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Pinned { pub app: String, pub size: Size }
-fn pinned(app: &str, size: Size) -> Pinned { Pinned { app: app.into(), size } }
+pub struct Pinned {
+    pub app: String,
+    pub size: Size,
+    pub folder_name: String,
+    pub children: Vec<String>,
+}
+impl Pinned {
+    pub fn is_folder(&self) -> bool { !self.children.is_empty() }
+}
+fn pinned(app: &str, size: Size) -> Pinned { Pinned { app: app.into(), size, folder_name: String::new(), children: Vec::new() } }
+pub fn folder(id: &str, name: &str, children: Vec<String>) -> Pinned {
+    Pinned { app: id.into(), size: Size::Medium, folder_name: name.into(), children }
+}
 
 // ---------------------------------------------------------------- the file
 
@@ -54,7 +65,13 @@ pub fn save(key: &str, value: Value) -> io::Result<()> {
 pub fn setting(key: &str) -> Value { read(&paths::start_settings()).ok().map(|v| v[key].clone()).unwrap_or_default() }
 
 pub fn save_tiles(tiles: &[Pinned]) -> io::Result<()> {
-    save("tiles", tiles.iter().map(|t| json!({ "app": t.app, "size": t.size.name() })).collect())
+    save("tiles", tiles.iter().map(|t| {
+        if t.is_folder() {
+            json!({ "app": t.app, "size": t.size.name(), "name": t.folder_name, "children": t.children })
+        } else {
+            json!({ "app": t.app, "size": t.size.name() })
+        }
+    }).collect())
 }
 
 /// The tiles the user left, or the first ones. Odd entries are left out.
@@ -62,16 +79,33 @@ pub fn load(apps: &[String]) -> Vec<Pinned> {
     let saved = setting("tiles");
     let Some(list) = saved.as_array() else { return defaults(apps) };
     let mut seen = HashSet::new();
+    let canon = |raw: &str| match raw {
+        "azulejo.pessoas" => "azulejo.contacts",
+        "azulejo.relogio" => "azulejo.clock",
+        "azulejo.calendario" => "azulejo.calendar",
+        "azulejo.calculadora" => "azulejo.calculator",
+        id => azulejo::packages::canonical_id(id),
+    };
     let tiles: Vec<_> = list.iter().filter_map(|t| {
         let app = t["app"].as_str().filter(|a| !a.is_empty())?;
-        let app = match app {
-            "azulejo.pessoas" => "azulejo.contacts",
-            "azulejo.relogio" => "azulejo.clock",
-            "azulejo.calendario" => "azulejo.calendar",
-            "azulejo.calculadora" => "azulejo.calculator",
-            id => azulejo::packages::canonical_id(id),
-        };
-        seen.insert(app).then(|| pinned(app, Size::from(t["size"].as_str().unwrap_or(""))))
+        if let Some(kids) = t["children"].as_array() {
+            let children: Vec<String> = kids.iter().filter_map(|c| c.as_str().filter(|s| !s.is_empty()).map(|s| canon(s).to_string())).collect();
+            if children.len() == 1 {
+                let only = children[0].clone();
+                return seen.insert(only.clone()).then(|| pinned(&only, Size::from(t["size"].as_str().unwrap_or(""))));
+            }
+            if children.len() >= 2 && seen.insert(app.to_string()) {
+                return Some(Pinned {
+                    app: app.to_string(),
+                    size: Size::from(t["size"].as_str().unwrap_or("")),
+                    folder_name: t["name"].as_str().unwrap_or("").to_string(),
+                    children,
+                });
+            }
+            return None;
+        }
+        let app = canon(app);
+        seen.insert(app.to_string()).then(|| pinned(app, Size::from(t["size"].as_str().unwrap_or(""))))
     }).collect();
     // An empty list is a choice; a list of nonsense isn't.
     if tiles.is_empty() && !list.is_empty() { defaults(apps) } else { tiles }
@@ -96,8 +130,9 @@ fn defaults(apps: &[String]) -> Vec<Pinned> {
 #[derive(Clone, Copy, Debug)]
 pub struct Grid { pub columns: usize, pub margin: f32, pub cell: f32, pub gap: f32 }
 impl Grid {
-    pub fn new(large: bool, width: f32) -> Grid {
-        let (columns, gap) = if large { (4, 8.) } else { (6, 6.) };
+    pub fn new(large: bool, width: f32) -> Grid { Self::with_density(large, false, width) }
+    pub fn with_density(large: bool, more: bool, width: f32) -> Grid {
+        let (columns, gap) = if large { (4, 8.) } else if more { (8, 6.) } else { (6, 6.) };
         let cell = ((width - 24. - gap * (columns - 1) as f32) / columns as f32).max(24.);
         Grid { columns, margin: 12., cell, gap }
     }

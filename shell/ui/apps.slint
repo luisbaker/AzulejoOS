@@ -4,7 +4,7 @@ import { Theme, Icons } from "@azulejo";
 import { Pace, Pic, Pics, Press } from "parts.slint";
 
 // A letter over its apps, or an app.
-export struct AppRow { letter: string, id: string, name: string, icon: image }
+export struct AppRow { letter: string, id: string, name: string, icon: image, recent: bool }
 export struct Letter { letter: string, row: int }     // row -1: no app has it
 
 component LetterTile inherits Rectangle {
@@ -38,12 +38,17 @@ component AppLine inherits Rectangle {
         border-width: Theme.edge; border-color: Theme.foreground;
         Pic { width: 28px; source: root.app.icon; colorize: Theme.on-accent; }
     }
-    words := Text { x: 80px; width: parent.width - 80px - Theme.margin; text: root.app.name; color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; }
+    words := VerticalLayout {
+        x: 80px; width: parent.width - 80px - Theme.margin; alignment: center; spacing: 2px;
+        Text { text: root.app.name; color: Theme.foreground; font-size: Theme.text-heading; font-weight: Theme.weight-light; overflow: elide; accessible-role: none; }
+        if root.app.recent: Text { text: @tr("new"); color: Theme.accent-text; font-size: Theme.text-caption; accessible-role: none; }
+    }
     touch := Press { tapped => { root.tapped(); } hold => { root.hold(self.absolute-position.y + self.mouse-y); } }
 }
 
 export component AppList inherits Rectangle {
     in property <[AppRow]> rows;
+    in property <[AppRow]> recent;
     in-out property <string> search;
     in-out property <bool> letters-open;
     callback launch(string);
@@ -62,6 +67,14 @@ export component AppList inherits Rectangle {
         content-height: lines.preferred-height + 24px;
         lines := VerticalLayout {
             y: 0; width: list.width; alignment: start;
+            if root.search == "" && root.recent.length > 0: VerticalLayout {
+                Text {
+                    x: Theme.margin; height: self.preferred-height + 16px; vertical-alignment: bottom;
+                    text: @tr("Recently added"); color: Theme.subtle; font-size: Theme.text-secondary;
+                    accessible-role: text; accessible-label: @tr("Recently added");
+                }
+                for r in root.recent: AppLine { app: r; tapped => { root.launch(r.id); } hold(y) => { root.menu(r.id, y); } }
+            }
             for r in root.rows: VerticalLayout {
                 if r.id == "": LetterTile { letter: r.letter; tapped => { root.letters-open = true; } }
                 if r.id != "": AppLine { app: r; tapped => { root.launch(r.id); } hold(y) => { root.menu(r.id, y); } }

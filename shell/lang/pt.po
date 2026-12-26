@@ -687,3 +687,114 @@ msgstr "Bateria fraca, {}%"
 
 msgid "Brightness level"
 msgstr "Nível de brilho"
+
+msgid "new"
+msgstr "nova"
+
+msgid "Recently added"
+msgstr "Adicionadas recentemente"
+
+msgid "Wake from Glance screen"
+msgstr "Acordar do ecrã Glance"
+
+msgid "Exit one-handed mode"
+msgstr "Sair do modo de uma mão"
+
+msgid "app info"
+msgstr "informação da app"
+
+msgid "Package: {} (installed by you)"
+msgstr "Pacote: {} (instalada por ti)"
+
+msgid "Package: {} (system app)"
+msgstr "Pacote: {} (app do sistema)"
+
+msgid "Open apps"
+msgstr "Apps abertas"
+
+msgid "No open apps"
+msgstr "Sem apps abertas"
+
+msgid "Apps you open appear here."
+msgstr "As apps que abrires aparecem aqui."
+
+msgid "Close {}"
+msgstr "Fechar {}"
+
+msgid "close all"
+msgstr "fechar tudo"
+
+msgid "Time until full"
+msgstr "Tempo até carregar"
+
+msgid "Estimated time remaining"
+msgstr "Tempo estimado restante"
+
+msgid "Battery health"
+msgstr "Estado da bateria"
+
+msgid "Charge cycles"
+msgstr "Ciclos de carga"
+
+msgid "Battery temperature"
+msgstr "Temperatura da bateria"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "Ligar a poupança de bateria automaticamente aos 20%"
+
+msgid "Tile transparency, {}%"
+msgstr "Transparência dos mosaicos, {}%"
+
+msgid "Tile transparency"
+msgstr "Transparência dos mosaicos"
+
+msgid "Show more tiles"
+msgstr "Mostrar mais mosaicos"
+
+msgid "Glance screen"
+msgstr "Ecrã Glance"
+
+msgid "Peek"
+msgstr "Espreitar"
+
+msgid "Always on"
+msgstr "Sempre ligado"
+
+msgid "preview glance"
+msgstr "pré-ver Glance"
+
+msgid "Folder name"
+msgstr "Nome da pasta"
+
+msgid "Name folder"
+msgstr "Dar nome à pasta"
+
+msgid "Close folder"
+msgstr "Fechar pasta"
+
+msgid "Remove {} from folder"
+msgstr "Tirar {} da pasta"
+
+msgid "Group {}"
+msgstr "Agrupar {}"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Rotation lock"
+msgstr "Bloqueio de rotação"
+
+msgid "Flashlight"
+msgstr "Lanterna"
+
+msgid "Location"
+msgstr "Localização"
+
+msgid "Hotspot"
+msgstr "Ponto de acesso"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "A lanterna ainda não está disponível neste telemóvel"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "O ponto de acesso móvel ainda não funciona neste telemóvel"

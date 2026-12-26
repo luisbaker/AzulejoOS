@@ -213,8 +213,9 @@ export component StatusBar inherits Rectangle {
     }
     HorizontalLayout {
         x: (parent.width + Theme.hole-width) / 2; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
-        alignment: end; spacing: 8px;
+        alignment: end; spacing: 6px;
         if root.status.battery >= 0 && root.status.charging: StatusIcon { source: Pics.bolt; ink: root.ink; }
+        if root.status.battery >= 0: Text { text: root.status.battery + "%"; color: root.ink; font-size: Theme.text-caption; vertical-alignment: center; accessible-role: none; }
         if root.status.battery >= 0: VerticalLayout { alignment: center; Battery { level: root.status.battery; charging: root.status.charging; ink: root.ink; } }
         if root.time != "": Text { text: root.time; color: root.ink; font-size: Theme.text-secondary; vertical-alignment: center; }
     }

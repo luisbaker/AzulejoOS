@@ -19,6 +19,10 @@ export global Device {
     in property <string> model;
     in property <int> battery: -1;
     in property <bool> charging;
+    in property <string> battery-health;
+    in property <string> battery-cycles;
+    in property <string> battery-temp;
+    in property <string> battery-remaining;
     in property <string> used;          // "12.3 GB"; nothing: not known
     in property <string> free;
     in property <string> size;
@@ -58,6 +62,11 @@ export global Device {
     in-out property <bool> hide-pin-keys: false;
     in-out property <bool> quiet-hours: false;
     in-out property <bool> battery-saver: false;
+    in-out property <bool> auto-battery-saver: false;
+    in-out property <bool> more-tiles: false;
+    in-out property <int> glance-mode: 0;   // 0 Off, 1 Peek, 2 Always on
+    in-out property <bool> rotation-lock: false;
+    in-out property <bool> location-on: false;
     in property <int> app-count;
     in property <int> scale;            // 0 to 5
     // Behind the lock and the tiles; no width: black, or the background.
@@ -94,6 +103,10 @@ export global Device {
     callback hide-keys(bool);
     callback quiet(bool);
     callback saver(bool);
+    callback auto-saver(bool);
+    callback more(bool);
+    callback set-glance(int);
+    callback preview-glance();
     callback speak(int);
     pure callback matches(string, string) -> bool;
 }
@@ -431,7 +444,12 @@ export component Settings inherits Rectangle {
             }
             if Device.battery >= 0: Bar { value: Device.battery / 100; low: Device.battery <= 10 && !Device.charging; }
             if Device.battery >= 0: Note { text: Device.charging ? @tr("Charging") : @tr("Not charging"); }
+            if Device.battery-remaining != "": Fact { name: Device.charging ? @tr("Time until full") : @tr("Estimated time remaining"); value: Device.battery-remaining; }
+            if Device.battery-health != "": Fact { name: @tr("Battery health"); value: Device.battery-health; }
+            if Device.battery-cycles != "": Fact { name: @tr("Charge cycles"); value: Device.battery-cycles; }
+            if Device.battery-temp != "": Fact { name: @tr("Battery temperature"); value: Device.battery-temp; }
             ToggleRow { text: @tr("Battery saver"); on: Device.battery-saver; tapped => { Device.saver(!Device.battery-saver); } }
+            ToggleRow { text: @tr("Turn Battery saver on automatically at 20%"); on: Device.auto-battery-saver; tapped => { Device.auto-saver(!Device.auto-battery-saver); } }
             Note { text: @tr("Pauses live tile flips and reduces motion to save power."); }
         }
         if root.place == "storage": Scroll {
@@ -461,10 +479,11 @@ export component Settings inherits Rectangle {
         if root.place == "tiles": Scroll {
             ToggleRow { text: @tr("Clock"); on: Device.clock-tile; tapped => { Device.clock(!Device.clock-tile); } }
             Behind { picture: Device.start-picture; label: @tr("The picture behind the tiles"); tiles: Device.tile-opacity; choose => { root.go("start-pictures"); } clear => { Device.no-picture(false); } }
-            if Device.start-picture.width > 0: Heading { text: @tr("Colour of the tiles, {}%", round(Device.tile-opacity * 100)); }
-            if Device.start-picture.width > 0: Slide { label: @tr("Colour of the tiles"); value: Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(to); } }
-            // Large text always has them.
+            Heading { text: @tr("Tile transparency, {}%", round((1 - Device.tile-opacity) * 100)); }
+            Slide { label: @tr("Tile transparency"); value: 1 - Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(1 - to); } }
+            // Large text always has larger tiles.
             if Theme.text-scale < 1.5: ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { Device.large(!Theme.large-tiles); } }
+            if Theme.text-scale < 1.5 && !Theme.large-tiles: ToggleRow { text: @tr("Show more tiles"); on: Device.more-tiles; tapped => { Device.more(!Device.more-tiles); } }
         }
         if root.place == "colours": Scroll { Swatches { } }
         if root.place == "background": Scroll {
@@ -479,6 +498,13 @@ export component Settings inherits Rectangle {
             ToggleRow { text: @tr("Show notification text on the lock screen"); on: Device.show-lock-preview; tapped => { Device.lock-preview(!Device.show-lock-preview); } }
             ToggleRow { text: @tr("Hide pressed PIN keys"); on: Device.hide-pin-keys; tapped => { Device.hide-keys(!Device.hide-pin-keys); } }
             Note { text: Device.show-lock-preview ? @tr("The latest notification title shows on the lock screen.") : @tr("Only the app and the number show, never what a message says."); }
+            Heading { text: @tr("Glance screen"); }
+            RadioRow { text: @tr("Off"); on: Device.glance-mode == 0; tapped => { Device.set-glance(0); } }
+            RadioRow { text: @tr("Peek"); on: Device.glance-mode == 1; tapped => { Device.set-glance(1); } }
+            RadioRow { text: @tr("Always on"); on: Device.glance-mode == 2; tapped => { Device.set-glance(2); } }
+            Buttons {
+                Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("preview glance"); tapped => { Device.preview-glance(); } }
+            }
             Row { icon: Pics.display; name: @tr("Turn the screen off after"); about: Device.screen-off == 30 ? @tr("30 seconds") : Device.screen-off == 60 ? @tr("1 minute") : Device.screen-off == 120 ? @tr("2 minutes") : @tr("5 minutes"); tapped => { root.go("display"); } }
         }
         if root.place == "clock": Scroll {

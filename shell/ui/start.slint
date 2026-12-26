@@ -3,6 +3,8 @@
 import { Theme, Icons } from "@azulejo";
 import { Pace, Pic, Pics, Press, RoundButton } from "parts.slint";
 
+export struct FolderItem { id: string, name: string, icon: image, count: int }
+
 export struct TileData {
     id: string, name: string, icon: image,
     count: int, title: string, body: string,
@@ -12,6 +14,8 @@ export struct TileData {
     picture: image,     // one of the app's, and the one before it
     last-picture: image,
     picture-no: int,    // how many went before
+    is-folder: bool,
+    folder-icons: [image],
 }
 
 component Face inherits Rectangle {
@@ -43,10 +47,24 @@ component Face inherits Rectangle {
             text: root.time; color: Theme.on-accent; font-weight: Theme.weight-light;
             font-size: root.data.size == 2 ? Theme.text-hero : root.data.size == 1 ? 44px : 20px;
         }
-        if !root.clock && !root.news && !root.shows: Pic {
+        if !root.clock && !root.news && !root.shows && !root.data.is-folder: Pic {
             y: (parent.height - self.height) / 2 - (root.data.size == 0 ? 0px : 8px);
             width: root.data.size == 0 ? Theme.icon-tile-small : Theme.icon-tile;
             source: root.data.icon; colorize: Theme.on-accent;
+        }
+        if root.data.is-folder: Rectangle {
+            private property <length> box: root.data.size == 0 ? 52px : 92px;
+            private property <length> cell: (self.box - 6px) / 2;
+            width: self.box; height: self.box;
+            y: (parent.height - self.height) / 2 - (root.data.size == 0 ? 0px : 10px);
+            for ic[idx] in root.data.folder-icons: Rectangle {
+                visible: idx < 4;
+                x: mod(idx, 2) * (parent.cell + 6px);
+                y: floor(idx / 2) * (parent.cell + 6px);
+                width: parent.cell; height: parent.cell;
+                background: #FFFFFF22;
+                Pic { width: parent.cell * 0.65; source: ic; colorize: Theme.on-accent; }
+            }
         }
         if root.news: Text {
             x: root.pad; y: 8px; width: parent.width - 2 * root.pad;
@@ -150,6 +168,11 @@ export component Board inherits Rectangle {
     in property <bool> there;
     in property <bool> pictured;        // there is a picture behind
     in property <float> colour: 1;
+    in property <string> open-folder;
+    in-out property <string> open-folder-name;
+    in property <[FolderItem]> folder-items;
+    in property <length> folder-drawer-y;
+    in property <length> folder-drawer-h;
     out property <length> scrolled: board.content-y;
     out property <bool> at-top: board.content-y >= -1px;
     callback launch(string);
@@ -158,6 +181,10 @@ export component Board inherits Rectangle {
     callback drop();
     callback resize();
     callback unpin();
+    callback group-tile(string);
+    callback toggle-folder(string);
+    callback rename-folder(string, string);
+    callback remove-from-folder(string, string);
     callback shift(string, int);
     callback finish();
     callback all-apps();
@@ -188,7 +215,11 @@ export component Board inherits Rectangle {
             data: t; time: root.time; date: root.date;
             editing: root.editing; chosen: root.editing && root.chosen.id == t.id;
             lifted: root.dragging && root.held == t.id;
-            tapped => { if (root.editing) { root.choose(t.id); } else { root.launch(t.id); } }
+            tapped => {
+                if (root.editing) { root.choose(t.id); }
+                else if (t.is-folder) { root.toggle-folder(t.id); }
+                else { root.launch(t.id); }
+            }
             hold => { if (!root.editing) { root.editing = true; root.choose(t.id); } }
             pressed-at(x, y) => {
                 if (root.editing) { root.choose(t.id); root.held = t.id; root.grab-x = x; root.grab-y = y; root.dragging = false; }
@@ -204,6 +235,62 @@ export component Board inherits Rectangle {
             earlier => { root.shift(t.id, -1); }
             later => { root.shift(t.id, 1); }
         }
+        if root.open-folder != "" && root.folder-drawer-h > 0px: Rectangle {
+            x: 0; y: root.folder-drawer-y; width: root.width; height: root.folder-drawer-h;
+            background: Theme.chrome;
+            border-width: Theme.edge; border-color: Theme.foreground;
+            Rectangle { y: 0; height: 2px; background: Theme.fill; }
+            HorizontalLayout {
+                x: Theme.margin; y: 10px; width: parent.width - 2 * Theme.margin; height: 40px; spacing: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: folder-name-input.has-focus ? Theme.box-focus : transparent;
+                    border-width: folder-name-input.has-focus ? Theme.border : 0px; border-color: Theme.fill;
+                    folder-name-input := TextInput {
+                        x: 6px; width: parent.width - 12px; height: parent.height;
+                        text <=> root.open-folder-name;
+                        color: self.has-focus ? Theme.box-text : Theme.foreground;
+                        font-size: Theme.text-heading; font-weight: Theme.weight-light;
+                        vertical-alignment: center; single-line: true;
+                        accessible-role: text-input; accessible-label: @tr("Folder name");
+                        edited => { root.rename-folder(root.open-folder, self.text); }
+                    }
+                    if root.open-folder-name == "" && !folder-name-input.has-focus: Text {
+                        x: 6px; text: @tr("Name folder"); color: Theme.subtle; font-size: Theme.text-heading; font-weight: Theme.weight-light; vertical-alignment: center; accessible-role: none;
+                    }
+                }
+                Rectangle {
+                    width: 40px; height: 40px;
+                    background: close-folder.pressed ? Theme.pressed : transparent;
+                    accessible-role: button; accessible-label: @tr("Close folder");
+                    accessible-action-default => { root.toggle-folder(root.open-folder); }
+                    Pic { width: 18px; source: Icons.close; colorize: Theme.foreground; }
+                    close-folder := TouchArea { clicked => { root.toggle-folder(root.open-folder); } }
+                }
+            }
+            for item[idx] in root.folder-items: Rectangle {
+                private property <length> tile-w: 104px;
+                x: Theme.margin + mod(idx, 4) * (self.tile-w + 10px);
+                y: 60px + floor(idx / 4) * (self.tile-w + 10px);
+                width: self.tile-w; height: self.tile-w;
+                background: item-touch.pressed ? Theme.pressed : Theme.tile;
+                border-width: Theme.edge; border-color: Theme.foreground;
+                accessible-role: button;
+                accessible-label: item.name;
+                accessible-action-default => { root.launch(item.id); }
+                Pic { y: 18px; width: 36px; source: item.icon; colorize: Theme.on-accent; }
+                Text { x: 8px; y: parent.height - self.height - 6px; width: parent.width - 16px; text: item.name; color: Theme.on-accent; font-size: Theme.text-caption; overflow: elide; accessible-role: none; }
+                item-touch := TouchArea { clicked => { root.launch(item.id); } }
+                Rectangle {
+                    x: parent.width - 28px; y: 2px; width: 26px; height: 26px;
+                    background: rm-touch.pressed ? Theme.danger-fill : #00000080;
+                    accessible-role: button; accessible-label: @tr("Remove {} from folder", item.name);
+                    accessible-action-default => { root.remove-from-folder(root.open-folder, item.id); }
+                    Pic { width: 14px; source: Icons.close; colorize: white; }
+                    rm-touch := TouchArea { clicked => { root.remove-from-folder(root.open-folder, item.id); } }
+                }
+            }
+        }
         if root.editing && !root.dragging && root.chosen.id != "": RoundButton {
             x: root.chosen.x + root.chosen.w - 36px; y: root.chosen.y - 14px;
             glyph: Icons.close; label: @tr("Unpin {}", root.chosen.name);
@@ -213,6 +300,11 @@ export component Board inherits Rectangle {
             x: root.chosen.x + root.chosen.w - 36px; y: root.chosen.y + root.chosen.h - 34px;
             glyph: Pics.resize; label: @tr("Change the size of {}", root.chosen.name);
             tapped => { root.resize(); }
+        }
+        if root.editing && !root.dragging && root.chosen.id != "" && !root.chosen.is-folder && root.chosen.id != "live:clock": RoundButton {
+            x: root.chosen.x - 12px; y: root.chosen.y + root.chosen.h - 34px;
+            glyph: Icons.new-folder; label: @tr("Group {}", root.chosen.name);
+            tapped => { root.group-tile(root.chosen.id); }
         }
         if !root.editing: Rectangle {
             x: root.width - 60px; y: root.rows-end + 4px; width: 48px; height: 48px;
