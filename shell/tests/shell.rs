@@ -532,7 +532,8 @@ fn apps(p: &Phone) {
     p.hold("Água");
     p.tap("pin to start");
     assert_eq!(saved_order().last().unwrap(), "org.example.agua");
-    p.hold("Settings");
+    p.hold("Contacts");
+    assert_eq!(ui.get_menu_app(), "azulejo.contacts");
     assert!(!p.shows("uninstall"), "the system's stay");
     p.back();
     p.hold("Água");
