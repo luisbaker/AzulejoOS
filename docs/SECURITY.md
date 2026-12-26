@@ -6,6 +6,7 @@ AzulejoOS is currently in early bring-up. This document states honestly what is 
 
 - **Storage:** unencrypted ext4. Anyone with physical access or recovery access can read user files.
 - **Apps:** every app runs as the owner's Linux user with full access to `~/.config`, `~/.local`, and session sockets.
+- **Broker prototype:** [azulejo-system](SERVICES.md#4-central-system-broker-azulejo-system) only reports protocol capabilities. The kernel peer UID limits this test socket to the same user. It cannot distinguish apps sharing that user. The broker rejects caller-supplied identity and permission fields and denies all privileged requests. It is not in the boot path and existing apps can still reach files and daemon sockets directly.
 - **Boot:** the phone's bootloader is unlocked; boot images use a public test signature that verifies nothing.
 - **Rootfs:** writable system image.
 - **Debugging:** root SSH over USB (`azulejo-debug.socket`) is off by default and activates only if the owner places an authorized SSH key in `/home/.azulejo/debug/authorized_keys` ([DEBUG.md](DEBUG.md)). Never ship pre-installed keys, and disable USB debug while the screen is locked in release builds.

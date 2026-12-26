@@ -56,7 +56,32 @@ Defined in `crates/power/`; full behaviour in [POWER.md](POWER.md).
 - **CLI control:** `azulejo-shell home`, `azulejo-shell lock`, `azulejo-shell search` notify the running shell process.
 - **Settings file:** `~/.config/azulejo/start.json` (shared JSON config for accent, scale, language, lock picture, pinned tiles, `screenOff` timeout in seconds).
 
-## 4. Planned central system broker (`azulejo-system`)
+## 4. Central system broker (`azulejo-system`)
+
+The Linux prototype in `crates/system` only answers discovery requests.
+It runs manually as an ordinary user and is not started by the system image.
+Use a fresh private directory for each test run:
+
+```sh
+export AZULEJO_SYSTEM_DIR="$(mktemp -d)"
+cargo run -p azulejo-system
+```
+
+Connect to `$AZULEJO_SYSTEM_DIR/socket` (default `/run/azulejo-system/socket`).
+The directory must exist, belong to the service user and exclude group and
+other writes. The broker refuses to replace an existing socket.
+It uses mode 0600 and checks the peer UID with `SO_PEERCRED`.
+
+Send one UTF-8 JSON line per connection, up to 1 MiB including the newline.
+The read deadline and write timeout are each three seconds. The only allowed
+request is `{"action":"capabilities"}`, optionally with `"v":1`.
+The reply is `{"ok":true,"result":{"version":1,"services":[]}}`.
+The empty list means no services are available through this broker yet.
+Other actions, versions and extra fields return an error such as
+`{"ok":false,"error":"Unsupported action"}`. The server closes the connection
+after one reply and drops stalled connections.
+
+### Planned access control
 
 Once app sandboxing is introduced ([SECURITY.md](SECURITY.md)), apps will no longer read `/run/azulejo-modem/` or user data folders directly. Instead, `azulejo-system` will sit between apps and every hardware/data daemon:
 

@@ -559,6 +559,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-system"
+version = "0.2.0"
+dependencies = [
+ "rustix 1.1.7",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "azulejo-telefone"
 version = "0.2.0"
 dependencies = [
