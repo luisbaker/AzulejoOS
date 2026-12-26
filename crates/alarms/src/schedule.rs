@@ -279,6 +279,11 @@ impl Scheduler {
             .min()
     }
 
+    /// Returns the earliest scheduled alarm trigger timestamp (waking or non-waking).
+    pub fn next_trigger_epoch_s(&self) -> Option<u64> {
+        self.alarms.iter().map(|a| a.trigger_epoch_s).min()
+    }
+
     /// Builds the public `AlarmState` snapshot for `state.json` and IPC replies.
     pub fn snapshot(&self, now_epoch_s: u64, rtc_available: bool) -> AlarmState {
         AlarmState {
@@ -381,6 +386,7 @@ mod tests {
         s.set(sample("early", 1500, true)).unwrap();
 
         assert_eq!(s.next_wake_epoch_s(500), Some(1500));
+        assert_eq!(s.next_trigger_epoch_s(), Some(1000));
         assert_eq!(s.alarms().len(), 3);
         assert_eq!(s.alarms()[0].id, "cal");
         assert_eq!(s.alarms()[1].id, "early");

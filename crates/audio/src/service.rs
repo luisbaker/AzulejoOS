@@ -46,8 +46,32 @@ pub const MAX_LINE_BYTES: u64 = 1024 * 1024;
 pub const MAX_SUBSCRIBERS: usize = 32;
 /// Per-client socket read/write timeout.
 pub const CLIENT_IO_TIMEOUT: Duration = Duration::from_secs(1);
-/// How often to poll `/run/azulejo-modem/state.json`.
+/// How often to poll `/run/azulejo-modem/state.json` when running in bounded test mode.
 pub const MODEM_POLL_INTERVAL: Duration = Duration::from_millis(250);
+/// Recovery poll interval when waiting for a state directory or sound card to appear.
+pub const RECOVERY_POLL_INTERVAL: Duration = Duration::from_secs(5);
+/// Fallback poll interval on Unix platforms without Linux inotify.
+pub const FALLBACK_POLL_INTERVAL: Duration = Duration::from_secs(2);
+
+/// Computes the idle `poll(2)` timeout for `azulejo-audiod`.
+///
+/// Returns `None` (`-1`, sleep indefinitely at 0 Hz) when Linux `inotify` is
+/// watching all state parent directories and the audio backend is present.
+pub fn compute_idle_poll_timeout(
+    has_watcher: bool,
+    all_parents_watched: bool,
+    backend_present: bool,
+) -> Option<Duration> {
+    if has_watcher {
+        if all_parents_watched && backend_present {
+            None
+        } else {
+            Some(RECOVERY_POLL_INTERVAL)
+        }
+    } else {
+        Some(FALLBACK_POLL_INTERVAL)
+    }
+}
 
 /// Platform audio backend abstraction.
 pub trait AudioBackend {
@@ -529,6 +553,129 @@ fn set_socket_group(path: &Path) {
     }
 }
 
+/// Watches state file parent directories via Linux `inotify` so `azulejo-audiod`
+/// wakes immediately when modem or alarm state changes instead of polling at 4 Hz.
+#[cfg(target_os = "linux")]
+struct StateFileWatcher {
+    fd: std::os::fd::RawFd,
+    parents: Vec<PathBuf>,
+    watches: std::collections::HashMap<PathBuf, (libc::c_int, u32)>,
+}
+
+#[cfg(target_os = "linux")]
+impl StateFileWatcher {
+    const PARENT_MASK: u32 = libc::IN_CLOSE_WRITE
+        | libc::IN_MOVED_TO
+        | libc::IN_CREATE
+        | libc::IN_DELETE
+        | libc::IN_DELETE_SELF
+        | libc::IN_MOVE_SELF;
+    const ANCESTOR_MASK: u32 = libc::IN_CREATE | libc::IN_MOVED_TO;
+
+    fn new(state_files: &[PathBuf]) -> io::Result<Self> {
+        // SAFETY: `inotify_init1` takes only flag bits and returns a new fd or -1.
+        let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+        if fd < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let parents = state_files
+            .iter()
+            .filter_map(|p| p.parent().map(Path::to_path_buf))
+            .collect();
+        let mut watcher = Self {
+            fd,
+            parents,
+            watches: std::collections::HashMap::new(),
+        };
+        watcher.sync_watches();
+        Ok(watcher)
+    }
+
+    fn as_raw_fd(&self) -> std::os::fd::RawFd {
+        self.fd
+    }
+
+    fn all_parents_watched(&self) -> bool {
+        self.parents
+            .iter()
+            .all(|p| p.is_dir() && self.watches.contains_key(p))
+    }
+
+    fn sync_watches(&mut self) {
+        use std::{collections::HashMap, os::unix::ffi::OsStrExt};
+
+        let mut desired: HashMap<PathBuf, u32> = HashMap::new();
+        for parent in &self.parents {
+            if parent.is_dir() {
+                *desired.entry(parent.clone()).or_insert(0) |= Self::PARENT_MASK;
+            } else {
+                let mut ancestor = parent.parent();
+                while let Some(dir) = ancestor {
+                    if dir.is_dir() {
+                        *desired.entry(dir.to_path_buf()).or_insert(0) |= Self::ANCESTOR_MASK;
+                        break;
+                    }
+                    ancestor = dir.parent();
+                }
+            }
+        }
+
+        // Remove watches that are no longer needed.
+        self.watches.retain(|path, (wd, _)| {
+            if desired.contains_key(path) {
+                true
+            } else {
+                // SAFETY: `self.fd` and `*wd` are valid descriptors from this instance.
+                unsafe {
+                    libc::inotify_rm_watch(self.fd, *wd);
+                }
+                false
+            }
+        });
+
+        // Add or update desired watches.
+        for (path, mask) in desired {
+            if self
+                .watches
+                .get(&path)
+                .is_some_and(|&(_, current_mask)| current_mask == mask)
+            {
+                continue;
+            }
+            let Ok(cpath) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+                continue;
+            };
+            // SAFETY: `self.fd` is a valid inotify fd and `cpath` is NUL-terminated.
+            let wd = unsafe { libc::inotify_add_watch(self.fd, cpath.as_ptr(), mask) };
+            if wd >= 0 {
+                self.watches.insert(path, (wd, mask));
+            }
+        }
+    }
+
+    fn drain_and_refresh(&mut self) {
+        let mut buf = [0u8; 4096];
+        loop {
+            // SAFETY: `buf` is a valid writable buffer and `self.fd` is non-blocking.
+            let n = unsafe { libc::read(self.fd, buf.as_mut_ptr().cast(), buf.len()) };
+            if n <= 0 {
+                break;
+            }
+        }
+        self.sync_watches();
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for StateFileWatcher {
+    fn drop(&mut self) {
+        // SAFETY: `self.fd` is owned exclusively by `StateFileWatcher`.
+        unsafe {
+            libc::close(self.fd);
+        }
+    }
+}
+
 /// Unix domain socket server hosting `AudioService`.
 #[cfg(unix)]
 pub struct UnixServer<B: AudioBackend> {
@@ -536,6 +683,8 @@ pub struct UnixServer<B: AudioBackend> {
     listener: std::os::unix::net::UnixListener,
     subscribers: Vec<std::os::unix::net::UnixStream>,
     last_modem_poll: Instant,
+    #[cfg(target_os = "linux")]
+    watcher: Option<StateFileWatcher>,
 }
 
 #[cfg(unix)]
@@ -548,11 +697,19 @@ impl<B: AudioBackend> UnixServer<B> {
         let _ = fs::set_permissions(&sock_path, fs::Permissions::from_mode(0o660));
         set_socket_group(&sock_path);
         listener.set_nonblocking(true)?;
+        #[cfg(target_os = "linux")]
+        let watcher = StateFileWatcher::new(&[
+            service.paths().modem_state_path.clone(),
+            service.paths().alarm_state_path.clone(),
+        ])
+        .ok();
         Ok(Self {
             service,
             listener,
             subscribers: Vec::new(),
             last_modem_poll: Instant::now() - MODEM_POLL_INTERVAL,
+            #[cfg(target_os = "linux")]
+            watcher,
         })
     }
 
@@ -562,6 +719,24 @@ impl<B: AudioBackend> UnixServer<B> {
 
     pub fn service_mut(&mut self) -> &mut AudioService<B> {
         &mut self.service
+    }
+
+    /// Recommended idle `poll(2)` timeout for daemon mode (`None` = sleep at 0 Hz).
+    pub fn recommended_poll_timeout(&self) -> Option<Duration> {
+        #[cfg(target_os = "linux")]
+        {
+            compute_idle_poll_timeout(
+                self.watcher.is_some(),
+                self.watcher
+                    .as_ref()
+                    .is_some_and(StateFileWatcher::all_parents_watched),
+                self.service.backend().is_present(),
+            )
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            compute_idle_poll_timeout(false, false, self.service.backend().is_present())
+        }
     }
 
     fn broadcast(&mut self) {
@@ -610,6 +785,16 @@ impl<B: AudioBackend> UnixServer<B> {
 
     /// Run one poll + dispatch iteration, waiting up to `timeout`.
     pub fn step(&mut self, timeout: Duration) {
+        let _ = self.step_with_wake(Some(timeout), None);
+    }
+
+    /// Run one poll + dispatch iteration, optionally waking immediately on `wake_fd`.
+    /// Returns `true` if `wake_fd` signaled shutdown.
+    pub fn step_with_wake(
+        &mut self,
+        timeout: Option<Duration>,
+        wake_fd: Option<std::os::fd::RawFd>,
+    ) -> bool {
         use std::os::fd::AsRawFd;
 
         let mut fds = vec![libc::pollfd {
@@ -617,6 +802,25 @@ impl<B: AudioBackend> UnixServer<B> {
             events: libc::POLLIN,
             revents: 0,
         }];
+        let wake_idx = wake_fd.map(|fd| {
+            let idx = fds.len();
+            fds.push(libc::pollfd {
+                fd,
+                events: libc::POLLIN,
+                revents: 0,
+            });
+            idx
+        });
+        #[cfg(target_os = "linux")]
+        let watcher_idx = self.watcher.as_ref().map(|w| {
+            let idx = fds.len();
+            fds.push(libc::pollfd {
+                fd: w.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            });
+            idx
+        });
         for fd in self.service.backend().poll_fds() {
             fds.push(libc::pollfd {
                 fd,
@@ -624,10 +828,17 @@ impl<B: AudioBackend> UnixServer<B> {
                 revents: 0,
             });
         }
-        let ms = timeout.as_millis().min(i32::MAX as u128) as libc::c_int;
+        let ms = match timeout {
+            Some(d) => d.as_millis().min(i32::MAX as u128) as libc::c_int,
+            None => -1,
+        };
         // SAFETY: `fds` is a valid contiguous slice of `pollfd` for the duration of the call.
         unsafe {
             libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, ms);
+        }
+
+        if wake_idx.is_some_and(|i| fds[i].revents != 0) {
+            return true;
         }
 
         // Accept all queued client connections.
@@ -642,8 +853,34 @@ impl<B: AudioBackend> UnixServer<B> {
         // Drain hardware volume keys.
         let mut changed = self.service.poll_keys();
 
-        // Periodically watch modem state.json without blocking.
-        if self.last_modem_poll.elapsed() >= MODEM_POLL_INTERVAL {
+        // Check inotify state file notifications on Linux.
+        let mut state_files_dirty = false;
+        #[cfg(target_os = "linux")]
+        if let Some(idx) = watcher_idx {
+            if fds[idx].revents != 0 {
+                if let Some(w) = self.watcher.as_mut() {
+                    w.drain_and_refresh();
+                }
+                state_files_dirty = true;
+            }
+        }
+
+        let poll_interval = {
+            #[cfg(target_os = "linux")]
+            {
+                if self.watcher.is_some() {
+                    RECOVERY_POLL_INTERVAL
+                } else {
+                    MODEM_POLL_INTERVAL
+                }
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                MODEM_POLL_INTERVAL
+            }
+        };
+
+        if state_files_dirty || self.last_modem_poll.elapsed() >= poll_interval {
             self.last_modem_poll = Instant::now();
             if self.service.poll_modem() {
                 changed = true;
@@ -654,6 +891,7 @@ impl<B: AudioBackend> UnixServer<B> {
         if changed {
             self.broadcast();
         }
+        false
     }
 
     /// Run the server loop until `shutdown` is set to `true`.
@@ -662,5 +900,27 @@ impl<B: AudioBackend> UnixServer<B> {
             self.step(MODEM_POLL_INTERVAL);
         }
         let _ = fs::remove_file(self.service.paths().socket_path());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn idle_poll_timeout_is_infinite_when_inotify_and_backend_ready() {
+        assert_eq!(compute_idle_poll_timeout(true, true, true), None);
+        assert_eq!(
+            compute_idle_poll_timeout(true, false, true),
+            Some(RECOVERY_POLL_INTERVAL)
+        );
+        assert_eq!(
+            compute_idle_poll_timeout(true, true, false),
+            Some(RECOVERY_POLL_INTERVAL)
+        );
+        assert_eq!(
+            compute_idle_poll_timeout(false, false, true),
+            Some(FALLBACK_POLL_INTERVAL)
+        );
     }
 }
