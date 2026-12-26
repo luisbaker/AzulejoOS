@@ -1,0 +1,179 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Clock"
+msgstr "Relógio"
+
+msgid "clock"
+msgstr "relógio"
+
+msgid "alarms"
+msgstr "alarmes"
+
+msgid "timer"
+msgstr "temporizador"
+
+msgid "stopwatch"
+msgstr "cronómetro"
+
+msgid "Alarms are experimental until wake and audio pass hardware tests."
+msgstr "Os alarmes são experimentais até o despertar e o áudio passarem os testes no equipamento."
+
+msgid "No alarms yet"
+msgstr "Ainda não há alarmes"
+
+msgid "Tap new to add an alarm"
+msgstr "Toca em novo para adicionar um alarme"
+
+msgid "new"
+msgstr "novo"
+
+msgid "start"
+msgstr "iniciar"
+
+msgid "pause"
+msgstr "pausar"
+
+msgid "reset"
+msgstr "repor"
+
+msgid "lap"
+msgstr "volta"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "delete"
+msgstr "apagar"
+
+msgid "undo"
+msgstr "anular"
+
+msgid "new alarm"
+msgstr "novo alarme"
+
+msgid "edit alarm"
+msgstr "editar alarme"
+
+msgid "hours"
+msgstr "horas"
+
+msgid "minutes"
+msgstr "minutos"
+
+msgid "seconds"
+msgstr "segundos"
+
+msgid "hour"
+msgstr "hora"
+
+msgid "minute"
+msgstr "minuto"
+
+msgid "add hour"
+msgstr "adicionar hora"
+
+msgid "subtract hour"
+msgstr "subtrair hora"
+
+msgid "add minute"
+msgstr "adicionar minuto"
+
+msgid "subtract minute"
+msgstr "subtrair minuto"
+
+msgid "add second"
+msgstr "adicionar segundo"
+
+msgid "subtract second"
+msgstr "subtrair segundo"
+
+msgid "next hour"
+msgstr "hora seguinte"
+
+msgid "previous hour"
+msgstr "hora anterior"
+
+msgid "next minute"
+msgstr "minuto seguinte"
+
+msgid "previous minute"
+msgstr "minuto anterior"
+
+msgid "Label"
+msgstr "Etiqueta"
+
+msgid "Alarm"
+msgstr "Alarme"
+
+msgid "Repeat"
+msgstr "Repetir"
+
+msgid "Snooze"
+msgstr "Adiar"
+
+msgid "{} min"
+msgstr "{} min"
+
+msgid "snooze now"
+msgstr "adiar agora"
+
+msgid "Toggle {}"
+msgstr "Alternar {}"
+
+msgid "Timer readout"
+msgstr "Tempo do temporizador"
+
+msgid "Stopwatch readout"
+msgstr "Tempo do cronómetro"
+
+msgid "Time's up"
+msgstr "Acabou o tempo"
+
+msgid "No laps yet"
+msgstr "Ainda não há voltas"
+
+msgid "Start the stopwatch and tap lap to record splits"
+msgstr "Inicia o cronómetro e toca em volta para registar parciais"
+
+msgid "Lap {}"
+msgstr "Volta {}"
+
+msgid "Today"
+msgstr "Hoje"
+
+msgid "Tomorrow"
+msgstr "Amanhã"
+
+msgid "Once"
+msgstr "Uma vez"
+
+msgid "Every day"
+msgstr "Todos os dias"
+
+msgid "Weekdays"
+msgstr "Dias úteis"
+
+msgid "Weekends"
+msgstr "Fim de semana"
+
+msgid "snoozed"
+msgstr "adiado"
+
+msgid "Next alarm: {time} · {day}"
+msgstr "Próximo alarme: {time} · {day}"
+
+msgid "Next alarm: {time} · {day} · {label}"
+msgstr "Próximo alarme: {time} · {day} · {label}"
+
+msgid "Alarm deleted"
+msgstr "Alarme apagado"
+
+msgid "Snoozed for {} min"
+msgstr "Adiado por {} min"
+
+msgid "Clock data couldn't be saved"
+msgstr "Não foi possível guardar os dados do relógio"

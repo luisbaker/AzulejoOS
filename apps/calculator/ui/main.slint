@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: MIT
+import { App, AppBar, AppBarButton, AppWindow, Empty, IconButton, Icons, ListRow, Page, Pivot, PivotPage, Theme, Touchable } from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct HistoryRow { expression: string, result: string }
+
+component CalcKey inherits Touchable {
+    in property <string> text;
+    in property <string> label: root.text;
+    in property <bool> accent;
+    in property <bool> muted;
+    background: root.pressed ? (root.accent ? Theme.foreground : Theme.pressed) : root.accent ? Theme.fill : Theme.chrome;
+    border-width: Theme.edge;
+    border-color: Theme.foreground;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tapped(); }
+    Text {
+        text: root.text;
+        font-size: Theme.text-key;
+        font-weight: Theme.weight-light;
+        color: root.pressed && root.accent ? Theme.background
+            : root.accent ? Theme.on-fill
+            : root.muted ? Theme.subtle
+            : Theme.foreground;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> tab: 0;
+    in property <string> display: "0";
+    in property <string> expression: "";
+    in property <bool> has-error: false;
+    in property <string> decimal-label: ".";
+    in property <[HistoryRow]> history;
+    callback press-key(string);
+    callback use-history(int);
+    callback clear-history();
+
+    title: @tr("Calculator");
+    fixed-bottom: root.tab == 1 ? Theme.bar-height : 0px;
+
+    Page {
+        app-title: @tr("calculator");
+        bar: root.tab == 1;
+        parts := Pivot {
+            headers: [@tr("calculator"), @tr("history")];
+            current <=> root.tab;
+
+            PivotPage {
+                index: 0;
+                position: parts.position;
+                FocusScope {
+                    key-pressed(e) => {
+                        if (e.text == Key.Escape || e.text == Key.Back) { return reject; }
+                        if (e.text == Key.Return || e.text == "=") { root.press-key("="); return accept; }
+                        if (e.text == Key.Backspace) { root.press-key("backspace"); return accept; }
+                        if (e.text == "0" || e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4"
+                            || e.text == "5" || e.text == "6" || e.text == "7" || e.text == "8" || e.text == "9"
+                            || e.text == "." || e.text == "," || e.text == "+" || e.text == "-" || e.text == "*"
+                            || e.text == "/" || e.text == "%" || e.text == "c" || e.text == "C") {
+                            root.press-key(e.text == "c" ? "C" : e.text);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                    VerticalLayout {
+                        padding-left: Theme.margin;
+                        padding-right: Theme.margin;
+                        padding-bottom: Theme.margin;
+                        spacing: Theme.gap;
+
+                        // Readout area in the upper half.
+                        Rectangle {
+                            vertical-stretch: 1;
+                            min-height: 120px;
+                            VerticalLayout {
+                                alignment: end;
+                                spacing: Theme.gap;
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: root.expression;
+                                        color: Theme.subtle;
+                                        font-size: Theme.text-subheading;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        accessible-label: @tr("Expression");
+                                        accessible-value: root.expression;
+                                    }
+                                    IconButton {
+                                        glyph: Icons.backspace;
+                                        label: @tr("backspace");
+                                        tapped => { root.press-key("backspace"); }
+                                    }
+                                }
+                                Text {
+                                    text: root.display;
+                                    color: root.has-error ? Theme.danger : Theme.foreground;
+                                    font-size: root.has-error ? Theme.text-heading : Theme.text-hero;
+                                    font-weight: Theme.weight-light;
+                                    horizontal-alignment: right;
+                                    wrap: root.has-error ? TextWrap.word-wrap : TextWrap.no-wrap;
+                                    overflow: root.has-error ? TextOverflow.clip : TextOverflow.elide;
+                                    accessible-label: @tr("Display");
+                                    accessible-value: root.display;
+                                }
+                            }
+                        }
+
+                        // Flat keypad grid in the lower half for one-thumb reach.
+                        GridLayout {
+                            spacing: Theme.gap;
+                            vertical-stretch: 2;
+                            Row {
+                                CalcKey { text: "C"; muted: true; tapped => { root.press-key("C"); } }
+                                CalcKey { text: "CE"; muted: true; tapped => { root.press-key("CE"); } }
+                                CalcKey { text: "%"; muted: true; tapped => { root.press-key("%"); } }
+                                CalcKey { text: "÷"; tapped => { root.press-key("÷"); } }
+                            }
+                            Row {
+                                CalcKey { text: "7"; tapped => { root.press-key("7"); } }
+                                CalcKey { text: "8"; tapped => { root.press-key("8"); } }
+                                CalcKey { text: "9"; tapped => { root.press-key("9"); } }
+                                CalcKey { text: "×"; tapped => { root.press-key("×"); } }
+                            }
+                            Row {
+                                CalcKey { text: "4"; tapped => { root.press-key("4"); } }
+                                CalcKey { text: "5"; tapped => { root.press-key("5"); } }
+                                CalcKey { text: "6"; tapped => { root.press-key("6"); } }
+                                CalcKey { text: "−"; tapped => { root.press-key("−"); } }
+                            }
+                            Row {
+                                CalcKey { text: "1"; tapped => { root.press-key("1"); } }
+                                CalcKey { text: "2"; tapped => { root.press-key("2"); } }
+                                CalcKey { text: "3"; tapped => { root.press-key("3"); } }
+                                CalcKey { text: "+"; tapped => { root.press-key("+"); } }
+                            }
+                            Row {
+                                CalcKey { text: "±"; tapped => { root.press-key("±"); } }
+                                CalcKey { text: "0"; tapped => { root.press-key("0"); } }
+                                CalcKey { text: root.decimal-label; tapped => { root.press-key(root.decimal-label); } }
+                                CalcKey { text: "="; accent: true; tapped => { root.press-key("="); } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                ListView {
+                    for item[i] in root.history: ListRow {
+                        index: i;
+                        title: item.result;
+                        subtitle: item.expression;
+                        tapped => { root.use-history(i); }
+                    }
+                }
+                if root.history.length == 0: Empty {
+                    text: @tr("No calculations yet");
+                    hint: @tr("Results appear here when you press =");
+                }
+            }
+        }
+    }
+
+    if root.tab == 1: AppBar {
+        AppBarButton {
+            glyph: Icons.bin;
+            text: @tr("clear");
+            tapped => { root.clear-history(); }
+        }
+    }
+}
