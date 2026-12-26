@@ -15,76 +15,36 @@ export struct ProPill {
     active: bool,
 }
 
-component TopPill inherits Touchable {
-    in property <string> text;
-    in property <string> label: root.text;
+// The picture fills the screen; what is on it is round and white. Around the
+// shutter lie the rings of the Pro controls.
+component Round inherits Touchable {
+    in property <image> glyph;
+    in property <string> text;      // in place of the picture
+    in property <string> label;
+    in property <string> value;
     in property <bool> active;
+    width: Theme.touch-min;
     height: Theme.touch-min;
-    min-width: 48px;
-    border-radius: 6px;
-    background: root.pressed ? #FFFFFF44 : root.active ? Theme.fill : #FFFFFF1C;
-    border-width: root.active ? 0px : 1px;
-    border-color: Theme.high-contrast ? #FFFFFF : #FFFFFF38;
+    border-radius: self.width / 2;
+    background: root.pressed ? #FFFFFF66 : root.active ? Theme.fill : #00000066;
+    border-width: Theme.high-contrast ? Theme.border : 0px;
+    border-color: #FFFFFF;
     accessible-role: button;
     accessible-label: root.label;
+    accessible-value: root.value;
     accessible-checkable: true;
     accessible-checked: root.active;
     accessible-action-default => { root.tapped(); }
-    HorizontalLayout {
-        alignment: center;
-        padding-left: 8px;
-        padding-right: 8px;
-        Text {
-            text: root.text;
-            color: root.active ? Theme.on-fill : #FFFFFF;
-            font-size: Theme.text-caption;
-            font-weight: root.active ? Theme.weight-strong : Theme.weight-regular;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-    }
-}
-
-component ProBadge inherits Touchable {
-    in property <ProPill> pill;
-    height: max(56px, Theme.text-caption * 2.8 + 14px);
-    border-radius: 8px;
-    background: root.pressed ? #FFFFFF33
-        : root.pill.active ? Theme.fill
-        : root.pill.manual ? Theme.fill.with-alpha(28%)
-        : #1A1A1AE0;
-    border-width: root.pill.active || root.pill.manual ? 2px : 1px;
-    border-color: root.pill.active ? #FFFFFF
-        : root.pill.manual ? Theme.fill
-        : #FFFFFF44;
-    accessible-role: button;
-    accessible-label: root.pill.name;
-    accessible-value: root.pill.value;
-    accessible-checkable: true;
-    accessible-checked: root.pill.active;
-    accessible-action-default => { root.tapped(); }
-    VerticalLayout {
-        alignment: center;
-        spacing: 2px;
-        padding-left: 4px;
-        padding-right: 4px;
-        Text {
-            text: root.pill.code;
-            color: root.pill.active ? Theme.on-fill : #FFFFFFB0;
-            font-size: Theme.text-caption;
-            font-weight: Theme.weight-strong;
-            horizontal-alignment: center;
-            overflow: elide;
-            accessible-role: none;
-        }
-        Text {
-            text: root.pill.value;
-            color: root.pill.active ? Theme.on-fill : #FFFFFF;
-            font-size: Theme.text-caption;
-            horizontal-alignment: center;
-            overflow: elide;
-            accessible-role: none;
-        }
+    private property <color> ink: root.active ? Theme.on-fill : #FFFFFF;
+    if root.text == "": Image { width: 24px; height: 24px; source: root.glyph; colorize: root.ink; }
+    if root.text != "": Text {
+        text: root.text;
+        color: root.ink;
+        // It has to fit in the circle, whatever the size of text.
+        font-size: min(Theme.text-caption, 16px);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
     }
 }
 
@@ -101,6 +61,7 @@ export component MainWindow inherits AppWindow {
     // Top bar state
     in property <string> flash-text: "Auto";
     in property <bool> flash-active: false;
+    in property <bool> flash-off: false;
     in property <string> timer-text: "Off";
     in property <bool> timer-active: false;
     // 0 = Off, 1 = Thirds (3x3), 2 = Golden, 3 = Square
@@ -112,10 +73,15 @@ export component MainWindow inherits AppWindow {
 
     // Pro manual controls
     in-out property <bool> pro-open: false;
-    private property <length> pro-height: 0px;
+    // Of the rings: the middle, the first one and how far they are apart.
+    private property <length> ring-y: canvas.height - 72px;
+    private property <length> ring-first: 108px;
+    private property <length> ring-step: min(44px, (root.width * 0.7071 - 28px - root.ring-first) / 4);
+    private property <length> rings-high: 72px + root.ring-first + 4 * root.ring-step + 24px;
     in property <bool> pro-manual: false;
     // -1 = none, 0 = WB, 1 = MF, 2 = ISO, 3 = Shutter, 4 = EV
     in-out property <int> active-dial: -1;
+    private property <length> dial-high: Theme.control + 8px;
     in property <string> dial-title: "";
     in property <string> dial-value: "";
     in property <[ProPill]> pro-pills;
@@ -142,7 +108,7 @@ export component MainWindow inherits AppWindow {
     title: @tr("Camera");
     background: #000000;
     // Messages show above the controls, not on them.
-    fixed-bottom: 120px + (root.pro-open ? root.pro-height : 0px);
+    fixed-bottom: root.pro-open ? root.rings-high + (root.active-dial >= 0 ? root.dial-high : 0px) : 132px;
 
     back => {
         if (root.active-dial >= 0) {
@@ -163,16 +129,13 @@ export component MainWindow inherits AppWindow {
         background: #000000;
         clip: true;
 
-        // Subtle sensor frame matching aspect ratio (4:3 or 16:9)
+        // What the picture will take, 4:3 or 16:9.
         frame := Rectangle {
-            private property <length> max-h: max(120px, canvas.height - top-bar.height - bottom-bar.height - 24px);
-            width: root.is-wide ? canvas.width : min(canvas.width, self.max-h * 3 / 4);
-            height: root.is-wide ? min(self.max-h, self.width * 16 / 9) : min(self.max-h, self.width * 4 / 3);
+            width: min(canvas.width, canvas.height * (root.is-wide ? 9 / 16 : 3 / 4));
+            height: self.width * (root.is-wide ? 16 / 9 : 4 / 3);
             x: (canvas.width - self.width) / 2;
-            y: top-bar.height + (canvas.height - top-bar.height - bottom-bar.height - self.height) / 2;
-            background: root.camera-state == 0 ? #0B0D10 : #050505;
-            border-width: 1px;
-            border-color: #FFFFFF14;
+            y: (canvas.height - self.height) / 2;
+            background: root.camera-state == 0 ? #0B0D10 : #000000;
             clip: true;
 
             // Rule of Thirds (3x3) framing grid
@@ -211,16 +174,8 @@ export component MainWindow inherits AppWindow {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 border-width: 1px;
-                border-color: root.pro-manual ? Theme.fill : #FFFFFF66;
+                border-color: #FFFFFFB0;
                 border-radius: 28px;
-                Rectangle {
-                    width: 4px;
-                    height: 4px;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 2px;
-                    background: root.pro-manual ? Theme.fill : #FFFFFF88;
-                }
             }
 
             // Brief shutter flash feedback
@@ -231,62 +186,44 @@ export component MainWindow inherits AppWindow {
             }
         }
 
-        // Honest hardware / permission status pill
-        if root.camera-state != 0: Rectangle {
-            width: min(canvas.width - 32px, 380px);
-            height: status-box.preferred-height;
+        // Without a camera it says so, as text on the black.
+        if root.camera-state != 0: VerticalLayout {
+            width: min(canvas.width - 2 * Theme.margin, 380px);
             x: (canvas.width - self.width) / 2;
-            y: top-bar.height + (canvas.height - top-bar.height - bottom-bar.height - self.height) / 2;
-            background: #141414EB;
-            border-width: 1px;
-            border-color: Theme.high-contrast ? #FFFFFF : #FFFFFF33;
-            border-radius: 12px;
-            status-box := VerticalLayout {
-                padding: 20px;
-                spacing: 8px;
+            y: (root.ring-y - 48px - self.height) / 2;
+            height: self.preferred-height;
+            spacing: 12px;
+            HorizontalLayout {
                 alignment: center;
-                HorizontalLayout {
-                    alignment: center;
-                    Image {
-                        width: 36px;
-                        height: 36px;
-                        source: Icons.camera;
-                        colorize: root.camera-state == 2 ? Theme.danger : #FFFFFFCC;
-                        image-fit: contain;
-                    }
-                }
-                Text {
-                    text: root.camera-state == 2
-                        ? @tr("Camera permission denied")
-                        : @tr("Camera not available");
-                    color: #FFFFFF;
-                    font-size: Theme.text-subheading;
-                    font-weight: Theme.weight-strong;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
-                Text {
-                    text: root.camera-state == 2
-                        ? @tr("Allow camera access in Settings to take photos and videos.")
-                        : @tr("This device's camera hardware is not ready yet.");
-                    color: #CCCCCC;
-                    font-size: Theme.text-secondary;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
+                Image { width: 48px; height: 48px; source: Icons.camera; colorize: #FFFFFF; }
+            }
+            Text {
+                text: root.camera-state == 2 ? @tr("Camera permission denied") : @tr("Camera not available");
+                color: #FFFFFF;
+                font-size: Theme.text-heading;
+                font-weight: Theme.weight-light;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.camera-state == 2
+                    ? @tr("Allow camera access in Settings to take photos and videos.")
+                    : @tr("This device's camera hardware is not ready yet.");
+                color: #A0A0A0;
+                font-size: Theme.text-secondary;
+                horizontal-alignment: center;
+                wrap: word-wrap;
             }
         }
 
         // Video recording elapsed pill
         if root.recording: Rectangle {
-            y: top-bar.height + 12px;
+            y: top.height + 20px;
             width: rec-row.preferred-width + 24px;
             height: 32px;
             x: (canvas.width - self.width) / 2;
-            background: #000000CC;
+            background: #00000099;
             border-radius: 16px;
-            border-width: 1px;
-            border-color: Theme.danger-fill;
             rec-row := HorizontalLayout {
                 alignment: center;
                 spacing: 8px;
@@ -298,7 +235,7 @@ export component MainWindow inherits AppWindow {
                     text: root.elapsed;
                     color: #FFFFFF;
                     font-size: Theme.text-body;
-                    font-weight: Theme.weight-strong;
+                    font-weight: Theme.weight-regular;
                     vertical-alignment: center;
                 }
             }
@@ -324,340 +261,223 @@ export component MainWindow inherits AppWindow {
             }
         }
 
-        // Top control bar
-        top-bar := Rectangle {
-            x: 0;
-            y: 0;
-            width: parent.width;
-            height: Theme.touch-min + 16px;
-            background: #000000B8;
-            Flickable {
-                x: 8px;
-                y: 8px;
-                width: parent.width - 22px - pro-pill.width;
-                height: Theme.touch-min;
-                content-width: max(self.width, top-row.preferred-width);
-                content-height: self.height;
-                top-row := HorizontalLayout {
-                    spacing: 6px;
-                    height: Theme.touch-min;
-                    TopPill {
-                        text: root.flash-text;
-                        label: @tr("Flash");
-                        active: root.flash-active;
-                        tapped => { root.cycle-flash(); }
-                    }
-                    TopPill {
-                        text: root.timer-text;
-                        label: @tr("Timer");
-                        active: root.timer-active;
-                        tapped => { root.cycle-timer(); }
-                    }
-                    TopPill {
-                        text: root.grid-text;
-                        label: @tr("Grid");
-                        active: root.grid-mode > 0;
-                        tapped => { root.cycle-grid(); }
-                    }
-                    TopPill {
-                        text: root.aspect-text;
-                        label: @tr("Aspect ratio");
-                        active: root.is-wide;
-                        tapped => { root.toggle-aspect(); }
-                    }
-                    TopPill {
-                        text: root.lens-text;
-                        label: @tr("Switch camera");
-                        active: false;
-                        tapped => { root.cycle-lens(); }
-                    }
-                }
+        // At the top: the pictures taken, then what changes the next one.
+        top := Rectangle {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: Theme.touch-min;
+            Round {
+                x: 0;
+                glyph: Icons.photo;
+                label: @tr("Open Photos");
+                value: root.last-capture-name;
+                border-width: root.capture-count > 0 || Theme.high-contrast ? 2px : 0px;
+                tapped => { root.open-photos(); }
             }
-            // Always in reach: in some languages the others fill the whole width.
-            pro-pill := TopPill {
-                x: parent.width - self.width - 8px;
-                y: 8px;
+            HorizontalLayout {
+                x: parent.width - self.width;
                 width: self.preferred-width;
-                text: @tr("Pro");
-                label: @tr("Pro controls");
-                active: root.pro-open || root.pro-manual;
-                tapped => { root.toggle-pro(); }
+                spacing: clamp((root.width - 16px - 7 * Theme.touch-min) / 6, 0px, 12px);
+                Round {
+                    glyph: root.flash-off ? @image-url("icons/flash-off.svg") : @image-url("icons/flash.svg");
+                    label: @tr("Flash");
+                    value: root.flash-text;
+                    active: root.flash-active;
+                    tapped => { root.cycle-flash(); }
+                }
+                Round {
+                    glyph: @image-url("icons/timer.svg");
+                    text: root.timer-active ? root.timer-text : "";
+                    label: @tr("Timer");
+                    value: root.timer-text;
+                    active: root.timer-active;
+                    tapped => { root.cycle-timer(); }
+                }
+                Round {
+                    glyph: @image-url("icons/grid.svg");
+                    label: @tr("Grid");
+                    value: root.grid-text;
+                    active: root.grid-mode > 0;
+                    tapped => { root.cycle-grid(); }
+                }
+                Round {
+                    text: root.aspect-text;
+                    label: @tr("Aspect ratio");
+                    value: root.aspect-text;
+                    active: root.is-wide;
+                    tapped => { root.toggle-aspect(); }
+                }
+                Round {
+                    glyph: @image-url("icons/switch.svg");
+                    label: @tr("Switch camera");
+                    value: root.lens-text;
+                    tapped => { root.cycle-lens(); }
+                }
+                Round {
+                    glyph: @image-url("icons/pro.svg");
+                    label: @tr("Pro controls");
+                    active: root.pro-open || root.pro-manual;
+                    tapped => { root.toggle-pro(); }
+                }
             }
         }
 
-        // Expandable Pro Manual Dial Scrubber + 5-pill Strip
-        if root.pro-open: pro-panel := Rectangle {
-            x: 0;
-            y: bottom-bar.y - self.height;
-            width: parent.width;
-            height: pro-layout.preferred-height;
-            init => { root.pro-height = self.height; }
-            changed height => { root.pro-height = self.height; }
-            background: #000000CC;
-            border-width: 1px;
-            border-color: #FFFFFF20;
-
-            pro-layout := VerticalLayout {
-                padding: 10px;
-                spacing: 8px;
-
-                // Dedicated horizontal dial scrubber for the selected Pro control
-                if root.active-dial >= 0: VerticalLayout {
-                    spacing: 6px;
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Text {
-                            text: root.dial-title;
-                            color: #FFFFFFCC;
-                            font-size: Theme.text-secondary;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        Text {
-                            text: root.dial-value;
-                            color: Theme.accent-text;
-                            font-size: Theme.text-secondary;
-                            font-weight: Theme.weight-strong;
-                            vertical-alignment: center;
-                        }
-                        Touchable {
-                            width: 36px;
-                            height: 36px;
-                            border-radius: 18px;
-                            background: self.pressed ? #FFFFFF33 : #FFFFFF18;
-                            accessible-role: button;
-                            accessible-label: @tr("Close dial");
-                            accessible-action-default => { root.close-dial(); }
-                            tapped => { root.close-dial(); }
-                            Image {
-                                width: 18px;
-                                height: 18px;
-                                source: Icons.close;
-                                colorize: #FFFFFF;
-                                image-fit: contain;
-                            }
-                        }
+        // The Pro controls: a ring each, with its value at the top.
+        if root.pro-open: Rectangle {
+            for i in [4, 3, 2, 1, 0]: Rectangle {
+                private property <length> r: root.ring-first + i * root.ring-step;
+                x: canvas.width / 2 - self.r;
+                y: root.ring-y - self.r;
+                width: 2 * self.r;
+                height: 2 * self.r;
+                border-radius: self.r;
+                background: #0000002E;
+                border-width: root.active-dial == i ? 2px : 1px;
+                border-color: root.active-dial == i ? Theme.accent-text : #FFFFFFB0;
+            }
+            for pill[i] in root.pro-pills: Rectangle {
+                private property <length> r: root.ring-first + i * root.ring-step;
+                Touchable {
+                    x: canvas.width / 2 - self.width / 2;
+                    y: root.ring-y - parent.r - self.height / 2;
+                    width: value.preferred-width + 24px;
+                    height: root.ring-step;
+                    tapped => { root.select-dial(i); }
+                    Rectangle {
+                        width: value.preferred-width + 12px;
+                        height: value.preferred-height;
+                        background: #000000;
+                        border-radius: self.height / 2;
                     }
-
-                    Flickable {
-                        height: max(48px, Theme.text-caption * 1.8 + 20px);
-                        content-width: max(self.width, dial-row.preferred-width);
-                        content-height: self.height;
-                        dial-row := HorizontalLayout {
-                            spacing: 6px;
-                            padding-top: 2px;
-                            padding-bottom: 2px;
-                            for opt[i] in root.dial-options: Touchable {
-                                height: parent.height - 4px;
-                                min-width: max(56px, opt-text.preferred-width + 18px);
-                                border-radius: 6px;
-                                background: self.pressed ? #FFFFFF44
-                                    : opt.selected ? Theme.fill
-                                    : #FFFFFF14;
-                                border-width: opt.selected ? 0px : 1px;
-                                border-color: #FFFFFF30;
-                                accessible-role: button;
-                                accessible-label: opt.label;
-                                accessible-checkable: true;
-                                accessible-checked: opt.selected;
-                                accessible-action-default => { root.choose-dial-option(i); }
-                                tapped => { root.choose-dial-option(i); }
-                                VerticalLayout {
-                                    alignment: center;
-                                    spacing: 3px;
-                                    padding-left: 8px;
-                                    padding-right: 8px;
-                                    Rectangle {
-                                        width: 2px;
-                                        height: opt.selected ? 10px : 6px;
-                                        x: (parent.width - self.width) / 2;
-                                        background: opt.selected ? Theme.on-fill : #FFFFFF80;
-                                    }
-                                    opt-text := Text {
-                                        text: opt.label;
-                                        color: opt.selected ? Theme.on-fill : #FFFFFF;
-                                        font-size: Theme.text-caption;
-                                        font-weight: opt.selected ? Theme.weight-strong : Theme.weight-regular;
-                                        horizontal-alignment: center;
-                                        accessible-role: none;
-                                    }
-                                }
-                            }
-                        }
+                    value := Text {
+                        text: pill.value;
+                        color: pill.active ? Theme.accent-text : #FFFFFF;
+                        font-size: min(Theme.text-caption, root.ring-step * 0.5);
+                        font-weight: pill.manual ? Theme.weight-strong : Theme.weight-regular;
+                        accessible-role: none;
                     }
                 }
+                Round {
+                    x: canvas.width / 2 - parent.r * 0.7071 - self.width / 2;
+                    y: root.ring-y - parent.r * 0.7071 - self.height / 2;
+                    width: 40px;
+                    height: 40px;
+                    background: self.pressed || self.active ? Theme.fill : #000000;
+                    border-width: pill.manual || Theme.high-contrast ? 2px : 0px;
+                    text: pill.code;
+                    label: pill.name;
+                    value: pill.value;
+                    active: pill.active;
+                    tapped => { root.select-dial(i); }
+                }
+            }
+            if root.pro-manual: Round {
+                private property <length> r: root.ring-first + 2 * root.ring-step;
+                x: canvas.width / 2 + self.r * 0.7071 - self.width / 2;
+                y: root.ring-y - self.r * 0.7071 - self.height / 2;
+                background: self.pressed ? Theme.fill : #000000;
+                glyph: Icons.reset;
+                label: @tr("Reset to Auto");
+                tapped => { root.reset-pro(); }
+            }
 
-                // 5 Pro pill indicators (WB, MF, ISO, S, EV) + Auto reset
-                HorizontalLayout {
-                    spacing: 6px;
-                    for pill[i] in root.pro-pills: ProBadge {
-                        pill: pill;
-                        horizontal-stretch: 1;
-                        preferred-width: 0;
-                        tapped => { root.select-dial(i); }
-                    }
-                    Touchable {
-                        width: max(56px, auto-lbl.preferred-width + 14px);
-                        height: max(56px, Theme.text-caption * 2.8 + 14px);
-                        border-radius: 8px;
-                        background: self.pressed ? #FFFFFF44
-                            : root.pro-manual ? #FFFFFF22
-                            : #1A1A1AE0;
-                        border-width: 1px;
-                        border-color: root.pro-manual ? #FFFFFFAA : #FFFFFF38;
-                        accessible-role: button;
-                        accessible-label: @tr("Reset to Auto");
-                        accessible-action-default => { root.reset-pro(); }
-                        tapped => { root.reset-pro(); }
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 2px;
-                            HorizontalLayout {
-                                alignment: center;
-                                Image {
-                                    width: 16px;
-                                    height: 16px;
-                                    source: Icons.reset;
-                                    colorize: #FFFFFF;
-                                    image-fit: contain;
-                                }
-                            }
-                            auto-lbl := Text {
-                                text: @tr("Auto");
-                                color: #FFFFFF;
-                                font-size: Theme.text-caption;
-                                horizontal-alignment: center;
+            // The values of the chosen ring, above them all.
+            if root.active-dial >= 0: Rectangle {
+                y: canvas.height - root.rings-high - self.height;
+                height: root.dial-high;
+                background: #00000099;
+                Text {
+                    x: Theme.margin;
+                    y: -self.height - 4px;
+                    text: root.dial-title;
+                    color: #FFFFFF;
+                    font-size: Theme.text-secondary;
+                }
+                Flickable {
+                    x: 0;
+                    width: parent.width - Theme.touch-min - 8px;
+                    content-width: max(self.width, options.preferred-width);
+                    content-height: self.height;
+                    options := HorizontalLayout {
+                        alignment: start;
+                        padding-left: 8px;
+                        for opt[i] in root.dial-options: Touchable {
+                            width: max(48px, word.preferred-width + 20px);
+                            background: self.pressed ? #FFFFFF44 : transparent;
+                            accessible-role: button;
+                            accessible-label: opt.label;
+                            accessible-checkable: true;
+                            accessible-checked: opt.selected;
+                            accessible-action-default => { root.choose-dial-option(i); }
+                            tapped => { root.choose-dial-option(i); }
+                            word := Text {
+                                text: opt.label;
+                                color: opt.selected ? Theme.accent-text : #FFFFFF;
+                                font-size: Theme.text-body;
+                                font-weight: opt.selected ? Theme.weight-strong : Theme.weight-regular;
                                 accessible-role: none;
                             }
                         }
                     }
                 }
+                Round {
+                    x: parent.width - self.width - 8px;
+                    background: self.pressed ? #FFFFFF44 : transparent;
+                    glyph: Icons.close;
+                    label: @tr("Close dial");
+                    tapped => { root.close-dial(); }
+                }
             }
         }
 
-        // Bottom shutter bar
-        bottom-bar := Rectangle {
-            x: 0;
-            y: canvas.height - self.height;
-            width: parent.width;
-            height: 108px;
-            background: #000000D8;
-
-            // Left: Photos shortcut thumbnail
-            Touchable {
-                x: Theme.margin;
-                y: (parent.height - self.height) / 2;
-                width: 56px;
-                height: 56px;
-                border-radius: 10px;
-                background: self.pressed ? #FFFFFF33 : #1E1E1E;
-                border-width: root.capture-count > 0 ? 2px : 1px;
-                border-color: root.capture-count > 0 ? Theme.fill : #FFFFFF44;
-                accessible-role: button;
-                accessible-label: @tr("Open Photos");
-                accessible-value: root.last-capture-name;
-                accessible-action-default => { root.open-photos(); }
-                tapped => { root.open-photos(); }
-                Image {
-                    width: 28px;
-                    height: 28px;
-                    source: Icons.photo;
-                    colorize: #FFFFFF;
-                    image-fit: contain;
-                }
-                if root.capture-count > 0: Rectangle {
-                    x: parent.width - 20px;
-                    y: 2px;
-                    width: 18px;
-                    height: 18px;
-                    border-radius: 9px;
-                    background: Theme.fill;
-                    Text {
-                        text: root.capture-count;
-                        color: Theme.on-fill;
-                        font-size: 11px;
-                        font-weight: Theme.weight-strong;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
+        // The shutter: a ring with a camera in it, or a red dot for video.
+        Touchable {
+            width: 84px;
+            height: 84px;
+            x: (parent.width - self.width) / 2;
+            y: root.ring-y - self.height / 2;
+            border-radius: 42px;
+            border-width: 3px;
+            border-color: #FFFFFF;
+            background: self.pressed ? #FFFFFF66 : #00000066;
+            opacity: root.camera-state == 0 ? 1.0 : 0.45;
+            accessible-role: button;
+            accessible-label: root.capture-mode == 0
+                ? @tr("Take photo")
+                : root.recording
+                    ? @tr("Stop recording")
+                    : @tr("Start recording");
+            accessible-action-default => { root.trigger-shutter(); }
+            tapped => { root.trigger-shutter(); }
+            if root.capture-mode == 0: Image { width: 36px; height: 36px; source: Icons.camera; colorize: #FFFFFF; }
+            if root.capture-mode == 1: Rectangle {
+                width: root.recording ? 26px : 40px;
+                height: self.width;
+                border-radius: root.recording ? 0px : self.width / 2;
+                background: Theme.danger-fill;
+                animate width, border-radius { duration: Theme.reduced-motion ? 0ms : 140ms; }
             }
+        }
 
-            // Center: Crisp Shutter Button
-            Touchable {
-                width: 76px;
-                height: 76px;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                border-radius: 38px;
-                border-width: 4px;
-                border-color: root.camera-state == 0 ? #FFFFFF : #FFFFFF55;
-                background: transparent;
-                opacity: root.camera-state == 0 ? 1.0 : 0.45;
-                accessible-role: button;
-                accessible-label: root.capture-mode == 0
-                    ? @tr("Take photo")
-                    : root.recording
-                        ? @tr("Stop recording")
-                        : @tr("Start recording");
-                accessible-action-default => { root.trigger-shutter(); }
-                tapped => { root.trigger-shutter(); }
-
-                // Inner shutter disc (white for photo, red dot for video, red square when recording)
-                Rectangle {
-                    width: root.recording ? 28px : 58px;
-                    height: root.recording ? 28px : 58px;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: root.recording ? 6px : 29px;
-                    background: root.capture-mode == 1 ? Theme.danger-fill : #FFFFFF;
-                    animate width, height, border-radius { duration: Theme.reduced-motion ? 0ms : 140ms; }
-                }
-            }
-
-            // Right: Photo / Video mode toggle
-            Touchable {
-                x: parent.width - self.width - Theme.margin;
-                y: (parent.height - self.height) / 2;
-                width: max(84px, mode-row.preferred-width + 18px);
-                height: 48px;
-                border-radius: 24px;
-                enabled: !root.recording;
-                opacity: root.recording ? 0.45 : 1.0;
-                background: self.pressed ? #FFFFFF44 : #FFFFFF1C;
-                border-width: 1px;
-                border-color: #FFFFFF44;
-                accessible-role: button;
-                accessible-label: root.capture-mode == 0 ? @tr("Switch to Video") : @tr("Switch to Photo");
-                accessible-value: root.capture-mode == 0 ? @tr("Photo") : @tr("Video");
-                accessible-action-default => { if (!root.recording) { root.toggle-mode(); } }
-                tapped => { if (!root.recording) { root.toggle-mode(); } }
-                mode-row := HorizontalLayout {
-                    alignment: center;
-                    spacing: 6px;
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            width: 18px;
-                            height: 18px;
-                            source: root.capture-mode == 0 ? Icons.camera : Icons.video;
-                            colorize: #FFFFFF;
-                            image-fit: contain;
-                        }
-                    }
-                    Text {
-                        text: root.capture-mode == 0 ? @tr("Photo") : @tr("Video");
-                        color: #FFFFFF;
-                        font-size: Theme.text-caption;
-                        font-weight: Theme.weight-strong;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-            }
+        // Beside it, the other kind: video while it takes photos.
+        Touchable {
+            x: parent.width / 2 + 52px;
+            y: root.ring-y - self.height / 2;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            enabled: !root.recording;
+            opacity: root.recording ? 0.45 : 1.0;
+            background: self.pressed ? #FFFFFF66 : #00000066;
+            border-width: Theme.high-contrast ? Theme.border : 0px;
+            border-color: #FFFFFF;
+            accessible-role: button;
+            accessible-label: root.capture-mode == 0 ? @tr("Switch to Video") : @tr("Switch to Photo");
+            accessible-value: root.capture-mode == 0 ? @tr("Photo") : @tr("Video");
+            accessible-action-default => { if (!root.recording) { root.toggle-mode(); } }
+            tapped => { if (!root.recording) { root.toggle-mode(); } }
+            Image { width: 24px; height: 24px; source: root.capture-mode == 0 ? Icons.video : Icons.camera; colorize: #FFFFFF; }
         }
     }
 }

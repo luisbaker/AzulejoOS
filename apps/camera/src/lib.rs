@@ -154,6 +154,7 @@ impl Controller {
 
         ui.set_flash_text(flash_label(self.settings.flash).into());
         ui.set_flash_active(self.settings.flash == FlashMode::On);
+        ui.set_flash_off(self.settings.flash == FlashMode::Off);
         ui.set_timer_text(timer_label(self.settings.timer).into());
         ui.set_timer_active(self.settings.timer != SelfTimer::Off);
         ui.set_grid_mode(self.settings.grid.as_index());

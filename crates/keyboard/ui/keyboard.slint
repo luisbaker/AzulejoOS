@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// AzulejoOS on-screen keyboard: flat, high-contrast rectangular keys,
-// top suggestion bar, floating key preview, long-press diacritic popup,
-// virtual cursor nub, one-handed docking and categorized emoji grid.
+// AzulejoOS on-screen keyboard: flat keys in two greys, words as plain text
+// above them, a dot between the keys that moves the cursor. What is seldom
+// changed (side, size, layout) comes when &123 is held.
 
 import { Theme, App, Icons } from "@azulejo";
 export { Theme, App }
@@ -12,7 +12,6 @@ export struct KeyItem {
     weight: float,
     active: bool,
     accent: bool,
-    is-nub: bool,
     has-diacritics: bool,
     small-label: bool,
 }
@@ -28,13 +27,23 @@ export struct EmojiTab {
     active: bool,
 }
 
+// Letters are darker than the keys that do something.
+global Keys {
+    private property <bool> day: Theme.light && !Theme.high-contrast;
+    out property <color> under: Theme.high-contrast ? #000000 : root.day ? #E3E3E3 : #1B1B1B;
+    out property <color> letter: Theme.high-contrast ? #000000 : root.day ? #FFFFFF : #303030;
+    out property <color> other: Theme.high-contrast ? #000000 : root.day ? #C9C9C9 : #484848;
+}
+
 // The phone's font has none of these signs, so they are pictures.
 component Sign inherits Image {
     in property <string> id;
     in property <string> label;
     width: 24px; height: 24px;
-    source: id == "backspace" ? Icons.backspace : id == "enter" ? @image-url("icons/enter.svg")
-        : id == "emoji" ? @image-url("icons/smile.svg") : label == "⇪" ? @image-url("icons/caps.svg") : @image-url("icons/shift.svg");
+    source: id == "backspace" ? Icons.backspace
+        : id == "enter" ? (label == "search" ? Icons.search : label == "send" ? Icons.send : @image-url("icons/enter.svg"))
+        : id == "emoji" ? @image-url("icons/smile.svg")
+        : label == "⇪" ? @image-url("icons/caps.svg") : label == "⬆" ? @image-url("icons/shift-on.svg") : @image-url("icons/shift.svg");
 }
 
 component KeyCap inherits Rectangle {
@@ -44,58 +53,29 @@ component KeyCap inherits Rectangle {
     callback released-up();
     callback long-pressed();
 
-    // Virtual cursor nub callbacks (only used when key.is-nub is true).
-    callback nub-press(float, float);
-    callback nub-drag(float, float);
-    callback nub-release();
-    in property <float> nub-offset-x: 0;
-    in property <float> nub-offset-y: 0;
-
     private property <bool> held: false;
 
     horizontal-stretch: key.weight;
     vertical-stretch: 1;
     min-height: 48px;
-    background: key.is-nub
-        ? Theme.chrome
-        : ((is-pressed || ta.pressed)
-            ? Theme.pressed
-            : ((key.accent || key.active) ? Theme.fill : Theme.chrome));
+    background: is-pressed || ta.pressed || key.accent ? Theme.fill
+        : root.word || key.id == "space" ? Keys.other : Keys.letter;
     border-width: Theme.high-contrast ? Theme.border : 0px;
     border-color: Theme.foreground;
 
-    private property <bool> signed: key.id == "backspace" || key.id == "shift" || key.id == "emoji";
-    private property <brush> ink: (key.accent || key.active) && !(is-pressed || ta.pressed) ? Theme.on-fill : Theme.foreground;
+    private property <bool> signed: key.id == "backspace" || key.id == "shift" || key.id == "emoji" || key.id == "enter";
+    // Does something, instead of writing what it shows.
+    private property <bool> word: root.signed || key.id == "symbols" || key.id == "alpha" || key.id == "sym-page";
+    private property <bool> menu: key.id == "symbols" || key.id == "alpha";
+    private property <color> ink: key.accent || is-pressed || ta.pressed ? Theme.on-fill : Theme.foreground;
     if root.signed: Sign { id: key.id; label: key.label; colorize: root.ink; }
-    if !key.is-nub && !root.signed: Text {
+    if !root.signed && key.id != "space": Text {
         text: key.label;
         color: root.ink;
         font-family: Theme.font;
         font-size: key.small-label ? Theme.text-caption : Theme.text-subheading;
-        font-weight: (key.accent || key.active) ? Theme.weight-strong : Theme.weight-regular;
         horizontal-alignment: center;
         vertical-alignment: center;
-    }
-
-    // Subtle top-right dot hint when a key has long-press diacritics.
-    if key.has-diacritics && !key.is-nub: Rectangle {
-        x: parent.width - 7px;
-        y: 4px;
-        width: 3px;
-        height: 3px;
-        background: Theme.subtle;
-    }
-
-    // Iconic virtual cursor nub (pointing stick).
-    if key.is-nub: Rectangle {
-        width: 24px;
-        height: 24px;
-        x: (parent.width - self.width) / 2 + root.nub-offset-x * 1px;
-        y: (parent.height - self.height) / 2 + root.nub-offset-y * 1px;
-        border-radius: 12px;
-        background: Theme.fill;
-        border-width: 2px;
-        border-color: Theme.on-fill;
     }
 
     hold-timer := Timer {
@@ -111,36 +91,47 @@ component KeyCap inherits Rectangle {
 
     ta := TouchArea {
         accessible-role: button;
-        accessible-label: key.is-nub ? @tr("cursor control") : root.signed || key.id == "space" ? key.id : key.label;
+        accessible-label: root.signed || key.id == "space" ? key.id : key.label;
         pointer-event(ev) => {
-            if (key.is-nub) {
-                if (ev.kind == PointerEventKind.down) {
-                    root.nub-press(self.mouse-x / 1px, self.mouse-y / 1px);
-                } else if (ev.kind == PointerEventKind.move && self.pressed) {
-                    root.nub-drag(self.mouse-x / 1px, self.mouse-y / 1px);
-                } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
-                    root.nub-release();
+            if (ev.kind == PointerEventKind.down) {
+                root.held = false;
+                root.pressed-down();
+                if (key.has-diacritics || root.menu || key.id == "backspace") {
+                    hold-timer.interval = 420ms;
+                    hold-timer.running = true;
                 }
-            } else {
-                if (ev.kind == PointerEventKind.down) {
-                    root.held = false;
-                    root.pressed-down();
-                    if (key.has-diacritics || key.id == "backspace") {
-                        hold-timer.interval = 420ms;
-                        hold-timer.running = true;
-                    }
-                } else if (ev.kind == PointerEventKind.up) {
-                    hold-timer.running = false;
-                    if (!root.held) {
-                        root.released-up();
-                    }
-                    root.held = false;
-                } else if (ev.kind == PointerEventKind.cancel) {
-                    hold-timer.running = false;
-                    root.held = false;
+            } else if (ev.kind == PointerEventKind.up) {
+                hold-timer.running = false;
+                if (!root.held) {
+                    root.released-up();
                 }
+                root.held = false;
+            } else if (ev.kind == PointerEventKind.cancel) {
+                hold-timer.running = false;
+                root.held = false;
             }
         }
+    }
+}
+
+// One of the choices that &123 opens.
+component MenuKey inherits Rectangle {
+    in property <image> glyph;
+    in property <string> text;
+    in property <string> label;
+    in property <bool> on;
+    callback tapped();
+    horizontal-stretch: 1;
+    private property <color> ink: root.on || touch.pressed ? Theme.on-fill : Theme.foreground;
+    background: root.on || touch.pressed ? Theme.fill : Keys.other;
+    border-width: Theme.high-contrast ? Theme.border : 0px;
+    border-color: Theme.foreground;
+    if root.text == "": Image { width: 24px; height: 24px; source: root.glyph; colorize: root.ink; }
+    if root.text != "": Text { text: root.text; color: root.ink; font-size: Theme.text-caption; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
+    touch := TouchArea {
+        accessible-role: button;
+        accessible-label: root.label;
+        clicked => { root.tapped(); }
     }
 }
 
@@ -196,7 +187,6 @@ export component KeyboardWindow inherits Window {
     callback diacritic-select(string);
     callback diacritic-cancel();
     callback suggestion-tap(int);
-    callback cycle-dock();
     callback set-dock(int);
     callback cycle-layout();
     callback dismiss-keyboard();
@@ -211,6 +201,7 @@ export component KeyboardWindow inherits Window {
     callback swipe-move(float, float);
     callback swipe-end();
 
+    private property <bool> menu-open;      // &123 is held
     private property <length> dock-width: root.dock-mode == 0 ? root.width : root.width * 0.82;
     private property <length> dock-x: root.dock-mode == 2 ? (root.width - root.dock-width) : 0px;
     private property <length> gutter-width: root.width - root.dock-width;
@@ -269,7 +260,7 @@ export component KeyboardWindow inherits Window {
         // Main keyboard body (272 px tall: 48 px suggestion bar + 224 px keys).
         Rectangle {
             height: 272px;
-            background: Theme.background;
+            background: Keys.under;
 
             // One-handed side gutter controls (swap side / expand to full width).
             if root.dock-mode != 0: Rectangle {
@@ -277,7 +268,6 @@ export component KeyboardWindow inherits Window {
                 y: 48px;
                 width: root.gutter-width;
                 height: 224px;
-                background: Theme.background;
 
                 VerticalLayout {
                     padding: 6px;
@@ -286,14 +276,8 @@ export component KeyboardWindow inherits Window {
 
                     Rectangle {
                         height: 48px;
-                        background: Theme.chrome;
-                        Text {
-                            text: root.dock-mode == 1 ? "→" : "←";
-                            color: Theme.foreground;
-                            font-size: Theme.text-subheading;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
+                        background: Keys.letter;
+                        Image { width: 24px; height: 24px; source: root.dock-mode == 1 ? @image-url("icons/right.svg") : @image-url("icons/left.svg"); colorize: Theme.foreground; }
                         TouchArea {
                             accessible-role: button;
                             accessible-label: root.dock-mode == 1 ? @tr("dock right") : @tr("dock left");
@@ -303,8 +287,8 @@ export component KeyboardWindow inherits Window {
 
                     Rectangle {
                         height: 48px;
-                        background: Theme.chrome;
-                        Image { width: 24px; height: 24px; source: @image-url("icons/full.svg"); colorize: Theme.accent-text; }
+                        background: Keys.letter;
+                        Image { width: 24px; height: 24px; source: @image-url("icons/full.svg"); colorize: Theme.foreground; }
                         TouchArea {
                             accessible-role: button;
                             accessible-label: @tr("full width");
@@ -320,7 +304,6 @@ export component KeyboardWindow inherits Window {
                 y: 0px;
                 width: root.dock-width;
                 height: 272px;
-                background: Theme.background;
 
                 VerticalLayout {
                     spacing: 4px;
@@ -328,81 +311,29 @@ export component KeyboardWindow inherits Window {
                     padding-right: 4px;
                     padding-bottom: 4px;
 
-                    // Top suggestion bar (44 px + 4 px spacing = 48 px).
-                    Rectangle {
+                    // The words, as plain text (44 px + 4 px spacing = 48 px).
+                    Flickable {
                         height: 44px;
-                        background: Theme.background;
-
-                        HorizontalLayout {
-                            spacing: 4px;
-
+                        content-width: max(self.width, words.preferred-width);
+                        content-height: self.height;
+                        words := HorizontalLayout {
+                            height: 44px;
+                            alignment: start;
                             for item[idx] in root.suggestions: Rectangle {
-                                horizontal-stretch: 1;
-                                background: item.autocorrect ? Theme.fill : Theme.chrome;
-                                border-width: Theme.high-contrast ? Theme.border : 0px;
-                                border-color: Theme.foreground;
-
-                                Text {
+                                width: word.preferred-width + 28px;
+                                background: touch.pressed ? Theme.fill : transparent;
+                                word := Text {
                                     text: item.word;
-                                    color: item.autocorrect ? Theme.on-fill : Theme.foreground;
-                                    font-size: Theme.text-secondary;
+                                    color: touch.pressed ? Theme.on-fill : Theme.foreground;
+                                    font-size: Theme.text-body;
                                     font-weight: item.autocorrect ? Theme.weight-strong : Theme.weight-regular;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
-                                    overflow: elide;
                                 }
-
-                                TouchArea {
+                                touch := TouchArea {
                                     accessible-role: button;
                                     accessible-label: item.word;
                                     clicked => { root.suggestion-tap(idx); }
-                                }
-                            }
-
-                            if root.suggestions.length == 0: Rectangle {
-                                horizontal-stretch: 1;
-                                background: transparent;
-                            }
-
-                            // Layout cycle button (QWERTY / AZERTY / QWERTZ).
-                            Rectangle {
-                                width: 52px;
-                                background: Theme.chrome;
-                                Text {
-                                    text: root.layout-code == "QWERTY" ? "QWE" : (root.layout-code == "AZERTY" ? "AZE" : "QWZ");
-                                    color: Theme.subtle;
-                                    font-size: Theme.text-caption;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                                TouchArea {
-                                    accessible-role: button;
-                                    accessible-label: root.layout-code;
-                                    clicked => { root.cycle-layout(); }
-                                }
-                            }
-
-                            // One-handed dock toggle button.
-                            Rectangle {
-                                width: 40px;
-                                background: root.dock-mode != 0 ? Theme.fill : Theme.chrome;
-                                Image { width: 24px; height: 24px; source: @image-url("icons/dock.svg"); colorize: root.dock-mode != 0 ? Theme.on-fill : Theme.subtle; }
-                                TouchArea {
-                                    accessible-role: button;
-                                    accessible-label: @tr("dock right");
-                                    clicked => { root.cycle-dock(); }
-                                }
-                            }
-
-                            // Dismiss keyboard button.
-                            Rectangle {
-                                width: 40px;
-                                background: Theme.chrome;
-                                Image { width: 24px; height: 24px; source: @image-url("icons/hide.svg"); colorize: Theme.subtle; }
-                                TouchArea {
-                                    accessible-role: button;
-                                    accessible-label: @tr("hide keyboard");
-                                    clicked => { root.dismiss-keyboard(); }
                                 }
                             }
                         }
@@ -435,8 +366,8 @@ export component KeyboardWindow inherits Window {
                         HorizontalLayout {
                             vertical-stretch: 1;
                             spacing: 4px;
-                            padding-left: root.row1.length == 9 ? 16px : 0px;
-                            padding-right: root.row1.length == 9 ? 16px : 0px;
+                            padding-left: root.row1.length == 9 ? 22px : 0px;
+                            padding-right: root.row1.length == 9 ? 22px : 0px;
                             for k[i] in root.row1: KeyCap {
                                 key: k;
                                 pressed-down => {
@@ -477,13 +408,11 @@ export component KeyboardWindow inherits Window {
                             spacing: 4px;
                             for k in root.row3: KeyCap {
                                 key: k;
-                                nub-offset-x: root.nub-offset-x;
-                                nub-offset-y: root.nub-offset-y;
                                 released-up => { root.key-tap(k.id); }
-                                long-pressed => { root.key-long-press(k.id); }
-                                nub-press(x, y) => { root.nub-press(x, y); }
-                                nub-drag(x, y) => { root.nub-drag(x, y); }
-                                nub-release => { root.nub-release(); }
+                                long-pressed => {
+                                    if (k.id == "symbols" || k.id == "alpha") { root.menu-open = true; }
+                                    else { root.key-long-press(k.id); }
+                                }
                             }
                         }
                     }
@@ -499,7 +428,7 @@ export component KeyboardWindow inherits Window {
                             spacing: 4px;
                             for tab in root.emoji-tabs: Rectangle {
                                 horizontal-stretch: 1;
-                                background: tab.active ? Theme.fill : Theme.chrome;
+                                background: tab.active ? Theme.fill : Keys.other;
                                 Text {
                                     text: tab.icon;
                                     font-size: Theme.text-body;
@@ -518,7 +447,7 @@ export component KeyboardWindow inherits Window {
                             spacing: 4px;
                             for col-idx in [0, 1, 2, 3, 4, 5, 6, 7]: Rectangle {
                                 horizontal-stretch: 1;
-                                background: Theme.chrome;
+                                background: Keys.letter;
                                 Text {
                                     text: (row-idx * 8 + col-idx) < root.emoji-items.length
                                         ? root.emoji-items[row-idx * 8 + col-idx]
@@ -549,6 +478,50 @@ export component KeyboardWindow inherits Window {
                     }
                 }
 
+                // The dot that moves the cursor, where four keys meet.
+                if !root.emoji-mode && root.row2.length == 9: nub := Rectangle {
+                    x: 4px + (parent.width - 8px) * 0.249 - self.width / 2;
+                    y: 214px - self.height / 2;
+                    width: 28px; height: 28px;
+                    Rectangle {
+                        width: 16px; height: 16px;
+                        x: (parent.width - self.width) / 2 + root.nub-offset-x * 1px;
+                        y: (parent.height - self.height) / 2 + root.nub-offset-y * 1px;
+                        border-radius: 8px;
+                        background: Keys.under;
+                        Rectangle { width: 6px; height: 6px; border-radius: 3px; background: nub-touch.pressed ? Theme.foreground : Theme.accent-text; }
+                    }
+                    nub-touch := TouchArea {
+                        accessible-role: button;
+                        accessible-label: @tr("cursor control");
+                        pointer-event(ev) => {
+                            if (ev.kind == PointerEventKind.down) { root.nub-press(self.mouse-x / 1px, self.mouse-y / 1px); }
+                            else if (ev.kind == PointerEventKind.move && self.pressed) { root.nub-drag(self.mouse-x / 1px, self.mouse-y / 1px); }
+                            else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) { root.nub-release(); }
+                        }
+                    }
+                }
+
+                // &123 held: side and width, layout, and the keyboard away.
+                // A touch beside it closes it.
+                if root.menu-open: Rectangle {
+                    TouchArea { clicked => { root.menu-open = false; } }
+                    Rectangle {
+                        x: 4px; y: 156px; width: parent.width - 8px; height: 56px;
+                        background: Keys.under;
+                        HorizontalLayout {
+                            padding-bottom: 4px;
+                            spacing: 4px;
+                            MenuKey { glyph: @image-url("icons/left.svg"); label: @tr("dock left"); on: root.dock-mode == 1; tapped => { root.menu-open = false; root.set-dock(1); } }
+                            MenuKey { glyph: @image-url("icons/full.svg"); label: @tr("full width"); on: root.dock-mode == 0; tapped => { root.menu-open = false; root.set-dock(0); } }
+                            MenuKey { glyph: @image-url("icons/right.svg"); label: @tr("dock right"); on: root.dock-mode == 2; tapped => { root.menu-open = false; root.set-dock(2); } }
+                            // Stays, to go on to the next one.
+                            MenuKey { text: root.layout-code; label: root.layout-code; tapped => { root.cycle-layout(); } }
+                            MenuKey { glyph: @image-url("icons/hide.svg"); label: @tr("hide keyboard"); tapped => { root.menu-open = false; root.dismiss-keyboard(); } }
+                        }
+                    }
+                }
+
                 // Floating key-preview popup above the pressed key.
                 if root.preview-key-visible && !root.diacritic-visible: Rectangle {
                     width: 52px;
@@ -556,14 +529,11 @@ export component KeyboardWindow inherits Window {
                     x: clamp(root.dock-width * root.preview-key-x-ratio - self.width / 2, 4px, root.dock-width - self.width - 4px);
                     y: max(0px, 48px + root.preview-key-row * 56px - 60px);
                     background: Theme.fill;
-                    border-width: 2px;
-                    border-color: Theme.foreground;
 
                     Text {
                         text: root.preview-key-label;
                         color: Theme.on-fill;
                         font-size: Theme.text-heading;
-                        font-weight: Theme.weight-strong;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -575,22 +545,18 @@ export component KeyboardWindow inherits Window {
                     y: 4px;
                     width: root.dock-width - 8px;
                     height: 48px;
-                    background: Theme.background;
-                    border-width: 2px;
-                    border-color: Theme.fill;
+                    background: Keys.under;
 
                     HorizontalLayout {
                         spacing: 4px;
-                        padding: 2px;
 
                         for ch in root.diacritic-choices: Rectangle {
                             horizontal-stretch: 1;
-                            background: Theme.chrome;
+                            background: Keys.other;
                             Text {
                                 text: ch;
                                 color: Theme.foreground;
                                 font-size: Theme.text-subheading;
-                                font-weight: Theme.weight-strong;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }
@@ -603,7 +569,7 @@ export component KeyboardWindow inherits Window {
 
                         Rectangle {
                             width: 40px;
-                            background: Theme.pressed;
+                            background: Keys.letter;
                             Text {
                                 text: "×";
                                 color: Theme.foreground;

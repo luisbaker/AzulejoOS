@@ -228,7 +228,6 @@ impl KeyboardEngine {
             KeyKind::Dismiss => {
                 out.push(EngineOutput::Dismiss);
             }
-            KeyKind::CursorNub => {}
         }
         out
     }
@@ -418,7 +417,6 @@ fn to_key_items(keys: &[KeySpec]) -> Vec<KeyItem> {
             weight: k.weight,
             active: k.active,
             accent: k.accent,
-            is_nub: k.kind == KeyKind::CursorNub,
             has_diacritics: k.has_diacritics,
             small_label: k.label.chars().count() > 2,
         })
@@ -661,17 +659,6 @@ pub fn run(preview_mode: bool) -> Result<(), slint::PlatformError> {
     }
 
     // Dock mode & layout switching.
-    {
-        let eng = Rc::clone(&engine);
-        let ui_weak = ui.as_weak();
-        ui.on_cycle_dock(move || {
-            let mut e = eng.borrow_mut();
-            e.layout.dock = e.layout.dock.cycle();
-            if let Some(ui) = ui_weak.upgrade() {
-                sync_ui(&ui, &e);
-            }
-        });
-    }
     {
         let eng = Rc::clone(&engine);
         let ui_weak = ui.as_weak();

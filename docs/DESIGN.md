@@ -100,6 +100,7 @@ Black is `#000000`: on OLED those pixels are off. Dark is the default theme; lig
 | `background` | `#000000` | `#FFFFFF` | Page |
 | `chrome` | `#1F1F1F` | `#F2F2F2` | Command bar, cards, dialogs, menus, keys |
 | `pressed` | `#333333` | `#D9D9D9` | `chrome` under a finger |
+| `quick` | `#333333` | `#E3E3E3` | A quick setting that is off; `#4D4D4D` and `#C9C9C9` under a finger |
 | `foreground` | `#FFFFFF` | `#000000` | Text, icons, borders |
 | `subtle` | `#A0A0A0` | `#595959` | Second lines, times, headers not chosen |
 | `line` | `#767676` | `#767676` | Slider track, empty checkbox |
@@ -194,11 +195,11 @@ The two buttons are drawn at 32 and touched at 48. A screen reader gets the same
 
 ![Notifications and quick settings](images/design/quick.svg)
 
-**Status bar**, 48 high, `text-caption`, icons 16. Left from x 24, in this order: aeroplane mode or the mobile signal with its technology, Wi-Fi, Bluetooth. Right to x 456: charging, battery, time. The % is in the panel. No background of its own; it takes the page's. A call, recording, hotspot or use of the location puts the bar in the accent with its name; a tap goes there. Microphone or camera in use always shows a dot beside the time.
+**Status bar**, 48 high, icons 16, thin. Left from x 24, in this order: aeroplane mode or the mobile signal with its technology, small and raised, before the steps, Wi-Fi, Bluetooth. Right to x 456: charging, battery, time. The % is in the panel. No background of its own; it takes the page's. A call, recording, hotspot or use of the location puts the bar in the accent with its name; a tap goes there. Microphone or camera in use always shows a dot beside the time.
 
 | Sign | When |
 | --- | --- |
-| Five steps, the missing ones at 35 % | On a mobile network. "2G" to "5G" is beside them, when known; 5G alone (SA) and added to 4G (NSA) are both "5G", and the mobile page says which |
+| Five steps, the missing ones at 35 % | On a mobile network. "2G" to "5G" is before them, when known; 5G alone (SA) and added to 4G (NSA) are both "5G", and the mobile page says which |
 | Five faint steps | The SIM is ready and there is no network |
 | Card with a line through it; card with a lock | No SIM; a SIM that asks for its PIN, or that the phone can't use |
 | Wi-Fi fan, four strengths | On a Wi-Fi network |
@@ -215,7 +216,7 @@ Each has a label for the screen reader, such as "Mobile signal, 3 of 5".
 - Four kinds: **urgent** (call, alarm: full screen, sound, passes *silent* only for alarms), **message** (banner, sound), **normal** (in the panel, no banner), **quiet** (in the panel, under the others). An app asks for a kind, the user decides. New apps get *normal*.
 - **Banner:** a card of at least 72 at y 48, for 6 s. Never two: the next waits. A swipe to the right sends it away, a swipe up leaves it in the panel. Nothing covers a call, the keypad of the lock screen or a full-screen video, except a call or an alarm.
 
-**Quick settings:** tiles 79 high, four per row (two from a text size of 150 %), gap `tile-gap`. One row, all of them after *Expand*; *All settings* is always in the first. Icon 20 at the top left, `text-caption` at the bottom left, up to two lines. On is the accent, off is `chrome`; a screen reader says "on" or "off". A tap switches at once, and goes back with a message if it failed. Hold opens its page in settings. The user chooses the order.
+**Quick settings:** tiles 70 high, five per row (four on a narrow screen, two from a text size of 150 %), gap 4. One row, all of them after *Expand*; *All settings* is always in the first. Icon 20 at the top left, 13 px text at the bottom left, up to two lines. On is the accent, off is `quick`; a screen reader says "on" or "off". A tap switches at once, and goes back with a message if it failed. Hold opens its page in settings. The user chooses the order.
 
 ## Navigation
 

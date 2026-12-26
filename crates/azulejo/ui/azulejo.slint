@@ -46,6 +46,9 @@ export global Theme {
     out property <color> subtle: root.high-contrast ? #FFFFFF : root.day ? #595959 : #A0A0A0;
     out property <color> chrome: root.high-contrast ? #000000 : root.day ? #F2F2F2 : #1F1F1F;
     out property <color> pressed: root.day ? #D9D9D9 : #333333;
+    // Of a quick setting that is off, and under a finger.
+    out property <color> quick: root.high-contrast ? #000000 : root.day ? #E3E3E3 : #333333;
+    out property <color> quick-pressed: root.day ? #C9C9C9 : #4D4D4D;
     out property <color> line: #767676;
     out property <color> danger: root.day ? #A80F16 : #FF6B5E;
     out property <color> danger-fill: #D3202F;
@@ -68,6 +71,7 @@ export global Theme {
     out property <length> text-body: 17px * root.text-scale;
     out property <length> text-secondary: 15px * root.text-scale;
     out property <length> text-caption: 14px * root.text-scale;
+    out property <length> text-quick: 13px * root.text-scale;     // five quick settings in a row
     out property <int> weight-light: 300;
     out property <int> weight-regular: 400;
     out property <int> weight-strong: 600;

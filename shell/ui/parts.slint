@@ -144,17 +144,17 @@ component Battery inherits Rectangle {
     in property <int> level;            // of 100
     in property <bool> charging;
     in property <color> ink;
-    width: 27px * Theme.text-scale; height: 13px * Theme.text-scale;
+    width: 26px * Theme.text-scale; height: 12px * Theme.text-scale;
     accessible-role: image;
     accessible-label: root.charging ? @tr("Battery {}%, charging", root.level) : @tr("Battery {}%", root.level);
     shell := Rectangle {
-        x: 0; width: parent.width - 3px; border-width: 1.5px; border-color: root.ink;
+        x: 0; width: parent.width - 3px; border-width: 1px; border-color: root.ink;
         Rectangle {
-            x: 3px; y: 3px; width: max(1px, (parent.width - 6px) * clamp(root.level, 0, 100) / 100); height: parent.height - 6px;
+            x: 2px; y: 2px; width: max(1px, (parent.width - 4px) * clamp(root.level, 0, 100) / 100); height: parent.height - 4px;
             background: root.level <= 10 && !root.charging ? Theme.danger : root.ink;
         }
     }
-    Rectangle { x: parent.width - 3px; width: 2px; height: parent.height - 7px; background: root.ink; }
+    Rectangle { x: parent.width - 3px; width: 2px; height: parent.height - 6px; background: root.ink; }
 }
 
 // Signal of the mobile network: five steps, the missing ones faint.
@@ -191,7 +191,8 @@ component StatusIcon inherits VerticalLayout {
     Pic { width: Theme.icon-status; source: root.source; colorize: root.ink; accessible-role: image; accessible-label: root.label; }
 }
 
-// On both sides of the camera: networks at the left, battery and time at the right.
+// On both sides of the camera: networks at the left, battery and time at the
+// right. How full the battery is in numbers is on the panel.
 export component StatusBar inherits Rectangle {
     in property <string> time;
     in property <Status> status;
@@ -199,23 +200,26 @@ export component StatusBar inherits Rectangle {
     height: Theme.status-height;
     HorizontalLayout {
         x: Theme.corner; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
-        alignment: start; spacing: 8px;
+        alignment: start; spacing: 9px;
         if root.status.plane: StatusIcon { source: Pics.plane; ink: root.ink; label: @tr("Aeroplane mode"); }
+        // Small and high, before the steps.
+        if root.status.tech != "": VerticalLayout {
+            alignment: center; padding-bottom: 6px * Theme.text-scale;
+            Text { text: root.status.tech; color: root.ink; font-size: 11px * Theme.text-scale; accessible-role: none; }
+        }
         if root.status.cell == "on" || root.status.cell == "none": VerticalLayout {
             alignment: center;
             Steps { bars: root.status.bars; ink: root.ink; accessible-role: image; accessible-label: root.status.cell-label; }
         }
         if root.status.cell == "no-sim": StatusIcon { source: Pics.sim-off; ink: root.ink; label: root.status.cell-label; }
         if root.status.cell == "locked": StatusIcon { source: Pics.sim-lock; ink: root.ink; label: root.status.cell-label; }
-        if root.status.tech != "": Text { text: root.status.tech; color: root.ink; font-size: Theme.text-caption; font-weight: Theme.weight-strong; vertical-alignment: center; accessible-role: none; }
         if root.status.wifi > 0: StatusIcon { source: Pics.fans[root.status.wifi - 1]; ink: root.ink; label: @tr("Wi-Fi, {} of 4", root.status.wifi); }
         if root.status.bluetooth: StatusIcon { source: Pics.bluetooth; ink: root.ink; label: "Bluetooth"; }
     }
     HorizontalLayout {
         x: (parent.width + Theme.hole-width) / 2; width: (parent.width - Theme.hole-width) / 2 - Theme.corner;
-        alignment: end; spacing: 6px;
+        alignment: end; spacing: 9px;
         if root.status.battery >= 0 && root.status.charging: StatusIcon { source: Pics.bolt; ink: root.ink; }
-        if root.status.battery >= 0: Text { text: root.status.battery + "%"; color: root.ink; font-size: Theme.text-caption; vertical-alignment: center; accessible-role: none; }
         if root.status.battery >= 0: VerticalLayout { alignment: center; Battery { level: root.status.battery; charging: root.status.charging; ink: root.ink; } }
         if root.time != "": Text { text: root.time; color: root.ink; font-size: Theme.text-secondary; vertical-alignment: center; }
     }

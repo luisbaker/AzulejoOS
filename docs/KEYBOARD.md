@@ -7,10 +7,11 @@
 - **Layouts (`src/layout.rs`):** `QWERTY`, `AZERTY`, `QWERTZ`, `&123` symbols (page 1 & page 2), `Numpad` (for phone, PIN, and numeric fields), and a categorized `Emoji` grid.
 - **Long-press diacritics:** Hold accented base letters (`a`, `e`, `i`, `o`, `u`, `c`, `n`, `s`, `y`, `z`, `d`) or punctuation (`.`, `-`, `€`) to pick accented forms (`á à ã â ä`, `é è ê ë`, `ç`, `ñ`, etc.).
 - **Smart typing:** Shift state machine (`Off` → `Once` → double-tap `CapsLock`), auto-capitalization at the start of sentences and name fields, and double-space-to-period (`". "`).
-- **One-handed docking:** Dock the keyboard to the left or right edge (82% width) for thumb typing, with side controls to swap sides or expand back to full width.
+- **One-handed docking:** Hold `&123` for the seldom changed things: left or right edge (82% width), full width, the next layout, and the keyboard away. Docked, two side buttons swap sides or give the full width back.
+- **Look:** Letters on dark keys, keys that do something on lighter ones; suggestions are plain text above, the best one bold. No hints on the keys.
 - **Offline suggestions & autocorrect (`src/suggest.rs`):** Built-in English and European Portuguese word lists with accent-folding (`nao` → `não`, `definicoes` → `definições`), Damerau-Levenshtein edit-distance-1 typo correction, frequency ranking, and session-learned words (disabled in password fields).
 - **Swipe typing (`src/wordflow.rs`):** Pure-Rust geometric path recognizer over normalized key-center coordinates for `QWERTY`, `AZERTY`, and `QWERTZ`.
-- **Virtual cursor nub (`src/cursor.rs`):** Drag the pointing stick beside Space past the deadzone to emit smooth `Left`, `Right`, `Up`, and `Down` cursor steps with hold-to-repeat acceleration.
+- **Virtual cursor nub (`src/cursor.rs`):** Drag the dot between Shift, `z` and the row below past the deadzone to emit smooth `Left`, `Right`, `Up`, and `Down` cursor steps with hold-to-repeat acceleration.
 - **Wayland input method (`src/wayland.rs`):** A layer at the bottom edge that takes its room from the window and never the focus (`zwlr_layer_shell_v1`). It is there while a text box has the focus, writes with `zwp_input_method_v2` and sends Backspace, Enter and the arrows with `zwp_virtual_keyboard_v1`. A held Backspace repeats.
 
 ## Previewing on desktop
@@ -25,7 +26,7 @@ cargo run -p azulejo-keyboard -- --preview
 
 Slint's text boxes never tell the keyboard what is written in them, and don't let it replace what is there. Then the keyboard only knows what it typed itself since the box got the focus: it changes no word by itself, starts no box with a capital, and suggests only words that go on from what is written. With a box that tells, all of the above works.
 
-The emoji page needs a font with pictures. Without one, as in today's image, there is a comma key in its place.
+The emoji page needs a font with pictures. Without one, as in today's image, its key isn't there and Space is wider.
 
 ## When it can't run
 

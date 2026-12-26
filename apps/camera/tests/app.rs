@@ -55,19 +55,7 @@ fn ready_pro_and_capture_flow(d: &Driver, language: &str, theme: &str) {
     assert!(!ui.get_pro_manual());
 
     // Top bar toggles: flash, timer, grid, aspect, lens.
-    // The row moves under a finger when its texts are long; Pro stays.
-    let row = |label: &str| {
-        for _ in 0..16 {
-            let end = d.place(&ui, t("Pro controls", "Controlos Pro")).0;
-            let seen = d.all(&ui, label).first().map(|e| (e.absolute_position().x, e.size().width));
-            match seen {
-                Some((x, w)) if x >= 7. && x + w <= end => return d.tap(&ui, label),
-                Some((x, _)) if x < 7. => d.swipe((100., 30.), (180., 30.)),
-                _ => d.swipe((220., 30.), (100., 30.)),
-            }
-        }
-        panic!("{label} can't be reached");
-    };
+    let row = |label: &str| d.tap(&ui, label);
     row(t("Flash", "Flash"));
     assert!(ui.get_flash_active());
     row(t("Grid", "Grelha"));
@@ -76,6 +64,8 @@ fn ready_pro_and_capture_flow(d: &Driver, language: &str, theme: &str) {
     assert!(ui.get_is_wide());
     row(t("Switch camera", "Mudar câmara"));
     assert_eq!(ui.get_lens_text().as_str(), t("Front", "Frontal"));
+
+    d.shot(&format!("camera-{language}-{theme}"));
 
     // Open Pro manual controls and adjust ISO, WB, and Shutter dials.
     d.tap(&ui, t("Pro controls", "Controlos Pro"));

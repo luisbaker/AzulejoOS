@@ -13,7 +13,7 @@ pub const VOLUME_HEIGHT: u32 = 56;
 
 pub const BLACK: u32 = 0xFF00_0000;
 pub const WHITE: u32 = 0xFFFF_FFFF;
-pub const MUTED: u32 = 0xFF4D_4D4D;
+pub const MUTED: u32 = 0xFF59_5959;
 pub const PRESS_BG: u32 = 0xFF26_2626;
 pub const LOW_BATTERY: u32 = 0xFFE8_1123;
 
@@ -64,12 +64,6 @@ impl<'a> Canvas<'a> {
         self.buf.fill(color);
     }
 
-    fn set_px(&mut self, x: i32, y: i32, color: u32) {
-        if x >= 0 && y >= 0 && x < self.width && y < self.height {
-            self.buf[(y * self.width + x) as usize] = color;
-        }
-    }
-
     /// Puts so much of a colour, 0 to 255, over what is there.
     fn mix_px(&mut self, x: i32, y: i32, color: u32, cover: u32) {
         if cover == 0 || x < 0 || y < 0 || x >= self.width || y >= self.height {
@@ -108,25 +102,29 @@ impl<'a> Canvas<'a> {
         );
     }
 
-    /// Strokes a hollow rectangle in logical coordinates with stroke `t` logical px.
-    fn stroke_rect(&mut self, x: i32, y: i32, w: i32, h: i32, t: i32, color: u32) {
-        self.fill_rect(x, y, w, t, color);
-        self.fill_rect(x, y + h - t, w, t, color);
-        self.fill_rect(x, y, t, h, color);
-        self.fill_rect(x + w - t, y, t, h, color);
+    /// Fills what `inside` says is in the shape, with soft edges. The box and
+    /// what `inside` is asked are in logical coordinates.
+    fn shape(&mut self, (x, y, w, h): (f32, f32, f32, f32), color: u32, inside: impl Fn(f32, f32) -> bool) {
+        let s = self.scale as f32;
+        for py in (y * s).floor() as i32..((y + h) * s).ceil() as i32 {
+            for px in (x * s).floor() as i32..((x + w) * s).ceil() as i32 {
+                let part = |i: i32| (i as f32 + 0.5) / 4.0;
+                let hits = (0..16).filter(|i| inside((px as f32 + part(i % 4)) / s, (py as f32 + part(i / 4)) / s)).count();
+                self.mix_px(px, py, color, hits as u32 * 255 / 16);
+            }
+        }
     }
 
-    /// Draws a thick line segment in physical pixels using integer stepping.
-    fn draw_line_px(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, thickness: i32, color: u32) {
-        let dx = (x1 - x0).abs();
-        let dy = (y1 - y0).abs();
-        let steps = dx.max(dy).max(1);
-        let half = thickness / 2;
-        for i in 0..=steps {
-            let x = x0 + (x1 - x0) * i / steps;
-            let y = y0 + (y1 - y0) * i / steps;
-            self.fill_px(x - half, y - half, thickness, thickness, color);
+    /// Lines through points, `thick` wide.
+    fn lines(&mut self, points: &[(f32, f32)], thick: f32, color: u32) {
+        let half = thick / 2.0;
+        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        for (x, y) in points {
+            (x0, y0, x1, y1) = (x0.min(*x), y0.min(*y), x1.max(*x), y1.max(*y));
         }
+        self.shape((x0 - half, y0 - half, x1 - x0 + thick, y1 - y0 + thick), color, |x, y| {
+            points.windows(2).any(|p| to_segment((x, y), p[0], p[1]) <= half)
+        });
     }
 
     /// Draws a 1-px-cell 5x7 bitmap glyph at logical `(x, y)` with logical pixel size `cell`.
@@ -143,7 +141,7 @@ impl<'a> Canvas<'a> {
 
     /// Draws a short ASCII string in logical coordinates; returns total logical width drawn.
     fn draw_text(&mut self, text: &str, x: i32, y: i32, cell: i32, color: u32) -> i32 {
-        if let Some(mask) = font().and_then(|f| azulejo_splash::text::draw(f, text, TEXT_SIZE * self.scale as f32)) {
+        if let Some(mask) = font().and_then(|f| azulejo_splash::text::draw(f, text, text_size(cell) * self.scale as f32)) {
             // In the middle of where the squares would be.
             let (left, top) = (x * self.scale, (y * 2 + 7 * cell) * self.scale / 2 - mask.height as i32 / 2);
             for (dy, row) in mask.rows().enumerate() {
@@ -163,6 +161,13 @@ impl<'a> Canvas<'a> {
     }
 }
 
+/// How far a point is from a line between two others.
+fn to_segment((x, y): (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let along = (((x - a.0) * dx + (y - a.1) * dy) / (dx * dx + dy * dy).max(f32::EPSILON)).clamp(0.0, 1.0);
+    (x - a.0 - along * dx).hypot(y - a.1 - along * dy)
+}
+
 fn char_advance(ch: char, cell: i32) -> i32 {
     match ch {
         ':' => 3 * cell,
@@ -171,8 +176,11 @@ fn char_advance(ch: char, cell: i32) -> i32 {
     }
 }
 
-/// Logical size of the letters, as on the start screen's bar.
-const TEXT_SIZE: f32 = 16.0;
+/// Logical size of the letters, as on the start screen's bar: small ones for
+/// the technology of the network.
+fn text_size(cell: i32) -> f32 {
+    if cell == 1 { 11.0 } else { 15.0 }
+}
 
 /// The phone's font. Without it the letters are made of squares.
 fn font() -> Option<&'static [u8]> {
@@ -186,7 +194,7 @@ fn font() -> Option<&'static [u8]> {
 }
 
 fn text_width(text: &str, cell: i32) -> i32 {
-    if let Some(mask) = font().and_then(|f| azulejo_splash::text::draw(f, text, TEXT_SIZE)) {
+    if let Some(mask) = font().and_then(|f| azulejo_splash::text::draw(f, text, text_size(cell))) {
         return mask.width as i32;
     }
     if text.is_empty() {
@@ -239,39 +247,30 @@ pub fn draw_status_bar(buf: &mut [u32], width: usize, height: usize, scale: u32,
 
     let cell = 2; // 10x14 logical px glyphs for crisp legibility
     let text_y = (logical_h - 7 * cell) / 2;
-    let baseline = (logical_h + 12) / 2;
+    let baseline = logical_h / 2 + 7;
 
-    // Left cluster: cellular signal + network label + Wi-Fi
+    // At the left: the technology, small and high, the signal, Wi-Fi
     let mut left_x = 24;
     if let Some(mobile) = &status.mobile {
-        left_x = draw_mobile(&mut canvas, mobile, left_x, baseline, text_y, cell);
-        left_x += 8;
+        left_x = draw_mobile(&mut canvas, mobile, left_x, baseline) + 9;
     }
     if let Some(wifi_bars) = status.wifi {
         draw_wifi(&mut canvas, left_x, baseline, wifi_bars);
     }
 
-    // Right cluster (laid out right-to-left): clock, battery percentage, battery icon
+    // At the right, from the edge: the time, the battery. Its number is on the panel.
     let mut right_x = logical_w - 24;
     if !status.time.is_empty() {
         let tw = text_width(&status.time, cell);
         right_x -= tw;
         canvas.draw_text(&status.time, right_x, text_y, cell, WHITE);
-        right_x -= 10;
+        right_x -= 9;
     }
 
     if let Some(bat) = &status.battery {
-        let pct_str = format!("{}%", bat.percent.min(100));
-        let pw = text_width(&pct_str, cell);
-        right_x -= pw;
-        canvas.draw_text(&pct_str, right_x, text_y, cell, WHITE);
-        right_x -= 6;
-
-        let bat_w = 20;
-        let bat_h = 10;
-        right_x -= bat_w + 2; // body + 2px terminal nub
-        let bat_y = (logical_h - bat_h) / 2;
-        draw_battery(&mut canvas, bat, right_x, bat_y, bat_w, bat_h);
+        let (w, h) = (23, 12);
+        right_x -= w + 3; // with its tip
+        draw_battery(&mut canvas, bat, right_x, (logical_h - h) / 2, w, h);
     }
     if status.light {
         // Black on white, as the page under it; the red stays.
@@ -301,102 +300,53 @@ pub fn draw_volume(buf: &mut [u32], width: usize, height: usize, scale: u32, per
     canvas.draw_text(&text, w - 24 - text_width(&text, 2), middle - 7, 2, WHITE);
 }
 
-fn draw_mobile(
-    canvas: &mut Canvas<'_>,
-    mobile: &Mobile,
-    x: i32,
-    baseline: i32,
-    text_y: i32,
-    cell: i32,
-) -> i32 {
-    let bar_w = 2;
-    let gap = 2;
-    let heights = [4, 6, 8, 10, 12];
-    for (i, &h) in heights.iter().enumerate() {
-        let bx = x + i as i32 * (bar_w + gap);
-        let color = if !mobile.radio_off && (i as u8) < mobile.bars {
-            WHITE
-        } else {
-            MUTED
-        };
-        canvas.fill_rect(bx, baseline - h, bar_w, h, color);
-    }
-    let mut next_x = x + 5 * (bar_w + gap);
-
+/// Gives where it ends.
+fn draw_mobile(canvas: &mut Canvas<'_>, mobile: &Mobile, mut x: i32, baseline: i32) -> i32 {
     if mobile.radio_off {
-        // Small X indicator when radio is off
-        let s = canvas.scale;
-        let x0 = (next_x + 1) * s;
-        let y0 = (baseline - 9) * s;
-        let sz = 6 * s;
-        let t = s.max(1);
-        canvas.draw_line_px(x0, y0, x0 + sz, y0 + sz, t, WHITE);
-        canvas.draw_line_px(x0 + sz, y0, x0, y0 + sz, t, WHITE);
-        next_x += 10;
+        // A small cross in place of the technology.
+        let (l, t) = (x as f32 + 1.0, baseline as f32 - 13.0);
+        canvas.lines(&[(l, t), (l + 6.0, t + 6.0)], 1.2, WHITE);
+        canvas.lines(&[(l + 6.0, t), (l, t + 6.0)], 1.2, WHITE);
+        x += 11;
     } else if !mobile.network.is_empty() {
-        next_x += 3;
-        let nw = canvas.draw_text(&mobile.network, next_x, text_y, cell, WHITE);
-        next_x += nw;
+        x += canvas.draw_text(&mobile.network, x, baseline - 14, 1, WHITE) + 3;
     }
-    next_x
+    for i in 0..5u8 {
+        let color = if !mobile.radio_off && i < mobile.bars { WHITE } else { MUTED };
+        let (left, high) = (x as f32 + i as f32 * 4.0, 3.0 + i as f32 * 2.75);
+        canvas.shape((left, baseline as f32 - high, 2.5, high), color, |px, py| {
+            px >= left && px < left + 2.5 && py >= baseline as f32 - high && py < baseline as f32
+        });
+    }
+    x + 19
 }
 
+/// A quarter of a fan that opens to the upper left, from its dot.
 fn draw_wifi(canvas: &mut Canvas<'_>, x: i32, baseline: i32, bars: u8) {
-    let s = canvas.scale;
-    let cx = (x + 7) * s;
-    let cy = (baseline - 1) * s;
-
-    // Base dot
-    let dot_color = if bars >= 1 { WHITE } else { MUTED };
-    canvas.fill_px(cx - s, cy - s, 2 * s, 2 * s, dot_color);
-
-    // Three concentric upper-quadrant arcs
-    let radii = [(4, 2), (7, 3), (10, 4)];
-    for &(r_log, min_bar) in &radii {
-        let r = r_log * s;
-        let color = if bars >= min_bar { WHITE } else { MUTED };
-        let r_inner_sq = (r - s).max(0).pow(2);
-        let r_outer_sq = (r + s / 2).pow(2);
-        for dy in -r..=0 {
-            for dx in -r..=r {
-                // Keep within ~90-degree upward cone (|dx| <= |dy|)
-                if dx.abs() <= -dy {
-                    let d2 = dx * dx + dy * dy;
-                    if d2 >= r_inner_sq && d2 <= r_outer_sq {
-                        canvas.set_px(cx + dx, cy + dy, color);
-                    }
-                }
-            }
-        }
+    let (cx, cy) = (x as f32 + 14.0, baseline as f32 - 1.6);
+    let color = |min| if bars >= min { WHITE } else { MUTED };
+    canvas.shape((cx - 1.6, cy - 1.6, 3.2, 3.2), color(1), |px, py| (px - cx).hypot(py - cy) <= 1.6);
+    for (r, min) in [(4.5f32, 2), (8.25, 3), (12.0, 4)] {
+        canvas.shape((cx - r - 1.0, cy - r - 1.0, r + 1.0, r + 1.0), color(min), |px, py| {
+            px <= cx && py <= cy && ((px - cx).hypot(py - cy) - r).abs() <= 0.75
+        });
     }
 }
 
 fn draw_battery(canvas: &mut Canvas<'_>, bat: &Battery, x: i32, y: i32, w: i32, h: i32) {
-    // Outer frame and right-side positive terminal nub
-    canvas.stroke_rect(x, y, w, h, 1, WHITE);
+    canvas.fill_rect(x, y, w, 1, WHITE);
+    canvas.fill_rect(x, y + h - 1, w, 1, WHITE);
+    canvas.fill_rect(x, y, 1, h, WHITE);
+    canvas.fill_rect(x + w - 1, y, 1, h, WHITE);
     canvas.fill_rect(x + w, y + 3, 2, h - 6, WHITE);
 
-    // Inner fill bar
-    let inner_max = w - 4;
-    let fill_w = ((inner_max as u32 * bat.percent.min(100) as u32) / 100) as i32;
-    let fill_color = if bat.percent <= 15 && !bat.charging {
-        LOW_BATTERY
-    } else {
-        WHITE
-    };
-    if fill_w > 0 {
-        canvas.fill_rect(x + 2, y + 2, fill_w, h - 4, fill_color);
-    }
+    let color = if bat.percent <= 10 && !bat.charging { LOW_BATTERY } else { WHITE };
+    canvas.fill_px((x + 2) * canvas.scale, (y + 2) * canvas.scale, ((w - 4) * canvas.scale * bat.percent.min(100) as i32 / 100).max(1), (h - 4) * canvas.scale, color);
 
-    // Crisp charging bolt placed just to the left of the battery body
+    // A bolt before it while it charges.
     if bat.charging {
-        let s = canvas.scale;
-        let bx = (x - 6) * s;
-        let by = (y + 1) * s;
-        let t = s.max(1);
-        canvas.draw_line_px(bx + 3 * s, by, bx, by + 4 * s, t, WHITE);
-        canvas.draw_line_px(bx, by + 4 * s, bx + 3 * s, by + 4 * s, t, WHITE);
-        canvas.draw_line_px(bx + 3 * s, by + 4 * s, bx + s, by + 8 * s, t, WHITE);
+        let (l, t) = (x as f32 - 12.0, y as f32 - 1.0);
+        canvas.lines(&[(l + 5.0, t), (l + 1.0, t + 7.5), (l + 6.5, t + 6.5), (l + 2.5, t + 14.0)], 1.5, WHITE);
     }
 }
 
@@ -431,65 +381,20 @@ pub fn draw_nav_bar(
     let start_cx = (width as i32) / 2;
     let search_cx = width as i32 - third / 2;
 
-    draw_back_icon(&mut canvas, back_cx, cy, s);
-    draw_start_icon(&mut canvas, start_cx, cy, s);
-    draw_search_icon(&mut canvas, search_cx, cy, s);
-}
-
-/// Crisp left-pointing back arrow (`←`).
-fn draw_back_icon(canvas: &mut Canvas<'_>, cx: i32, cy: i32, s: i32) {
-    let stroke = (2 * s).max(2);
-    let half_w = 8 * s;
-    let head = 6 * s;
-    let tip_x = cx - half_w;
-    let tail_x = cx + half_w;
-
-    // Horizontal shaft
-    canvas.draw_line_px(tip_x, cy, tail_x, cy, stroke, WHITE);
-    // Upper and lower 45-degree arrowhead wings
-    canvas.draw_line_px(tip_x, cy, tip_x + head, cy - head, stroke, WHITE);
-    canvas.draw_line_px(tip_x, cy, tip_x + head, cy + head, stroke, WHITE);
-}
-
-/// Crisp 4-tile Azulejo Start mark (2x2 flat squares).
-fn draw_start_icon(canvas: &mut Canvas<'_>, cx: i32, cy: i32, s: i32) {
-    let tile = 7 * s;
-    let gap = 2 * s;
-    let total = tile * 2 + gap;
-    let x0 = cx - total / 2;
-    let y0 = cy - total / 2;
-
-    canvas.fill_px(x0, y0, tile, tile, WHITE);
-    canvas.fill_px(x0 + tile + gap, y0, tile, tile, WHITE);
-    canvas.fill_px(x0, y0 + tile + gap, tile, tile, WHITE);
-    canvas.fill_px(x0 + tile + gap, y0 + tile + gap, tile, tile, WHITE);
-}
-
-/// Crisp magnifying glass (`⌕`) icon.
-fn draw_search_icon(canvas: &mut Canvas<'_>, cx: i32, cy: i32, s: i32) {
-    let r = 6 * s;
-    let stroke = (2 * s).max(2);
-    let ox = cx - 2 * s;
-    let oy = cy - 2 * s;
-
-    let r_inner_sq = (r - stroke).max(0).pow(2);
-    let r_outer_sq = r * r;
-    for dy in -r..=r {
-        for dx in -r..=r {
-            let d2 = dx * dx + dy * dy;
-            if d2 >= r_inner_sq && d2 <= r_outer_sq {
-                canvas.set_px(ox + dx, oy + dy, WHITE);
-            }
-        }
-    }
-
-    // Diagonal handle extending down-right from circle edge
-    let start_offset = (r * 7) / 10;
-    let hx0 = ox + start_offset;
-    let hy0 = oy + start_offset;
-    let hx1 = hx0 + 5 * s;
-    let hy1 = hy0 + 5 * s;
-    canvas.draw_line_px(hx0, hy0, hx1, hy1, stroke, WHITE);
+    // The same signs as in the start screen's bar, on a square of 24.
+    let at = |cx: i32| (cx as f32 / s as f32 - 12.0, cy as f32 / s as f32 - 12.0);
+    let (x, y) = at(back_cx);
+    canvas.lines(&[(x + 21.0, y + 12.0), (x + 4.0, y + 12.0)], 1.5, WHITE);
+    canvas.lines(&[(x + 11.0, y + 4.5), (x + 3.5, y + 12.0), (x + 11.0, y + 19.5)], 1.5, WHITE);
+    let (x, y) = at(start_cx);
+    // An azulejo: a frame and a diamond in it.
+    canvas.shape((x + 2.0, y + 2.0, 20.0, 20.0), WHITE, |px, py| {
+        let (dx, dy) = ((px - x - 12.0).abs(), (py - y - 12.0).abs());
+        dx.max(dy) <= 10.0 && dx.max(dy) >= 8.0 || dx + dy <= 5.5
+    });
+    let (x, y) = at(search_cx);
+    canvas.shape((x + 7.0, y + 2.0, 15.0, 15.0), WHITE, |px, py| ((px - x - 14.5).hypot(py - y - 9.5) - 6.0).abs() <= 0.75);
+    canvas.lines(&[(x + 10.2, y + 13.8), (x + 3.0, y + 21.0)], 1.5, WHITE);
 }
 
 #[cfg(test)]

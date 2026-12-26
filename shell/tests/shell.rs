@@ -949,7 +949,7 @@ fn panel(p: &Phone, home: &Path) {
     p.until("brighter", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "1000");
     p.touch(56., y);
     p.until("dimmer, never dark", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "20");
-    assert!(!p.shows("Dark"));
+    assert!(!p.shows("Quiet hours"));
     p.tap("Expand");
     assert!(p.shows("Dark") && p.shows("Quiet hours") && p.shows("Battery saver") && p.shows("Brightness level") && p.shows("Rotation lock") && p.shows("Flashlight") && p.shows("Location") && p.shows("Hotspot"));
     p.shot("en-30-panel-expanded");

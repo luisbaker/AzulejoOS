@@ -250,7 +250,6 @@ pub enum KeyKind {
     LayoutSwitch,
     Space,
     Enter,
-    CursorNub,
     Dismiss,
 }
 
@@ -505,21 +504,23 @@ impl LayoutState {
             false,
         ));
 
-        let extra_left = match self.field {
-            FieldMode::Email => KeySpec::char_key("@", 1.0),
-            FieldMode::Url => KeySpec::char_key("/", 1.0),
-            _ if !self.emoji => KeySpec::char_key(",", 1.0),
-            _ => KeySpec::action("emoji", "☺", KeyKind::EmojiToggle, 1.0, false, false),
-        };
-
-        let row3 = vec![
-            KeySpec::action("symbols", "&123", KeyKind::SymbolsToggle, 1.45, false, false),
-            extra_left,
-            KeySpec::action("nub", "●", KeyKind::CursorNub, 0.9, false, true),
-            KeySpec::action("space", self.alpha.code(), KeyKind::Space, 3.65, false, false),
+        let mut row3 = vec![KeySpec::action("symbols", "&123", KeyKind::SymbolsToggle, 1.45, false, false)];
+        if self.emoji {
+            row3.push(KeySpec::action("emoji", "☺", KeyKind::EmojiToggle, 1.0, false, false));
+        }
+        row3.push(KeySpec::char_key(
+            match self.field {
+                FieldMode::Email => "@",
+                FieldMode::Url => "/",
+                _ => ",",
+            },
+            1.0,
+        ));
+        row3.extend([
+            KeySpec::action("space", self.alpha.code(), KeyKind::Space, if self.emoji { 3.7 } else { 4.7 }, false, false),
             KeySpec::char_key(".", 1.0),
-            KeySpec::action("enter", self.enter.label(), KeyKind::Enter, 1.6, false, true),
-        ];
+            KeySpec::action("enter", self.enter.label(), KeyKind::Enter, 1.45, false, false),
+        ]);
 
         vec![row0, row1, row2, row3]
     }
@@ -555,10 +556,9 @@ impl LayoutState {
         let row3 = vec![
             KeySpec::action("alpha", "abc", KeyKind::SymbolsToggle, 1.45, false, false),
             KeySpec::char_key(",", 1.0),
-            KeySpec::action("nub", "●", KeyKind::CursorNub, 0.9, false, true),
-            KeySpec::action("space", "space", KeyKind::Space, 3.65, false, false),
+            KeySpec::action("space", "space", KeyKind::Space, 4.7, false, false),
             KeySpec::char_key(".", 1.0),
-            KeySpec::action("enter", self.enter.label(), KeyKind::Enter, 1.6, false, true),
+            KeySpec::action("enter", self.enter.label(), KeyKind::Enter, 1.45, false, false),
         ];
         vec![row0, row1, row2, row3]
     }
@@ -594,10 +594,9 @@ impl LayoutState {
         let row3 = vec![
             KeySpec::action("alpha", "abc", KeyKind::SymbolsToggle, 1.45, false, false),
             KeySpec::char_key("<", 1.0),
-            KeySpec::action("nub", "●", KeyKind::CursorNub, 0.9, false, true),
-            KeySpec::action("space", "space", KeyKind::Space, 3.65, false, false),
+            KeySpec::action("space", "space", KeyKind::Space, 4.7, false, false),
             KeySpec::char_key(">", 1.0),
-            KeySpec::action("enter", self.enter.label(), KeyKind::Enter, 1.6, false, true),
+            KeySpec::action("enter", self.enter.label(), KeyKind::Enter, 1.45, false, false),
         ];
         vec![row0, row1, row2, row3]
     }

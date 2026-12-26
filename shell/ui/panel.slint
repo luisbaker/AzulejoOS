@@ -29,15 +29,15 @@ component QuickTile inherits Rectangle {
     callback tapped();
     callback hold();
     private property <color> ink: root.data.on ? Theme.on-fill : Theme.foreground;
-    background: touch.pressed ? Theme.pressed : root.data.on ? Theme.fill : Theme.chrome;
+    background: touch.pressed ? Theme.quick-pressed : root.data.on ? Theme.fill : Theme.quick;
     border-width: root.data.on ? 0px : Theme.edge; border-color: Theme.foreground;
     accessible-role: button;
     accessible-label: root.data.name;
     accessible-checkable: root.data.id != "settings"; accessible-checked: root.data.on;
     accessible-action-default => { root.tapped(); }
     accessible-action-expand => { root.hold(); }
-    Pic { x: 8px; y: 8px; width: 20px * Theme.text-scale; source: root.data.icon; colorize: root.ink; }
-    Text { x: 8px; y: parent.height - self.height - 6px; width: parent.width - 12px; text: root.data.name; color: root.ink; font-size: Theme.text-caption; wrap: word-wrap; height: min(self.preferred-height, Theme.text-caption * 2.8); vertical-alignment: bottom; overflow: elide; accessible-role: none; }
+    Pic { x: 6px; y: 6px; width: 20px * Theme.text-scale; source: root.data.icon; colorize: root.ink; }
+    Text { x: 6px; y: parent.height - self.height - 4px; width: parent.width - 8px; text: root.data.name; color: root.ink; font-size: Theme.text-quick; wrap: word-wrap; height: min(self.preferred-height, Theme.text-quick * 2.8); vertical-alignment: bottom; overflow: elide; accessible-role: none; }
     touch := Press { tapped => { root.tapped(); } hold => { root.hold(); } }
 }
 
@@ -133,7 +133,7 @@ export component Banner inherits Rectangle {
 
 export component Panel inherits Rectangle {
     in property <[Notice]> notices;
-    in property <[Switch]> switches;    // the first four show, the others when asked
+    in property <[Switch]> switches;    // one row shows, the others when asked
     in property <Status> status;
     in property <string> day;           // "25 Dec"
     in property <bool> has-light;
@@ -151,11 +151,11 @@ export component Panel inherits Rectangle {
     callback let-go();
     private property <bool> fades: Theme.reduced-motion && !root.held;
     private property <bool> expanded;
-    private property <int> shown: root.expanded ? root.switches.length : min(4, root.switches.length);
-    private property <length> tile: 20px + 20px * Theme.text-scale + Theme.text-caption * 2.8;
-    private property <int> across: Theme.text-scale < 1.5 ? 4 : 2;
+    private property <int> shown: root.expanded ? root.switches.length : min(max(4, root.across), root.switches.length);
+    private property <length> tile: 14px + 20px * Theme.text-scale + Theme.text-quick * 2.8;
+    private property <int> across: Theme.text-scale >= 1.5 ? 2 : root.width < 440px ? 4 : 5;
     private property <length> tiles-y: Theme.text-caption * 1.4 + 12px;
-    private property <length> light-y: root.tiles-y + ceil(root.shown / root.across) * (root.tile + Theme.tile-gap);
+    private property <length> light-y: root.tiles-y + ceil(root.shown / root.across) * (root.tile + 4px);
     private property <length> links-y: root.light-y + (root.has-light ? Theme.control : 0px);
     private property <length> handle: 24px;
     clip: true;
@@ -175,16 +175,16 @@ export component Panel inherits Rectangle {
             Text { x: parent.width / 2; y: 0; width: parent.width / 2 - Theme.corner; horizontal-alignment: right; text: (root.status.battery < 0 ? "" : root.status.battery + "%    ") + root.day; color: Theme.foreground; font-size: Theme.text-caption; }
             for s[i] in root.switches: QuickTile {
                 visible: i < root.shown;
-                x: Theme.margin-start + mod(i, root.across) * (self.width + Theme.tile-gap);
-                y: root.tiles-y + (i < root.shown ? floor(i / root.across) : 0) * (root.tile + Theme.tile-gap);
-                width: (root.width - 2 * Theme.margin-start - (root.across - 1) * Theme.tile-gap) / root.across; height: root.tile;
+                x: Theme.margin-start + mod(i, root.across) * (self.width + 4px);
+                y: root.tiles-y + (i < root.shown ? floor(i / root.across) : 0) * (root.tile + 4px);
+                width: (root.width - 2 * Theme.margin-start - (root.across - 1) * 4px) / root.across; height: root.tile;
                 data: s;
                 tapped => { root.toggle(s.id); }
                 hold => { root.hold(s.id); }
             }
             if root.has-light: Slide { y: root.light-y; label: @tr("Brightness"); glyph: Pics.brightness; value: root.light; moved(to) => { root.lighten(to); } }
             if root.notices.length > 0: TextButton { x: 0; y: root.links-y; text: @tr("Clear all"); glyph: Icons.close; tapped => { root.clear(); } }
-            if root.switches.length > 4: TextButton { x: parent.width - self.width; y: root.links-y; text: root.expanded ? @tr("Collapse") : @tr("Expand"); glyph: root.expanded ? Pics.up : Pics.down; tapped => { root.expanded = !root.expanded; } }
+            if root.switches.length > max(4, root.across): TextButton { x: parent.width - self.width; y: root.links-y; text: root.expanded ? @tr("Collapse") : @tr("Expand"); glyph: root.expanded ? Pics.up : Pics.down; tapped => { root.expanded = !root.expanded; } }
             if root.notices.length == 0: Text { x: Theme.margin; y: root.links-y + Theme.control + 16px; text: @tr("Nothing new"); color: Theme.subtle; font-size: Theme.text-subheading; }
         }
         Flickable {

@@ -64,9 +64,6 @@ msgstr "Grande angular"
 msgid "Tele"
 msgstr "Teleobjetiva"
 
-msgid "Pro"
-msgstr "Pro"
-
 msgid "Pro controls"
 msgstr "Controlos Pro"
 
