@@ -2,6 +2,8 @@
 
 AzulejoOS is made for many phones, one folder each in [`device/`](../device). **Only the Pixel 7 Pro runs it today**, and some parts are still written for that phone alone. This page says what a phone needs, in the order to do it, and what has to change here.
 
+The [multi-device architecture](../DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md) defines the boundary between the shared system and each phone's integration.
+
 ## Can it work?
 
 | Needed | Why |
@@ -33,10 +35,20 @@ Do them in this order: each one can be tested by itself.
 
 | File | For | Used today |
 | --- | --- | --- |
-| `device.json` | Name, how it's recognised, how the tiles fit | By the first version of the start screen only |
+| `device.json` | Name, device-tree compatibility, status and shell sizing | Contains the current descriptor. The new shell still needs to read its sizing values. |
+| `audio.json` | Device-specific audio routing | Present for the reference device where it has a documented audio profile. |
 | `README.md` | What was tested, when, and what is wrong | Yes |
 
 The kernel's part (device tree, overlays, boot settings) is in `base/device/cheetah` and will move to `device/<codename>/` too.
+
+## What to verify on a new target
+
+| Area | Record in the port notes | Pass condition |
+| --- | --- | --- |
+| Boot and recovery | Kernel revision, boot format, device tree, recovery layout and tested image revision. | The intended device boots recovery and the system without writing outside the supported installation layout. |
+| Graphics and display | DRM/KMS and Mesa drivers, panel mode and orientation, and whether rendering is hardware-accelerated. | The compositor, touch and shell work at the target mode. Report software fallback separately from GPU acceleration. |
+| Modem | Kernel transport, modem backend and supported SIM slots and capabilities. | The shared modem service reports capability and network state. Record registration, data, SMS and voice results separately. |
+| Regression checks | Shared test results and physical-device observations, each with its revision and target. | CI builds and boots the image in its test environment. Physical tests establish which hardware features work. |
 
 ## What is still tied to the Pixel 7 Pro
 

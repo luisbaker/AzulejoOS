@@ -13,7 +13,7 @@ All code, configuration, and build artifacts MUST respect the following layer bo
 | **Generic OS & Apps** | `shell/`, `apps/`, `crates/azulejo`, `crates/chrome`, `crates/keyboard`, `crates/sandbox`, `crates/system`, `crates/notifications`, `crates/alarms`, `crates/updater`, `crates/web` | UI, SDK, broker, sandbox, app logic, OTA orchestration | Any SoC, board, codename (`cheetah`/`gs201`), firmware filename, or vendor path |
 | **Shared Hardware Interfaces** | `crates/modem/src/service.rs`, `crates/audio/`, `crates/bluetooth/`, `crates/sensors/`, `crates/power/` | Stable UNIX socket protocols (`SO_PEERCRED` + JSON) and Rust traits for each hardware domain | Hardcoded sysfs paths or modem protocols leaked to callers |
 | **Hardware-Specific Backends** | e.g., `crates/modem/src/shannon/`, future `qmi/` / `at/`, kernel HAL adapters | Protocol- or driver-specific implementations behind shared traits | Direct coupling to `shell/` or `apps/` |
-| **Device Profiles & Config** | `device/<codename>/` (installed to `/etc/azulejo/device.conf`) | Board metadata, kernel/DTB selection, firmware manifest, display/touch/audio/power tuning, recovery boot format | Duplicated OS services or apps |
+| **Device Profiles & Config** | [`device/<codename>/`](../device/) | Board metadata and device tuning. The target build will also use this layer to select kernel, boot, recovery, and firmware inputs. | Duplicated OS services or apps |
 | **Firmware & Proprietary Blobs** | Extracted on-device (`recovery/vendor/`) or provisioned per device — **NEVER committed to Git** | Wi-Fi/BT/modem/DSP firmware | Any committed binary blobs or calibration partitions |
 | **Kernel, Drivers & Device Trees** | External kernel repo (`luisbaker/linux-azulejo`) + `.github/workflows/{kernel,driver}.yml` | SoC drivers, DTS/DTBO, boot images | User-space OS logic |
 
@@ -36,7 +36,7 @@ Every hardware capability MUST expose a device-agnostic interface so `shell/` an
 | 3 | **Camera** | `libcamera` / V4L2 abstraction | Per-SoC ISP pipeline + sensor tuning files; graceful degradation when capabilities differ |
 | 4 | **Sensors** | `azulejo-sensord` (IIO / input) | Accelerometer, gyroscope, proximity, ambient light mappings per device |
 | 5 | **Location & GNSS** | Location daemon + `Permission::Position` in broker | Modem-integrated GNSS, dedicated GNSS chip, or NMEA/QMI backend |
-| 6 | **Cellular Modem** | `azulejo-modemd` (`service.rs` UNIX socket + `state.json`) | Pluggable radio backends: `shannon/` (Pixel 7/8/9), future `qmi/`/`mbim/` (Qualcomm), `at/` |
+| 6 | **Cellular Modem** | `azulejo-modemd` ([service and socket](../crates/modem/src/service.rs), [`Modem` trait](../crates/modem/src/modem.rs)) | Shannon is the current backend. Add a QMI, MBIM, or AT backend where the actual modem and kernel driver support it. |
 | 7 | **Wi-Fi & Bluetooth** | NetworkManager + `azulejo-btd` (BlueZ) | Device firmware extraction + regulatory/interface naming via `device.conf` |
 | 8 | **USB & Charging** | `azulejo-power` + USB gadget config (`configfs`) | Per-device `power_supply` sysfs paths, fast-charge limits, USB role switching |
 | 9 | **Battery & Thermal** | `azulejo-power` (`s2idle` / suspend + thermal zones) | Per-device `thermal_zone` policies, CPU/GPU frequency governors, wake-source allowlists |
@@ -44,30 +44,28 @@ Every hardware capability MUST expose a device-agnostic interface so `shell/` an
 
 ---
 
-## 3. Standardized Device Profile Contract (`device/<codename>/`)
+## 3. Device integration contract (`device/<codename>/`)
 
-Every supported smartphone MUST define a self-contained directory under `device/<codename>/` containing:
-- `README.md` — Port notes, hardware quirks, flashing & recovery steps.
-- `device.conf` — Machine-readable profile consumed by `system/` and `recovery/`:
-  - **Identity:** Manufacturer, model, codename, SoC, CPU architecture (`aarch64`, etc.).
-  - **Kernel & Boot:** Kernel source/version, bootloader requirements, boot-image format (`boot`, `init_boot`, `vendor_boot`, `dtbo`, or UEFI/fastboot), device tree (`dtb`/`dtbo`).
-  - **Drivers & Firmware:** Required kernel modules and firmware extraction manifest (no blobs committed).
-  - **Subsystems:** Display/touch parameters, modem backend type, audio UCM profile, camera/sensor capabilities, power/suspend/thermal configuration.
-  - **Lifecycle:** Known hardware limitations, build, installation, recovery, and OTA update procedures.
+Today, [`device.json`](../device/cheetah/device.json) records identity, the device-tree compatibility string, and shell sizing. [`audio.json`](../device/cheetah/audio.json) describes audio for the reference device. The [system workflow](../.github/workflows/system.yml) still assembles a Pixel 7 Pro image. The complete target profile below describes the planned build contract.
+
+| Profile area | What a port supplies | What stays shared |
+| --- | --- | --- |
+| Identity and boot | Device-tree match, CPU architecture, kernel and module set, device tree and overlays, boot image format and recovery layout. | Image assembly and recovery orchestration. Select the device and check image compatibility before offering installation. |
+| Display and GPU | Kernel DRM/KMS driver and device tree, matching Mesa driver and any device firmware, panel mode, scale and orientation. | Apps use the SDK and Wayland. The compositor uses DRM/KMS for display output and the graphics driver for rendering. |
+| Modem | Kernel transport and a backend that implements the `Modem` trait. Record supported capabilities and SIM slots based on what the hardware exposes. | The modem service socket, app-facing state and telephony UI. A backend is selected by the available hardware transport. |
+| Other hardware | Audio routing profile, touch and input settings, sensor and camera capabilities, power paths and wake sources. | Existing subsystem interfaces. Callers handle missing capabilities explicitly. |
+| Validation and firmware | Port notes, runtime test results and where the device can obtain its own permitted firmware. | Build checks, boot tests, firmware handling rules and release reporting. |
+
+Keep the profile declarative. Reuse a backend when two devices expose the same protocol, and keep board-specific calibration and wiring in the device integration layer. As a port grows, record the exact paths and driver requirements in its `README.md`. Follow the [porting sequence](../docs/PORTING.md) to verify each layer.
 
 ---
 
-## 4. Target-Selectable Build Architecture
+## 4. Target-selectable builds
 
-The build pipeline MUST select a target device without modifying shared OS code:
-
-```sh
-# Conceptual build contract (aligned with system/ and .github/workflows/system.yml)
-build-azulejo --device <device-codename>
-```
+The planned build flow resolves the device profile first, selects its kernel and recovery inputs, then combines them with the shared userspace. A new target can use existing kernel drivers and backend implementations wherever its hardware exposes the same interfaces.
 
 - **Shared artifacts:** Compiled once per architecture (`aarch64`): `azulejo-shell`, 16 `apps/*`, `crates/*` daemons, shared base rootfs.
-- **Device-specific artifacts:** Built per `<codename>` from `device/<codename>/`: kernel/DTBO, boot/recovery images, ALSA UCM, `device.conf`, and device firmware extractor rules.
+- **Device-specific artifacts:** Kernel configuration and modules, device tree and overlays, boot and recovery images, audio routing, and firmware extraction rules. Name published images by target and include checksums and the package list.
 
 ---
 
