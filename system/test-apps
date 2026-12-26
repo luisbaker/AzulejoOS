@@ -7,8 +7,10 @@ set -u
 apps=$HOME/apps data=$HOME/.local/share/azulejo/data escape=/usr/lib/azulejo-test/azulejo-escape
 mark=azulejo-secret
 export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-$(cd "$XDG_RUNTIME_DIR" && ls -d wayland-? | head -n 1)}
-fail() { echo "FAILED: $*"; exit 1; }
-good() { echo "ok: $*"; }
+# Goes on after a failure, to show all of them; the end says no.
+bad=0 new=0
+fail() { echo "FAILED: $*"; bad=1 new=1; }
+good() { ((new)) || echo "ok: $*"; new=0; }
 file() { for _ in $(seq 80); do [[ -s $1 ]] && return; sleep 0.5; done; fail "no ${1##*/}: $2"; }
 open() { rm -f "$data/$1"/{report,answer}.json; azulejo-shell open "$1" "$2"; }
 running() { grep -lx azulejo-escape /proc/[0-9]*/comm 2>/dev/null | wc -l; }
@@ -33,7 +35,7 @@ if [[ ${1:-} == no-bwrap ]]; then
   grep -q "bwrap isn't there" /tmp/said || fail "it stopped for another reason"
   [[ $code == 70 && ! -e $data/org.example.escape/report.json ]] || fail "an app started without bubblewrap ($code)"
   good "nothing starts without bubblewrap"
-  exit 0
+  exit "$bad"
 fi
 
 uname -r; cat /sys/kernel/security/lsm 2>/dev/null; echo
@@ -133,4 +135,5 @@ for broken in WAYLAND_DISPLAY=nothing AZULEJO_SYSTEM_DIR=/nowhere; do
   good "nothing starts with $broken"
 done
 azulejo-shell home; sleep 1
+((bad)) && exit 1
 echo "ALL APPS OK"

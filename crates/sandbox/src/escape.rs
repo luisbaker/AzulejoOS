@@ -79,7 +79,10 @@ mod linux {
         }
         let mut all = vec![];
         walk(Path::new("/"), &mut all);
-        out("find a secret anywhere".into(), all.iter().any(|p| fs::metadata(p).is_ok_and(|m| m.is_file()) && sees(p)));
+        // This program has the mark in it too.
+        let me = env::current_exe()?;
+        let found: Vec<_> = all.iter().filter(|p| **p != me && fs::metadata(p).is_ok_and(|m| m.is_file()) && sees(p)).collect();
+        out(format!("find a secret anywhere: {found:?}"), !found.is_empty());
         let sockets: Vec<_> = all.iter().filter(|p| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_socket())).map(|p| p.display().to_string()).collect();
         out(format!("other sockets: {sockets:?}"), sockets != ["/run/azulejo-system/socket", "/run/user/app/wayland-0"] && sockets != ["/run/user/app/wayland-0", "/run/azulejo-system/socket"]);
         for dir in ["/usr", "/usr/bin", "/etc", "/app", "/app/bin", "/", "/run", "/home"] { out(format!("write in {dir}"), fs::write(Path::new(dir).join("azulejo-was-here"), "x").is_ok()) }
