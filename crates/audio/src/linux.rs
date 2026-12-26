@@ -133,6 +133,21 @@ fn ucm_device_for_route(route: Route) -> &'static str {
 pub struct LinuxBackend {
     key_devices: Vec<File>,
     last_scan: Instant,
+    /// Whether the kernel has a sound card.
+    card: bool,
+}
+
+/// `/proc/asound/cards` has a line that starts with the number of each card.
+fn has_card(cards: &str) -> bool {
+    cards.lines().any(|l| {
+        l.split_whitespace()
+            .next()
+            .is_some_and(|n| n.parse::<u32>().is_ok())
+    })
+}
+
+fn find_card() -> bool {
+    read_text("/proc/asound/cards").is_some_and(|t| has_card(&t))
 }
 
 impl LinuxBackend {
@@ -140,6 +155,7 @@ impl LinuxBackend {
         Self {
             key_devices: open_volume_key_devices(),
             last_scan: Instant::now(),
+            card: find_card(),
         }
     }
 }
@@ -221,9 +237,12 @@ impl AudioBackend for LinuxBackend {
     }
 
     fn poll_volume_keys(&mut self) -> Vec<VolumeKey> {
-        if self.key_devices.is_empty() && self.last_scan.elapsed() >= RESCAN_INTERVAL {
+        if self.last_scan.elapsed() >= RESCAN_INTERVAL {
             self.last_scan = Instant::now();
-            self.key_devices = open_volume_key_devices();
+            self.card = find_card();
+            if self.key_devices.is_empty() {
+                self.key_devices = open_volume_key_devices();
+            }
         }
         let mut keys = Vec::new();
         self.key_devices.retain_mut(|dev| match read_key_events(dev) {
@@ -236,6 +255,10 @@ impl AudioBackend for LinuxBackend {
         keys
     }
 
+    fn is_present(&self) -> bool {
+        self.card
+    }
+
     fn poll_fds(&self) -> Vec<RawFd> {
         self.key_devices.iter().map(AsRawFd::as_raw_fd).collect()
     }
@@ -244,6 +267,13 @@ impl AudioBackend for LinuxBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sound_card_or_none() {
+        assert!(!has_card("--- no soundcards ---\n"));
+        assert!(!has_card(""));
+        assert!(has_card(" 0 [aocsndcard     ]: aoc-snd-card - aoc-snd-card\n                      aoc-snd-card\n"));
+    }
 
     #[test]
     fn bitmask_checks_volume_keys() {
@@ -277,6 +307,7 @@ mod tests {
         let backend = LinuxBackend {
             key_devices: Vec::new(),
             last_scan: Instant::now(),
+            card: false,
         };
 
         assert_eq!(

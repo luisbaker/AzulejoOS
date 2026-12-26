@@ -143,6 +143,20 @@ fn socket_status_volume_ringer_route_mute_and_atomic_state_json() {
     assert_eq!(r["result"]["volumes"]["media"], 50);
     assert_eq!(r["result"]["muted"], false);
 
+    // A key counts also at the end of the scale, where the volume stays.
+    let keys = r["result"]["keys"].as_u64().unwrap();
+    h.request(json!({"action": "set-volume", "stream": "media", "level": 100}));
+    let r = h.request(json!({"action": "volume-step", "direction": "up"}));
+    assert_eq!((&r["result"]["volumes"]["media"], &r["result"]["keys"]), (&json!(100), &json!(keys + 1)));
+
+    // The owner's group and root, nobody else.
+    use std::os::unix::fs::PermissionsExt;
+    let mode = fs::metadata(h.paths.socket_path()).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o660);
+    for bad in [json!({"action": "set-volume", "stream": "media", "level": -1}), json!({"action": "set-volume", "stream": "?", "level": 1}), json!({"action": "set-ringer", "mode": "loud"}), json!([1])] {
+        assert_eq!(h.request(bad)["ok"], false);
+    }
+
     // Invalid actions return structured errors.
     let err = h.request(json!({"action": "bogus"}));
     assert_eq!(err["ok"], false);

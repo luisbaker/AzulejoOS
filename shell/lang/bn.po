@@ -843,3 +843,33 @@ msgstr "সংযোগ বিচ্ছিন্ন করুন"
 
 msgid "No name"
 msgstr "নাম নেই"
+
+msgid "Sound"
+msgstr "শব্দ"
+
+msgid "Volume, silent mode"
+msgstr "ভলিউম, নীরব মোড"
+
+msgid "Silent mode"
+msgstr "নীরব মোড"
+
+msgid "Media"
+msgstr "মিডিয়া"
+
+msgid "Ringing"
+msgstr "রিং"
+
+msgid "Alarms"
+msgstr "অ্যালার্ম"
+
+msgid "Calls"
+msgstr "কল"
+
+msgid "The phone's sound isn't working."
+msgstr "ফোনের শব্দ কাজ করছে না।"
+
+msgid "This phone has no sound yet. What you choose here is kept for when it has."
+msgstr "এই ফোনে এখনও শব্দ নেই। এখানে যা বেছে নেবেন তা পরে ব্যবহারের জন্য রাখা হবে।"
+
+msgid "Calls and messages make no sound. Alarms still ring."
+msgstr "কল ও মেসেজে শব্দ হয় না। অ্যালার্ম তবুও বাজে।"

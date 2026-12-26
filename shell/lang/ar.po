@@ -855,3 +855,33 @@ msgstr "قطع الاتصال"
 
 msgid "No name"
 msgstr "بلا اسم"
+
+msgid "Sound"
+msgstr "الصوت"
+
+msgid "Volume, silent mode"
+msgstr "مستوى الصوت، الوضع الصامت"
+
+msgid "Silent mode"
+msgstr "الوضع الصامت"
+
+msgid "Media"
+msgstr "الوسائط"
+
+msgid "Ringing"
+msgstr "الرنين"
+
+msgid "Alarms"
+msgstr "المنبهات"
+
+msgid "Calls"
+msgstr "المكالمات"
+
+msgid "The phone's sound isn't working."
+msgstr "صوت الهاتف لا يعمل."
+
+msgid "This phone has no sound yet. What you choose here is kept for when it has."
+msgstr "لا يوجد صوت في هذا الهاتف بعد. يُحفظ ما تختاره هنا إلى حين توفره."
+
+msgid "Calls and messages make no sound. Alarms still ring."
+msgstr "لا تصدر المكالمات والرسائل صوتًا. تظل المنبهات ترن."

@@ -840,3 +840,33 @@ msgstr "putuskan"
 
 msgid "No name"
 msgstr "Tanpa nama"
+
+msgid "Sound"
+msgstr "Suara"
+
+msgid "Volume, silent mode"
+msgstr "Volume, mode senyap"
+
+msgid "Silent mode"
+msgstr "Mode senyap"
+
+msgid "Media"
+msgstr "Media"
+
+msgid "Ringing"
+msgstr "Dering"
+
+msgid "Alarms"
+msgstr "Alarm"
+
+msgid "Calls"
+msgstr "Panggilan"
+
+msgid "The phone's sound isn't working."
+msgstr "Suara ponsel tidak berfungsi."
+
+msgid "This phone has no sound yet. What you choose here is kept for when it has."
+msgstr "Ponsel ini belum punya suara. Pilihan Anda di sini disimpan untuk nanti."
+
+msgid "Calls and messages make no sound. Alarms still ring."
+msgstr "Panggilan dan pesan tidak bersuara. Alarm tetap berbunyi."

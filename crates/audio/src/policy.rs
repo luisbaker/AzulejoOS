@@ -225,6 +225,10 @@ pub struct AudioState {
     pub ringing: bool,
     pub speaker_protection: SpeakerProtection,
     pub volumes: Volumes,
+    /// How many times a volume key was pressed since the start, so that a
+    /// screen can show it also when the volume was already at its end.
+    #[serde(default)]
+    pub keys: u64,
 }
 
 /// Pure sans-I/O audio policy state machine.
@@ -301,6 +305,7 @@ impl AudioPolicy {
             ringing: self.ringing,
             speaker_protection: self.speaker_protection,
             volumes: self.volumes,
+            keys: 0,
         }
     }
 

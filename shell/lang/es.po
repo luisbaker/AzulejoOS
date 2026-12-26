@@ -843,3 +843,33 @@ msgstr "desconectar"
 
 msgid "No name"
 msgstr "Sin nombre"
+
+msgid "Sound"
+msgstr "Sonido"
+
+msgid "Volume, silent mode"
+msgstr "Volumen, modo silencio"
+
+msgid "Silent mode"
+msgstr "Modo silencio"
+
+msgid "Media"
+msgstr "Multimedia"
+
+msgid "Ringing"
+msgstr "Tono de llamada"
+
+msgid "Alarms"
+msgstr "Alarmas"
+
+msgid "Calls"
+msgstr "Llamadas"
+
+msgid "The phone's sound isn't working."
+msgstr "El sonido del teléfono no funciona."
+
+msgid "This phone has no sound yet. What you choose here is kept for when it has."
+msgstr "Este teléfono aún no tiene sonido. Lo que elijas aquí se guarda para cuando lo tenga."
+
+msgid "Calls and messages make no sound. Alarms still ring."
+msgstr "Las llamadas y los mensajes no suenan. Las alarmas sí."

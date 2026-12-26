@@ -13,7 +13,7 @@ use crate::{
 use serde_json::{json, Value};
 use std::{
     env, fs,
-    io::{self, BufRead, Read},
+    io::{self, BufRead},
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -41,7 +41,7 @@ pub const MAX_LINE_BYTES: u64 = 1024 * 1024;
 /// Maximum concurrent `subscribe` connections.
 pub const MAX_SUBSCRIBERS: usize = 32;
 /// Per-client socket read/write timeout.
-pub const CLIENT_IO_TIMEOUT: Duration = Duration::from_secs(3);
+pub const CLIENT_IO_TIMEOUT: Duration = Duration::from_secs(1);
 /// How often to poll `/run/azulejo-modem/state.json`.
 pub const MODEM_POLL_INTERVAL: Duration = Duration::from_millis(250);
 
@@ -203,6 +203,8 @@ pub struct AudioService<B: AudioBackend> {
     paths: ServicePaths,
     last_state_json: String,
     last_modem: ModemSnapshot,
+    keys: u64,
+    last_present: bool,
 }
 
 impl<B: AudioBackend> AudioService<B> {
@@ -230,7 +232,10 @@ impl<B: AudioBackend> AudioService<B> {
             paths,
             last_state_json: String::new(),
             last_modem: ModemSnapshot::default(),
+            keys: 0,
+            last_present: false,
         };
+        svc.last_present = svc.backend.is_present();
         svc.publish_state()?;
         Ok(svc)
     }
@@ -248,7 +253,10 @@ impl<B: AudioBackend> AudioService<B> {
     }
 
     pub fn state(&self) -> AudioState {
-        self.policy.state(self.backend.is_present())
+        AudioState {
+            keys: self.keys,
+            ..self.policy.state(self.backend.is_present())
+        }
     }
 
     pub fn state_json(&self) -> String {
@@ -313,8 +321,15 @@ impl<B: AudioBackend> AudioService<B> {
     pub fn poll_keys(&mut self) -> bool {
         let keys = self.backend.poll_volume_keys();
         if keys.is_empty() {
-            return false;
+            // The sound card can come late, or go.
+            let present = self.backend.is_present();
+            if present == self.last_present {
+                return false;
+            }
+            self.last_present = present;
+            return self.publish_state().unwrap_or(false);
         }
+        self.keys += keys.len() as u64;
         let mut all_actions = Vec::new();
         for key in keys {
             all_actions.extend(self.policy.handle_volume_key(key, DEFAULT_VOLUME_STEP));
@@ -432,6 +447,7 @@ impl<B: AudioBackend> AudioService<B> {
                     .and_then(Value::as_u64)
                     .map(|v| v.clamp(1, 50) as u8)
                     .unwrap_or(DEFAULT_VOLUME_STEP);
+                self.keys += 1;
                 let actions = self.policy.handle_volume_key(key, step);
                 self.apply_and_sync(&actions, true);
                 Reply::Now(ok_reply(
@@ -459,6 +475,26 @@ impl<B: AudioBackend> AudioService<B> {
     }
 }
 
+/// The owner's group may talk to it, as with the other services.
+#[cfg(unix)]
+fn set_socket_group(path: &Path) {
+    use std::os::unix::ffi::OsStrExt;
+    let name = env::var("AZULEJO_AUDIO_GROUP").unwrap_or_else(|_| "wheel".into());
+    let (Ok(name), Ok(path)) = (
+        std::ffi::CString::new(name),
+        std::ffi::CString::new(path.as_os_str().as_bytes()),
+    ) else {
+        return;
+    };
+    // SAFETY: both are NUL-terminated, and the group is read before any other call.
+    unsafe {
+        let group = libc::getgrnam(name.as_ptr());
+        if !group.is_null() {
+            libc::chown(path.as_ptr(), u32::MAX, (*group).gr_gid);
+        }
+    }
+}
+
 /// Unix domain socket server hosting `AudioService`.
 #[cfg(unix)]
 pub struct UnixServer<B: AudioBackend> {
@@ -476,6 +512,7 @@ impl<B: AudioBackend> UnixServer<B> {
         let _ = fs::remove_file(&sock_path);
         let listener = UnixListener::bind(&sock_path)?;
         let _ = fs::set_permissions(&sock_path, fs::Permissions::from_mode(0o660));
+        set_socket_group(&sock_path);
         listener.set_nonblocking(true)?;
         Ok(Self {
             service,
@@ -587,7 +624,7 @@ impl<B: AudioBackend> UnixServer<B> {
     /// Run the server loop until `shutdown` is set to `true`.
     pub fn run_until(&mut self, shutdown: Arc<AtomicBool>) {
         while !shutdown.load(Ordering::Relaxed) {
-            self.step(Duration::from_millis(50));
+            self.step(MODEM_POLL_INTERVAL);
         }
         let _ = fs::remove_file(self.service.paths().socket_path());
     }

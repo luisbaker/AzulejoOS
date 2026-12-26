@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+// What the volume keys have just changed. It goes by itself.
+import { Icons, Theme } from "@azulejo";
+import { Slide, ToggleRow } from "parts.slint";
+import { Device } from "settings.slint";
+
+export component VolumePanel inherits Rectangle {
+    in property <string> of;            // "media", "ring" or "call"
+    in property <int> count;            // one more for each key
+    callback gone();
+    height: all.preferred-height;
+    background: Theme.chrome;
+    TouchArea { }
+    changed count => { still.restart(); }
+    still := Timer { interval: 3s; running: true; triggered => { root.gone(); } }
+    all := VerticalLayout {
+        padding-top: 8px; padding-bottom: 8px;
+        Slide {
+            glyph: Icons.speaker; step: 0.01;
+            label: root.of == "ring" ? @tr("Ringing") : root.of == "call" ? @tr("Calls") : @tr("Media");
+            value: root.of == "ring" ? Device.volume-ring : root.of == "call" ? Device.volume-call : Device.volume-media;
+            moved(to) => { still.restart(); Device.set-volume(root.of, to); }
+        }
+        ToggleRow { text: @tr("Silent mode"); on: Device.silent; tapped => { still.restart(); Device.set-silent(!Device.silent); } }
+    }
+}

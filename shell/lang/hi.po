@@ -843,3 +843,33 @@ msgstr "डिस्कनेक्ट करें"
 
 msgid "No name"
 msgstr "कोई नाम नहीं"
+
+msgid "Sound"
+msgstr "ध्वनि"
+
+msgid "Volume, silent mode"
+msgstr "आवाज़, साइलेंट मोड"
+
+msgid "Silent mode"
+msgstr "साइलेंट मोड"
+
+msgid "Media"
+msgstr "मीडिया"
+
+msgid "Ringing"
+msgstr "रिंग"
+
+msgid "Alarms"
+msgstr "अलार्म"
+
+msgid "Calls"
+msgstr "कॉल"
+
+msgid "The phone's sound isn't working."
+msgstr "फ़ोन की ध्वनि काम नहीं कर रही।"
+
+msgid "This phone has no sound yet. What you choose here is kept for when it has."
+msgstr "इस फ़ोन में अभी ध्वनि नहीं है। यहाँ जो चुनेंगे वह बाद के लिए रखा जाएगा।"
+
+msgid "Calls and messages make no sound. Alarms still ring."
+msgstr "कॉल और संदेशों की आवाज़ नहीं आती। अलार्म फिर भी बजते हैं।"

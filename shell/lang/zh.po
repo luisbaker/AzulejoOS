@@ -840,3 +840,33 @@ msgstr "断开连接"
 
 msgid "No name"
 msgstr "无名称"
+
+msgid "Sound"
+msgstr "声音"
+
+msgid "Volume, silent mode"
+msgstr "音量、静音模式"
+
+msgid "Silent mode"
+msgstr "静音模式"
+
+msgid "Media"
+msgstr "媒体"
+
+msgid "Ringing"
+msgstr "铃声"
+
+msgid "Alarms"
+msgstr "闹钟"
+
+msgid "Calls"
+msgstr "通话"
+
+msgid "The phone's sound isn't working."
+msgstr "手机的声音无法工作。"
+
+msgid "This phone has no sound yet. What you choose here is kept for when it has."
+msgstr "这部手机还没有声音。您在这里的选择会保留到有声音时使用。"
+
+msgid "Calls and messages make no sound. Alarms still ring."
+msgstr "来电和消息不发出声音，闹钟仍会响。"

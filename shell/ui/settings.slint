@@ -32,6 +32,16 @@ export global Device {
     in property <bool> has-light;
     in property <int> screen-off: 60;   // seconds
 
+    in property <bool> audio;           // its service answers
+    in property <bool> has-sound;       // the phone has a sound card that works
+    in property <bool> silent;
+    in property <float> volume-media;   // 0 to 1
+    in property <float> volume-ring;
+    in property <float> volume-alarm;
+    in property <float> volume-call;
+    callback set-volume(string, float);
+    callback set-silent(bool);
+
     in property <bool> has-wifi;
     in property <bool> wifi;
     in property <[Net]> nets;
@@ -133,6 +143,7 @@ global Map {
         { id: "update", in: "", name: @tr("Update & security"), about: @tr("Version, restart, turn off"), icon: Pics.update },
         { id: "privacy", in: "", name: @tr("Privacy & security"), about: @tr("Lock PIN, app permissions"), icon: Pics.lock },
         { id: "display", in: "system", name: @tr("Display"), about: @tr("Brightness, screen off"), icon: Pics.display },
+        { id: "sound", in: "system", name: @tr("Sound"), about: Device.silent ? @tr("Silent mode") : @tr("Volume, silent mode"), icon: Icons.speaker },
         { id: "notices", in: "system", name: @tr("Notifications"), about: @tr("Where new ones show"), icon: Pics.notices },
         { id: "battery", in: "system", name: @tr("Battery"), about: Device.battery < 0 ? @tr("Level") : Device.battery + "%", icon: Pics.battery },
         { id: "storage", in: "system", name: @tr("Storage"), about: Device.free == "" ? @tr("Used and free") : @tr("{} free", Device.free), icon: Pics.storage },
@@ -471,6 +482,22 @@ export component Settings inherits Rectangle {
             RadioRow { text: @tr("2 minutes"); on: Device.screen-off == 120; tapped => { Device.set-screen-off(120); } }
             RadioRow { text: @tr("5 minutes"); on: Device.screen-off == 300; tapped => { Device.set-screen-off(300); } }
             Row { icon: Pics.text; name: @tr("Text size"); about: round(Theme.text-scale * 100) + "%"; tapped => { root.go("text"); } }
+        }
+        if root.place == "sound": Scroll {
+            if !Device.audio: Note { text: @tr("The phone's sound isn't working."); }
+            if Device.audio && !Device.has-sound: Note { text: @tr("This phone has no sound yet. What you choose here is kept for when it has."); }
+            if Device.audio: VerticalLayout {
+                ToggleRow { text: @tr("Silent mode"); on: Device.silent; tapped => { Device.set-silent(!Device.silent); } }
+                Note { text: @tr("Calls and messages make no sound. Alarms still ring."); }
+                Heading { text: @tr("Media"); }
+                Slide { label: @tr("Media"); step: 0.01; value: Device.volume-media; moved(to) => { Device.set-volume("media", to); } }
+                Heading { text: @tr("Ringing"); }
+                Slide { label: @tr("Ringing"); step: 0.01; value: Device.volume-ring; moved(to) => { Device.set-volume("ring", to); } }
+                Heading { text: @tr("Alarms"); }
+                Slide { label: @tr("Alarms"); step: 0.01; value: Device.volume-alarm; moved(to) => { Device.set-volume("alarm", to); } }
+                Heading { text: @tr("Calls"); }
+                Slide { label: @tr("Calls"); step: 0.01; value: Device.volume-call; moved(to) => { Device.set-volume("call", to); } }
+            }
         }
         if root.place == "notices": Scroll {
             ToggleRow { text: @tr("Show new ones over Start"); on: Device.show-banners; tapped => { Device.banners(!Device.show-banners); } }

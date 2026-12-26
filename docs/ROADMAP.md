@@ -35,7 +35,7 @@ Without these it isn't a phone.
 | Calls on 2G and 3G | to do | |
 | **Emergency calls** | to do | **Don't work.** They come before any daily use |
 | Speakers, microphone, earpiece, ringing | to do | |
-| Volume keys, vibration, silent mode | to do | |
+| Volume keys, vibration, silent mode | written | The keys, the volume panel, silent mode and Settings, through the audio service. There is no sound to hear them with yet, and no vibration |
 | Wi-Fi | written | Works in the recovery; still to be proven in the system |
 | SIM PIN | written | In the service; no screen for it yet |
 | Lock with PIN | written | |

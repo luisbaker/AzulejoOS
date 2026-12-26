@@ -145,3 +145,20 @@ Defined in `crates/bluetooth/`. It works BlueZ through its own tool, `bluetoothc
 | `pair`, `connect`, `disconnect`, `forget` (`address`) | One device. One that asks for a code can't be paired yet |
 
 Without an adapter, `present` is false and the screens say that Bluetooth isn't working. There is no SDK module for it: apps have no permission for Bluetooth yet.
+
+## 8. Sound (`azulejo-audiod`)
+
+Defined in `crates/audio/`: volumes, silent mode, where the sound goes, and the volume keys, which it reads by itself from `/dev/input`. Settings (System, Sound), the switch on the panel and the volume panel go through it.
+
+- **Socket:** `/run/azulejo-audio/socket`, for root and the group `wheel` only.
+- **State:** `/run/azulejo-audio/state.json`, for everybody. `present` says whether the kernel has a sound card; `keys` goes up by one with each volume key, also when the volume was at its end.
+- **Kept:** the volumes and silent mode, in `/var/lib/azulejo-audio/settings.json`.
+
+| Action | Purpose |
+| --- | --- |
+| `status`, `subscribe` | The state |
+| `set-volume` (`stream`: `media`, `ring`, `call`, `alarm`; `level` 0 to 100) | One volume |
+| `set-ringer` (`mode`: `normal`, `vibrate`, `silent`) | Alarms ring in all of them |
+| `set-route` (`route`), `set-mute` (`muted`), `volume-step` (`direction`) | Where it goes, nothing at all, and as the keys do |
+
+**The phone makes no sound yet** ([AUDIO.md](AUDIO.md)): the image has no sound server, so the volumes are kept and shown, and change nothing that can be heard. Settings says so. Nothing vibrates either, so *vibrate* isn't offered.

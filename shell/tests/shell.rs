@@ -400,6 +400,7 @@ fn main() {
     for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] { env::set_var(var, home.path().join(var)) }
     env::set_var("AZULEJO_TEST_HOME", home.path());
     env::set_var("AZULEJO_BLUETOOTH_DIR", home.path().join("bluetooth"));
+    env::set_var("AZULEJO_AUDIO_DIR", home.path().join("audio"));
     let me = env::current_exe().unwrap();
     for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF", "AZULEJO_POWER_CMD"] { env::set_var(var, &me) }
     env::set_var("USER", "ana");
@@ -457,6 +458,7 @@ fn main() {
     options(&p, home.path());
     pages(&p, home.path());
     wifi(&p, home.path());
+    sound(&p, home.path());
     let service = bluetooth(&p, home.path());
     aeroplane(&p, home.path(), &service);
     mobile(&p, home.path());
@@ -1105,6 +1107,46 @@ fn wifi(p: &Phone, home: &Path) {
     p.until("Wi-Fi on", || home.join("wifi").exists() && joined("Casa"));
     let asked = fs::read_to_string(home.join("asked")).unwrap();
     for password in [WPA2, WPA3, "errada", "curta"] { assert!(!asked.contains(password), "a password on a command line") }
+}
+
+fn sound(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    p.settings(&["System", "Sound"]);
+    assert!(p.shows("The phone's sound isn't working."));
+    let state = serde_json::json!({ "present": false, "ringer": "normal", "call_active": false, "ringing": false, "keys": 7, "volumes": { "media": 50, "ring": 60, "call": 70, "alarm": 80 } });
+    let service = Service::start(home, "audio", state, |state, r| {
+        match r["action"].as_str().unwrap() {
+            "set-volume" => state["volumes"][r["stream"].as_str().unwrap()] = r["level"].clone(),
+            "set-ringer" => state["ringer"] = r["mode"].clone(),
+            _ => return Err("Unsupported action".into()),
+        }
+        Ok(state.clone())
+    });
+    p.until("the service is there", || ui.global::<Device>().get_audio());
+    assert!(p.shows("This phone has no sound yet. What you choose here is kept for when it has."));
+    assert!(ui.get_volume_of().is_empty(), "no key was pressed now");
+    p.shot("en-74-sound");
+    p.row("Silent mode");
+    p.until("silent", || service.was_asked(serde_json::json!({ "action": "set-ringer", "mode": "silent" })));
+    assert!(ui.get_switches().iter().any(|s| s.id == "silent" && s.on));
+    ui.global::<Device>().invoke_set_volume("alarm".into(), 0.3);
+    p.until("the alarms' volume", || service.was_asked(serde_json::json!({ "action": "set-volume", "stream": "alarm", "level": 30 })));
+    // A volume key, which the service has read.
+    let mut state = service.state.lock().unwrap().clone();
+    (state["keys"], state["volumes"]["media"]) = (8.into(), 55.into());
+    service.say(state.clone());
+    p.until("the panel", || ui.get_volume_of() == "media" && (ui.global::<Device>().get_volume_media() - 0.55).abs() < 0.001);
+    p.shot("en-75-volume");
+    p.wait(3200);
+    p.until("it goes by itself", || ui.get_volume_of().is_empty());
+    // It also shows on the lock, and when it can't go any higher.
+    azulejo_shell::show(&ui, "lock");
+    (state["keys"], state["ringing"]) = (9.into(), true.into());
+    service.say(state);
+    p.until("the panel over the lock", || ui.get_volume_of() == "ring" && p.shows("Ringing"));
+    p.wait(3200);
+    p.until("it goes from there too", || ui.get_volume_of().is_empty());
+    p.unlock("Unlock");
 }
 
 fn bluetooth(p: &Phone, home: &Path) -> Service {

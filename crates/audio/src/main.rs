@@ -47,7 +47,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     );
 
     while !SHUTDOWN.load(Ordering::Relaxed) {
-        server.step(std::time::Duration::from_millis(50));
+        server.step(azulejo_audio::service::MODEM_POLL_INTERVAL); // a key or a request ends the wait
     }
     let _ = std::fs::remove_file(server.service().paths().socket_path());
     Ok(())
@@ -64,7 +64,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     install_signal_handlers();
     while !SHUTDOWN.load(Ordering::Relaxed) {
-        server.step(std::time::Duration::from_millis(50));
+        server.step(azulejo_audio::service::MODEM_POLL_INTERVAL); // a key or a request ends the wait
     }
     let _ = std::fs::remove_file(server.service().paths().socket_path());
     Ok(())

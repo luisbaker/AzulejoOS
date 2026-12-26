@@ -3,6 +3,7 @@
 
 mod behind;
 mod bluetooth;
+mod sound;
 mod news;
 #[cfg(target_os = "linux")]
 mod notices;
@@ -263,6 +264,8 @@ struct Shell {
     running: RefCell<HashMap<String, Child>>,
     news: news::News,
     bluetooth: Cell<Option<bool>>,
+    sound: std::sync::mpsc::Sender<serde_json::Value>,
+    volume_keys: Cell<Option<u64>>,
     system: RefCell<system::State>,
     jobs: RefCell<Option<mpsc::Sender<system::Job>>>,
     /// The Wi-Fi network that is being joined.
@@ -651,6 +654,7 @@ impl Shell {
         // Among the first four, which always show.
         all.insert(all.len().min(3), switch("settings", tr("All settings"), ui.global::<Icons>().get_settings(), false));
         all.push(switch("quiet", tr("Quiet hours"), pic.get_notices(), ui.global::<Device>().get_quiet_hours()));
+        if ui.global::<Device>().get_audio() { all.push(switch("silent", tr("Silent mode"), ui.global::<Icons>().get_speaker(), ui.global::<Device>().get_silent())) }
         all.push(switch("saver", tr("Battery saver"), pic.get_battery(), ui.global::<Device>().get_battery_saver()));
         if let Some(level) = s.light { all.push(switch("bright", tr("Brightness level"), pic.get_brightness(), level >= 0.55)) }
         all.push(switch("rotate", tr("Rotation lock"), pic.get_display(), ui.global::<Device>().get_rotation_lock()));
@@ -679,6 +683,10 @@ impl Shell {
                 s.light = Some(next);
                 self.ui().set_light(next);
                 system::Job::Light(next)
+            }
+            "silent" => {
+                drop(s);
+                return self.silent(!self.ui().global::<Device>().get_silent());
             }
             "quiet" => {
                 drop(s);
@@ -911,6 +919,8 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
         running: Default::default(),
         news: Default::default(),
         bluetooth: Default::default(),
+        sound: sound::start(ui.as_weak()),
+        volume_keys: Default::default(),
         system: Default::default(),
         jobs: Default::default(),
         joining: Default::default(),
@@ -952,6 +962,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     ring::follow(&ui);
     news::follow(&ui);
     bluetooth::follow(&ui);
+    sound::follow(&ui);
 
     let every = |ms: u64, f: Box<dyn Fn(&Shell)>| {
         let (timer, weak) = (Timer::default(), Rc::downgrade(&s));
@@ -1061,6 +1072,8 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
     d.on_matches(|text, search| start::matches(&text, &search));
     on!(on_toggle, |s, id| s.switch(&id));
     on!(on_opened, |s, page| match page.as_str() { "wifi" => s.ask(system::Job::Scan), "bluetooth" => s.search(), _ => {} });
+    on!(on_set_volume, |s, of, to| s.volume(&of, to));
+    on!(on_set_silent, |s, on| s.silent(on));
     on!(on_use_gadget, |s, what| s.gadget(&what));
     on!(on_join, |s, password| s.join(&password));
     on!(on_forget, |s| s.ask(system::Job::Forget(s.ui().global::<Device>().get_net().name.into())));

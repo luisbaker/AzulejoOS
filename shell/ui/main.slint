@@ -9,6 +9,7 @@ import { Banner, Notice, Panel, Switch } from "panel.slint";
 import { Device, Settings } from "settings.slint";
 import { SimAsk, SimPin } from "sim.slint";
 import { Ring, Ringing } from "ring.slint";
+import { VolumePanel } from "volume.slint";
 export { Theme, App, Icons, Pics, Device }
 
 export struct TaskCard { id: string, name: string, icon: image }
@@ -35,6 +36,9 @@ export component MainWindow inherits Window {
     callback try(string);
     callback erase();
 
+    // ---- the volume keys
+    in-out property <string> volume-of; // "media", "ring", "call"; nothing: not now
+    in-out property <int> volume-count;
     // ---- an alarm that rings
     in property <Ring> ring;
     callback snooze-ring();
@@ -424,7 +428,7 @@ export component MainWindow inherits Window {
                     dismiss(id) => { root.dismiss(id); }
                     clear => { root.clear-notices(); }
                     toggle(id) => { if (id == "settings") { root.settings(""); } else { root.toggle(id); } }
-                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "quiet" ? "notices" : id == "saver" ? "battery" : id == "bright" || id == "rotate" ? "display" : id == "location" ? "permissions" : id == "hotspot" ? "network" : id == "settings" ? "" : id); }
+                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "quiet" ? "notices" : id == "silent" ? "sound" : id == "saver" ? "battery" : id == "bright" || id == "rotate" ? "display" : id == "location" ? "permissions" : id == "hotspot" ? "network" : id == "settings" ? "" : id); }
                     lighten(to) => { root.light = to; root.lighten(to); }
                 }
                 if root.menu-app != "": Rectangle {
@@ -596,6 +600,11 @@ export component MainWindow inherits Window {
             }
         }
 
+        if root.volume-of != "": VolumePanel {
+            y: Theme.status-height; width: 100%;
+            of: root.volume-of; count: root.volume-count;
+            gone => { root.volume-of = ""; }
+        }
         if root.ring.id != "": Ringing {
             width: 100%; height: 100%;
             ring: root.ring;
