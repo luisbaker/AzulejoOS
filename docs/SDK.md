@@ -127,6 +127,19 @@ Motion is part of the components: what is tapped gives way, pages slide and turn
 
 `Phone` refuses emergency numbers, with a message, because the base can't place those calls. Don't remove that check until calls to them are proven to work.
 
+## System services
+
+Call `azulejo::system::capabilities()` on a worker thread to discover the
+[system broker](SERVICES.md) and its services. A successful reply gives the
+protocol version and a list of service names. The list can be empty. A listed
+service still needs permission. Handle connection errors separately so the
+app can start while the broker is offline.
+
+The client uses a fresh Unix socket for each call and two-second read and
+write timeouts. For isolated tests set `AZULEJO_SYSTEM_DIR` to a directory
+containing the test broker's `socket`. On other platforms the function returns
+`io::ErrorKind::Unsupported`.
+
 ## Tests
 
 With the `testing` feature, `azulejo::testing` runs an app with no screen, touches it and takes pictures. See [`apps/notes/tests/app.rs`](../apps/notes/tests/app.rs).
