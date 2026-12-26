@@ -8,8 +8,8 @@ networkmanager wpa_supplicant wireless-regdb
 linux-omamobile omamobile-device-cheetah mesa
 # The modem: calls, messages, mobile data and eSIM
 omamobile-modem lpac
-# The screen: windows, keyboard, timeout, text
-labwc wlr-randr wlrctl swayidle squeekboard libbsd dconf gsettings-desktop-schemas
+# The screen: windows, keyboard, text
+labwc wlr-randr wlrctl squeekboard libbsd dconf gsettings-desktop-schemas
 fontconfig libxkbcommon ttf-opensans
 # Debugging over the cable, off until the owner allows a computer: docs/DEBUG.md
 openssh grim

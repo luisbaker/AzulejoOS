@@ -123,6 +123,24 @@ msgstr "Nada de novo"
 msgid "Brightness"
 msgstr "Brilho"
 
+msgid "Brightness, screen off"
+msgstr "Brilho, desligar o ecrã"
+
+msgid "Turn the screen off after"
+msgstr "Desligar o ecrã após"
+
+msgid "30 seconds"
+msgstr "30 segundos"
+
+msgid "1 minute"
+msgstr "1 minuto"
+
+msgid "2 minutes"
+msgstr "2 minutos"
+
+msgid "5 minutes"
+msgstr "5 minutos"
+
 msgid "Notifications and quick settings"
 msgstr "Notificações e definições rápidas"
 

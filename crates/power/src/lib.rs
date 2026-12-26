@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: MIT
+//! When the screen goes dark and when the phone sleeps. Only the decisions:
+//! `phone` does them. Times are the clock that stops while the phone sleeps.
+
+#[cfg(target_os = "linux")]
+pub mod phone;
+
+use std::time::Duration;
+
+const fn secs(n: u64) -> Duration { Duration::from_secs(n) }
+
+/// From dark to asleep.
+const SETTLE: Duration = secs(5);
+/// Awake after something other than the power button woke the phone: a call
+/// or a message needs this to come in.
+const VISIT: Duration = secs(15);
+/// The press that woke the phone may arrive a second time, late.
+const ECHO: Duration = Duration::from_millis(1500);
+/// How often a dark phone looks whether it may sleep, or whether it rings.
+pub const LOOK: Duration = secs(1);
+/// The longest wait after a sleep that didn't happen.
+const PATIENCE: Duration = secs(60);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Event {
+    /// The power button went down.
+    Button,
+    On,
+    Off,
+    Toggle,
+    /// Nobody touched the screen for the time set in Settings.
+    Idle,
+    /// The phone slept and is back.
+    Woke { by_button: bool },
+    /// The phone was asked to sleep and didn't.
+    Refused,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Do { Light, Dark, Sleep }
+
+/// What keeps a dark phone awake, in the order it is said.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Facts {
+    pub ringing: bool,
+    pub call: bool,
+    pub sound: bool,
+    /// A package install or system update is running.
+    pub update: bool,
+    /// Another service holds a blocking systemd sleep inhibitor.
+    pub inhibited: Option<String>,
+    /// The cable joins the phone to a computer. A charger doesn't count.
+    pub computer: bool,
+    /// A driver in the middle of something, such as the modem's link.
+    pub busy: Option<String>,
+}
+
+impl Facts {
+    pub fn awake_for(&self) -> Option<String> {
+        if self.call || self.ringing { return Some("a call".into()) }
+        if self.sound { return Some("sound".into()) }
+        if self.update { return Some("an update".into()) }
+        if let Some(who) = &self.inhibited { return Some(format!("{who}, which asked to stay awake")) }
+        if self.computer { return Some("the cable to a computer".into()) }
+        self.busy.as_ref().map(|b| format!("{b}, which is busy"))
+    }
+}
+
+#[derive(Default)]
+pub struct Policy { dark: bool, sleep_at: Duration, deaf_until: Duration, refused: u32, rang: bool }
+
+impl Policy {
+    pub fn dark(&self) -> bool { self.dark }
+
+    /// Remember whether a call was already ringing when the screen went dark.
+    pub fn ringing(&mut self, now: bool) { self.rang = now }
+
+    fn light(&mut self) -> Option<Do> {
+        if !self.dark { return None }
+        self.dark = false;
+        Some(Do::Light)
+    }
+    fn darken(&mut self, now: Duration) -> Option<Do> {
+        if self.dark { return None }
+        (self.dark, self.sleep_at, self.refused) = (true, now + SETTLE, 0);
+        Some(Do::Dark)
+    }
+
+    pub fn hear(&mut self, event: Event, now: Duration) -> Option<Do> {
+        match event {
+            Event::Button if now < self.deaf_until => None,
+            Event::Button | Event::Toggle => if self.dark { self.light() } else { self.darken(now) },
+            Event::On => self.light(),
+            Event::Off | Event::Idle => self.darken(now),
+            Event::Woke { by_button } => {
+                (self.sleep_at, self.refused) = (now + VISIT, 0);
+                if !by_button { return None }
+                self.deaf_until = now + ECHO;
+                self.light()
+            }
+            Event::Refused => {
+                self.refused += 1;
+                self.sleep_at = now + (secs(5) * 2u32.pow(self.refused.min(4))).min(PATIENCE);
+                None
+            }
+        }
+    }
+
+    /// For a dark phone, every `LOOK`.
+    pub fn look(&mut self, facts: &Facts, now: Duration) -> Option<Do> {
+        let rings = facts.ringing && !self.rang;
+        self.rang = facts.ringing;
+        if !self.dark { return None }
+        if rings { return self.light() }
+        if facts.awake_for().is_some() || now < self.sleep_at { return None }
+        Some(Do::Sleep)
+    }
+}
+
+/// The time in Settings. Never less than a hand needs.
+pub fn timeout(settings: &str) -> Duration {
+    let set = serde_json::from_str::<serde_json::Value>(settings).ok().and_then(|v| v["screenOff"].as_u64());
+    secs(set.unwrap_or(60).clamp(5, 3600))
+}
+
+/// Whether there is a call, and whether it rings, in what the modem's service says.
+pub fn calls(state: &str) -> (bool, bool) {
+    let v: serde_json::Value = serde_json::from_str(state).unwrap_or_default();
+    let is = |want: fn(&str) -> bool| v["calls"].as_array().is_some_and(|c| c.iter().any(|c| c["state"].as_str().is_some_and(want)));
+    (is(|s| s != "terminated"), is(|s| s == "ringing-in" || s == "waiting"))
+}
+
+/// Whether interrupt `irq` is the power button, in /proc/interrupts.
+pub fn is_button(interrupts: &str, irq: &str) -> bool {
+    let irq = format!("{}:", irq.trim());
+    interrupts.lines().any(|l| { let mut w = l.split_whitespace(); w.next() == Some(irq.as_str()) && w.next_back() == Some("KEY_POWER") })
+}
+
+/// Whether a systemd inhibitor file blocks sleep, returning who holds it.
+pub fn inhibitor(text: &str) -> Option<String> {
+    let (mut block, mut sleep, mut who) = (false, false, "");
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once('=') else { continue };
+        match k {
+            "MODE" => block = v.trim() == "block",
+            "WHAT" => sleep = v.trim().split(':').any(|w| w == "sleep"),
+            "WHO" => who = v.trim().trim_matches('"'),
+            _ => {}
+        }
+    }
+    (block && sleep).then(|| if who.is_empty() { "a program".into() } else { who.into() })
+}
+
+/// Whether `bit` is in one of the kernel's lists: hexadecimal, the last word first.
+pub fn has_bit(words: &str, bit: usize) -> bool {
+    words.split_whitespace().rev().nth(bit / 64).and_then(|w| u64::from_str_radix(w, 16).ok()).is_some_and(|w| w >> (bit % 64) & 1 == 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dark_at(s: u64) -> Policy {
+        let mut p = Policy::default();
+        assert_eq!(p.hear(Event::Button, secs(s)), Some(Do::Dark));
+        p
+    }
+
+    #[test]
+    fn the_button_turns_the_screen_off_and_on() {
+        let mut p = dark_at(1);
+        assert!(p.dark());
+        assert_eq!(p.hear(Event::Button, secs(2)), Some(Do::Light));
+        assert_eq!(p.hear(Event::Button, secs(3)), Some(Do::Dark));
+    }
+
+    #[test]
+    fn one_press_after_the_timeout_lights_it_and_leaves_it_so() {
+        let mut p = Policy::default();
+        assert_eq!(p.hear(Event::Idle, secs(60)), Some(Do::Dark));
+        assert_eq!(p.hear(Event::Off, secs(61)), None);
+        assert_eq!(p.hear(Event::Button, secs(90)), Some(Do::Light));
+        assert_eq!(p.hear(Event::On, secs(90)), None);
+        assert!(!p.dark());
+    }
+
+    #[test]
+    fn it_sleeps_soon_after_dark_and_never_when_lit() {
+        let mut p = dark_at(10);
+        assert_eq!(p.look(&Facts::default(), secs(14)), None);
+        assert_eq!(p.look(&Facts::default(), secs(15)), Some(Do::Sleep));
+        p.hear(Event::On, secs(16));
+        assert_eq!(p.look(&Facts::default(), secs(500)), None);
+    }
+
+    #[test]
+    fn a_call_sound_an_update_an_inhibitor_a_computer_or_a_busy_driver_keep_it_awake() {
+        for f in [
+            Facts { call: true, ..Facts::default() },
+            Facts { sound: true, ..Facts::default() },
+            Facts { update: true, ..Facts::default() },
+            Facts { inhibited: Some("omamobile-modem".into()), ..Facts::default() },
+            Facts { computer: true, ..Facts::default() },
+            Facts { busy: Some("modem".into()), ..Facts::default() },
+        ] {
+            let mut p = dark_at(0);
+            assert!(f.awake_for().is_some());
+            assert_eq!(p.look(&f, secs(1000)), None, "{f:?}");
+            assert_eq!(p.look(&Facts::default(), secs(1001)), Some(Do::Sleep));
+        }
+    }
+
+    #[test]
+    fn a_call_that_comes_in_lights_the_screen_once() {
+        let ring = Facts { ringing: true, call: true, ..Facts::default() };
+        let mut p = dark_at(0);
+        assert_eq!(p.look(&ring, secs(3)), Some(Do::Light));
+        p.hear(Event::Button, secs(4)); // turned off by hand: it stays dark
+        p.ringing(true);
+        assert_eq!(p.look(&ring, secs(5)), None);
+        assert_eq!(p.look(&Facts::default(), secs(20)), Some(Do::Sleep));
+        assert_eq!(p.look(&ring, secs(21)), Some(Do::Light));
+        // Answered while lit, then darkened later: a second call still lights it.
+        p.hear(Event::Button, secs(30));
+        p.ringing(false);
+        assert_eq!(p.look(&ring, secs(31)), Some(Do::Light));
+    }
+
+    #[test]
+    fn the_button_wakes_to_a_lit_screen_even_if_the_press_comes_again() {
+        let mut p = dark_at(0);
+        assert_eq!(p.hear(Event::Woke { by_button: true }, secs(9)), Some(Do::Light));
+        assert_eq!(p.hear(Event::Button, secs(10)), None);
+        assert_eq!(p.hear(Event::Button, secs(11)), Some(Do::Dark));
+        // The press may also be first.
+        let mut p = dark_at(0);
+        assert_eq!(p.hear(Event::Button, secs(9)), Some(Do::Light));
+        assert_eq!(p.hear(Event::Woke { by_button: true }, secs(9)), None);
+        assert!(!p.dark());
+    }
+
+    #[test]
+    fn another_wake_stays_dark_and_goes_back_to_sleep() {
+        let mut p = dark_at(0);
+        assert_eq!(p.hear(Event::Woke { by_button: false }, secs(9)), None);
+        assert_eq!(p.look(&Facts::default(), secs(20)), None);
+        assert_eq!(p.look(&Facts::default(), secs(24)), Some(Do::Sleep));
+    }
+
+    #[test]
+    fn a_refused_sleep_is_tried_again_less_and_less() {
+        let mut p = dark_at(0);
+        let mut now = secs(5);
+        for wait in [10, 20, 40, 60, 60] {
+            assert_eq!(p.look(&Facts::default(), now), Some(Do::Sleep));
+            p.hear(Event::Refused, now);
+            assert_eq!(p.look(&Facts::default(), now + secs(wait - 1)), None);
+            now += secs(wait);
+        }
+    }
+
+    #[test]
+    fn what_the_files_say() {
+        assert_eq!(timeout(r##"{"screenOff": 30, "accent": "#0072CE"}"##), secs(30));
+        assert_eq!((timeout(""), timeout("{}"), timeout(r#"{"screenOff": 0}"#)), (secs(60), secs(60), secs(5)));
+        assert_eq!(calls(r#"{"calls": []}"#), (false, false));
+        assert_eq!(calls(r#"{"calls": [{"state": "terminated"}, {"state": "active"}]}"#), (true, false));
+        assert_eq!(calls(r#"{"calls": [{"state": "ringing-in"}]}"#), (true, true));
+        assert_eq!(calls("half a fi"), (false, false));
+        let table = "           CPU0\n 111:  0  0  gpa10  1 Edge  KEY_VOLUMEDOWN\n 113: 26  0  gpa10  0 Edge  KEY_POWER\n";
+        assert!(is_button(table, "113\n") && !is_button(table, "111") && !is_button(table, "13") && !is_button(table, ""));
+        assert!(has_bit("260800000000003", 53) && !has_bit("3", 53));
+        assert!(has_bit("10000000000000 0", 116) && !has_bit("0 10000000000000", 116));
+        assert_eq!(inhibitor("WHAT=sleep:idle\nMODE=block\nWHO=omamobile-modem\n"), Some("omamobile-modem".into()));
+        assert_eq!(inhibitor("WHAT=sleep\nMODE=block\nWHO=\"Package Manager\"\n"), Some("Package Manager".into()));
+        assert_eq!(inhibitor("WHAT=sleep\nMODE=delay\nWHO=NetworkManager\n"), None);
+        assert_eq!(inhibitor("WHAT=shutdown\nMODE=block\nWHO=pacman\n"), None);
+        assert_eq!(inhibitor(""), None);
+    }
+}

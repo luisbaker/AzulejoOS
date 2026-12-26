@@ -199,6 +199,10 @@ fn stand_in(args: &[String]) -> Option<i32> {
         fs::write(home.join("power"), &args[1]).unwrap();
         return Some(0);
     }
+    if args.len() == 2 && args[1] == "settings" {
+        fs::write(home.join("power-settings"), "ok").unwrap();
+        return Some(0);
+    }
     // Every program can read what is on a command line.
     let mut log = fs::OpenOptions::new().append(true).create(true).open(home.join("asked")).unwrap();
     writeln!(log, "{line}").unwrap();
@@ -281,7 +285,7 @@ fn main() {
     for var in ["XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME"] { env::set_var(var, home.path().join(var)) }
     env::set_var("AZULEJO_TEST_HOME", home.path());
     let me = env::current_exe().unwrap();
-    for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF"] { env::set_var(var, &me) }
+    for var in ["AZULEJO_PIN_CHECK", "AZULEJO_NMCLI", "AZULEJO_BUSCTL", "AZULEJO_SYSTEMCTL", "AZULEJO_TIMEDATECTL", "AZULEJO_DF", "AZULEJO_POWER_CMD"] { env::set_var(var, &me) }
     env::set_var("USER", "ana");
     env::set_var("AZULEJO_SYSTEM_APPS", concat!(env!("CARGO_MANIFEST_DIR"), "/../apps"));
     let lamp = home.path().join("backlight/panel");
@@ -789,6 +793,10 @@ fn pages(p: &Phone, home: &Path) {
     p.touch(236., p.middle("Brightness").1);
     p.touch(236., p.on_screen("Brightness").last().map(|e| e.absolute_position().y + e.size().height / 2.).unwrap());
     p.until("half as bright", || fs::read_to_string(home.join("backlight/panel/brightness")).unwrap().trim() == "500");
+    assert_eq!(ui.global::<Device>().get_screen_off(), 60);
+    p.tap("2 minutes");
+    assert_eq!((ui.global::<Device>().get_screen_off(), settings()["screenOff"].as_u64()), (120, Some(120)));
+    assert!(home.join("power-settings").exists(), "azulejo-power was told");
 
     p.settings(&["Time & language", "Date & time"]);
     p.tap("Set the time automatically");

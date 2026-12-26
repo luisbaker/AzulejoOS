@@ -494,6 +494,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-power"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
 name = "azulejo-shell"
 version = "0.2.0"
 dependencies = [

@@ -2,9 +2,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 <labwc_config>
   <core><decoration>server</decoration><gap>0</gap></core>
-  <keyboard>
-    <keybind key="XF86PowerOff"><action name="Execute" command="azulejo-screen toggle"/></keybind>
-  </keyboard>
+  <!-- azulejo-power has the button. Without any key here labwc takes its own list. -->
+  <keyboard><keybind key="XF86PowerOff"><action name="None"/></keybind></keyboard>
   <windowRules>
     <windowRule identifier="*" serverDecoration="no"><action name="Maximize"/></windowRule>
   </windowRules>

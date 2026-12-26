@@ -583,6 +583,7 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     device.set_scale(SCALES.iter().rposition(|s| *s <= theme.get_text_scale()).unwrap_or(0) as i32);
     device.set_show_waiting(start::setting("showWaiting") != false);
     device.set_show_banners(start::setting("showBanners") != false);
+    device.set_screen_off(start::setting("screenOff").as_u64().unwrap_or(60) as i32);
     ui.set_emergency_text(azulejo::phone::emergency_text().into());
 
     let apps = shown(&mut HashMap::new());
@@ -720,6 +721,12 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
     on!(on_find_zone, |s, text| s.zones(&text));
     on!(on_pick_zone, |s, zone| s.ask(system::Job::Zone(zone.into())));
     on!(on_set_scale, |s, step| s.scale(step));
+    on!(on_set_screen_off, |s, secs| {
+        s.ui().global::<Device>().set_screen_off(secs);
+        s.setting("screenOff", secs.into());
+        let _ = Command::new(std::env::var("AZULEJO_POWER_CMD").unwrap_or_else(|_| "azulejo-power".into()))
+            .arg("settings").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    });
     on!(on_contrast, |s, on| { s.ui().global::<Theme>().set_high_contrast(on); s.setting("highContrast", on.into()) });
     on!(on_still, |s, on| { s.ui().global::<Theme>().set_reduced_motion(on); s.setting("reducedMotion", on.into()) });
     on!(on_light, |s, on| s.light(on));
