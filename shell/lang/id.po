@@ -615,3 +615,183 @@ msgstr "Memerlukan PIN. Ketuk untuk mengetiknya."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM terkunci: memerlukan PUK"
+
+msgid "Always on"
+msgstr "Selalu aktif"
+
+msgid "App permissions"
+msgstr "Izin aplikasi"
+
+msgid "Apps you open appear here."
+msgstr "Aplikasi yang Anda buka muncul di sini."
+
+msgid "Battery health"
+msgstr "Kesehatan baterai"
+
+msgid "Battery low, {}%"
+msgstr "Baterai lemah, {}%"
+
+msgid "Battery saver"
+msgstr "Penghemat baterai"
+
+msgid "Battery temperature"
+msgstr "Suhu baterai"
+
+msgid "Brightness level"
+msgstr "Tingkat kecerahan"
+
+msgid "Charge cycles"
+msgstr "Siklus pengisian"
+
+msgid "Charging, {}%"
+msgstr "Mengisi daya, {}%"
+
+msgid "Close folder"
+msgstr "Tutup folder"
+
+msgid "Close {}"
+msgstr "Tutup {}"
+
+msgid "Dismiss"
+msgstr "Tutup"
+
+msgid "Estimated time remaining"
+msgstr "Perkiraan sisa waktu"
+
+msgid "Exit one-handed mode"
+msgstr "Keluar dari mode satu tangan"
+
+msgid "Flashlight"
+msgstr "Senter"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "Senter belum tersedia di ponsel ini"
+
+msgid "Folder"
+msgstr "Folder"
+
+msgid "Folder name"
+msgstr "Nama folder"
+
+msgid "Glance screen"
+msgstr "Layar sekilas"
+
+msgid "Group {}"
+msgstr "Grup {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "Sembunyikan tombol PIN yang ditekan"
+
+msgid "Hotspot"
+msgstr "Hotspot"
+
+msgid "Installed apps"
+msgstr "Aplikasi terpasang"
+
+msgid "Keys hidden"
+msgstr "Tombol disembunyikan"
+
+msgid "Location"
+msgstr "Lokasi"
+
+msgid "Location, camera, microphone"
+msgstr "Lokasi, kamera, mikrofon"
+
+msgid "Lock PIN"
+msgstr "PIN kunci"
+
+msgid "Lock PIN, app permissions"
+msgstr "PIN kunci, izin aplikasi"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "Hotspot seluler belum berfungsi di ponsel ini"
+
+msgid "Name folder"
+msgstr "Beri nama folder"
+
+msgid "No open apps"
+msgstr "Tidak ada aplikasi terbuka"
+
+msgid "Open apps"
+msgstr "Aplikasi terbuka"
+
+msgid "Open-source licences"
+msgstr "Lisensi sumber terbuka"
+
+msgid "PIN protection"
+msgstr "Perlindungan PIN"
+
+msgid "Package: {} (installed by you)"
+msgstr "Paket: {} (dipasang oleh Anda)"
+
+msgid "Package: {} (system app)"
+msgstr "Paket: {} (aplikasi sistem)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "Menjeda ubin langsung dan mengurangi gerakan untuk menghemat daya."
+
+msgid "Peek"
+msgstr "Intip"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "Izin diminta saat aplikasi pertama kali membutuhkannya. Sakelar per aplikasi belum tersedia di ponsel ini."
+
+msgid "Privacy & security"
+msgstr "Privasi & keamanan"
+
+msgid "Quiet hours"
+msgstr "Jam tenang"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "Jam tenang menghentikan spanduk notifikasi di atas Mulai."
+
+msgid "Recently added"
+msgstr "Baru ditambahkan"
+
+msgid "Remove {} from folder"
+msgstr "Hapus {} dari folder"
+
+msgid "Rotation lock"
+msgstr "Kunci rotasi"
+
+msgid "Show more tiles"
+msgstr "Tampilkan lebih banyak ubin"
+
+msgid "Show notification text on the lock screen"
+msgstr "Tampilkan teks notifikasi di layar kunci"
+
+msgid "Swipe up to unlock"
+msgstr "Usap ke atas untuk membuka kunci"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "Judul notifikasi terbaru muncul di layar kunci."
+
+msgid "Tile transparency"
+msgstr "Transparansi ubin"
+
+msgid "Tile transparency, {}%"
+msgstr "Transparansi ubin, {}%"
+
+msgid "Time until full"
+msgstr "Waktu hingga penuh"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "Aktifkan Penghemat baterai otomatis pada 20%"
+
+msgid "Wake from Glance screen"
+msgstr "Bangunkan dari layar sekilas"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "PIN Anda membuka kunci ponsel. PIN belum bisa diubah dari Pengaturan."
+
+msgid "app info"
+msgstr "info aplikasi"
+
+msgid "close all"
+msgstr "tutup semua"
+
+msgid "new"
+msgstr "baru"
+
+msgid "preview glance"
+msgstr "pratinjau layar sekilas"

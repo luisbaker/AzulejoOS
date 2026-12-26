@@ -618,3 +618,183 @@ msgstr "Demande son code PIN. Appuyez pour le saisir."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM verrouillée : demande son code PUK"
+
+msgid "Always on"
+msgstr "Toujours activé"
+
+msgid "App permissions"
+msgstr "Autorisations des applis"
+
+msgid "Apps you open appear here."
+msgstr "Les applis que vous ouvrez apparaissent ici."
+
+msgid "Battery health"
+msgstr "État de la batterie"
+
+msgid "Battery low, {}%"
+msgstr "Batterie faible, {} %"
+
+msgid "Battery saver"
+msgstr "Économiseur de batterie"
+
+msgid "Battery temperature"
+msgstr "Température de la batterie"
+
+msgid "Brightness level"
+msgstr "Niveau de luminosité"
+
+msgid "Charge cycles"
+msgstr "Cycles de charge"
+
+msgid "Charging, {}%"
+msgstr "En charge, {} %"
+
+msgid "Close folder"
+msgstr "Fermer le dossier"
+
+msgid "Close {}"
+msgstr "Fermer {}"
+
+msgid "Dismiss"
+msgstr "Ignorer"
+
+msgid "Estimated time remaining"
+msgstr "Temps restant estimé"
+
+msgid "Exit one-handed mode"
+msgstr "Quitter le mode une main"
+
+msgid "Flashlight"
+msgstr "Lampe torche"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "La lampe torche n'est pas encore disponible sur ce téléphone"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Folder name"
+msgstr "Nom du dossier"
+
+msgid "Glance screen"
+msgstr "Écran coup d'œil"
+
+msgid "Group {}"
+msgstr "Groupe {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "Masquer les touches du code PIN"
+
+msgid "Hotspot"
+msgstr "Point d'accès"
+
+msgid "Installed apps"
+msgstr "Applis installées"
+
+msgid "Keys hidden"
+msgstr "Touches masquées"
+
+msgid "Location"
+msgstr "Position"
+
+msgid "Location, camera, microphone"
+msgstr "Position, appareil photo, micro"
+
+msgid "Lock PIN"
+msgstr "Code PIN de verrouillage"
+
+msgid "Lock PIN, app permissions"
+msgstr "Code PIN de verrouillage, autorisations des applis"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "Le point d'accès mobile ne fonctionne pas encore sur ce téléphone"
+
+msgid "Name folder"
+msgstr "Nommer le dossier"
+
+msgid "No open apps"
+msgstr "Aucune appli ouverte"
+
+msgid "Open apps"
+msgstr "Applis ouvertes"
+
+msgid "Open-source licences"
+msgstr "Licences open source"
+
+msgid "PIN protection"
+msgstr "Protection par code PIN"
+
+msgid "Package: {} (installed by you)"
+msgstr "Paquet : {} (installé par vous)"
+
+msgid "Package: {} (system app)"
+msgstr "Paquet : {} (appli système)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "Met en pause les vignettes dynamiques et réduit les animations pour économiser l'énergie."
+
+msgid "Peek"
+msgstr "Aperçu"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "Les autorisations sont demandées quand une appli en a besoin pour la première fois. Les réglages par appli ne sont pas encore disponibles sur ce téléphone."
+
+msgid "Privacy & security"
+msgstr "Confidentialité et sécurité"
+
+msgid "Quiet hours"
+msgstr "Heures calmes"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "Les heures calmes bloquent les bannières de notification sur l'accueil."
+
+msgid "Recently added"
+msgstr "Ajoutées récemment"
+
+msgid "Remove {} from folder"
+msgstr "Retirer {} du dossier"
+
+msgid "Rotation lock"
+msgstr "Verrouillage de la rotation"
+
+msgid "Show more tiles"
+msgstr "Afficher plus de vignettes"
+
+msgid "Show notification text on the lock screen"
+msgstr "Afficher le texte des notifications sur l'écran de verrouillage"
+
+msgid "Swipe up to unlock"
+msgstr "Balayez vers le haut pour déverrouiller"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "Le titre de la dernière notification s'affiche sur l'écran de verrouillage."
+
+msgid "Tile transparency"
+msgstr "Transparence des vignettes"
+
+msgid "Tile transparency, {}%"
+msgstr "Transparence des vignettes, {} %"
+
+msgid "Time until full"
+msgstr "Temps avant charge complète"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "Activer automatiquement l'économiseur de batterie à 20 %"
+
+msgid "Wake from Glance screen"
+msgstr "Réveiller depuis l'écran coup d'œil"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "Votre code PIN déverrouille le téléphone. Il n'est pas encore possible de le changer dans les paramètres."
+
+msgid "app info"
+msgstr "infos sur l'appli"
+
+msgid "close all"
+msgstr "tout fermer"
+
+msgid "new"
+msgstr "nouveau"
+
+msgid "preview glance"
+msgstr "aperçu de l'écran coup d'œil"

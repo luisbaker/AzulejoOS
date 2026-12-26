@@ -618,3 +618,183 @@ msgstr "পিন প্রয়োজন। লিখতে ট্যাপ �
 
 msgid "SIM locked: it wants its PUK"
 msgstr "সিম লক করা: এর PUK প্রয়োজন"
+
+msgid "Always on"
+msgstr "সর্বদা চালু"
+
+msgid "App permissions"
+msgstr "অ্যাপের অনুমতি"
+
+msgid "Apps you open appear here."
+msgstr "আপনি যে অ্যাপ খুলবেন তা এখানে দেখা যাবে।"
+
+msgid "Battery health"
+msgstr "ব্যাটারির অবস্থা"
+
+msgid "Battery low, {}%"
+msgstr "ব্যাটারি কম, {}%"
+
+msgid "Battery saver"
+msgstr "ব্যাটারি সাশ্রয়"
+
+msgid "Battery temperature"
+msgstr "ব্যাটারির তাপমাত্রা"
+
+msgid "Brightness level"
+msgstr "উজ্জ্বলতার মাত্রা"
+
+msgid "Charge cycles"
+msgstr "চার্জ চক্র"
+
+msgid "Charging, {}%"
+msgstr "চার্জ হচ্ছে, {}%"
+
+msgid "Close folder"
+msgstr "ফোল্ডার বন্ধ করুন"
+
+msgid "Close {}"
+msgstr "{} বন্ধ করুন"
+
+msgid "Dismiss"
+msgstr "সরিয়ে দিন"
+
+msgid "Estimated time remaining"
+msgstr "আনুমানিক বাকি সময়"
+
+msgid "Exit one-handed mode"
+msgstr "এক হাতের মোড থেকে বের হন"
+
+msgid "Flashlight"
+msgstr "টর্চ"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "এই ফোনে টর্চ এখনও পাওয়া যায় না"
+
+msgid "Folder"
+msgstr "ফোল্ডার"
+
+msgid "Folder name"
+msgstr "ফোল্ডারের নাম"
+
+msgid "Glance screen"
+msgstr "এক নজরের স্ক্রিন"
+
+msgid "Group {}"
+msgstr "গ্রুপ {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "চাপা PIN বোতাম লুকান"
+
+msgid "Hotspot"
+msgstr "হটস্পট"
+
+msgid "Installed apps"
+msgstr "ইনস্টল করা অ্যাপ"
+
+msgid "Keys hidden"
+msgstr "বোতাম লুকানো"
+
+msgid "Location"
+msgstr "অবস্থান"
+
+msgid "Location, camera, microphone"
+msgstr "অবস্থান, ক্যামেরা, মাইক্রোফোন"
+
+msgid "Lock PIN"
+msgstr "লক PIN"
+
+msgid "Lock PIN, app permissions"
+msgstr "লক PIN, অ্যাপের অনুমতি"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "এই ফোনে মোবাইল হটস্পট এখনও কাজ করে না"
+
+msgid "Name folder"
+msgstr "ফোল্ডারের নাম দিন"
+
+msgid "No open apps"
+msgstr "কোনও খোলা অ্যাপ নেই"
+
+msgid "Open apps"
+msgstr "খোলা অ্যাপ"
+
+msgid "Open-source licences"
+msgstr "ওপেন সোর্স লাইসেন্স"
+
+msgid "PIN protection"
+msgstr "PIN সুরক্ষা"
+
+msgid "Package: {} (installed by you)"
+msgstr "প্যাকেজ: {} (আপনি ইনস্টল করেছেন)"
+
+msgid "Package: {} (system app)"
+msgstr "প্যাকেজ: {} (সিস্টেম অ্যাপ)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "শক্তি বাঁচাতে লাইভ টাইলের নড়াচড়া থামায় ও অ্যানিমেশন কমায়।"
+
+msgid "Peek"
+msgstr "এক ঝলক"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "কোনও অ্যাপের প্রথমবার দরকার হলে অনুমতি চাওয়া হয়। প্রতি অ্যাপের আলাদা সুইচ এই ফোনে এখনও নেই।"
+
+msgid "Privacy & security"
+msgstr "গোপনীয়তা ও নিরাপত্তা"
+
+msgid "Quiet hours"
+msgstr "নীরব সময়"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "নীরব সময় স্টার্টের উপরে বিজ্ঞপ্তির ব্যানার বন্ধ রাখে।"
+
+msgid "Recently added"
+msgstr "সম্প্রতি যোগ করা"
+
+msgid "Remove {} from folder"
+msgstr "ফোল্ডার থেকে {} সরান"
+
+msgid "Rotation lock"
+msgstr "ঘূর্ণন লক"
+
+msgid "Show more tiles"
+msgstr "আরও টাইল দেখান"
+
+msgid "Show notification text on the lock screen"
+msgstr "লক স্ক্রিনে বিজ্ঞপ্তির লেখা দেখান"
+
+msgid "Swipe up to unlock"
+msgstr "আনলক করতে উপরে সোয়াইপ করুন"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "সর্বশেষ বিজ্ঞপ্তির শিরোনাম লক স্ক্রিনে দেখা যায়।"
+
+msgid "Tile transparency"
+msgstr "টাইলের স্বচ্ছতা"
+
+msgid "Tile transparency, {}%"
+msgstr "টাইলের স্বচ্ছতা, {}%"
+
+msgid "Time until full"
+msgstr "পূর্ণ হতে বাকি সময়"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "20% হলে নিজে থেকে ব্যাটারি সাশ্রয় চালু করুন"
+
+msgid "Wake from Glance screen"
+msgstr "এক নজরের স্ক্রিন থেকে জাগান"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "আপনার PIN ফোন আনলক করে। সেটিংস থেকে PIN বদলানো এখনও সম্ভব নয়।"
+
+msgid "app info"
+msgstr "অ্যাপের তথ্য"
+
+msgid "close all"
+msgstr "সব বন্ধ করুন"
+
+msgid "new"
+msgstr "নতুন"
+
+msgid "preview glance"
+msgstr "এক নজরের স্ক্রিন দেখুন"

@@ -621,3 +621,183 @@ msgstr "Требуется PIN-код. Нажмите, чтобы ввести."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM заблокирована: требуется PUK-код"
+
+msgid "Always on"
+msgstr "Всегда включён"
+
+msgid "App permissions"
+msgstr "Разрешения приложений"
+
+msgid "Apps you open appear here."
+msgstr "Здесь появятся открытые приложения."
+
+msgid "Battery health"
+msgstr "Состояние батареи"
+
+msgid "Battery low, {}%"
+msgstr "Батарея разряжена, {} %"
+
+msgid "Battery saver"
+msgstr "Экономия заряда"
+
+msgid "Battery temperature"
+msgstr "Температура батареи"
+
+msgid "Brightness level"
+msgstr "Уровень яркости"
+
+msgid "Charge cycles"
+msgstr "Циклы зарядки"
+
+msgid "Charging, {}%"
+msgstr "Зарядка, {} %"
+
+msgid "Close folder"
+msgstr "Закрыть папку"
+
+msgid "Close {}"
+msgstr "Закрыть {}"
+
+msgid "Dismiss"
+msgstr "Скрыть"
+
+msgid "Estimated time remaining"
+msgstr "Осталось примерно"
+
+msgid "Exit one-handed mode"
+msgstr "Выйти из режима одной руки"
+
+msgid "Flashlight"
+msgstr "Фонарик"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "Фонарик пока недоступен на этом телефоне"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Folder name"
+msgstr "Имя папки"
+
+msgid "Glance screen"
+msgstr "Экран быстрого просмотра"
+
+msgid "Group {}"
+msgstr "Группа {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "Скрывать нажатия при вводе PIN-кода"
+
+msgid "Hotspot"
+msgstr "Точка доступа"
+
+msgid "Installed apps"
+msgstr "Установленные приложения"
+
+msgid "Keys hidden"
+msgstr "Нажатия скрыты"
+
+msgid "Location"
+msgstr "Местоположение"
+
+msgid "Location, camera, microphone"
+msgstr "Местоположение, камера, микрофон"
+
+msgid "Lock PIN"
+msgstr "PIN-код блокировки"
+
+msgid "Lock PIN, app permissions"
+msgstr "PIN-код блокировки, разрешения приложений"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "Точка доступа пока не работает на этом телефоне"
+
+msgid "Name folder"
+msgstr "Назвать папку"
+
+msgid "No open apps"
+msgstr "Нет открытых приложений"
+
+msgid "Open apps"
+msgstr "Открытые приложения"
+
+msgid "Open-source licences"
+msgstr "Лицензии открытого ПО"
+
+msgid "PIN protection"
+msgstr "Защита PIN-кодом"
+
+msgid "Package: {} (installed by you)"
+msgstr "Пакет: {} (установлен вами)"
+
+msgid "Package: {} (system app)"
+msgstr "Пакет: {} (системное приложение)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "Останавливает живые плитки и уменьшает анимацию для экономии заряда."
+
+msgid "Peek"
+msgstr "Взглянуть"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "Разрешения запрашиваются, когда они впервые нужны приложению. Переключатели для отдельных приложений на этом телефоне пока недоступны."
+
+msgid "Privacy & security"
+msgstr "Конфиденциальность и безопасность"
+
+msgid "Quiet hours"
+msgstr "Тихие часы"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "В тихие часы уведомления не всплывают поверх начального экрана."
+
+msgid "Recently added"
+msgstr "Недавно добавленные"
+
+msgid "Remove {} from folder"
+msgstr "Убрать {} из папки"
+
+msgid "Rotation lock"
+msgstr "Блокировка поворота"
+
+msgid "Show more tiles"
+msgstr "Показывать больше плиток"
+
+msgid "Show notification text on the lock screen"
+msgstr "Показывать текст уведомлений на экране блокировки"
+
+msgid "Swipe up to unlock"
+msgstr "Проведите вверх, чтобы разблокировать"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "Заголовок последнего уведомления виден на экране блокировки."
+
+msgid "Tile transparency"
+msgstr "Прозрачность плиток"
+
+msgid "Tile transparency, {}%"
+msgstr "Прозрачность плиток, {} %"
+
+msgid "Time until full"
+msgstr "До полной зарядки"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "Включать экономию заряда автоматически при 20 %"
+
+msgid "Wake from Glance screen"
+msgstr "Выйти из быстрого просмотра"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "PIN-код разблокирует телефон. Изменить его в настройках пока нельзя."
+
+msgid "app info"
+msgstr "о приложении"
+
+msgid "close all"
+msgstr "закрыть все"
+
+msgid "new"
+msgstr "новое"
+
+msgid "preview glance"
+msgstr "посмотреть быстрый просмотр"

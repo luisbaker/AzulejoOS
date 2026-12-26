@@ -618,3 +618,183 @@ msgstr "Pide su PIN. Toca para escribirlo."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM bloqueada: pide su PUK"
+
+msgid "Always on"
+msgstr "Siempre activa"
+
+msgid "App permissions"
+msgstr "Permisos de aplicaciones"
+
+msgid "Apps you open appear here."
+msgstr "Las aplicaciones que abras aparecerán aquí."
+
+msgid "Battery health"
+msgstr "Estado de la batería"
+
+msgid "Battery low, {}%"
+msgstr "Batería baja, {} %"
+
+msgid "Battery saver"
+msgstr "Ahorro de batería"
+
+msgid "Battery temperature"
+msgstr "Temperatura de la batería"
+
+msgid "Brightness level"
+msgstr "Nivel de brillo"
+
+msgid "Charge cycles"
+msgstr "Ciclos de carga"
+
+msgid "Charging, {}%"
+msgstr "Cargando, {} %"
+
+msgid "Close folder"
+msgstr "Cerrar carpeta"
+
+msgid "Close {}"
+msgstr "Cerrar {}"
+
+msgid "Dismiss"
+msgstr "Descartar"
+
+msgid "Estimated time remaining"
+msgstr "Tiempo restante estimado"
+
+msgid "Exit one-handed mode"
+msgstr "Salir del modo a una mano"
+
+msgid "Flashlight"
+msgstr "Linterna"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "La linterna aún no está disponible en este teléfono"
+
+msgid "Folder"
+msgstr "Carpeta"
+
+msgid "Folder name"
+msgstr "Nombre de la carpeta"
+
+msgid "Glance screen"
+msgstr "Pantalla de un vistazo"
+
+msgid "Group {}"
+msgstr "Grupo {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "Ocultar las teclas del PIN al pulsarlas"
+
+msgid "Hotspot"
+msgstr "Punto de acceso"
+
+msgid "Installed apps"
+msgstr "Aplicaciones instaladas"
+
+msgid "Keys hidden"
+msgstr "Teclas ocultas"
+
+msgid "Location"
+msgstr "Ubicación"
+
+msgid "Location, camera, microphone"
+msgstr "Ubicación, cámara, micrófono"
+
+msgid "Lock PIN"
+msgstr "PIN de bloqueo"
+
+msgid "Lock PIN, app permissions"
+msgstr "PIN de bloqueo, permisos de aplicaciones"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "El punto de acceso móvil aún no funciona en este teléfono"
+
+msgid "Name folder"
+msgstr "Poner nombre a la carpeta"
+
+msgid "No open apps"
+msgstr "No hay aplicaciones abiertas"
+
+msgid "Open apps"
+msgstr "Aplicaciones abiertas"
+
+msgid "Open-source licences"
+msgstr "Licencias de código abierto"
+
+msgid "PIN protection"
+msgstr "Protección con PIN"
+
+msgid "Package: {} (installed by you)"
+msgstr "Paquete: {} (instalado por ti)"
+
+msgid "Package: {} (system app)"
+msgstr "Paquete: {} (aplicación del sistema)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "Detiene los iconos dinámicos y reduce el movimiento para ahorrar energía."
+
+msgid "Peek"
+msgstr "Vistazo"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "Los permisos se piden cuando una aplicación los necesita por primera vez. Los interruptores por aplicación aún no están disponibles en este teléfono."
+
+msgid "Privacy & security"
+msgstr "Privacidad y seguridad"
+
+msgid "Quiet hours"
+msgstr "Horas de silencio"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "Las horas de silencio evitan los avisos sobre Inicio."
+
+msgid "Recently added"
+msgstr "Añadidas recientemente"
+
+msgid "Remove {} from folder"
+msgstr "Quitar {} de la carpeta"
+
+msgid "Rotation lock"
+msgstr "Bloqueo de rotación"
+
+msgid "Show more tiles"
+msgstr "Mostrar más iconos"
+
+msgid "Show notification text on the lock screen"
+msgstr "Mostrar el texto de las notificaciones en la pantalla de bloqueo"
+
+msgid "Swipe up to unlock"
+msgstr "Desliza hacia arriba para desbloquear"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "El título de la última notificación aparece en la pantalla de bloqueo."
+
+msgid "Tile transparency"
+msgstr "Transparencia de los iconos"
+
+msgid "Tile transparency, {}%"
+msgstr "Transparencia de los iconos, {} %"
+
+msgid "Time until full"
+msgstr "Tiempo hasta la carga completa"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "Activar el ahorro de batería automáticamente al 20 %"
+
+msgid "Wake from Glance screen"
+msgstr "Activar desde la pantalla de un vistazo"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "Tu PIN desbloquea el teléfono. Aún no se puede cambiar desde Configuración."
+
+msgid "app info"
+msgstr "información de la aplicación"
+
+msgid "close all"
+msgstr "cerrar todas"
+
+msgid "new"
+msgstr "nuevo"
+
+msgid "preview glance"
+msgstr "probar pantalla de un vistazo"

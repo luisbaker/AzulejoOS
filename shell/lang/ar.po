@@ -630,3 +630,183 @@ msgstr "تطلب رمز PIN. اضغط لكتابته."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "شريحة SIM مقفلة: تطلب رمز PUK"
+
+msgid "Always on"
+msgstr "تشغيل دائم"
+
+msgid "App permissions"
+msgstr "أذونات التطبيقات"
+
+msgid "Apps you open appear here."
+msgstr "تظهر هنا التطبيقات التي تفتحها."
+
+msgid "Battery health"
+msgstr "صحة البطارية"
+
+msgid "Battery low, {}%"
+msgstr "البطارية منخفضة، {}%"
+
+msgid "Battery saver"
+msgstr "توفير البطارية"
+
+msgid "Battery temperature"
+msgstr "حرارة البطارية"
+
+msgid "Brightness level"
+msgstr "مستوى السطوع"
+
+msgid "Charge cycles"
+msgstr "دورات الشحن"
+
+msgid "Charging, {}%"
+msgstr "جارٍ الشحن، {}%"
+
+msgid "Close folder"
+msgstr "إغلاق المجلد"
+
+msgid "Close {}"
+msgstr "إغلاق {}"
+
+msgid "Dismiss"
+msgstr "تجاهل"
+
+msgid "Estimated time remaining"
+msgstr "الوقت المتبقي المقدّر"
+
+msgid "Exit one-handed mode"
+msgstr "الخروج من وضع اليد الواحدة"
+
+msgid "Flashlight"
+msgstr "المصباح"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "المصباح غير متاح على هذا الهاتف بعد"
+
+msgid "Folder"
+msgstr "مجلد"
+
+msgid "Folder name"
+msgstr "اسم المجلد"
+
+msgid "Glance screen"
+msgstr "شاشة النظرة السريعة"
+
+msgid "Group {}"
+msgstr "المجموعة {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "إخفاء أزرار PIN المضغوطة"
+
+msgid "Hotspot"
+msgstr "نقطة اتصال"
+
+msgid "Installed apps"
+msgstr "التطبيقات المثبتة"
+
+msgid "Keys hidden"
+msgstr "الأزرار مخفية"
+
+msgid "Location"
+msgstr "الموقع"
+
+msgid "Location, camera, microphone"
+msgstr "الموقع والكاميرا والميكروفون"
+
+msgid "Lock PIN"
+msgstr "رمز PIN للقفل"
+
+msgid "Lock PIN, app permissions"
+msgstr "رمز PIN للقفل، أذونات التطبيقات"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "نقطة الاتصال لا تعمل على هذا الهاتف بعد"
+
+msgid "Name folder"
+msgstr "تسمية المجلد"
+
+msgid "No open apps"
+msgstr "لا توجد تطبيقات مفتوحة"
+
+msgid "Open apps"
+msgstr "التطبيقات المفتوحة"
+
+msgid "Open-source licences"
+msgstr "تراخيص المصادر المفتوحة"
+
+msgid "PIN protection"
+msgstr "الحماية برمز PIN"
+
+msgid "Package: {} (installed by you)"
+msgstr "الحزمة: {} (ثبّتها أنت)"
+
+msgid "Package: {} (system app)"
+msgstr "الحزمة: {} (تطبيق النظام)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "يوقف حركة المربعات الحية ويقلل الحركة لتوفير الطاقة."
+
+msgid "Peek"
+msgstr "نظرة خاطفة"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "تُطلب الأذونات عندما يحتاجها التطبيق أول مرة. مفاتيح كل تطبيق غير متاحة على هذا الهاتف بعد."
+
+msgid "Privacy & security"
+msgstr "الخصوصية والأمان"
+
+msgid "Quiet hours"
+msgstr "ساعات الهدوء"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "تمنع ساعات الهدوء ظهور الإشعارات فوق شاشة البدء."
+
+msgid "Recently added"
+msgstr "أُضيفت مؤخرًا"
+
+msgid "Remove {} from folder"
+msgstr "إزالة {} من المجلد"
+
+msgid "Rotation lock"
+msgstr "قفل التدوير"
+
+msgid "Show more tiles"
+msgstr "عرض مربعات أكثر"
+
+msgid "Show notification text on the lock screen"
+msgstr "عرض نص الإشعارات على شاشة القفل"
+
+msgid "Swipe up to unlock"
+msgstr "اسحب لأعلى لفتح القفل"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "يظهر عنوان آخر إشعار على شاشة القفل."
+
+msgid "Tile transparency"
+msgstr "شفافية المربعات"
+
+msgid "Tile transparency, {}%"
+msgstr "شفافية المربعات، {}%"
+
+msgid "Time until full"
+msgstr "الوقت حتى الامتلاء"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "تشغيل توفير البطارية تلقائيًا عند 20%"
+
+msgid "Wake from Glance screen"
+msgstr "التنبيه من شاشة النظرة السريعة"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "يفتح رمز PIN قفل الهاتف. لا يمكن تغييره من الإعدادات بعد."
+
+msgid "app info"
+msgstr "معلومات التطبيق"
+
+msgid "close all"
+msgstr "إغلاق الكل"
+
+msgid "new"
+msgstr "جديد"
+
+msgid "preview glance"
+msgstr "معاينة النظرة السريعة"

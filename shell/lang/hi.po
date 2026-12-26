@@ -618,3 +618,183 @@ msgstr "इसका पिन चाहिए। टाइप करने क�
 
 msgid "SIM locked: it wants its PUK"
 msgstr "सिम लॉक है: इसे इसका PUK चाहिए"
+
+msgid "Always on"
+msgstr "हमेशा चालू"
+
+msgid "App permissions"
+msgstr "ऐप अनुमतियां"
+
+msgid "Apps you open appear here."
+msgstr "आप जो ऐप खोलेंगे वे यहां दिखेंगे।"
+
+msgid "Battery health"
+msgstr "बैटरी की स्थिति"
+
+msgid "Battery low, {}%"
+msgstr "बैटरी कम, {}%"
+
+msgid "Battery saver"
+msgstr "बैटरी सेवर"
+
+msgid "Battery temperature"
+msgstr "बैटरी का तापमान"
+
+msgid "Brightness level"
+msgstr "चमक का स्तर"
+
+msgid "Charge cycles"
+msgstr "चार्ज चक्र"
+
+msgid "Charging, {}%"
+msgstr "चार्ज हो रहा है, {}%"
+
+msgid "Close folder"
+msgstr "फ़ोल्डर बंद करें"
+
+msgid "Close {}"
+msgstr "{} बंद करें"
+
+msgid "Dismiss"
+msgstr "हटाएं"
+
+msgid "Estimated time remaining"
+msgstr "अनुमानित शेष समय"
+
+msgid "Exit one-handed mode"
+msgstr "एक हाथ वाला मोड बंद करें"
+
+msgid "Flashlight"
+msgstr "टॉर्च"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "इस फ़ोन पर टॉर्च अभी उपलब्ध नहीं है"
+
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+msgid "Folder name"
+msgstr "फ़ोल्डर का नाम"
+
+msgid "Glance screen"
+msgstr "झलक स्क्रीन"
+
+msgid "Group {}"
+msgstr "समूह {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "दबाए गए PIN बटन छिपाएं"
+
+msgid "Hotspot"
+msgstr "हॉटस्पॉट"
+
+msgid "Installed apps"
+msgstr "इंस्टॉल किए गए ऐप"
+
+msgid "Keys hidden"
+msgstr "बटन छिपे हैं"
+
+msgid "Location"
+msgstr "स्थान"
+
+msgid "Location, camera, microphone"
+msgstr "स्थान, कैमरा, माइक्रोफ़ोन"
+
+msgid "Lock PIN"
+msgstr "लॉक PIN"
+
+msgid "Lock PIN, app permissions"
+msgstr "लॉक PIN, ऐप अनुमतियां"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "इस फ़ोन पर मोबाइल हॉटस्पॉट अभी काम नहीं करता"
+
+msgid "Name folder"
+msgstr "फ़ोल्डर को नाम दें"
+
+msgid "No open apps"
+msgstr "कोई ऐप खुला नहीं है"
+
+msgid "Open apps"
+msgstr "खुले ऐप"
+
+msgid "Open-source licences"
+msgstr "ओपन सोर्स लाइसेंस"
+
+msgid "PIN protection"
+msgstr "PIN सुरक्षा"
+
+msgid "Package: {} (installed by you)"
+msgstr "पैकेज: {} (आपने इंस्टॉल किया)"
+
+msgid "Package: {} (system app)"
+msgstr "पैकेज: {} (सिस्टम ऐप)"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "बिजली बचाने के लिए लाइव टाइल रोकता है और हलचल घटाता है।"
+
+msgid "Peek"
+msgstr "झलक"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "ऐप को पहली बार ज़रूरत होने पर अनुमति मांगी जाती है। हर ऐप के अलग स्विच इस फ़ोन पर अभी उपलब्ध नहीं हैं।"
+
+msgid "Privacy & security"
+msgstr "गोपनीयता और सुरक्षा"
+
+msgid "Quiet hours"
+msgstr "शांत समय"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "शांत समय में स्टार्ट के ऊपर सूचना बैनर नहीं दिखते।"
+
+msgid "Recently added"
+msgstr "हाल ही में जोड़े गए"
+
+msgid "Remove {} from folder"
+msgstr "फ़ोल्डर से {} हटाएं"
+
+msgid "Rotation lock"
+msgstr "रोटेशन लॉक"
+
+msgid "Show more tiles"
+msgstr "और टाइल दिखाएं"
+
+msgid "Show notification text on the lock screen"
+msgstr "लॉक स्क्रीन पर सूचना का टेक्स्ट दिखाएं"
+
+msgid "Swipe up to unlock"
+msgstr "अनलॉक करने के लिए ऊपर स्वाइप करें"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "नवीनतम सूचना का शीर्षक लॉक स्क्रीन पर दिखता है।"
+
+msgid "Tile transparency"
+msgstr "टाइल की पारदर्शिता"
+
+msgid "Tile transparency, {}%"
+msgstr "टाइल की पारदर्शिता, {}%"
+
+msgid "Time until full"
+msgstr "पूरा चार्ज होने में समय"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "20% पर बैटरी सेवर अपने आप चालू करें"
+
+msgid "Wake from Glance screen"
+msgstr "झलक स्क्रीन से जगाएं"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "आपका PIN फ़ोन अनलॉक करता है। सेटिंग से PIN बदलना अभी संभव नहीं है।"
+
+msgid "app info"
+msgstr "ऐप की जानकारी"
+
+msgid "close all"
+msgstr "सभी बंद करें"
+
+msgid "new"
+msgstr "नया"
+
+msgid "preview glance"
+msgstr "झलक स्क्रीन देखें"

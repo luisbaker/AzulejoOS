@@ -478,7 +478,8 @@ impl Shell {
             true
         } else { false };
         if !tiles.iter().any(|t| t.app == app_id) {
-            tiles.insert((idx + 1).min(tiles.len()), Pinned { app: app_id.into(), size: Size::Medium, folder_name: String::new(), children: Vec::new() });
+            let at = (idx + 1).min(tiles.len());
+            tiles.insert(at, Pinned { app: app_id.into(), size: Size::Medium, folder_name: String::new(), children: Vec::new() });
         }
         drop(tiles);
         if unwrapped { self.ui().set_open_folder("".into()); }

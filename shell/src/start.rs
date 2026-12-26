@@ -79,13 +79,15 @@ pub fn load(apps: &[String]) -> Vec<Pinned> {
     let saved = setting("tiles");
     let Some(list) = saved.as_array() else { return defaults(apps) };
     let mut seen = HashSet::new();
-    let canon = |raw: &str| match raw {
-        "azulejo.pessoas" => "azulejo.contacts",
-        "azulejo.relogio" => "azulejo.clock",
-        "azulejo.calendario" => "azulejo.calendar",
-        "azulejo.calculadora" => "azulejo.calculator",
-        id => azulejo::packages::canonical_id(id),
-    };
+    fn canon(raw: &str) -> &str {
+        match raw {
+            "azulejo.pessoas" => "azulejo.contacts",
+            "azulejo.relogio" => "azulejo.clock",
+            "azulejo.calendario" => "azulejo.calendar",
+            "azulejo.calculadora" => "azulejo.calculator",
+            id => azulejo::packages::canonical_id(id),
+        }
+    }
     let tiles: Vec<_> = list.iter().filter_map(|t| {
         let app = t["app"].as_str().filter(|a| !a.is_empty())?;
         if let Some(kids) = t["children"].as_array() {

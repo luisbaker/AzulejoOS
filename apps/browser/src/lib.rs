@@ -5,17 +5,26 @@
 pub mod html;
 pub mod model;
 
-use std::{cell::RefCell, rc::Rc, sync::Arc, thread};
+use std::{cell::{Cell, RefCell}, collections::HashMap, rc::Rc, sync::Arc, thread};
 
 use azulejo::{phone::now_ms, tr, Tile};
 use slint::ComponentHandle;
 
 use crate::{
-    html::{CurlEngine, FetchError, PageBlock, WebEngine},
+    html::{CurlEngine, FetchError, FetchResult, PageBlock, WebEngine},
     model::{display_host, is_secure_url, normalize_input, BrowserState},
 };
 
 slint::include_modules!();
+
+type Finish = Box<dyn FnOnce(MainWindow, Result<FetchResult, FetchError>)>;
+
+thread_local! {
+    /// What to do with each page on its way. It holds the interface's own
+    /// state, which can't go to the thread that fetches: only its number does.
+    static WAITING: RefCell<HashMap<u64, Finish>> = RefCell::default();
+    static LAST: Cell<u64> = const { Cell::new(0) };
+}
 
 /// Opens the browser with the default HTTPS `CurlEngine`.
 pub fn open() -> Result<MainWindow, slint::PlatformError> {
@@ -69,54 +78,61 @@ pub fn open_with_engine(engine: Arc<dyn WebEngine>) -> Result<MainWindow, slint:
             };
             sync_ui(&ui, &state.borrow());
 
-            let (weak_bg, engine_bg, state_bg, tile_bg) =
-                (weak.clone(), engine.clone(), state.clone(), tile.clone());
+            let (state_bg, tile_bg) = (state.clone(), tile.clone());
+            let finish: Finish = Box::new(move |ui, outcome| {
+                let mut st = state_bg.borrow_mut();
+                let still_current = st
+                    .tabs
+                    .iter()
+                    .find(|t| t.id == tab_id)
+                    .is_some_and(|t| t.request_id == req_id);
+                if !still_current {
+                    return;
+                }
+                match outcome {
+                    Ok(res) => {
+                        let parsed = html::parse_html(&res.body, &res.final_url);
+                        let title = if parsed.title.is_empty() {
+                            display_host(&res.final_url)
+                        } else {
+                            parsed.title
+                        };
+                        let final_url = res.final_url;
+                        let is_private = if let Some(tab) = st.tab_by_id_mut(tab_id) {
+                            tab.url = final_url.clone();
+                            tab.title = title.clone();
+                            tab.blocks = parsed.blocks;
+                            tab.error = None;
+                            tab.loading = false;
+                            tab.private
+                        } else {
+                            true
+                        };
+                        if !is_private {
+                            st.record_visit(tab_id, &final_url, &title, now_ms());
+                            tile_bg.update(0, &title, &display_host(&final_url));
+                        }
+                    }
+                    Err(err) => {
+                        let msg = format_error(&err);
+                        if let Some(tab) = st.tab_by_id_mut(tab_id) {
+                            tab.loading = false;
+                            tab.error = Some(msg);
+                            tab.blocks.clear();
+                        }
+                    }
+                }
+                sync_ui(&ui, &st);
+            });
+            let number = LAST.get() + 1;
+            LAST.set(number);
+            WAITING.with_borrow_mut(|w| w.insert(number, finish));
+            let (weak_bg, engine_bg) = (weak.clone(), engine.clone());
             thread::spawn(move || {
                 let outcome = engine_bg.fetch(&url);
                 let _ = weak_bg.upgrade_in_event_loop(move |ui| {
-                    let mut st = state_bg.borrow_mut();
-                    let still_current = st
-                        .tabs
-                        .iter()
-                        .find(|t| t.id == tab_id)
-                        .is_some_and(|t| t.request_id == req_id);
-                    if !still_current {
-                        return;
-                    }
-                    match outcome {
-                        Ok(res) => {
-                            let parsed = html::parse_html(&res.body, &res.final_url);
-                            let title = if parsed.title.is_empty() {
-                                display_host(&res.final_url)
-                            } else {
-                                parsed.title
-                            };
-                            let final_url = res.final_url;
-                            let is_private = if let Some(tab) = st.tab_by_id_mut(tab_id) {
-                                tab.url = final_url.clone();
-                                tab.title = title.clone();
-                                tab.blocks = parsed.blocks;
-                                tab.error = None;
-                                tab.loading = false;
-                                tab.private
-                            } else {
-                                true
-                            };
-                            if !is_private {
-                                st.record_visit(tab_id, &final_url, &title, now_ms());
-                                tile_bg.update(0, &title, &display_host(&final_url));
-                            }
-                        }
-                        Err(err) => {
-                            let msg = format_error(&err);
-                            if let Some(tab) = st.tab_by_id_mut(tab_id) {
-                                tab.loading = false;
-                                tab.error = Some(msg);
-                                tab.blocks.clear();
-                            }
-                        }
-                    }
-                    sync_ui(&ui, &st);
+                    let finish = WAITING.with_borrow_mut(|w| w.remove(&number));
+                    if let Some(finish) = finish { finish(ui, outcome) }
                 });
             });
         })

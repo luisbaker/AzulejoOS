@@ -615,3 +615,183 @@ msgstr "需要输入 PIN 码，点击输入。"
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM 卡已锁定：需要 PUK 码"
+
+msgid "Always on"
+msgstr "始终开启"
+
+msgid "App permissions"
+msgstr "应用权限"
+
+msgid "Apps you open appear here."
+msgstr "您打开的应用会显示在这里。"
+
+msgid "Battery health"
+msgstr "电池健康"
+
+msgid "Battery low, {}%"
+msgstr "电量低，{}%"
+
+msgid "Battery saver"
+msgstr "省电模式"
+
+msgid "Battery temperature"
+msgstr "电池温度"
+
+msgid "Brightness level"
+msgstr "亮度级别"
+
+msgid "Charge cycles"
+msgstr "充电次数"
+
+msgid "Charging, {}%"
+msgstr "正在充电，{}%"
+
+msgid "Close folder"
+msgstr "关闭文件夹"
+
+msgid "Close {}"
+msgstr "关闭{}"
+
+msgid "Dismiss"
+msgstr "忽略"
+
+msgid "Estimated time remaining"
+msgstr "预计剩余时间"
+
+msgid "Exit one-handed mode"
+msgstr "退出单手模式"
+
+msgid "Flashlight"
+msgstr "手电筒"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "此手机暂不支持手电筒"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Folder name"
+msgstr "文件夹名称"
+
+msgid "Glance screen"
+msgstr "速览屏幕"
+
+msgid "Group {}"
+msgstr "分组 {}"
+
+msgid "Hide pressed PIN keys"
+msgstr "隐藏按下的 PIN 键"
+
+msgid "Hotspot"
+msgstr "热点"
+
+msgid "Installed apps"
+msgstr "已安装的应用"
+
+msgid "Keys hidden"
+msgstr "按键已隐藏"
+
+msgid "Location"
+msgstr "位置"
+
+msgid "Location, camera, microphone"
+msgstr "位置、相机、麦克风"
+
+msgid "Lock PIN"
+msgstr "锁屏 PIN"
+
+msgid "Lock PIN, app permissions"
+msgstr "锁屏 PIN、应用权限"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "此手机的移动热点暂不可用"
+
+msgid "Name folder"
+msgstr "命名文件夹"
+
+msgid "No open apps"
+msgstr "没有打开的应用"
+
+msgid "Open apps"
+msgstr "打开的应用"
+
+msgid "Open-source licences"
+msgstr "开源许可证"
+
+msgid "PIN protection"
+msgstr "PIN 保护"
+
+msgid "Package: {} (installed by you)"
+msgstr "软件包：{}（由您安装）"
+
+msgid "Package: {} (system app)"
+msgstr "软件包：{}（系统应用）"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "暂停动态磁贴翻转并减少动画以省电。"
+
+msgid "Peek"
+msgstr "速览"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "应用首次需要权限时会询问您。此手机暂不支持按应用开关权限。"
+
+msgid "Privacy & security"
+msgstr "隐私与安全"
+
+msgid "Quiet hours"
+msgstr "免打扰时段"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "免打扰时段内，开始屏幕上不会弹出通知横幅。"
+
+msgid "Recently added"
+msgstr "最近添加"
+
+msgid "Remove {} from folder"
+msgstr "从文件夹中移除{}"
+
+msgid "Rotation lock"
+msgstr "旋转锁定"
+
+msgid "Show more tiles"
+msgstr "显示更多磁贴"
+
+msgid "Show notification text on the lock screen"
+msgstr "在锁屏上显示通知内容"
+
+msgid "Swipe up to unlock"
+msgstr "向上滑动解锁"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "锁屏上会显示最新通知的标题。"
+
+msgid "Tile transparency"
+msgstr "磁贴透明度"
+
+msgid "Tile transparency, {}%"
+msgstr "磁贴透明度，{}%"
+
+msgid "Time until full"
+msgstr "充满所需时间"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "电量为 20% 时自动开启省电模式"
+
+msgid "Wake from Glance screen"
+msgstr "从速览屏幕唤醒"
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "您的 PIN 用于解锁手机。暂时无法在设置中更改 PIN。"
+
+msgid "app info"
+msgstr "应用信息"
+
+msgid "close all"
+msgstr "全部关闭"
+
+msgid "new"
+msgstr "新"
+
+msgid "preview glance"
+msgstr "预览速览屏幕"
