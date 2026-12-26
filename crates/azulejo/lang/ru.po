@@ -1,0 +1,251 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Emergency calls (112, 911) don't work on this phone yet. Use another phone."
+msgstr "Экстренные вызовы (112, 911) на этом телефоне пока не работают. Воспользуйтесь другим телефоном."
+
+msgid "No modem or no SIM"
+msgstr "Нет модема или SIM-карты"
+
+msgid "Invalid number"
+msgstr "Неверный номер"
+
+msgid "The call has already ended"
+msgstr "Вызов уже завершён"
+
+msgid "It wasn't possible ({})"
+msgstr "Не удалось ({})"
+
+msgid "Ana (example)"
+msgstr "Ана (пример)"
+
+msgid "Mum (example)"
+msgstr "Мама (пример)"
+
+msgid "Rui (example)"
+msgstr "Руй (пример)"
+
+msgid "I've tried AzulejoOS"
+msgstr "Я попробовал AzulejoOS"
+
+msgid "Does it have live tiles?"
+msgstr "Там есть живые плитки?"
+
+msgid "See you tomorrow!"
+msgstr "Увидимся завтра!"
+
+msgid "Jan"
+msgstr "янв"
+
+msgid "Feb"
+msgstr "фев"
+
+msgid "Mar"
+msgstr "мар"
+
+msgid "Apr"
+msgstr "апр"
+
+msgid "May"
+msgstr "мая"
+
+msgid "Jun"
+msgstr "июн"
+
+msgid "Jul"
+msgstr "июл"
+
+msgid "Aug"
+msgstr "авг"
+
+msgid "Sep"
+msgstr "сен"
+
+msgid "Oct"
+msgstr "окт"
+
+msgid "Nov"
+msgstr "ноя"
+
+msgid "Dec"
+msgstr "дек"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Start"
+msgstr "Пуск"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "More"
+msgstr "Ещё"
+
+msgid "cancel"
+msgstr "отмена"
+
+msgid "On"
+msgstr "Вкл."
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Show the password"
+msgstr "Показать пароль"
+
+msgid "{day}, {n} {month}"
+msgstr "{day}, {n} {month}"
+
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+msgid "{} bytes"
+msgstr "{} байт"
+
+msgid "service off"
+msgstr "служба выключена"
+
+msgid "no modem"
+msgstr "нет модема"
+
+msgid "aeroplane mode"
+msgstr "режим полёта"
+
+msgid "starting"
+msgstr "запуск"
+
+msgid "no SIM"
+msgstr "нет SIM"
+
+msgid "SIM wants PIN"
+msgstr "SIM требует PIN"
+
+msgid "SIM wants PUK"
+msgstr "SIM требует PUK"
+
+msgid "SIM not accepted"
+msgstr "SIM не принята"
+
+msgid "SIM error"
+msgstr "ошибка SIM"
+
+msgid "network refused"
+msgstr "сеть отклонила"
+
+msgid "looking for a network"
+msgstr "поиск сети"
+
+msgid "{} network"
+msgstr "сеть {}"
+
+msgid "connected"
+msgstr "подключено"
+
+msgid "{} (roaming)"
+msgstr "{} (роуминг)"
+
+msgid "{} · no calls"
+msgstr "{} · без вызовов"
+
+msgid "This SIM can't make calls. Another SIM wants its PIN."
+msgstr "Эта SIM-карта не может совершать вызовы. Другая SIM требует PIN-код."
+
+msgid "Connected to the network, but this SIM has no calls (data only or no voice service)."
+msgstr "Подключено к сети, но эта SIM не поддерживает вызовы (только данные или нет голосовой связи)."
+
+msgid "Calls have no sound yet."
+msgstr "В вызовах пока нет звука."
+
+msgid "This SIM can't send messages. Another SIM wants its PIN."
+msgstr "Эта SIM-карта не может отправлять сообщения. Другая SIM требует PIN-код."
+
+msgid "Connected to the network, but this SIM can't send or receive messages."
+msgstr "Подключено к сети, но эта SIM не может отправлять и принимать сообщения."
+
+msgid "The modem service isn't running."
+msgstr "Служба модема не запущена."
+
+msgid "No mobile modem was found."
+msgstr "Мобильный модем не найден."
+
+msgid "Aeroplane mode is on. Turn it off to make calls."
+msgstr "Включён режим полёта. Отключите его, чтобы звонить."
+
+msgid "Aeroplane mode is on. Turn it off to send messages."
+msgstr "Включён режим полёта. Отключите его, чтобы отправлять сообщения."
+
+msgid "The modem is starting. Wait a moment."
+msgstr "Модем запускается. Подождите немного."
+
+msgid "There is no SIM in this phone."
+msgstr "В этом телефоне нет SIM-карты."
+
+msgid "The SIM can't be read."
+msgstr "Не удаётся прочитать SIM-карту."
+
+msgid "This SIM wants its PIN before it can join a network."
+msgstr "Эта SIM-карта требует PIN-код для подключения к сети."
+
+msgid "This SIM is locked and needs its PUK from the operator."
+msgstr "Эта SIM-карта заблокирована и требует PUK-код от оператора."
+
+msgid "This SIM isn't accepted by this phone."
+msgstr "Эта SIM-карта не принимается этим телефоном."
+
+msgid "The network refused this SIM."
+msgstr "Сеть отклонила эту SIM-карту."
+
+msgid "Looking for a mobile network."
+msgstr "Поиск мобильной сети."
+
+msgid "Short numbers can't be called yet"
+msgstr "Звонки на короткие номера пока недоступны"
+
+msgid "End the current call before placing another"
+msgstr "Завершите текущий вызов перед новым"
+
+msgid "Cellular service isn't ready yet"
+msgstr "Сотовая связь пока не готова"
+
+msgid "The carrier rejected the call"
+msgstr "Оператор отклонил вызов"
+
+msgid "The call didn't go through; try again"
+msgstr "Вызов не прошёл; попробуйте снова"
+
+msgid "The call is no longer ringing"
+msgstr "Вызов больше не идёт"
+
+msgid "Call waiting isn't supported yet"
+msgstr "Ожидание вызова пока не поддерживается"
+
+msgid "Touch tones only work during a call"
+msgstr "Тональный набор работает только во время вызова"
+
+msgid "Invalid touch tones"
+msgstr "Недопустимые тональные сигналы"
+
+msgid "Calls have no sound yet"
+msgstr "В вызовах пока нет звука"
+
+msgid "The message is too long"
+msgstr "Сообщение слишком длинное"
+
+msgid "The carrier rejected this message"
+msgstr "Оператор отклонил это сообщение"
+
+msgid "Part of the message was sent; check before trying again"
+msgstr "Отправлена часть сообщения; проверьте перед повторной попыткой"
+
+msgid "It's not clear if the message was sent"
+msgstr "Неизвестно, было ли отправлено сообщение"
+
+msgid "It wasn't possible"
+msgstr "Не удалось выполнить"

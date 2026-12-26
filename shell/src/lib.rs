@@ -20,7 +20,18 @@ slint::include_modules!();
 pub const ID: &str = "azulejo.start";
 /// The sizes of text, as the settings have them.
 const SCALES: [f32; 6] = [1., 1.15, 1.3, 1.5, 1.75, 2.];
-const LANGUAGES: [&str; 2] = ["en_US.UTF-8", "pt_PT.UTF-8"];
+const LANGUAGES: [&str; 10] = [
+    "en_US.UTF-8",
+    "zh_CN.UTF-8",
+    "hi_IN.UTF-8",
+    "es_ES.UTF-8",
+    "fr_FR.UTF-8",
+    "ar_SA.UTF-8",
+    "bn_BD.UTF-8",
+    "pt_PT.UTF-8",
+    "ru_RU.UTF-8",
+    "id_ID.UTF-8",
+];
 
 fn language_file() -> PathBuf { paths::start_settings().with_file_name("language") }
 /// The language picked in the settings.
@@ -610,7 +621,10 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     let theme = ui.global::<Theme>();
     let device = ui.global::<Device>();
     settings::show_phone(&ui);
-    device.set_language(azulejo::lang::locale().starts_with("pt") as i32);
+    let lang_index = azulejo::lang::pick(&azulejo::lang::locale(), LANGUAGES.iter().map(|l| l.split('_').next().unwrap_or("")))
+        .and_then(|code| LANGUAGES.iter().position(|l| l.starts_with(code)))
+        .unwrap_or(0) as i32;
+    device.set_language(lang_index);
     device.set_scale(SCALES.iter().rposition(|s| *s <= theme.get_text_scale()).unwrap_or(0) as i32);
     device.set_show_waiting(start::setting("showWaiting") != false);
     device.set_tile_opacity(start::setting("tileOpacity").as_f64().unwrap_or(0.8).clamp(0., 1.) as f32);

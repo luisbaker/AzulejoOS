@@ -1,0 +1,251 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Emergency calls (112, 911) don't work on this phone yet. Use another phone."
+msgstr "इस फ़ोन पर आपातकालीन कॉल (112, 911) अभी काम नहीं करती हैं। किसी अन्य फ़ोन का उपयोग करें।"
+
+msgid "No modem or no SIM"
+msgstr "मॉडेम या SIM नहीं है"
+
+msgid "Invalid number"
+msgstr "अमान्य नंबर"
+
+msgid "The call has already ended"
+msgstr "कॉल पहले ही समाप्त हो चुकी है"
+
+msgid "It wasn't possible ({})"
+msgstr "यह संभव नहीं था ({})"
+
+msgid "Ana (example)"
+msgstr "अना (उदाहरण)"
+
+msgid "Mum (example)"
+msgstr "माँ (उदाहरण)"
+
+msgid "Rui (example)"
+msgstr "रुई (उदाहरण)"
+
+msgid "I've tried AzulejoOS"
+msgstr "मैंने AzulejoOS आज़माया है"
+
+msgid "Does it have live tiles?"
+msgstr "क्या इसमें लाइव टाइल्स हैं?"
+
+msgid "See you tomorrow!"
+msgstr "कल मिलते हैं!"
+
+msgid "Jan"
+msgstr "जन"
+
+msgid "Feb"
+msgstr "फ़र"
+
+msgid "Mar"
+msgstr "मार्च"
+
+msgid "Apr"
+msgstr "अप्रैल"
+
+msgid "May"
+msgstr "मई"
+
+msgid "Jun"
+msgstr "जून"
+
+msgid "Jul"
+msgstr "जुल"
+
+msgid "Aug"
+msgstr "अग"
+
+msgid "Sep"
+msgstr "सित"
+
+msgid "Oct"
+msgstr "अक्तू"
+
+msgid "Nov"
+msgstr "नव"
+
+msgid "Dec"
+msgstr "दिस"
+
+msgid "Back"
+msgstr "पीछे"
+
+msgid "Start"
+msgstr "शुरू"
+
+msgid "Search"
+msgstr "खोजें"
+
+msgid "More"
+msgstr "अधिक"
+
+msgid "cancel"
+msgstr "रद्द करें"
+
+msgid "On"
+msgstr "चालू"
+
+msgid "Off"
+msgstr "बंद"
+
+msgid "Clear"
+msgstr "साफ़ करें"
+
+msgid "Show the password"
+msgstr "पासवर्ड दिखाएँ"
+
+msgid "{day}, {n} {month}"
+msgstr "{day}, {n} {month}"
+
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+msgid "{} bytes"
+msgstr "{} बाइट्स"
+
+msgid "service off"
+msgstr "सेवा बंद"
+
+msgid "no modem"
+msgstr "कोई मॉडेम नहीं"
+
+msgid "aeroplane mode"
+msgstr "विमान मोड"
+
+msgid "starting"
+msgstr "शुरू हो रहा है"
+
+msgid "no SIM"
+msgstr "कोई सिम नहीं"
+
+msgid "SIM wants PIN"
+msgstr "सिम को पिन चाहिए"
+
+msgid "SIM wants PUK"
+msgstr "सिम को PUK चाहिए"
+
+msgid "SIM not accepted"
+msgstr "सिम स्वीकार नहीं"
+
+msgid "SIM error"
+msgstr "सिम त्रुटि"
+
+msgid "network refused"
+msgstr "नेटवर्क अस्वीकृत"
+
+msgid "looking for a network"
+msgstr "नेटवर्क खोजा जा रहा है"
+
+msgid "{} network"
+msgstr "{} नेटवर्क"
+
+msgid "connected"
+msgstr "जुड़ा हुआ"
+
+msgid "{} (roaming)"
+msgstr "{} (रोमिंग)"
+
+msgid "{} · no calls"
+msgstr "{} · कोई कॉल नहीं"
+
+msgid "This SIM can't make calls. Another SIM wants its PIN."
+msgstr "यह सिम कॉल नहीं कर सकता। दूसरे सिम को उसका पिन चाहिए।"
+
+msgid "Connected to the network, but this SIM has no calls (data only or no voice service)."
+msgstr "नेटवर्क से जुड़ा है, लेकिन इस सिम में कॉल सुविधा नहीं है (केवल डेटा या कोई वॉइस सेवा नहीं)।"
+
+msgid "Calls have no sound yet."
+msgstr "कॉल में अभी कोई ध्वनि नहीं है।"
+
+msgid "This SIM can't send messages. Another SIM wants its PIN."
+msgstr "यह सिम संदेश नहीं भेज सकता। दूसरे सिम को उसका पिन चाहिए।"
+
+msgid "Connected to the network, but this SIM can't send or receive messages."
+msgstr "नेटवर्क से जुड़ा है, लेकिन यह सिम संदेश भेज या प्राप्त नहीं कर सकता।"
+
+msgid "The modem service isn't running."
+msgstr "मॉडेम सेवा नहीं चल रही है।"
+
+msgid "No mobile modem was found."
+msgstr "कोई मोबाइल मॉडेम नहीं मिला।"
+
+msgid "Aeroplane mode is on. Turn it off to make calls."
+msgstr "विमान मोड चालू है। कॉल करने के लिए इसे बंद करें।"
+
+msgid "Aeroplane mode is on. Turn it off to send messages."
+msgstr "विमान मोड चालू है। संदेश भेजने के लिए इसे बंद करें।"
+
+msgid "The modem is starting. Wait a moment."
+msgstr "मॉडेम शुरू हो रहा है। कृपया प्रतीक्षा करें।"
+
+msgid "There is no SIM in this phone."
+msgstr "इस फ़ोन में कोई सिम नहीं है।"
+
+msgid "The SIM can't be read."
+msgstr "सिम पढ़ा नहीं जा सकता।"
+
+msgid "This SIM wants its PIN before it can join a network."
+msgstr "नेटवर्क से जुड़ने से पहले इस सिम को अपना पिन चाहिए।"
+
+msgid "This SIM is locked and needs its PUK from the operator."
+msgstr "यह सिम लॉक है और इसे ऑपरेटर से PUK की आवश्यकता है।"
+
+msgid "This SIM isn't accepted by this phone."
+msgstr "यह सिम इस फ़ोन द्वारा स्वीकार नहीं किया गया है।"
+
+msgid "The network refused this SIM."
+msgstr "नेटवर्क ने इस सिम को अस्वीकार कर दिया।"
+
+msgid "Looking for a mobile network."
+msgstr "मोबाइल नेटवर्क खोजा जा रहा है।"
+
+msgid "Short numbers can't be called yet"
+msgstr "छोटे नंबरों पर अभी कॉल नहीं की जा सकती"
+
+msgid "End the current call before placing another"
+msgstr "दूसरी कॉल करने से पहले वर्तमान कॉल समाप्त करें"
+
+msgid "Cellular service isn't ready yet"
+msgstr "मोबाइल सेवा अभी तैयार नहीं है"
+
+msgid "The carrier rejected the call"
+msgstr "ऑपरेटर ने कॉल अस्वीकार कर दी"
+
+msgid "The call didn't go through; try again"
+msgstr "कॉल नहीं लग सकी; फिर से प्रयास करें"
+
+msgid "The call is no longer ringing"
+msgstr "कॉल की घंटी अब नहीं बज रही है"
+
+msgid "Call waiting isn't supported yet"
+msgstr "कॉल वेटिंग अभी समर्थित नहीं है"
+
+msgid "Touch tones only work during a call"
+msgstr "टच टोन केवल कॉल के दौरान काम करते हैं"
+
+msgid "Invalid touch tones"
+msgstr "अमान्य टच टोन"
+
+msgid "Calls have no sound yet"
+msgstr "कॉल में अभी कोई ध्वनि नहीं है"
+
+msgid "The message is too long"
+msgstr "संदेश बहुत लंबा है"
+
+msgid "The carrier rejected this message"
+msgstr "ऑपरेटर ने यह संदेश अस्वीकार कर दिया"
+
+msgid "Part of the message was sent; check before trying again"
+msgstr "संदेश का कुछ भाग भेजा गया; फिर से प्रयास करने से पहले जाँचें"
+
+msgid "It's not clear if the message was sent"
+msgstr "यह स्पष्ट नहीं है कि संदेश भेजा गया या नहीं"
+
+msgid "It wasn't possible"
+msgstr "यह संभव नहीं था"

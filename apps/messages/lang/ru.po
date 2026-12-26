@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "messages"
+msgstr "сообщения"
+
+msgid "conversations"
+msgstr "беседы"
+
+msgid "new"
+msgstr "новое"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "Ответы в групповых чатах здесь пока недоступны"
+
+msgid "write a message"
+msgstr "написать сообщение"
+
+msgid "send reply"
+msgstr "отправить ответ"
+
+msgid "number or name"
+msgstr "номер или имя"
+
+msgid "send"
+msgstr "отправить"
+
+msgid "Messages"
+msgstr "Сообщения"
+
+msgid "sending"
+msgstr "отправка"
+
+msgid "not sent"
+msgstr "не отправлено"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "(вложение: откройте его в базовом приложении)"
+
+msgid "Write a number or choose a person"
+msgstr "Введите номер или выберите контакт"
+
+msgid "The message is empty"
+msgstr "Сообщение пустое"
+
+msgid "No messages yet"
+msgstr "Сообщений пока нет"
+
+msgid "To"
+msgstr "Кому"
+
+msgid "Message"
+msgstr "Сообщение"
+
+msgid "enter SIM PIN"
+msgstr "ввести PIN-код SIM"

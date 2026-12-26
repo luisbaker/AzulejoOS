@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Contacts"
+msgstr "Kontak"
+
+msgid "contacts"
+msgstr "kontak"
+
+msgid "all"
+msgstr "semua"
+
+msgid "search by name or number"
+msgstr "cari berdasarkan nama atau nomor"
+
+msgid "No contacts yet"
+msgstr "Belum ada kontak"
+
+msgid "No matches"
+msgstr "Tidak ada hasil"
+
+msgid "Tap new to add a contact."
+msgstr "Ketuk baru untuk menambah kontak."
+
+msgid "Try another name or number."
+msgstr "Coba nama atau nomor lain."
+
+msgid "new"
+msgstr "baru"
+
+msgid "edit contact"
+msgstr "edit kontak"
+
+msgid "new contact"
+msgstr "kontak baru"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "Phone number"
+msgstr "Nomor telepon"
+
+msgid "save"
+msgstr "simpan"
+
+msgid "delete"
+msgstr "hapus"
+
+msgid "contact"
+msgstr "kontak"
+
+msgid "read only"
+msgstr "hanya baca"
+
+msgid "Enter a name."
+msgstr "Masukkan nama."
+
+msgid "Enter a valid phone number."
+msgstr "Masukkan nomor telepon yang valid."
+
+msgid "Couldn't save the contact"
+msgstr "Tidak dapat menyimpan kontak"
+
+msgid "Couldn't delete the contact"
+msgstr "Tidak dapat menghapus kontak"
+
+msgid "Contact deleted"
+msgstr "Kontak dihapus"
+
+msgid "undo"
+msgstr "urungkan"

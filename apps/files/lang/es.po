@@ -1,0 +1,204 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Files"
+msgstr "Archivos"
+
+msgid "files"
+msgstr "archivos"
+
+msgid "Go to {}"
+msgstr "Ir a {}"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} seleccionado"
+msgstr[1] "{n} seleccionados"
+
+msgid "cancel"
+msgstr "cancelar"
+
+msgid "This folder is empty"
+msgstr "Esta carpeta está vacía"
+
+msgid "No folders in here"
+msgstr "No hay carpetas aquí"
+
+msgid "sort by name"
+msgstr "ordenar por nombre"
+
+msgid "sort by date"
+msgstr "ordenar por fecha"
+
+msgid "sort by size"
+msgstr "ordenar por tamaño"
+
+msgid "new folder"
+msgstr "nueva carpeta"
+
+msgid "search"
+msgstr "buscar"
+
+msgid "choose"
+msgstr "seleccionar"
+
+msgid "choose all"
+msgstr "seleccionar todo"
+
+msgid "details"
+msgstr "detalles"
+
+msgid "rename"
+msgstr "renombrar"
+
+msgid "copy"
+msgstr "copiar"
+
+msgid "move"
+msgstr "mover"
+
+msgid "delete"
+msgstr "eliminar"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "¿Eliminar {n} elemento?"
+msgstr[1] "¿Eliminar {n} elementos?"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "La carpeta se elimina con todo lo que contiene. Esto no se puede deshacer."
+
+msgid "put here"
+msgstr "poner aquí"
+
+msgid "part of a name"
+msgstr "parte de un nombre"
+
+msgid "Searching…"
+msgstr "Buscando…"
+
+msgid "Nothing is called that"
+msgstr "No hay nada con ese nombre"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "Folder"
+msgstr "Carpeta"
+
+msgid "Picture"
+msgstr "Imagen"
+
+msgid "Video"
+msgstr "Vídeo"
+
+msgid "Music"
+msgstr "Música"
+
+msgid "Contact"
+msgstr "Contacto"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "File"
+msgstr "Archivo"
+
+msgid "this phone"
+msgstr "este teléfono"
+
+msgid "Documents"
+msgstr "Documentos"
+
+msgid "Downloads"
+msgstr "Descargas"
+
+msgid "Pictures"
+msgstr "Imágenes"
+
+msgid "Videos"
+msgstr "Vídeos"
+
+msgid "This folder can't be opened"
+msgstr "No se puede abrir esta carpeta"
+
+msgid "{free} free of {all}"
+msgstr "{free} libres de {all}"
+
+msgid "Where should the copy of {} go?"
+msgstr "¿Dónde debe ir la copia de {}?"
+
+msgid "Where should {} go?"
+msgstr "¿Dónde debe ir {}?"
+
+msgid "Where should the copies of {} items go?"
+msgstr "¿Dónde deben ir las copias de {} elementos?"
+
+msgid "Where should these {} items go?"
+msgstr "¿Dónde deben ir estos {} elementos?"
+
+msgid "{} can't be read"
+msgstr "No se puede leer {}"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "Ninguna app de este teléfono abre este tipo de archivo."
+
+msgid "Kind"
+msgstr "Tipo"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Changed"
+msgstr "Modificado"
+
+msgid "Copying…"
+msgstr "Copiando…"
+
+msgid "Moving…"
+msgstr "Moviendo…"
+
+msgid "Deleting…"
+msgstr "Eliminando…"
+
+msgid "Stopped"
+msgstr "Detenido"
+
+msgid "There is no room left on the phone"
+msgstr "No queda espacio en el teléfono"
+
+msgid "A folder can't go into itself"
+msgstr "Una carpeta no puede ir dentro de sí misma"
+
+msgid "{} couldn't be copied"
+msgstr "No se pudo copiar {}"
+
+msgid "{} couldn't be moved"
+msgstr "No se pudo mover {}"
+
+msgid "{} couldn't be deleted"
+msgstr "No se pudo eliminar {}"
+
+msgid "Write a name"
+msgstr "Escribe un nombre"
+
+msgid "Something here is already called that"
+msgstr "Ya hay algo aquí con ese nombre"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "Un nombre no puede empezar por un punto ni contener /"
+
+msgid "The phone didn't accept this name"
+msgstr "El teléfono no aceptó este nombre"
+
+msgid "This folder belongs to the phone"
+msgstr "Esta carpeta pertenece al teléfono"
+
+msgid "The setting couldn't be saved"
+msgstr "No se pudo guardar el ajuste"

@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "hello"
+msgstr "你好"
+
+msgid "about"
+msgstr "关于"
+
+msgid "tap"
+msgstr "点击"
+
+msgid "clear"
+msgstr "清除"
+
+msgid "Pin this app to the start screen, and its tile shows the counter."
+msgstr "将此应用固定到开始屏幕，其磁贴将显示计数器。"
+
+msgid "Counter"
+msgstr "计数器"
+
+msgid "Taps: {}"
+msgstr "点击次数：{}"
+
+msgid "It wasn't saved"
+msgstr "未能保存"
+
+msgid "You tapped {n} time"
+msgid_plural "You tapped {n} times"
+msgstr[0] "你点击了 {n} 次"

@@ -1,0 +1,202 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: id\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Files"
+msgstr "File"
+
+msgid "files"
+msgstr "file"
+
+msgid "Go to {}"
+msgstr "Buka {}"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} dipilih"
+
+msgid "cancel"
+msgstr "batal"
+
+msgid "This folder is empty"
+msgstr "Folder ini kosong"
+
+msgid "No folders in here"
+msgstr "Tidak ada folder di sini"
+
+msgid "sort by name"
+msgstr "urutkan berdasarkan nama"
+
+msgid "sort by date"
+msgstr "urutkan berdasarkan tanggal"
+
+msgid "sort by size"
+msgstr "urutkan berdasarkan ukuran"
+
+msgid "new folder"
+msgstr "folder baru"
+
+msgid "search"
+msgstr "cari"
+
+msgid "choose"
+msgstr "pilih"
+
+msgid "choose all"
+msgstr "pilih semua"
+
+msgid "details"
+msgstr "detail"
+
+msgid "rename"
+msgstr "ganti nama"
+
+msgid "copy"
+msgstr "salin"
+
+msgid "move"
+msgstr "pindahkan"
+
+msgid "delete"
+msgstr "hapus"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "Hapus {n} item?"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "Folder akan dihapus beserta seluruh isinya. Ini tidak dapat dibatalkan."
+
+msgid "put here"
+msgstr "letakkan di sini"
+
+msgid "part of a name"
+msgstr "bagian dari nama"
+
+msgid "Searching…"
+msgstr "Mencari…"
+
+msgid "Nothing is called that"
+msgstr "Tidak ada yang bernama itu"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "save"
+msgstr "simpan"
+
+msgid "Folder"
+msgstr "Folder"
+
+msgid "Picture"
+msgstr "Gambar"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Contact"
+msgstr "Kontak"
+
+msgid "Text"
+msgstr "Teks"
+
+msgid "File"
+msgstr "File"
+
+msgid "this phone"
+msgstr "telepon ini"
+
+msgid "Documents"
+msgstr "Dokumen"
+
+msgid "Downloads"
+msgstr "Unduhan"
+
+msgid "Pictures"
+msgstr "Gambar"
+
+msgid "Videos"
+msgstr "Video"
+
+msgid "This folder can't be opened"
+msgstr "Folder ini tidak dapat dibuka"
+
+msgid "{free} free of {all}"
+msgstr "{free} tersedia dari {all}"
+
+msgid "Where should the copy of {} go?"
+msgstr "Ke mana salinan {} harus diletakkan?"
+
+msgid "Where should {} go?"
+msgstr "Ke mana {} harus dipindahkan?"
+
+msgid "Where should the copies of {} items go?"
+msgstr "Ke mana salinan {} item harus diletakkan?"
+
+msgid "Where should these {} items go?"
+msgstr "Ke mana {} item ini harus dipindahkan?"
+
+msgid "{} can't be read"
+msgstr "{} tidak dapat dibaca"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "Tidak ada aplikasi di telepon ini yang membuka jenis file ini."
+
+msgid "Kind"
+msgstr "Jenis"
+
+msgid "Size"
+msgstr "Ukuran"
+
+msgid "Changed"
+msgstr "Diubah"
+
+msgid "Copying…"
+msgstr "Menyalin…"
+
+msgid "Moving…"
+msgstr "Memindahkan…"
+
+msgid "Deleting…"
+msgstr "Menghapus…"
+
+msgid "Stopped"
+msgstr "Dihentikan"
+
+msgid "There is no room left on the phone"
+msgstr "Tidak ada ruang tersisa di telepon"
+
+msgid "A folder can't go into itself"
+msgstr "Folder tidak dapat dimasukkan ke dalam dirinya sendiri"
+
+msgid "{} couldn't be copied"
+msgstr "{} tidak dapat disalin"
+
+msgid "{} couldn't be moved"
+msgstr "{} tidak dapat dipindahkan"
+
+msgid "{} couldn't be deleted"
+msgstr "{} tidak dapat dihapus"
+
+msgid "Write a name"
+msgstr "Tulis nama"
+
+msgid "Something here is already called that"
+msgstr "Sudah ada sesuatu di sini dengan nama itu"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "Nama tidak boleh diawali titik atau berisi /"
+
+msgid "The phone didn't accept this name"
+msgstr "Telepon tidak menerima nama ini"
+
+msgid "This folder belongs to the phone"
+msgstr "Folder ini milik telepon"
+
+msgid "The setting couldn't be saved"
+msgstr "Pengaturan tidak dapat disimpan"

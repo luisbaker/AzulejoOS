@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "delete digit"
+msgstr "effacer le chiffre"
+
+msgid "call"
+msgstr "appeler"
+
+msgid "mute"
+msgstr "muet"
+
+msgid "speaker"
+msgstr "haut-parleur"
+
+msgid "keypad"
+msgstr "clavier"
+
+msgid "tone keypad"
+msgstr "clavier de tonalités"
+
+msgid "answer"
+msgstr "répondre"
+
+msgid "decline"
+msgstr "refuser"
+
+msgid "hang up"
+msgstr "raccrocher"
+
+msgid "Phone"
+msgstr "Téléphone"
+
+msgid "history"
+msgstr "historique"
+
+msgid "people"
+msgstr "personnes"
+
+msgid "enter SIM PIN"
+msgstr "saisir le code PIN SIM"
+
+msgid "dialling"
+msgstr "numérotation"
+
+msgid "ringing"
+msgstr "sonnerie"
+
+msgid "incoming call"
+msgstr "appel entrant"
+
+msgid "call waiting"
+msgstr "appel en attente"
+
+msgid "on hold"
+msgstr "en attente"
+
+msgid "in a call"
+msgstr "en appel"
+
+msgid "missed"
+msgstr "manqué"
+
+msgid "declined"
+msgstr "refusé"
+
+msgid "blocked"
+msgstr "bloqué"
+
+msgid "incoming"
+msgstr "entrant"
+
+msgid "outgoing"
+msgstr "sortant"
+
+msgid "no answer"
+msgstr "sans réponse"
+
+msgid "Private number"
+msgstr "Numéro privé"
+
+msgid "key {}"
+msgstr "touche {}"
+
+msgid "tone {}"
+msgstr "tonalité {}"
+
+msgid "phone"
+msgstr "téléphone"
+
+msgid "No calls yet"
+msgstr "Aucun appel pour le moment"
+
+msgid "No contacts yet"
+msgstr "Aucun contact pour le moment"
+
+msgid "call {}"
+msgstr "appeler {}"
+
+msgid "Call"
+msgstr "Appeler"
+
+msgid "History"
+msgstr "Historique"
+
+msgid "Return to the call"
+msgstr "Revenir à l'appel"

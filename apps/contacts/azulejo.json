@@ -1,7 +1,17 @@
 {
   "id": "azulejo.contacts",
   "name": "Contacts",
-  "names": { "pt": "Contactos" },
+  "names": {
+    "ar": "جهات الاتصال",
+    "bn": "পরিচিতি",
+    "es": "Contactos",
+    "fr": "Contacts",
+    "hi": "संपर्क",
+    "id": "Kontak",
+    "pt": "Contactos",
+    "ru": "Контакты",
+    "zh": "联系人"
+  },
   "version": "0.2.0",
   "exec": "azulejo-contacts",
   "icon": "icon.svg"

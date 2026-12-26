@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Contacts"
+msgstr "联系人"
+
+msgid "contacts"
+msgstr "联系人"
+
+msgid "all"
+msgstr "全部"
+
+msgid "search by name or number"
+msgstr "按姓名或号码搜索"
+
+msgid "No contacts yet"
+msgstr "暂无联系人"
+
+msgid "No matches"
+msgstr "无匹配项"
+
+msgid "Tap new to add a contact."
+msgstr "点击新建以添加联系人。"
+
+msgid "Try another name or number."
+msgstr "请尝试其他姓名或号码。"
+
+msgid "new"
+msgstr "新建"
+
+msgid "edit contact"
+msgstr "编辑联系人"
+
+msgid "new contact"
+msgstr "新建联系人"
+
+msgid "Name"
+msgstr "姓名"
+
+msgid "Phone number"
+msgstr "电话号码"
+
+msgid "save"
+msgstr "保存"
+
+msgid "delete"
+msgstr "删除"
+
+msgid "contact"
+msgstr "联系人"
+
+msgid "read only"
+msgstr "只读"
+
+msgid "Enter a name."
+msgstr "请输入姓名。"
+
+msgid "Enter a valid phone number."
+msgstr "请输入有效的电话号码。"
+
+msgid "Couldn't save the contact"
+msgstr "无法保存联系人"
+
+msgid "Couldn't delete the contact"
+msgstr "无法删除联系人"
+
+msgid "Contact deleted"
+msgstr "已删除联系人"
+
+msgid "undo"
+msgstr "撤销"

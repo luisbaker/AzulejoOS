@@ -1,0 +1,617 @@
+msgid ""
+msgstr ""
+"Language: id\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "Coba lagi dalam {n} detik"
+
+msgid "That's not the PIN"
+msgstr "PIN tidak benar"
+
+msgid "Checking"
+msgstr "Memeriksa"
+
+msgid "Enter your PIN"
+msgstr "Masukkan PIN Anda"
+
+msgid "Delete digit"
+msgstr "Hapus angka"
+
+msgid "Unlock"
+msgstr "Buka kunci"
+
+msgid "Unlock the phone"
+msgstr "Buka kunci telepon"
+
+msgid "emergency call"
+msgstr "panggilan darurat"
+
+msgid "No emergency calls"
+msgstr "Tidak ada panggilan darurat"
+
+msgid "close"
+msgstr "tutup"
+
+msgid "{0}, {1} new"
+msgstr "{0}, {1} baru"
+
+msgid "Battery {}%"
+msgstr "Baterai {}%"
+
+msgid "Battery {}%, charging"
+msgstr "Baterai {}%, mengisi daya"
+
+msgid "Back"
+msgstr "Kembali"
+
+msgid "Start"
+msgstr "Mulai"
+
+msgid "Search"
+msgstr "Cari"
+
+msgid "Clock"
+msgstr "Jam"
+
+msgid "Unpin {}"
+msgstr "Lepas sematan {}"
+
+msgid "Change the size of {}"
+msgstr "Ubah ukuran {}"
+
+msgid "All apps"
+msgstr "Semua aplikasi"
+
+msgid "Letters, {}"
+msgstr "Huruf, {}"
+
+msgid "Jump to {}"
+msgstr "Lompat ke {}"
+
+msgid "No app is called that"
+msgstr "Tidak ada aplikasi dengan nama itu"
+
+msgid "Search apps"
+msgstr "Cari aplikasi"
+
+msgid "search apps"
+msgstr "cari aplikasi"
+
+msgid "Clear"
+msgstr "Hapus"
+
+msgid "pin to start"
+msgstr "sematkan ke mulai"
+
+msgid "unpin from start"
+msgstr "lepas dari mulai"
+
+msgid "uninstall"
+msgstr "copot pemasangan"
+
+msgid "Uninstall {}?"
+msgstr "Copot pemasangan {}?"
+
+msgid "What it stored is kept."
+msgstr "Data yang tersimpan tetap dipertahankan."
+
+msgid "The app couldn't be uninstalled"
+msgstr "Aplikasi tidak dapat dicopot"
+
+msgid "{} is on Start"
+msgstr "{} ada di Mulai"
+
+msgid "{} is off Start"
+msgstr "{} dilepas dari Mulai"
+
+msgid "undo"
+msgstr "urungkan"
+
+msgid "The tiles couldn't be saved"
+msgstr "Ubin tidak dapat disimpan"
+
+msgid "The setting couldn't be saved"
+msgstr "Pengaturan tidak dapat disimpan"
+
+msgid "Nothing new"
+msgstr "Tidak ada yang baru"
+
+msgid "Brightness"
+msgstr "Kecerahan"
+
+msgid "Brightness, screen off"
+msgstr "Kecerahan, layar mati"
+
+msgid "Turn the screen off after"
+msgstr "Matikan layar setelah"
+
+msgid "30 seconds"
+msgstr "30 detik"
+
+msgid "1 minute"
+msgstr "1 menit"
+
+msgid "2 minutes"
+msgstr "2 menit"
+
+msgid "5 minutes"
+msgstr "5 menit"
+
+msgid "Notifications and quick settings"
+msgstr "Notifikasi dan pengaturan cepat"
+
+msgid "System"
+msgstr "Sistem"
+
+msgid "The phone didn't accept that change"
+msgstr "Telepon tidak menerima perubahan itu"
+
+msgid "The phone didn't accept that"
+msgstr "Telepon tidak menerima itu"
+
+msgid "Settings"
+msgstr "Pengaturan"
+
+msgid "Background"
+msgstr "Latar belakang"
+
+msgid "Dark"
+msgstr "Gelap"
+
+msgid "Light"
+msgstr "Terang"
+
+msgid "Larger tiles"
+msgstr "Ubin lebih besar"
+
+msgid "Less motion"
+msgstr "Kurangi gerakan"
+
+msgid "On"
+msgstr "Aktif"
+
+msgid "Off"
+msgstr "Nonaktif"
+
+msgid "Language"
+msgstr "Bahasa"
+
+msgid "restart"
+msgstr "mulai ulang"
+
+msgid "turn off"
+msgstr "matikan"
+
+msgid "Restart the phone?"
+msgstr "Mulai ulang telepon?"
+
+msgid "Turn off the phone?"
+msgstr "Matikan telepon?"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "Teks yang belum disimpan di aplikasi mungkin hilang."
+
+msgid "cancel"
+msgstr "batal"
+
+msgid "The app didn't open"
+msgstr "Aplikasi tidak terbuka"
+
+msgid "About"
+msgstr "Tentang"
+
+msgid "Aeroplane mode"
+msgstr "Mode pesawat"
+
+msgid "All settings"
+msgstr "Semua pengaturan"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "Siapa saja dapat bergabung ke jaringan ini. Orang lain dapat melihat data yang tidak terenkripsi."
+
+msgid "Battery"
+msgstr "Baterai"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "Hitam dan putih, dengan kuning untuk pilihan aktif."
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "Bluetooth belum berfungsi di telepon ini."
+
+msgid "Can't be joined here"
+msgstr "Tidak dapat dihubungkan di sini"
+
+msgid "Charging"
+msgstr "Mengisi daya"
+
+msgid "Clear all"
+msgstr "Hapus semua"
+
+msgid "Close"
+msgstr "Tutup"
+
+msgid "Collapse"
+msgstr "Ciutkan"
+
+msgid "Colours"
+msgstr "Warna"
+
+msgid "Connected"
+msgstr "Terhubung"
+
+msgid "Date & time"
+msgstr "Tanggal & waktu"
+
+msgid "Date, time zone, language"
+msgstr "Tanggal, zona waktu, bahasa"
+
+msgid "Devices"
+msgstr "Perangkat"
+
+msgid "Display"
+msgstr "Tampilan"
+
+msgid "Display, notifications, battery"
+msgstr "Tampilan, notifikasi, baterai"
+
+msgid "Ease of access"
+msgstr "Aksesibilitas"
+
+msgid "Expand"
+msgstr "Perluas"
+
+msgid "Find a city"
+msgstr "Cari kota"
+
+msgid "Find a setting"
+msgstr "Cari pengaturan"
+
+msgid "Free"
+msgstr "Tersedia"
+
+msgid "High contrast"
+msgstr "Kontras tinggi"
+
+msgid "High contrast is on, and is always dark."
+msgstr "Kontras tinggi aktif dan selalu gelap."
+
+msgid "It didn't work. Check the password."
+msgstr "Tidak berhasil. Periksa kata sandi."
+
+msgid "Joining. This can take a minute."
+msgstr "Menghubungkan. Ini mungkin memerlukan satu menit."
+
+msgid "Kernel"
+msgstr "Kernel"
+
+msgid "Level"
+msgstr "Tingkat"
+
+msgid "Lock screen"
+msgstr "Layar kunci"
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "Terkunci. Hanya PUK dari operator yang dapat membukanya."
+
+msgid "Looking for a network"
+msgstr "Mencari jaringan"
+
+msgid "Mobile & SIM"
+msgstr "Seluler & SIM"
+
+msgid "Mobile data"
+msgstr "Data seluler"
+
+msgid "Mobile signal, {} of 5"
+msgstr "Sinyal seluler, {} dari 5"
+
+msgid "Model"
+msgstr "Model"
+
+msgid "Name"
+msgstr "Nama"
+
+msgid "Name, version, model"
+msgstr "Nama, versi, model"
+
+msgid "Network"
+msgstr "Jaringan"
+
+msgid "Network & wireless"
+msgstr "Jaringan & nirkabel"
+
+msgid "No SIM"
+msgstr "Tidak ada SIM"
+
+msgid "No networks found yet."
+msgstr "Belum ada jaringan yang ditemukan."
+
+msgid "Not available"
+msgstr "Tidak tersedia"
+
+msgid "Not charging"
+msgstr "Tidak mengisi daya"
+
+msgid "Not connected"
+msgstr "Tidak terhubung"
+
+msgid "Not known yet"
+msgstr "Belum diketahui"
+
+msgid "Notifications"
+msgstr "Notifikasi"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "Hanya aplikasi dan jumlah yang ditampilkan, tidak pernah isi pesan."
+
+msgid "Open"
+msgstr "Terbuka"
+
+msgid "Operator"
+msgstr "Operator"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "Memasangkan perangkat baru belum tersedia di sini."
+
+msgid "Password"
+msgstr "Kata sandi"
+
+msgid "Personalisation"
+msgstr "Personalisasi"
+
+msgid "Phone update"
+msgstr "Pembaruan telepon"
+
+msgid "Ready"
+msgstr "Siap"
+
+msgid "Restart and turn off"
+msgstr "Mulai ulang dan matikan"
+
+msgid "SIM locked by a PIN"
+msgstr "SIM dikunci dengan PIN"
+
+msgid "SIM not accepted by this phone"
+msgstr "SIM tidak diterima oleh telepon ini"
+
+msgid "Saved"
+msgstr "Tersimpan"
+
+msgid "Secured"
+msgstr "Diamankan"
+
+msgid "Set the time automatically"
+msgstr "Atur waktu secara otomatis"
+
+msgid "Show how many wait on the lock screen"
+msgstr "Tampilkan jumlah yang menunggu di layar kunci"
+
+msgid "Show new ones over Start"
+msgstr "Tampilkan yang baru di atas Mulai"
+
+msgid "Signal"
+msgstr "Sinyal"
+
+msgid "Start, colours, lock screen"
+msgstr "Mulai, warna, layar kunci"
+
+msgid "Storage"
+msgstr "Penyimpanan"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "Teks di seluruh telepon menggunakan ukuran ini. Aplikasi menerapkannya saat dibuka."
+
+msgid "Text size"
+msgstr "Ukuran teks"
+
+msgid "Text size, contrast, motion"
+msgstr "Ukuran teks, kontras, gerakan"
+
+msgid "The SIM can't be read"
+msgstr "SIM tidak dapat dibaca"
+
+msgid "The accent of tiles and buttons"
+msgstr "Warna aksen ubin dan tombol"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "Jaringan seluler belum berfungsi di telepon ini."
+
+msgid "The mobile network may only come back after a restart."
+msgstr "Jaringan seluler mungkin baru kembali setelah dimulai ulang."
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "Telepon belum dapat memeriksa pembaruan sendiri. Versi baru dipasang dari komputer."
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "Telepon tidak dapat bergabung ke jaringan ini. Coba lagi lebih dekat."
+
+msgid "The phone couldn't join {}"
+msgstr "Telepon tidak dapat bergabung ke {}"
+
+msgid "The phone couldn't read how much is free."
+msgstr "Telepon tidak dapat membaca sisa ruang penyimpanan."
+
+msgid "The time can't be changed on this phone yet."
+msgstr "Waktu belum dapat diubah di telepon ini."
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "Elemen memudar di tempatnya, dan ubin tidak berputar."
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "Jaringan ini meminta nama pengguna atau menggunakan keamanan lama. Telepon belum dapat bergabung."
+
+msgid "This phone"
+msgstr "Telepon ini"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "Telepon ini tidak melaporkan sisa baterainya."
+
+msgid "This phone has no radio to turn off yet."
+msgstr "Telepon ini belum memiliki radio untuk dimatikan."
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "Wi-Fi telepon ini tidak berfungsi."
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "Kecerahan telepon ini belum dapat diubah."
+
+msgid "Tiles"
+msgstr "Ubin"
+
+msgid "Time & language"
+msgstr "Waktu & bahasa"
+
+msgid "Time zone"
+msgstr "Zona waktu"
+
+msgid "Turned off"
+msgstr "Dimatikan"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "Mematikan Wi-Fi, Bluetooth, dan jaringan seluler. Anda dapat mengaktifkan Wi-Fi kembali secara terpisah."
+
+msgid "Update & security"
+msgstr "Pembaruan & keamanan"
+
+msgid "Used and free"
+msgstr "Digunakan dan tersedia"
+
+msgid "Version"
+msgstr "Versi"
+
+msgid "Version, restart, turn off"
+msgstr "Versi, mulai ulang, matikan"
+
+msgid "What shows before the PIN"
+msgstr "Yang ditampilkan sebelum PIN"
+
+msgid "Where new ones show"
+msgstr "Tempat notifikasi baru muncul"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "Wi-Fi, seluler, mode pesawat"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "Wi-Fi, {} dari 4"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "Profil eSIM belum dapat ditambahkan atau diubah di sini."
+
+msgid "forget"
+msgstr "lupakan"
+
+msgid "join"
+msgstr "hubungkan"
+
+msgid "{0} used of {1}"
+msgstr "{0} digunakan dari {1}"
+
+msgid "{} free"
+msgstr "{} tersedia"
+
+msgid "{} of 5"
+msgstr "{} dari 5"
+
+msgid "{}, roaming"
+msgstr "{}, roaming"
+
+msgid "Tiles, picture"
+msgstr "Ubin, gambar"
+
+msgid "Picture, what shows before the PIN"
+msgstr "Gambar, yang ditampilkan sebelum PIN"
+
+msgid "Choose a picture"
+msgstr "Pilih gambar"
+
+msgid "With high contrast there is no picture."
+msgstr "Dengan kontras tinggi, tidak ada gambar."
+
+msgid "other picture"
+msgstr "gambar lain"
+
+msgid "choose a picture"
+msgstr "pilih gambar"
+
+msgid "no picture"
+msgstr "tanpa gambar"
+
+msgid "Looking for pictures…"
+msgstr "Mencari gambar…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "Belum ada gambar. Gambar di folder Gambar dan Unduhan muncul di sini."
+
+msgid "The picture behind the tiles"
+msgstr "Gambar di belakang ubin"
+
+msgid "Colour of the tiles, {}%"
+msgstr "Warna ubin, {}%"
+
+msgid "Colour of the tiles"
+msgstr "Warna ubin"
+
+msgid "The picture on the lock screen"
+msgstr "Gambar di layar kunci"
+
+msgid "That's the new picture"
+msgstr "Itu gambar barunya"
+
+msgid "The phone couldn't use this picture"
+msgstr "Telepon tidak dapat menggunakan gambar ini"
+
+msgid "SIM locked"
+msgstr "SIM terkunci"
+
+msgid "SIM PIN"
+msgstr "PIN SIM"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "Terlalu banyak PIN yang salah mengunci SIM ini. Hanya PUK dari operator yang dapat membukanya, dan mungkin tertera di kartu asal SIM. Telepon ini belum mendukung PUK."
+
+msgid "Checking. This can take some seconds."
+msgstr "Memeriksa. Ini mungkin memerlukan beberapa detik."
+
+msgid "How many tries are left isn't known."
+msgstr "Jumlah percobaan tersisa tidak diketahui."
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "Tersisa {n} percobaan"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} angka"
+
+msgid "ok"
+msgstr "ok"
+
+msgid "skip"
+msgstr "lewati"
+
+msgid "Try the last time?"
+msgstr "Coba untuk terakhir kalinya?"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Telepon tidak tahu berapa percobaan yang tersisa. Jika ini yang terakhir dan PIN salah, SIM akan terkunci hingga PUK dari operator dimasukkan."
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Jika PIN ini juga salah, SIM akan terkunci hingga PUK dari operator dimasukkan."
+
+msgid "try it"
+msgstr "coba"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "Hanya tersisa satu percobaan. Ketik PIN lagi."
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "SIM tidak merespons. Percobaan itu mungkin telah dihitung."
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "Memerlukan PIN. Ketuk untuk mengetiknya."
+
+msgid "SIM locked: it wants its PUK"
+msgstr "SIM terkunci: memerlukan PUK"

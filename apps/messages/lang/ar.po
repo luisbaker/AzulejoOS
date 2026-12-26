@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "messages"
+msgstr "الرسائل"
+
+msgid "conversations"
+msgstr "المحادثات"
+
+msgid "new"
+msgstr "جديدة"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "الرد على المجموعات غير متاح هنا بعد"
+
+msgid "write a message"
+msgstr "اكتب رسالة"
+
+msgid "send reply"
+msgstr "إرسال الرد"
+
+msgid "number or name"
+msgstr "رقم أو اسم"
+
+msgid "send"
+msgstr "إرسال"
+
+msgid "Messages"
+msgstr "الرسائل"
+
+msgid "sending"
+msgstr "جارٍ الإرسال"
+
+msgid "not sent"
+msgstr "لم تُرسل"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "(مرفق: افتحه في التطبيق الأساسي)"
+
+msgid "Write a number or choose a person"
+msgstr "اكتب رقماً أو اختر شخصاً"
+
+msgid "The message is empty"
+msgstr "الرسالة فارغة"
+
+msgid "No messages yet"
+msgstr "لا توجد رسائل بعد"
+
+msgid "To"
+msgstr "إلى"
+
+msgid "Message"
+msgstr "الرسالة"
+
+msgid "enter SIM PIN"
+msgstr "أدخل رمز PIN لبطاقة SIM"

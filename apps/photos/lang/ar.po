@@ -1,0 +1,131 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);\n"
+
+msgid "Photos"
+msgstr "الصور"
+
+msgid "photos"
+msgstr "صور"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "تم اختيار {n}"
+msgstr[1] "تم اختيار {n}"
+msgstr[2] "تم اختيار {n}"
+msgstr[3] "تم اختيار {n}"
+msgstr[4] "تم اختيار {n}"
+msgstr[5] "تم اختيار {n}"
+
+msgid "collection"
+msgstr "المجموعة"
+
+msgid "albums"
+msgstr "الألبومات"
+
+msgid "Looking for pictures…"
+msgstr "جارٍ البحث عن الصور…"
+
+msgid "No pictures yet"
+msgstr "لا توجد صور بعد"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "تظهر هنا الصور الموجودة في مجلدي الصور والتنزيلات."
+
+msgid "No albums yet"
+msgstr "لا توجد ألبومات بعد"
+
+msgid "choose"
+msgstr "اختيار"
+
+msgid "delete"
+msgstr "حذف"
+
+msgid "cancel"
+msgstr "إلغاء"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "حذف {n} صورة؟"
+msgstr[1] "حذف صورة واحدة؟"
+msgstr[2] "حذف صورتين؟"
+msgstr[3] "حذف {n} صور؟"
+msgstr[4] "حذف {n} صورة؟"
+msgstr[5] "حذف {n} صورة؟"
+
+msgid "This can't be undone."
+msgstr "لا يمكن التراجع عن هذا الإجراء."
+
+msgid "details"
+msgstr "التفاصيل"
+
+msgid "use on the lock screen"
+msgstr "استخدام على شاشة القفل"
+
+msgid "use behind the tiles"
+msgstr "استخدام خلف المربعات"
+
+msgid "Delete this picture?"
+msgstr "حذف هذه الصورة؟"
+
+msgid "Today"
+msgstr "اليوم"
+
+msgid "Yesterday"
+msgstr "أمس"
+
+msgid "{day} {year}"
+msgstr "{day} {year}"
+
+msgid "Pictures"
+msgstr "الصور"
+
+msgid "Downloads"
+msgstr "التنزيلات"
+
+msgid "Camera"
+msgstr "الكاميرا"
+
+msgid "Screenshots"
+msgstr "لقطات الشاشة"
+
+msgid "1 picture"
+msgstr "صورة واحدة"
+
+msgid "{} pictures"
+msgstr "{} صور"
+
+msgid "This picture can't be shown"
+msgstr "لا يمكن عرض هذه الصورة"
+
+msgid "{n} of {all}"
+msgstr "{n} من {all}"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Folder"
+msgstr "المجلد"
+
+msgid "Date"
+msgstr "التاريخ"
+
+msgid "Pixels"
+msgstr "البكسل"
+
+msgid "Size"
+msgstr "الحجم"
+
+msgid "The phone couldn't delete that"
+msgstr "لم يتمكن الهاتف من حذف ذلك"
+
+msgid "This picture is on the lock screen now"
+msgstr "أصبحت هذه الصورة على شاشة القفل الآن"
+
+msgid "This picture is behind the tiles now"
+msgstr "أصبحت هذه الصورة خلف المربعات الآن"
+
+msgid "The phone couldn't use this picture"
+msgstr "لم يتمكن الهاتف من استخدام هذه الصورة"

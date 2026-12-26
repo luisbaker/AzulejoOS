@@ -1,0 +1,251 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Emergency calls (112, 911) don't work on this phone yet. Use another phone."
+msgstr "Les appels d'urgence (112, 911) ne fonctionnent pas encore sur ce téléphone. Utilisez un autre téléphone."
+
+msgid "No modem or no SIM"
+msgstr "Pas de modem ou pas de SIM"
+
+msgid "Invalid number"
+msgstr "Numéro invalide"
+
+msgid "The call has already ended"
+msgstr "L'appel est déjà terminé"
+
+msgid "It wasn't possible ({})"
+msgstr "Impossible ({})"
+
+msgid "Ana (example)"
+msgstr "Ana (exemple)"
+
+msgid "Mum (example)"
+msgstr "Maman (exemple)"
+
+msgid "Rui (example)"
+msgstr "Rui (exemple)"
+
+msgid "I've tried AzulejoOS"
+msgstr "J'ai essayé AzulejoOS"
+
+msgid "Does it have live tiles?"
+msgstr "Y a-t-il des vignettes dynamiques ?"
+
+msgid "See you tomorrow!"
+msgstr "À demain !"
+
+msgid "Jan"
+msgstr "janv."
+
+msgid "Feb"
+msgstr "févr."
+
+msgid "Mar"
+msgstr "mars"
+
+msgid "Apr"
+msgstr "avr."
+
+msgid "May"
+msgstr "mai"
+
+msgid "Jun"
+msgstr "juin"
+
+msgid "Jul"
+msgstr "juil."
+
+msgid "Aug"
+msgstr "août"
+
+msgid "Sep"
+msgstr "sept."
+
+msgid "Oct"
+msgstr "oct."
+
+msgid "Nov"
+msgstr "nov."
+
+msgid "Dec"
+msgstr "déc."
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Start"
+msgstr "Accueil"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "More"
+msgstr "Plus"
+
+msgid "cancel"
+msgstr "annuler"
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Clear"
+msgstr "Effacer"
+
+msgid "Show the password"
+msgstr "Afficher le mot de passe"
+
+msgid "{day}, {n} {month}"
+msgstr "{day} {n} {month}"
+
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+msgid "{} bytes"
+msgstr "{} octets"
+
+msgid "service off"
+msgstr "service désactivé"
+
+msgid "no modem"
+msgstr "aucun modem"
+
+msgid "aeroplane mode"
+msgstr "mode avion"
+
+msgid "starting"
+msgstr "démarrage"
+
+msgid "no SIM"
+msgstr "aucune SIM"
+
+msgid "SIM wants PIN"
+msgstr "la SIM demande le PIN"
+
+msgid "SIM wants PUK"
+msgstr "la SIM demande le PUK"
+
+msgid "SIM not accepted"
+msgstr "SIM non acceptée"
+
+msgid "SIM error"
+msgstr "erreur SIM"
+
+msgid "network refused"
+msgstr "réseau refusé"
+
+msgid "looking for a network"
+msgstr "recherche d'un réseau"
+
+msgid "{} network"
+msgstr "réseau {}"
+
+msgid "connected"
+msgstr "connecté"
+
+msgid "{} (roaming)"
+msgstr "{} (itinérance)"
+
+msgid "{} · no calls"
+msgstr "{} · sans appels"
+
+msgid "This SIM can't make calls. Another SIM wants its PIN."
+msgstr "Cette SIM ne peut pas passer d'appels. Une autre SIM demande son code PIN."
+
+msgid "Connected to the network, but this SIM has no calls (data only or no voice service)."
+msgstr "Connecté au réseau, mais cette SIM ne prend pas en charge les appels (données uniquement ou pas de service vocal)."
+
+msgid "Calls have no sound yet."
+msgstr "Les appels n'ont pas encore de son."
+
+msgid "This SIM can't send messages. Another SIM wants its PIN."
+msgstr "Cette SIM ne peut pas envoyer de messages. Une autre SIM demande son code PIN."
+
+msgid "Connected to the network, but this SIM can't send or receive messages."
+msgstr "Connecté au réseau, mais cette SIM ne peut ni envoyer ni recevoir de messages."
+
+msgid "The modem service isn't running."
+msgstr "Le service modem ne fonctionne pas."
+
+msgid "No mobile modem was found."
+msgstr "Aucun modem mobile n'a été trouvé."
+
+msgid "Aeroplane mode is on. Turn it off to make calls."
+msgstr "Le mode avion est activé. Désactivez-le pour passer des appels."
+
+msgid "Aeroplane mode is on. Turn it off to send messages."
+msgstr "Le mode avion est activé. Désactivez-le pour envoyer des messages."
+
+msgid "The modem is starting. Wait a moment."
+msgstr "Le modem démarre. Veuillez patienter."
+
+msgid "There is no SIM in this phone."
+msgstr "Il n'y a aucune carte SIM dans ce téléphone."
+
+msgid "The SIM can't be read."
+msgstr "Impossible de lire la carte SIM."
+
+msgid "This SIM wants its PIN before it can join a network."
+msgstr "Cette SIM demande son code PIN avant de rejoindre un réseau."
+
+msgid "This SIM is locked and needs its PUK from the operator."
+msgstr "Cette SIM est verrouillée et nécessite son code PUK fourni par l'opérateur."
+
+msgid "This SIM isn't accepted by this phone."
+msgstr "Cette SIM n'est pas acceptée par ce téléphone."
+
+msgid "The network refused this SIM."
+msgstr "Le réseau a refusé cette SIM."
+
+msgid "Looking for a mobile network."
+msgstr "Recherche d'un réseau mobile."
+
+msgid "Short numbers can't be called yet"
+msgstr "Les numéros courts ne peuvent pas encore être appelés"
+
+msgid "End the current call before placing another"
+msgstr "Terminez l'appel en cours avant d'en passer un autre"
+
+msgid "Cellular service isn't ready yet"
+msgstr "Le service mobile n'est pas encore prêt"
+
+msgid "The carrier rejected the call"
+msgstr "L'opérateur a rejeté l'appel"
+
+msgid "The call didn't go through; try again"
+msgstr "L'appel n'a pas abouti ; réessayez"
+
+msgid "The call is no longer ringing"
+msgstr "L'appel ne sonne plus"
+
+msgid "Call waiting isn't supported yet"
+msgstr "L'appel en attente n'est pas encore pris en charge"
+
+msgid "Touch tones only work during a call"
+msgstr "Les tonalités ne fonctionnent que pendant un appel"
+
+msgid "Invalid touch tones"
+msgstr "Tonalités non valides"
+
+msgid "Calls have no sound yet"
+msgstr "Les appels n'ont pas encore de son"
+
+msgid "The message is too long"
+msgstr "Le message est trop long"
+
+msgid "The carrier rejected this message"
+msgstr "L'opérateur a rejeté ce message"
+
+msgid "Part of the message was sent; check before trying again"
+msgstr "Une partie du message a été envoyée ; vérifiez avant de réessayer"
+
+msgid "It's not clear if the message was sent"
+msgstr "Impossible de savoir si le message a été envoyé"
+
+msgid "It wasn't possible"
+msgstr "Cela n'a pas été possible"

@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "hello"
+msgstr "привет"
+
+msgid "about"
+msgstr "о приложении"
+
+msgid "tap"
+msgstr "нажать"
+
+msgid "clear"
+msgstr "очистить"
+
+msgid "Pin this app to the start screen, and its tile shows the counter."
+msgstr "Закрепите приложение на экране «Пуск», и на плитке появится счётчик."
+
+msgid "Counter"
+msgstr "Счётчик"
+
+msgid "Taps: {}"
+msgstr "Нажатий: {}"
+
+msgid "It wasn't saved"
+msgstr "Не удалось сохранить"
+
+msgid "You tapped {n} time"
+msgid_plural "You tapped {n} times"
+msgstr[0] "Вы нажали {n} раз"
+msgstr[1] "Вы нажали {n} раза"
+msgstr[2] "Вы нажали {n} раз"

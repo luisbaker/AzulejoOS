@@ -1,0 +1,206 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Files"
+msgstr "Файлы"
+
+msgid "files"
+msgstr "файлы"
+
+msgid "Go to {}"
+msgstr "Перейти в {}"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "Выбрано: {n}"
+msgstr[1] "Выбрано: {n}"
+msgstr[2] "Выбрано: {n}"
+
+msgid "cancel"
+msgstr "отмена"
+
+msgid "This folder is empty"
+msgstr "Эта папка пуста"
+
+msgid "No folders in here"
+msgstr "Здесь нет папок"
+
+msgid "sort by name"
+msgstr "сортировать по имени"
+
+msgid "sort by date"
+msgstr "сортировать по дате"
+
+msgid "sort by size"
+msgstr "сортировать по размеру"
+
+msgid "new folder"
+msgstr "новая папка"
+
+msgid "search"
+msgstr "поиск"
+
+msgid "choose"
+msgstr "выбрать"
+
+msgid "choose all"
+msgstr "выбрать все"
+
+msgid "details"
+msgstr "свойства"
+
+msgid "rename"
+msgstr "переименовать"
+
+msgid "copy"
+msgstr "копировать"
+
+msgid "move"
+msgstr "переместить"
+
+msgid "delete"
+msgstr "удалить"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "Удалить {n} элемент?"
+msgstr[1] "Удалить {n} элемента?"
+msgstr[2] "Удалить {n} элементов?"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "Папка будет удалена вместе со всем содержимым. Это действие нельзя отменить."
+
+msgid "put here"
+msgstr "поместить сюда"
+
+msgid "part of a name"
+msgstr "часть имени"
+
+msgid "Searching…"
+msgstr "Поиск…"
+
+msgid "Nothing is called that"
+msgstr "Ничего с таким именем нет"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "save"
+msgstr "сохранить"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Picture"
+msgstr "Изображение"
+
+msgid "Video"
+msgstr "Видео"
+
+msgid "Music"
+msgstr "Музыка"
+
+msgid "Contact"
+msgstr "Контакт"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "this phone"
+msgstr "этот телефон"
+
+msgid "Documents"
+msgstr "Документы"
+
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgid "Pictures"
+msgstr "Изображения"
+
+msgid "Videos"
+msgstr "Видео"
+
+msgid "This folder can't be opened"
+msgstr "Не удалось открыть эту папку"
+
+msgid "{free} free of {all}"
+msgstr "{free} свободно из {all}"
+
+msgid "Where should the copy of {} go?"
+msgstr "Куда поместить копию {}?"
+
+msgid "Where should {} go?"
+msgstr "Куда переместить {}?"
+
+msgid "Where should the copies of {} items go?"
+msgstr "Куда поместить копии {} элементов?"
+
+msgid "Where should these {} items go?"
+msgstr "Куда переместить эти {} элементов?"
+
+msgid "{} can't be read"
+msgstr "Не удалось прочитать {}"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "На этом телефоне нет приложения для открытия файлов этого типа."
+
+msgid "Kind"
+msgstr "Тип"
+
+msgid "Size"
+msgstr "Размер"
+
+msgid "Changed"
+msgstr "Изменён"
+
+msgid "Copying…"
+msgstr "Копирование…"
+
+msgid "Moving…"
+msgstr "Перемещение…"
+
+msgid "Deleting…"
+msgstr "Удаление…"
+
+msgid "Stopped"
+msgstr "Остановлено"
+
+msgid "There is no room left on the phone"
+msgstr "На телефоне не осталось места"
+
+msgid "A folder can't go into itself"
+msgstr "Папку нельзя переместить внутрь самой себя"
+
+msgid "{} couldn't be copied"
+msgstr "Не удалось скопировать {}"
+
+msgid "{} couldn't be moved"
+msgstr "Не удалось переместить {}"
+
+msgid "{} couldn't be deleted"
+msgstr "Не удалось удалить {}"
+
+msgid "Write a name"
+msgstr "Введите имя"
+
+msgid "Something here is already called that"
+msgstr "Здесь уже есть объект с таким именем"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "Имя не может начинаться с точки или содержать /"
+
+msgid "The phone didn't accept this name"
+msgstr "Телефон не принял это имя"
+
+msgid "This folder belongs to the phone"
+msgstr "Эта папка принадлежит телефону"
+
+msgid "The setting couldn't be saved"
+msgstr "Не удалось сохранить настройку"

@@ -1,7 +1,17 @@
 {
   "id": "azulejo.messages",
   "name": "Messages",
-  "names": { "pt": "Mensagens" },
+  "names": {
+    "ar": "الرسائل",
+    "bn": "বার্তা",
+    "es": "Mensajes",
+    "fr": "Messages",
+    "hi": "संदेश",
+    "id": "Pesan",
+    "pt": "Mensagens",
+    "ru": "Сообщения",
+    "zh": "信息"
+  },
   "version": "0.2.0",
   "exec": "azulejo-messages",
   "icon": "icon.svg"

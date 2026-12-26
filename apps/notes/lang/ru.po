@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Notes"
+msgstr "Заметки"
+
+msgid "notes"
+msgstr "заметки"
+
+msgid "all"
+msgstr "все"
+
+msgid "No notes yet"
+msgstr "Заметок пока нет"
+
+msgid "new"
+msgstr "новая"
+
+msgid "note"
+msgstr "заметка"
+
+msgid "write here"
+msgstr "введите текст"
+
+msgid "save"
+msgstr "сохранить"
+
+msgid "delete"
+msgstr "удалить"
+
+msgid "The note couldn't be saved"
+msgstr "Не удалось сохранить заметку"
+
+msgid "delete all"
+msgstr "удалить все"
+
+msgid "Delete all notes?"
+msgstr "Удалить все заметки?"
+
+msgid "They can't be brought back."
+msgstr "Их нельзя будет восстановить."
+
+msgid "Note deleted"
+msgstr "Заметка удалена"
+
+msgid "undo"
+msgstr "отменить"

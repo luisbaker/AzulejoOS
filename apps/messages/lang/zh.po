@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "messages"
+msgstr "信息"
+
+msgid "conversations"
+msgstr "对话"
+
+msgid "new"
+msgstr "新建"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "此处暂不支持回复群组信息"
+
+msgid "write a message"
+msgstr "输入信息"
+
+msgid "send reply"
+msgstr "发送回复"
+
+msgid "number or name"
+msgstr "号码或姓名"
+
+msgid "send"
+msgstr "发送"
+
+msgid "Messages"
+msgstr "信息"
+
+msgid "sending"
+msgstr "正在发送"
+
+msgid "not sent"
+msgstr "未发送"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "（附件：请在系统基础应用中打开）"
+
+msgid "Write a number or choose a person"
+msgstr "请输入号码或选择联系人"
+
+msgid "The message is empty"
+msgstr "信息内容为空"
+
+msgid "No messages yet"
+msgstr "暂无信息"
+
+msgid "To"
+msgstr "收件人"
+
+msgid "Message"
+msgstr "信息"
+
+msgid "enter SIM PIN"
+msgstr "输入 SIM 卡 PIN 码"

@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "delete digit"
+msgstr "অঙ্ক মুছুন"
+
+msgid "call"
+msgstr "কল করুন"
+
+msgid "mute"
+msgstr "নিঃশব্দ"
+
+msgid "speaker"
+msgstr "স্পিকার"
+
+msgid "keypad"
+msgstr "কীপ্যাড"
+
+msgid "tone keypad"
+msgstr "টোন কীপ্যাড"
+
+msgid "answer"
+msgstr "গ্রহণ করুন"
+
+msgid "decline"
+msgstr "প্রত্যাখ্যান করুন"
+
+msgid "hang up"
+msgstr "কল কাটুন"
+
+msgid "Phone"
+msgstr "ফোন"
+
+msgid "history"
+msgstr "ইতিহাস"
+
+msgid "people"
+msgstr "ব্যক্তি"
+
+msgid "enter SIM PIN"
+msgstr "সিম পিন লিখুন"
+
+msgid "dialling"
+msgstr "ডায়াল করা হচ্ছে"
+
+msgid "ringing"
+msgstr "রিং হচ্ছে"
+
+msgid "incoming call"
+msgstr "আগত কল"
+
+msgid "call waiting"
+msgstr "কল ওয়েটিং"
+
+msgid "on hold"
+msgstr "হোল্ডে আছে"
+
+msgid "in a call"
+msgstr "কলে আছেন"
+
+msgid "missed"
+msgstr "মিসড"
+
+msgid "declined"
+msgstr "প্রত্যাখ্যাত"
+
+msgid "blocked"
+msgstr "ব্লক করা"
+
+msgid "incoming"
+msgstr "আগত"
+
+msgid "outgoing"
+msgstr "বহির্গামী"
+
+msgid "no answer"
+msgstr "কোনো উত্তর নেই"
+
+msgid "Private number"
+msgstr "ব্যক্তিগত নম্বর"
+
+msgid "key {}"
+msgstr "কী {}"
+
+msgid "tone {}"
+msgstr "টোন {}"
+
+msgid "phone"
+msgstr "ফোন"
+
+msgid "No calls yet"
+msgstr "এখনও কোনো কল নেই"
+
+msgid "No contacts yet"
+msgstr "এখনও কোনো পরিচিতি নেই"
+
+msgid "call {}"
+msgstr "{} কে কল করুন"
+
+msgid "Call"
+msgstr "কল"
+
+msgid "History"
+msgstr "ইতিহাস"
+
+msgid "Return to the call"
+msgstr "কলে ফিরে যান"

@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "hello"
+msgstr "नमस्ते"
+
+msgid "about"
+msgstr "परिचय"
+
+msgid "tap"
+msgstr "टैप करें"
+
+msgid "clear"
+msgstr "साफ़ करें"
+
+msgid "Pin this app to the start screen, and its tile shows the counter."
+msgstr "इस ऐप को शुरू स्क्रीन पर पिन करें, और इसकी टाइल काउंटर दिखाएगी।"
+
+msgid "Counter"
+msgstr "काउंटर"
+
+msgid "Taps: {}"
+msgstr "टैप: {}"
+
+msgid "It wasn't saved"
+msgstr "यह सहेजा नहीं गया"
+
+msgid "You tapped {n} time"
+msgid_plural "You tapped {n} times"
+msgstr[0] "आपने {n} बार टैप किया"
+msgstr[1] "आपने {n} बार टैप किया"

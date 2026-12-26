@@ -21,7 +21,18 @@ Read this file first before editing any code or running any command. It tells yo
 ## 2. Hard rules (never break these)
 
 1. **Stack:** Our own code is **Rust + Slint**. Never add new Python or Qt code.
-2. **Language:** Code, comments, docs, and commits in plain English. Keep comments short. Every new or changed user-facing string MUST include its Portuguese translation in the matching `lang/pt.po`.
+2. **Language & translations (mandatory):** Code, comments, docs, and commits in plain English. Keep comments short. AzulejoOS MUST support and maintain translations for the **10 most spoken languages in the world**:
+   - English (`en` — source strings)
+   - Mandarin Chinese (`zh` — 中文)
+   - Hindi (`hi` — हिन्दी)
+   - Spanish (`es` — Español)
+   - French (`fr` — Français)
+   - Arabic (`ar` — العربية)
+   - Bengali (`bn` — বাংলা)
+   - Portuguese (`pt` — Português)
+   - Russian (`ru` — Русский)
+   - Indonesian (`id` — Bahasa Indonesia)
+   Every new or changed user-facing string in `crates/azulejo/`, `shell/`, `apps/`, or `crates/cli/template/` MUST be translated in all 9 matching `lang/*.po` catalogs (`zh.po`, `hi.po`, `es.po`, `fr.po`, `ar.po`, `bn.po`, `pt.po`, `ru.po`, `id.po`), and built-in app manifests (`apps/*/azulejo.json`) MUST keep localized `names` for all 9 non-English languages. Verify with `cargo test -p azulejo --test languages`.
 3. **Naming:** Never name other mobile operating systems in code or docs except for licence credits or exact technical format names (APK, AOSP, Waydroid).
 4. **No vendor blobs or secrets:** Never commit firmware, calibration, modem NV, factory images, SSH keys, or passwords.
 5. **Privacy in logs and outputs:** Never print, log, or save Wi-Fi SSIDs, passwords, MAC addresses, phone numbers, IMEI, IMSI, ICCID, serial numbers, or board IDs.

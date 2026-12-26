@@ -9,6 +9,8 @@ linux-omamobile omamobile-device-cheetah mesa
 # The modem: calls, messages, mobile data and eSIM
 omamobile-modem lpac
 # The screen: windows, keyboard, text
+# ttf-opensans covers Latin and Cyrillic; CJK/Devanagari/Arabic/Bengali fallback
+# fonts (e.g. noto-fonts, noto-fonts-cjk) can be added when image size allows.
 labwc wlr-randr wlrctl squeekboard libbsd dconf gsettings-desktop-schemas
 fontconfig libxkbcommon ttf-opensans
 # Debugging over the cable, off until the owner allows a computer: docs/DEBUG.md

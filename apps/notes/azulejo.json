@@ -1,7 +1,17 @@
 {
   "id": "azulejo.notes",
   "name": "Notes",
-  "names": { "pt": "Notas" },
+  "names": {
+    "ar": "الملاحظات",
+    "bn": "নোট",
+    "es": "Notas",
+    "fr": "Notes",
+    "hi": "नोट्स",
+    "id": "Catatan",
+    "pt": "Notas",
+    "ru": "Заметки",
+    "zh": "笔记"
+  },
   "version": "0.2.0",
   "exec": "azulejo-notes",
   "icon": "icon.svg"

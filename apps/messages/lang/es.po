@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "messages"
+msgstr "mensajes"
+
+msgid "conversations"
+msgstr "conversaciones"
+
+msgid "new"
+msgstr "nuevo"
+
+msgid "Replying to groups isn't possible here yet"
+msgstr "Responder a grupos aún no es posible aquí"
+
+msgid "write a message"
+msgstr "escribe un mensaje"
+
+msgid "send reply"
+msgstr "enviar respuesta"
+
+msgid "number or name"
+msgstr "número o nombre"
+
+msgid "send"
+msgstr "enviar"
+
+msgid "Messages"
+msgstr "Mensajes"
+
+msgid "sending"
+msgstr "enviando"
+
+msgid "not sent"
+msgstr "no enviado"
+
+msgid "(attachment: open it in the base's app)"
+msgstr "(archivo adjunto: ábrelo en la app base)"
+
+msgid "Write a number or choose a person"
+msgstr "Escribe un número o elige una persona"
+
+msgid "The message is empty"
+msgstr "El mensaje está vacío"
+
+msgid "No messages yet"
+msgstr "Aún no hay mensajes"
+
+msgid "To"
+msgstr "Para"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "enter SIM PIN"
+msgstr "introducir PIN de la SIM"

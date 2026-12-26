@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Contacts"
+msgstr "संपर्क"
+
+msgid "contacts"
+msgstr "संपर्क"
+
+msgid "all"
+msgstr "सभी"
+
+msgid "search by name or number"
+msgstr "नाम या नंबर से खोजें"
+
+msgid "No contacts yet"
+msgstr "अभी तक कोई संपर्क नहीं"
+
+msgid "No matches"
+msgstr "कोई मिलान नहीं"
+
+msgid "Tap new to add a contact."
+msgstr "संपर्क जोड़ने के लिए नया पर टैप करें।"
+
+msgid "Try another name or number."
+msgstr "कोई अन्य नाम या नंबर आज़माएं।"
+
+msgid "new"
+msgstr "नया"
+
+msgid "edit contact"
+msgstr "संपर्क संपादित करें"
+
+msgid "new contact"
+msgstr "नया संपर्क"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Phone number"
+msgstr "फ़ोन नंबर"
+
+msgid "save"
+msgstr "सहेजें"
+
+msgid "delete"
+msgstr "हटाएं"
+
+msgid "contact"
+msgstr "संपर्क"
+
+msgid "read only"
+msgstr "केवल पढ़ने के लिए"
+
+msgid "Enter a name."
+msgstr "एक नाम दर्ज करें।"
+
+msgid "Enter a valid phone number."
+msgstr "एक मान्य फ़ोन नंबर दर्ज करें।"
+
+msgid "Couldn't save the contact"
+msgstr "संपर्क सहेजा नहीं जा सका"
+
+msgid "Couldn't delete the contact"
+msgstr "संपर्क हटाया नहीं जा सका"
+
+msgid "Contact deleted"
+msgstr "संपर्क हटाया गया"
+
+msgid "undo"
+msgstr "पूर्ववत करें"

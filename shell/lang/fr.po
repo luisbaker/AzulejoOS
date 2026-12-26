@@ -1,0 +1,620 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Try again in {n} second"
+msgid_plural "Try again in {n} seconds"
+msgstr[0] "Réessayez dans {n} seconde"
+msgstr[1] "Réessayez dans {n} secondes"
+
+msgid "That's not the PIN"
+msgstr "Ce n'est pas le bon code PIN"
+
+msgid "Checking"
+msgstr "Vérification"
+
+msgid "Enter your PIN"
+msgstr "Saisissez votre code PIN"
+
+msgid "Delete digit"
+msgstr "Effacer le chiffre"
+
+msgid "Unlock"
+msgstr "Déverrouiller"
+
+msgid "Unlock the phone"
+msgstr "Déverrouiller le téléphone"
+
+msgid "emergency call"
+msgstr "appel d'urgence"
+
+msgid "No emergency calls"
+msgstr "Aucun appel d'urgence"
+
+msgid "close"
+msgstr "fermer"
+
+msgid "{0}, {1} new"
+msgstr "{0}, {1} nouveau(x)"
+
+msgid "Battery {}%"
+msgstr "Batterie à {}%"
+
+msgid "Battery {}%, charging"
+msgstr "Batterie à {}%, en charge"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Start"
+msgstr "Accueil"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Clock"
+msgstr "Horloge"
+
+msgid "Unpin {}"
+msgstr "Détacher {}"
+
+msgid "Change the size of {}"
+msgstr "Changer la taille de {}"
+
+msgid "All apps"
+msgstr "Toutes les apps"
+
+msgid "Letters, {}"
+msgstr "Lettres, {}"
+
+msgid "Jump to {}"
+msgstr "Aller à {}"
+
+msgid "No app is called that"
+msgstr "Aucune app ne porte ce nom"
+
+msgid "Search apps"
+msgstr "Rechercher des apps"
+
+msgid "search apps"
+msgstr "rechercher des apps"
+
+msgid "Clear"
+msgstr "Effacer"
+
+msgid "pin to start"
+msgstr "épingler à l'accueil"
+
+msgid "unpin from start"
+msgstr "détacher de l'accueil"
+
+msgid "uninstall"
+msgstr "désinstaller"
+
+msgid "Uninstall {}?"
+msgstr "Désinstaller {} ?"
+
+msgid "What it stored is kept."
+msgstr "Les données enregistrées sont conservées."
+
+msgid "The app couldn't be uninstalled"
+msgstr "Impossible de désinstaller l'app"
+
+msgid "{} is on Start"
+msgstr "{} est sur l'accueil"
+
+msgid "{} is off Start"
+msgstr "{} a été retiré de l'accueil"
+
+msgid "undo"
+msgstr "annuler"
+
+msgid "The tiles couldn't be saved"
+msgstr "Impossible d'enregistrer les vignettes"
+
+msgid "The setting couldn't be saved"
+msgstr "Impossible d'enregistrer le paramètre"
+
+msgid "Nothing new"
+msgstr "Rien de nouveau"
+
+msgid "Brightness"
+msgstr "Luminosité"
+
+msgid "Brightness, screen off"
+msgstr "Luminosité, extinction de l'écran"
+
+msgid "Turn the screen off after"
+msgstr "Éteindre l'écran après"
+
+msgid "30 seconds"
+msgstr "30 secondes"
+
+msgid "1 minute"
+msgstr "1 minute"
+
+msgid "2 minutes"
+msgstr "2 minutes"
+
+msgid "5 minutes"
+msgstr "5 minutes"
+
+msgid "Notifications and quick settings"
+msgstr "Notifications et paramètres rapides"
+
+msgid "System"
+msgstr "Système"
+
+msgid "The phone didn't accept that change"
+msgstr "Le téléphone n'a pas accepté ce changement"
+
+msgid "The phone didn't accept that"
+msgstr "Le téléphone n'a pas accepté cela"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Background"
+msgstr "Arrière-plan"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Larger tiles"
+msgstr "Vignettes plus grandes"
+
+msgid "Less motion"
+msgstr "Moins d'animations"
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "restart"
+msgstr "redémarrer"
+
+msgid "turn off"
+msgstr "éteindre"
+
+msgid "Restart the phone?"
+msgstr "Redémarrer le téléphone ?"
+
+msgid "Turn off the phone?"
+msgstr "Éteindre le téléphone ?"
+
+msgid "Text you haven't saved in an app may be lost."
+msgstr "Le texte non enregistré dans une app peut être perdu."
+
+msgid "cancel"
+msgstr "annuler"
+
+msgid "The app didn't open"
+msgstr "L'app ne s'est pas ouverte"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Aeroplane mode"
+msgstr "Mode avion"
+
+msgid "All settings"
+msgstr "Tous les paramètres"
+
+msgid "Anyone can join this network. Others may see what isn't encrypted."
+msgstr "Tout le monde peut rejoindre ce réseau. D'autres peuvent voir ce qui n'est pas chiffré."
+
+msgid "Battery"
+msgstr "Batterie"
+
+msgid "Black and white, with yellow for what is chosen."
+msgstr "Noir et blanc, avec du jaune pour ce qui est sélectionné."
+
+msgid "Bluetooth isn't working on this phone yet."
+msgstr "Le Bluetooth ne fonctionne pas encore sur ce téléphone."
+
+msgid "Can't be joined here"
+msgstr "Connexion impossible ici"
+
+msgid "Charging"
+msgstr "En charge"
+
+msgid "Clear all"
+msgstr "Tout effacer"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Collapse"
+msgstr "Réduire"
+
+msgid "Colours"
+msgstr "Couleurs"
+
+msgid "Connected"
+msgstr "Connecté"
+
+msgid "Date & time"
+msgstr "Date et heure"
+
+msgid "Date, time zone, language"
+msgstr "Date, fuseau horaire, langue"
+
+msgid "Devices"
+msgstr "Appareils"
+
+msgid "Display"
+msgstr "Affichage"
+
+msgid "Display, notifications, battery"
+msgstr "Affichage, notifications, batterie"
+
+msgid "Ease of access"
+msgstr "Accessibilité"
+
+msgid "Expand"
+msgstr "Développer"
+
+msgid "Find a city"
+msgstr "Trouver une ville"
+
+msgid "Find a setting"
+msgstr "Rechercher un paramètre"
+
+msgid "Free"
+msgstr "Libre"
+
+msgid "High contrast"
+msgstr "Contraste élevé"
+
+msgid "High contrast is on, and is always dark."
+msgstr "Le contraste élevé est activé et toujours sombre."
+
+msgid "It didn't work. Check the password."
+msgstr "Cela n'a pas fonctionné. Vérifiez le mot de passe."
+
+msgid "Joining. This can take a minute."
+msgstr "Connexion. Cela peut prendre une minute."
+
+msgid "Kernel"
+msgstr "Noyau"
+
+msgid "Level"
+msgstr "Niveau"
+
+msgid "Lock screen"
+msgstr "Écran de verrouillage"
+
+msgid "Locked. Only its PUK, from the operator, opens it."
+msgstr "Verrouillée. Seul son code PUK, fourni par l'opérateur, peut l'ouvrir."
+
+msgid "Looking for a network"
+msgstr "Recherche d'un réseau"
+
+msgid "Mobile & SIM"
+msgstr "Réseau mobile et SIM"
+
+msgid "Mobile data"
+msgstr "Données mobiles"
+
+msgid "Mobile signal, {} of 5"
+msgstr "Signal mobile, {} sur 5"
+
+msgid "Model"
+msgstr "Modèle"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Name, version, model"
+msgstr "Nom, version, modèle"
+
+msgid "Network"
+msgstr "Réseau"
+
+msgid "Network & wireless"
+msgstr "Réseau et sans fil"
+
+msgid "No SIM"
+msgstr "Aucune SIM"
+
+msgid "No networks found yet."
+msgstr "Aucun réseau trouvé pour le moment."
+
+msgid "Not available"
+msgstr "Non disponible"
+
+msgid "Not charging"
+msgstr "Ne charge pas"
+
+msgid "Not connected"
+msgstr "Non connecté"
+
+msgid "Not known yet"
+msgstr "Pas encore connu"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Only the app and the number show, never what a message says."
+msgstr "Seuls l'app et le nombre s'affichent, jamais le contenu d'un message."
+
+msgid "Open"
+msgstr "Ouvert"
+
+msgid "Operator"
+msgstr "Opérateur"
+
+msgid "Pairing a new device isn't possible here yet."
+msgstr "L'appairage d'un nouvel appareil n'est pas encore possible ici."
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Personalisation"
+msgstr "Personnalisation"
+
+msgid "Phone update"
+msgstr "Mise à jour du téléphone"
+
+msgid "Ready"
+msgstr "Prête"
+
+msgid "Restart and turn off"
+msgstr "Redémarrer et éteindre"
+
+msgid "SIM locked by a PIN"
+msgstr "SIM verrouillée par un code PIN"
+
+msgid "SIM not accepted by this phone"
+msgstr "SIM non acceptée par ce téléphone"
+
+msgid "Saved"
+msgstr "Enregistré"
+
+msgid "Secured"
+msgstr "Sécurisé"
+
+msgid "Set the time automatically"
+msgstr "Régler l'heure automatiquement"
+
+msgid "Show how many wait on the lock screen"
+msgstr "Afficher le nombre en attente sur l'écran de verrouillage"
+
+msgid "Show new ones over Start"
+msgstr "Afficher les nouvelles sur l'accueil"
+
+msgid "Signal"
+msgstr "Signal"
+
+msgid "Start, colours, lock screen"
+msgstr "Accueil, couleurs, écran de verrouillage"
+
+msgid "Storage"
+msgstr "Stockage"
+
+msgid "Text in the whole phone gets this size. Apps get it when they open."
+msgstr "Le texte de tout le téléphone prend cette taille. Les apps l'appliquent à l'ouverture."
+
+msgid "Text size"
+msgstr "Taille du texte"
+
+msgid "Text size, contrast, motion"
+msgstr "Taille du texte, contraste, animations"
+
+msgid "The SIM can't be read"
+msgstr "Impossible de lire la carte SIM"
+
+msgid "The accent of tiles and buttons"
+msgstr "La couleur des vignettes et des boutons"
+
+msgid "The mobile network isn't working on this phone yet."
+msgstr "Le réseau mobile ne fonctionne pas encore sur ce téléphone."
+
+msgid "The mobile network may only come back after a restart."
+msgstr "Le réseau mobile peut ne revenir qu'après un redémarrage."
+
+msgid "The phone can't look for updates by itself yet. A new version comes from a computer."
+msgstr "Le téléphone ne peut pas encore rechercher les mises à jour seul. Une nouvelle version s'installe depuis un ordinateur."
+
+msgid "The phone couldn't join this network. Try again closer to it."
+msgstr "Le téléphone n'a pas pu rejoindre ce réseau. Réessayez plus près."
+
+msgid "The phone couldn't join {}"
+msgstr "Le téléphone n'a pas pu rejoindre {}"
+
+msgid "The phone couldn't read how much is free."
+msgstr "Le téléphone n'a pas pu lire l'espace disponible."
+
+msgid "The time can't be changed on this phone yet."
+msgstr "L'heure ne peut pas encore être modifiée sur ce téléphone."
+
+msgid "Things fade in their place, and tiles don't turn."
+msgstr "Les éléments apparaissent en fondu et les vignettes ne tournent pas."
+
+msgid "This network asks for a user name, or has old security. The phone can't join it yet."
+msgstr "Ce réseau demande un nom d'utilisateur ou utilise une ancienne sécurité. Le téléphone ne peut pas encore le rejoindre."
+
+msgid "This phone"
+msgstr "Ce téléphone"
+
+msgid "This phone doesn't say how full its battery is."
+msgstr "Ce téléphone n'indique pas le niveau de sa batterie."
+
+msgid "This phone has no radio to turn off yet."
+msgstr "Ce téléphone n'a pas encore de radio à désactiver."
+
+msgid "This phone's Wi-Fi isn't working."
+msgstr "Le Wi-Fi de ce téléphone ne fonctionne pas."
+
+msgid "This phone's brightness can't be changed yet."
+msgstr "La luminosité de ce téléphone ne peut pas encore être modifiée."
+
+msgid "Tiles"
+msgstr "Vignettes"
+
+msgid "Time & language"
+msgstr "Heure et langue"
+
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+msgid "Turned off"
+msgstr "Désactivé"
+
+msgid "Turns off Wi-Fi, Bluetooth and the mobile network. You can turn Wi-Fi on again by itself."
+msgstr "Désactive le Wi-Fi, le Bluetooth et le réseau mobile. Vous pouvez réactiver le Wi-Fi seul."
+
+msgid "Update & security"
+msgstr "Mise à jour et sécurité"
+
+msgid "Used and free"
+msgstr "Utilisé et libre"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Version, restart, turn off"
+msgstr "Version, redémarrer, éteindre"
+
+msgid "What shows before the PIN"
+msgstr "Ce qui s'affiche avant le code PIN"
+
+msgid "Where new ones show"
+msgstr "Où s'affichent les nouvelles"
+
+msgid "Wi-Fi, mobile, aeroplane mode"
+msgstr "Wi-Fi, réseau mobile, mode avion"
+
+msgid "Wi-Fi, {} of 4"
+msgstr "Wi-Fi, {} sur 4"
+
+msgid "eSIM profiles can't be added or changed here yet."
+msgstr "Les profils eSIM ne peuvent pas encore être ajoutés ou modifiés ici."
+
+msgid "forget"
+msgstr "oublier"
+
+msgid "join"
+msgstr "rejoindre"
+
+msgid "{0} used of {1}"
+msgstr "{0} utilisés sur {1}"
+
+msgid "{} free"
+msgstr "{} libres"
+
+msgid "{} of 5"
+msgstr "{} sur 5"
+
+msgid "{}, roaming"
+msgstr "{}, itinérance"
+
+msgid "Tiles, picture"
+msgstr "Vignettes, image"
+
+msgid "Picture, what shows before the PIN"
+msgstr "Image, ce qui s'affiche avant le code PIN"
+
+msgid "Choose a picture"
+msgstr "Choisir une image"
+
+msgid "With high contrast there is no picture."
+msgstr "Avec le contraste élevé, il n'y a pas d'image."
+
+msgid "other picture"
+msgstr "autre image"
+
+msgid "choose a picture"
+msgstr "choisir une image"
+
+msgid "no picture"
+msgstr "aucune image"
+
+msgid "Looking for pictures…"
+msgstr "Recherche d'images…"
+
+msgid "There are no pictures yet. Those in the folders Pictures and Downloads show up here."
+msgstr "Il n'y a pas encore d'images. Celles des dossiers Images et Téléchargements s'affichent ici."
+
+msgid "The picture behind the tiles"
+msgstr "L'image derrière les vignettes"
+
+msgid "Colour of the tiles, {}%"
+msgstr "Couleur des vignettes, {}%"
+
+msgid "Colour of the tiles"
+msgstr "Couleur des vignettes"
+
+msgid "The picture on the lock screen"
+msgstr "L'image sur l'écran de verrouillage"
+
+msgid "That's the new picture"
+msgstr "Voici la nouvelle image"
+
+msgid "The phone couldn't use this picture"
+msgstr "Le téléphone n'a pas pu utiliser cette image"
+
+msgid "SIM locked"
+msgstr "SIM verrouillée"
+
+msgid "SIM PIN"
+msgstr "Code PIN SIM"
+
+msgid "Too many wrong PINs locked this SIM. Only its PUK opens it: the operator has it, and it may be on the card the SIM came in. This phone can't take a PUK yet."
+msgstr "Trop de codes PIN erronés ont verrouillé cette SIM. Seul son code PUK peut l'ouvrir : l'opérateur le possède et il peut figurer sur la carte d'origine de la SIM. Ce téléphone ne prend pas encore en charge les codes PUK."
+
+msgid "Checking. This can take some seconds."
+msgstr "Vérification. Cela peut prendre quelques secondes."
+
+msgid "How many tries are left isn't known."
+msgstr "Le nombre d'essais restants est inconnu."
+
+msgid "{n} try left"
+msgid_plural "{n} tries left"
+msgstr[0] "{n} essai restant"
+msgstr[1] "{n} essais restants"
+
+msgid "{n} digit"
+msgid_plural "{n} digits"
+msgstr[0] "{n} chiffre"
+msgstr[1] "{n} chiffres"
+
+msgid "ok"
+msgstr "ok"
+
+msgid "skip"
+msgstr "ignorer"
+
+msgid "Try the last time?"
+msgstr "Essayer une dernière fois ?"
+
+msgid "The phone doesn't know how many tries are left. If this is the last one and the PIN is wrong, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Le téléphone ignore combien d'essais restent. Si c'est le dernier et que le code PIN est erroné, la SIM sera verrouillée jusqu'à la saisie de son code PUK fourni par l'opérateur."
+
+msgid "If this PIN is wrong too, the SIM locks until its PUK, from the operator, is typed."
+msgstr "Si ce code PIN est également erroné, la SIM sera verrouillée jusqu'à la saisie de son code PUK fourni par l'opérateur."
+
+msgid "try it"
+msgstr "essayer"
+
+msgid "Only one try is left. Type the PIN again."
+msgstr "Il ne reste qu'un seul essai. Saisissez à nouveau le code PIN."
+
+msgid "The SIM didn't answer. That try may have counted."
+msgstr "La carte SIM n'a pas répondu. Cet essai a peut-être compté."
+
+msgid "Wants its PIN. Tap to type it."
+msgstr "Demande son code PIN. Appuyez pour le saisir."
+
+msgid "SIM locked: it wants its PUK"
+msgstr "SIM verrouillée : demande son code PUK"

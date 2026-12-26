@@ -1,0 +1,251 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Emergency calls (112, 911) don't work on this phone yet. Use another phone."
+msgstr "此手机暂不支持紧急呼叫（112、911）。请使用其他电话。"
+
+msgid "No modem or no SIM"
+msgstr "无调制解调器或无 SIM 卡"
+
+msgid "Invalid number"
+msgstr "号码无效"
+
+msgid "The call has already ended"
+msgstr "通话已结束"
+
+msgid "It wasn't possible ({})"
+msgstr "无法完成操作（{}）"
+
+msgid "Ana (example)"
+msgstr "Ana（示例）"
+
+msgid "Mum (example)"
+msgstr "妈妈（示例）"
+
+msgid "Rui (example)"
+msgstr "Rui（示例）"
+
+msgid "I've tried AzulejoOS"
+msgstr "我试用了 AzulejoOS"
+
+msgid "Does it have live tiles?"
+msgstr "它有动态磁贴吗？"
+
+msgid "See you tomorrow!"
+msgstr "明天见！"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Feb"
+msgstr "2月"
+
+msgid "Mar"
+msgstr "3月"
+
+msgid "Apr"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "Jun"
+msgstr "6月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Aug"
+msgstr "8月"
+
+msgid "Sep"
+msgstr "9月"
+
+msgid "Oct"
+msgstr "10月"
+
+msgid "Nov"
+msgstr "11月"
+
+msgid "Dec"
+msgstr "12月"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "More"
+msgstr "更多"
+
+msgid "cancel"
+msgstr "取消"
+
+msgid "On"
+msgstr "开启"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Show the password"
+msgstr "显示密码"
+
+msgid "{day}, {n} {month}"
+msgstr "{month}{n}日 {day}"
+
+msgid "{month} {year}"
+msgstr "{year}年{month}"
+
+msgid "{} bytes"
+msgstr "{} 字节"
+
+msgid "service off"
+msgstr "服务已关闭"
+
+msgid "no modem"
+msgstr "无调制解调器"
+
+msgid "aeroplane mode"
+msgstr "飞行模式"
+
+msgid "starting"
+msgstr "正在启动"
+
+msgid "no SIM"
+msgstr "无 SIM 卡"
+
+msgid "SIM wants PIN"
+msgstr "SIM 卡需要 PIN 码"
+
+msgid "SIM wants PUK"
+msgstr "SIM 卡需要 PUK 码"
+
+msgid "SIM not accepted"
+msgstr "不接受此 SIM 卡"
+
+msgid "SIM error"
+msgstr "SIM 卡错误"
+
+msgid "network refused"
+msgstr "网络已拒绝"
+
+msgid "looking for a network"
+msgstr "正在搜索网络"
+
+msgid "{} network"
+msgstr "{} 网络"
+
+msgid "connected"
+msgstr "已连接"
+
+msgid "{} (roaming)"
+msgstr "{}（漫游）"
+
+msgid "{} · no calls"
+msgstr "{} · 无法通话"
+
+msgid "This SIM can't make calls. Another SIM wants its PIN."
+msgstr "此 SIM 卡无法拨打电话。另一张 SIM 卡需要 PIN 码。"
+
+msgid "Connected to the network, but this SIM has no calls (data only or no voice service)."
+msgstr "已连接到网络，但此 SIM 卡不支持通话（仅数据或无语音服务）。"
+
+msgid "Calls have no sound yet."
+msgstr "通话暂时没有声音。"
+
+msgid "This SIM can't send messages. Another SIM wants its PIN."
+msgstr "此 SIM 卡无法发送短信。另一张 SIM 卡需要 PIN 码。"
+
+msgid "Connected to the network, but this SIM can't send or receive messages."
+msgstr "已连接到网络，但此 SIM 卡无法收发短信。"
+
+msgid "The modem service isn't running."
+msgstr "调制解调器服务未运行。"
+
+msgid "No mobile modem was found."
+msgstr "未找到移动调制解调器。"
+
+msgid "Aeroplane mode is on. Turn it off to make calls."
+msgstr "飞行模式已开启。请关闭后再拨打电话。"
+
+msgid "Aeroplane mode is on. Turn it off to send messages."
+msgstr "飞行模式已开启。请关闭后再发送短信。"
+
+msgid "The modem is starting. Wait a moment."
+msgstr "调制解调器正在启动，请稍候。"
+
+msgid "There is no SIM in this phone."
+msgstr "此手机中没有 SIM 卡。"
+
+msgid "The SIM can't be read."
+msgstr "无法读取 SIM 卡。"
+
+msgid "This SIM wants its PIN before it can join a network."
+msgstr "此 SIM 卡需输入 PIN 码后才能连接网络。"
+
+msgid "This SIM is locked and needs its PUK from the operator."
+msgstr "此 SIM 卡已锁定，需要运营商提供的 PUK 码。"
+
+msgid "This SIM isn't accepted by this phone."
+msgstr "此手机不接受该 SIM 卡。"
+
+msgid "The network refused this SIM."
+msgstr "网络拒绝了此 SIM 卡。"
+
+msgid "Looking for a mobile network."
+msgstr "正在搜索移动网络。"
+
+msgid "Short numbers can't be called yet"
+msgstr "暂不支持拨打短号码"
+
+msgid "End the current call before placing another"
+msgstr "请先结束当前通话再拨打新电话"
+
+msgid "Cellular service isn't ready yet"
+msgstr "移动网络服务尚未就绪"
+
+msgid "The carrier rejected the call"
+msgstr "运营商拒绝了此通话"
+
+msgid "The call didn't go through; try again"
+msgstr "未能接通，请重试"
+
+msgid "The call is no longer ringing"
+msgstr "对方已停止响铃"
+
+msgid "Call waiting isn't supported yet"
+msgstr "暂不支持呼叫等待"
+
+msgid "Touch tones only work during a call"
+msgstr "按键音仅在通话期间可用"
+
+msgid "Invalid touch tones"
+msgstr "无效的按键音"
+
+msgid "Calls have no sound yet"
+msgstr "通话暂时没有声音"
+
+msgid "The message is too long"
+msgstr "信息过长"
+
+msgid "The carrier rejected this message"
+msgstr "运营商拒绝了此信息"
+
+msgid "Part of the message was sent; check before trying again"
+msgstr "部分信息已发送，重试前请先确认"
+
+msgid "It's not clear if the message was sent"
+msgstr "尚不确定信息是否已发送"
+
+msgid "It wasn't possible"
+msgstr "无法完成"

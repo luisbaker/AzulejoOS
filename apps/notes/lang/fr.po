@@ -1,0 +1,50 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Notes"
+msgstr "Notes"
+
+msgid "notes"
+msgstr "notes"
+
+msgid "all"
+msgstr "toutes"
+
+msgid "No notes yet"
+msgstr "Aucune note pour le moment"
+
+msgid "new"
+msgstr "nouvelle"
+
+msgid "note"
+msgstr "note"
+
+msgid "write here"
+msgstr "écrire ici"
+
+msgid "save"
+msgstr "enregistrer"
+
+msgid "delete"
+msgstr "supprimer"
+
+msgid "The note couldn't be saved"
+msgstr "Impossible d'enregistrer la note"
+
+msgid "delete all"
+msgstr "tout supprimer"
+
+msgid "Delete all notes?"
+msgstr "Supprimer toutes les notes ?"
+
+msgid "They can't be brought back."
+msgstr "Elles ne pourront pas être récupérées."
+
+msgid "Note deleted"
+msgstr "Note supprimée"
+
+msgid "undo"
+msgstr "annuler"

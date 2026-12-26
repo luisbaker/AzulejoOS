@@ -1,0 +1,110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "delete digit"
+msgstr "удалить цифру"
+
+msgid "call"
+msgstr "позвонить"
+
+msgid "mute"
+msgstr "выкл. звук"
+
+msgid "speaker"
+msgstr "динамик"
+
+msgid "keypad"
+msgstr "клавиатура"
+
+msgid "tone keypad"
+msgstr "тональная клавиатура"
+
+msgid "answer"
+msgstr "ответить"
+
+msgid "decline"
+msgstr "отклонить"
+
+msgid "hang up"
+msgstr "завершить"
+
+msgid "Phone"
+msgstr "Телефон"
+
+msgid "history"
+msgstr "история"
+
+msgid "people"
+msgstr "люди"
+
+msgid "enter SIM PIN"
+msgstr "ввести PIN-код SIM"
+
+msgid "dialling"
+msgstr "набор номера"
+
+msgid "ringing"
+msgstr "вызов"
+
+msgid "incoming call"
+msgstr "входящий вызов"
+
+msgid "call waiting"
+msgstr "ожидание вызова"
+
+msgid "on hold"
+msgstr "на удержании"
+
+msgid "in a call"
+msgstr "разговор"
+
+msgid "missed"
+msgstr "пропущенный"
+
+msgid "declined"
+msgstr "отклонённый"
+
+msgid "blocked"
+msgstr "заблокированный"
+
+msgid "incoming"
+msgstr "входящий"
+
+msgid "outgoing"
+msgstr "исходящий"
+
+msgid "no answer"
+msgstr "нет ответа"
+
+msgid "Private number"
+msgstr "Скрытый номер"
+
+msgid "key {}"
+msgstr "клавиша {}"
+
+msgid "tone {}"
+msgstr "тон {}"
+
+msgid "phone"
+msgstr "телефон"
+
+msgid "No calls yet"
+msgstr "Вызовов пока нет"
+
+msgid "No contacts yet"
+msgstr "Контактов пока нет"
+
+msgid "call {}"
+msgstr "позвонить {}"
+
+msgid "Call"
+msgstr "Позвонить"
+
+msgid "History"
+msgstr "История"
+
+msgid "Return to the call"
+msgstr "Вернуться к вызову"

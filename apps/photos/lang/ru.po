@@ -1,0 +1,125 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Photos"
+msgstr "Фото"
+
+msgid "photos"
+msgstr "фото"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "Выбрано: {n}"
+msgstr[1] "Выбрано: {n}"
+msgstr[2] "Выбрано: {n}"
+
+msgid "collection"
+msgstr "коллекция"
+
+msgid "albums"
+msgstr "альбомы"
+
+msgid "Looking for pictures…"
+msgstr "Поиск изображений…"
+
+msgid "No pictures yet"
+msgstr "Изображений пока нет"
+
+msgid "Pictures in the folders Pictures and Downloads show up here."
+msgstr "Здесь отображаются изображения из папок «Изображения» и «Загрузки»."
+
+msgid "No albums yet"
+msgstr "Альбомов пока нет"
+
+msgid "choose"
+msgstr "выбрать"
+
+msgid "delete"
+msgstr "удалить"
+
+msgid "cancel"
+msgstr "отмена"
+
+msgid "Delete {n} picture?"
+msgid_plural "Delete {n} pictures?"
+msgstr[0] "Удалить {n} изображение?"
+msgstr[1] "Удалить {n} изображения?"
+msgstr[2] "Удалить {n} изображений?"
+
+msgid "This can't be undone."
+msgstr "Это действие нельзя отменить."
+
+msgid "details"
+msgstr "свойства"
+
+msgid "use on the lock screen"
+msgstr "поставить на экран блокировки"
+
+msgid "use behind the tiles"
+msgstr "поставить за плитками"
+
+msgid "Delete this picture?"
+msgstr "Удалить это изображение?"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Yesterday"
+msgstr "Вчера"
+
+msgid "{day} {year}"
+msgstr "{day} {year}"
+
+msgid "Pictures"
+msgstr "Изображения"
+
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgid "Camera"
+msgstr "Камера"
+
+msgid "Screenshots"
+msgstr "Снимки экрана"
+
+msgid "1 picture"
+msgstr "1 изображение"
+
+msgid "{} pictures"
+msgstr "Изображений: {}"
+
+msgid "This picture can't be shown"
+msgstr "Не удалось показать это изображение"
+
+msgid "{n} of {all}"
+msgstr "{n} из {all}"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Pixels"
+msgstr "Пиксели"
+
+msgid "Size"
+msgstr "Размер"
+
+msgid "The phone couldn't delete that"
+msgstr "Телефону не удалось это удалить"
+
+msgid "This picture is on the lock screen now"
+msgstr "Изображение установлено на экран блокировки"
+
+msgid "This picture is behind the tiles now"
+msgstr "Изображение установлено за плитками"
+
+msgid "The phone couldn't use this picture"
+msgstr "Телефону не удалось использовать это изображение"

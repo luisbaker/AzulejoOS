@@ -1,0 +1,204 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Files"
+msgstr "Fichiers"
+
+msgid "files"
+msgstr "fichiers"
+
+msgid "Go to {}"
+msgstr "Aller à {}"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "{n} sélectionné"
+msgstr[1] "{n} sélectionnés"
+
+msgid "cancel"
+msgstr "annuler"
+
+msgid "This folder is empty"
+msgstr "Ce dossier est vide"
+
+msgid "No folders in here"
+msgstr "Aucun dossier ici"
+
+msgid "sort by name"
+msgstr "trier par nom"
+
+msgid "sort by date"
+msgstr "trier par date"
+
+msgid "sort by size"
+msgstr "trier par taille"
+
+msgid "new folder"
+msgstr "nouveau dossier"
+
+msgid "search"
+msgstr "rechercher"
+
+msgid "choose"
+msgstr "choisir"
+
+msgid "choose all"
+msgstr "tout choisir"
+
+msgid "details"
+msgstr "détails"
+
+msgid "rename"
+msgstr "renommer"
+
+msgid "copy"
+msgstr "copier"
+
+msgid "move"
+msgstr "déplacer"
+
+msgid "delete"
+msgstr "supprimer"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "Supprimer {n} élément ?"
+msgstr[1] "Supprimer {n} éléments ?"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "Le dossier sera supprimé avec tout son contenu. Cette action est irréversible."
+
+msgid "put here"
+msgstr "placer ici"
+
+msgid "part of a name"
+msgstr "partie d'un nom"
+
+msgid "Searching…"
+msgstr "Recherche…"
+
+msgid "Nothing is called that"
+msgstr "Aucun élément ne porte ce nom"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "save"
+msgstr "enregistrer"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Picture"
+msgstr "Image"
+
+msgid "Video"
+msgstr "Vidéo"
+
+msgid "Music"
+msgstr "Musique"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "File"
+msgstr "Fichier"
+
+msgid "this phone"
+msgstr "ce téléphone"
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "Downloads"
+msgstr "Téléchargements"
+
+msgid "Pictures"
+msgstr "Images"
+
+msgid "Videos"
+msgstr "Vidéos"
+
+msgid "This folder can't be opened"
+msgstr "Impossible d'ouvrir ce dossier"
+
+msgid "{free} free of {all}"
+msgstr "{free} libres sur {all}"
+
+msgid "Where should the copy of {} go?"
+msgstr "Où placer la copie de {} ?"
+
+msgid "Where should {} go?"
+msgstr "Où déplacer {} ?"
+
+msgid "Where should the copies of {} items go?"
+msgstr "Où placer les copies de {} éléments ?"
+
+msgid "Where should these {} items go?"
+msgstr "Où déplacer ces {} éléments ?"
+
+msgid "{} can't be read"
+msgstr "Impossible de lire {}"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "Aucune app sur ce téléphone n'ouvre ce type de fichier."
+
+msgid "Kind"
+msgstr "Type"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Changed"
+msgstr "Modifié"
+
+msgid "Copying…"
+msgstr "Copie…"
+
+msgid "Moving…"
+msgstr "Déplacement…"
+
+msgid "Deleting…"
+msgstr "Suppression…"
+
+msgid "Stopped"
+msgstr "Arrêté"
+
+msgid "There is no room left on the phone"
+msgstr "Il n'y a plus d'espace sur le téléphone"
+
+msgid "A folder can't go into itself"
+msgstr "Un dossier ne peut pas être déplacé dans lui-même"
+
+msgid "{} couldn't be copied"
+msgstr "Impossible de copier {}"
+
+msgid "{} couldn't be moved"
+msgstr "Impossible de déplacer {}"
+
+msgid "{} couldn't be deleted"
+msgstr "Impossible de supprimer {}"
+
+msgid "Write a name"
+msgstr "Saisissez un nom"
+
+msgid "Something here is already called that"
+msgstr "Un élément porte déjà ce nom ici"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "Un nom ne peut pas commencer par un point ni contenir /"
+
+msgid "The phone didn't accept this name"
+msgstr "Le téléphone n'a pas accepté ce nom"
+
+msgid "This folder belongs to the phone"
+msgstr "Ce dossier appartient au téléphone"
+
+msgid "The setting couldn't be saved"
+msgstr "Impossible d'enregistrer le paramètre"

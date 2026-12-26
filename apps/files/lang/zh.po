@@ -1,0 +1,202 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Files"
+msgstr "文件"
+
+msgid "files"
+msgstr "文件"
+
+msgid "Go to {}"
+msgstr "前往 {}"
+
+msgid "{n} chosen"
+msgid_plural "{n} chosen"
+msgstr[0] "已选择 {n} 项"
+
+msgid "cancel"
+msgstr "取消"
+
+msgid "This folder is empty"
+msgstr "此文件夹为空"
+
+msgid "No folders in here"
+msgstr "这里没有文件夹"
+
+msgid "sort by name"
+msgstr "按名称排序"
+
+msgid "sort by date"
+msgstr "按日期排序"
+
+msgid "sort by size"
+msgstr "按大小排序"
+
+msgid "new folder"
+msgstr "新建文件夹"
+
+msgid "search"
+msgstr "搜索"
+
+msgid "choose"
+msgstr "选择"
+
+msgid "choose all"
+msgstr "全选"
+
+msgid "details"
+msgstr "详情"
+
+msgid "rename"
+msgstr "重命名"
+
+msgid "copy"
+msgstr "复制"
+
+msgid "move"
+msgstr "移动"
+
+msgid "delete"
+msgstr "删除"
+
+msgid "Delete {n} item?"
+msgid_plural "Delete {n} items?"
+msgstr[0] "删除 {n} 项？"
+
+msgid "A folder goes with all that is in it. This can't be undone."
+msgstr "文件夹及其中的所有内容都会被删除。此操作无法撤销。"
+
+msgid "put here"
+msgstr "放到这里"
+
+msgid "part of a name"
+msgstr "名称的一部分"
+
+msgid "Searching…"
+msgstr "正在搜索…"
+
+msgid "Nothing is called that"
+msgstr "没有叫这个名字的项目"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "save"
+msgstr "保存"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Picture"
+msgstr "图片"
+
+msgid "Video"
+msgstr "视频"
+
+msgid "Music"
+msgstr "音乐"
+
+msgid "Contact"
+msgstr "联系人"
+
+msgid "Text"
+msgstr "文本"
+
+msgid "File"
+msgstr "文件"
+
+msgid "this phone"
+msgstr "此手机"
+
+msgid "Documents"
+msgstr "文档"
+
+msgid "Downloads"
+msgstr "下载"
+
+msgid "Pictures"
+msgstr "图片"
+
+msgid "Videos"
+msgstr "视频"
+
+msgid "This folder can't be opened"
+msgstr "无法打开此文件夹"
+
+msgid "{free} free of {all}"
+msgstr "{free} 可用，共 {all}"
+
+msgid "Where should the copy of {} go?"
+msgstr "要将 {} 的副本放到哪里？"
+
+msgid "Where should {} go?"
+msgstr "要将 {} 移动到哪里？"
+
+msgid "Where should the copies of {} items go?"
+msgstr "要将这 {} 项的副本放到哪里？"
+
+msgid "Where should these {} items go?"
+msgstr "要将这 {} 项移动到哪里？"
+
+msgid "{} can't be read"
+msgstr "无法读取 {}"
+
+msgid "No app on this phone opens this kind of file."
+msgstr "此手机上没有应用可以打开此类文件。"
+
+msgid "Kind"
+msgstr "类型"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Changed"
+msgstr "修改时间"
+
+msgid "Copying…"
+msgstr "正在复制…"
+
+msgid "Moving…"
+msgstr "正在移动…"
+
+msgid "Deleting…"
+msgstr "正在删除…"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "There is no room left on the phone"
+msgstr "手机已无剩余空间"
+
+msgid "A folder can't go into itself"
+msgstr "文件夹不能移动到自身内部"
+
+msgid "{} couldn't be copied"
+msgstr "无法复制 {}"
+
+msgid "{} couldn't be moved"
+msgstr "无法移动 {}"
+
+msgid "{} couldn't be deleted"
+msgstr "无法删除 {}"
+
+msgid "Write a name"
+msgstr "输入名称"
+
+msgid "Something here is already called that"
+msgstr "这里已有同名项目"
+
+msgid "A name can't start with a dot or have a / in it"
+msgstr "名称不能以点开头或包含 /"
+
+msgid "The phone didn't accept this name"
+msgstr "手机不接受此名称"
+
+msgid "This folder belongs to the phone"
+msgstr "此文件夹属于系统"
+
+msgid "The setting couldn't be saved"
+msgstr "无法保存设置"

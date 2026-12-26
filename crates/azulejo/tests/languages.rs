@@ -32,11 +32,14 @@ fn literals(source: &str, start: &str, found: &mut BTreeSet<String>) {
     }
 }
 
-/// Every text of the SDK, the three apps, the shell and the template has a translation
-/// in each catalog beside it, with the same parts to fill in.
+const REQUIRED_LANGUAGES: [&str; 9] = ["ar", "bn", "es", "fr", "hi", "id", "pt", "ru", "zh"];
+
+/// Every text of the SDK, the built-in apps, the shell and the template has a translation
+/// in all 9 non-English catalogs beside it, with the same parts to fill in.
 #[test]
 fn every_text_is_translated() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let apps = ["apps/phone", "apps/messages", "apps/notes", "apps/files", "apps/photos", "apps/contacts"];
     for app in ["crates/azulejo", "apps/phone", "apps/messages", "apps/notes", "apps/files", "apps/photos", "apps/contacts", "shell", "crates/cli/template"] {
         let dir = root.join(app);
         let mut texts = BTreeSet::new();
@@ -46,7 +49,10 @@ fn every_text_is_translated() {
             literals(&fs::read_to_string(&file).unwrap(), if ext == "rs" { "tr(\"" } else { "@tr(\"" }, &mut texts);
         }
         assert!(!texts.is_empty(), "{app}");
-        for po in fs::read_dir(dir.join("lang")).unwrap().map(|f| f.unwrap().path()) {
+        let lang_dir = dir.join("lang");
+        for code in REQUIRED_LANGUAGES {
+            let po = lang_dir.join(format!("{code}.po"));
+            assert!(po.is_file(), "missing catalog {}", po.display());
             let text = fs::read_to_string(&po).unwrap().replace("\r\n", "\n");
             let there = parse(&text);
             for t in &texts {
@@ -54,6 +60,12 @@ fn every_text_is_translated() {
                 let Some((_, to)) = there.iter().find(|(id, _)| id == t) else { panic!("{} has no {t:?}", po.display()) };
                 assert_eq!(t.matches("{}").count(), to.matches("{}").count(), "{t:?} in {}", po.display());
             }
+        }
+    }
+    for app in apps {
+        let m = azulejo::packages::manifest(&root.join(app)).unwrap();
+        for code in REQUIRED_LANGUAGES {
+            assert!(m.names.get(code).is_some_and(|v| !v.trim().is_empty()), "{app}/azulejo.json missing localized name for {code:?}");
         }
     }
 }

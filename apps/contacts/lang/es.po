@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Contacts"
+msgstr "Contactos"
+
+msgid "contacts"
+msgstr "contactos"
+
+msgid "all"
+msgstr "todos"
+
+msgid "search by name or number"
+msgstr "buscar por nombre o número"
+
+msgid "No contacts yet"
+msgstr "Aún no hay contactos"
+
+msgid "No matches"
+msgstr "Sin resultados"
+
+msgid "Tap new to add a contact."
+msgstr "Toca nuevo para añadir un contacto."
+
+msgid "Try another name or number."
+msgstr "Prueba con otro nombre o número."
+
+msgid "new"
+msgstr "nuevo"
+
+msgid "edit contact"
+msgstr "editar contacto"
+
+msgid "new contact"
+msgstr "nuevo contacto"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Phone number"
+msgstr "Número de teléfono"
+
+msgid "save"
+msgstr "guardar"
+
+msgid "delete"
+msgstr "eliminar"
+
+msgid "contact"
+msgstr "contacto"
+
+msgid "read only"
+msgstr "solo lectura"
+
+msgid "Enter a name."
+msgstr "Introduce un nombre."
+
+msgid "Enter a valid phone number."
+msgstr "Introduce un número de teléfono válido."
+
+msgid "Couldn't save the contact"
+msgstr "No se pudo guardar el contacto"
+
+msgid "Couldn't delete the contact"
+msgstr "No se pudo eliminar el contacto"
+
+msgid "Contact deleted"
+msgstr "Contacto eliminado"
+
+msgid "undo"
+msgstr "deshacer"
