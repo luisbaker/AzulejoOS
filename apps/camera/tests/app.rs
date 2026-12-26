@@ -55,13 +55,26 @@ fn ready_pro_and_capture_flow(d: &Driver, language: &str, theme: &str) {
     assert!(!ui.get_pro_manual());
 
     // Top bar toggles: flash, timer, grid, aspect, lens.
-    d.tap(&ui, t("Flash", "Flash"));
+    // The row moves under a finger when its texts are long; Pro stays.
+    let row = |label: &str| {
+        for _ in 0..16 {
+            let end = d.place(&ui, t("Pro controls", "Controlos Pro")).0;
+            let seen = d.all(&ui, label).first().map(|e| (e.absolute_position().x, e.size().width));
+            match seen {
+                Some((x, w)) if x >= 7. && x + w <= end => return d.tap(&ui, label),
+                Some((x, _)) if x < 7. => d.swipe((100., 30.), (180., 30.)),
+                _ => d.swipe((220., 30.), (100., 30.)),
+            }
+        }
+        panic!("{label} can't be reached");
+    };
+    row(t("Flash", "Flash"));
     assert!(ui.get_flash_active());
-    d.tap(&ui, t("Grid", "Grelha"));
+    row(t("Grid", "Grelha"));
     assert_eq!(ui.get_grid_mode(), 1, "rule of thirds 3x3 grid");
-    d.tap(&ui, t("Aspect ratio", "Proporção"));
+    row(t("Aspect ratio", "Proporção"));
     assert!(ui.get_is_wide());
-    d.tap(&ui, t("Switch camera", "Mudar câmara"));
+    row(t("Switch camera", "Mudar câmara"));
     assert_eq!(ui.get_lens_text().as_str(), t("Front", "Frontal"));
 
     // Open Pro manual controls and adjust ISO, WB, and Shutter dials.
