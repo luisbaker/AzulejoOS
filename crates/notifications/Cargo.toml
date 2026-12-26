@@ -1,0 +1,18 @@
+[package]
+name = "azulejo-notifications"
+description = "AzulejoOS persistent notification store and dispatcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "azulejo-notifyd"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

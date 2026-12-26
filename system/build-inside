@@ -79,6 +79,8 @@ install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
 install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
 install -Dm755 /programs/azulejo-splash "$T/usr/bin/azulejo-splash"
 install -Dm755 /programs/azulejo-modemd "$T/usr/bin/azulejo-modemd"
+install -Dm755 /programs/azulejo-notifyd "$T/usr/bin/azulejo-notifyd"
+install -Dm755 /programs/azulejo-btd "$T/usr/bin/azulejo-btd"
 install -Dm755 /programs/azulejo-power "$T/usr/bin/azulejo-power"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
@@ -112,7 +114,7 @@ echo LANG=C.UTF-8 > "$T/etc/locale.conf"
 ln -sfn /usr/share/zoneinfo/UTC "$T/etc/localtime"
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$T/etc/resolv.conf"
 mkdir -p "$T/etc/omamobile" "$T/var/log/journal" "$T/home"
-systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-splash azulejo-debug.socket
+systemctl --root="$T" enable NetworkManager systemd-networkd systemd-resolved systemd-timesyncd azulejo-firstboot azulejo-firmware azulejo-modem azulejo-modemd azulejo-notifyd azulejo-btd azulejo-splash azulejo-debug.socket
 systemctl --root="$T" mask systemd-firstboot.service systemd-networkd-wait-online.service NetworkManager-wait-online.service getty@tty1.service sshd.service
 stat -c '%A %U %n' "$T/usr/bin/unix_chkpwd"
 [[ -u $T/usr/bin/unix_chkpwd ]] || { echo "::error::the lock can't check the PIN"; exit 1; }

@@ -1,0 +1,18 @@
+[package]
+name = "azulejo-bluetooth"
+description = "AzulejoOS multi-device Bluetooth daemon over BlueZ"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "azulejo-btd"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
