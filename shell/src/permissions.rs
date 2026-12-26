@@ -2,11 +2,11 @@
 //! What installed apps may do: the question to the owner, and the pages where
 //! an answer is changed. azulejo-system keeps to it; an app never draws this.
 
-use std::{cell::{Cell, RefCell}, rc::Rc, thread, time::{Duration, Instant}};
+use std::{cell::RefCell, rc::Rc, thread, time::Duration};
 
 use azulejo::{broker, packages, permissions::{Answers, Permission, State}, tr};
 use serde_json::json;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::{put, with, AppLimits, Device, Limit, MainWindow, PermissionAsk, Shell};
 
@@ -18,7 +18,8 @@ pub type Question = (u32, String, Permission);
 #[derive(Default)]
 pub struct Asks {
     all: RefCell<Vec<Question>>,
-    since: Cell<Option<Instant>>,
+    /// Runs while it is too soon.
+    soon: Timer,
     /// The app that was over the start screen.
     under: RefCell<Option<String>>,
 }
@@ -89,7 +90,7 @@ impl Shell {
             let shown = packages::outside(&app).map_or_else(|| app.clone(), |(m, _)| m.local_name().to_string());
             PermissionAsk { id: id as i32, title: shown.as_str().into(), text: question(p).replace("{}", &shown).into(), app: app.into() }
         }));
-        self.asks.since.set(Some(Instant::now()));
+        self.asks.soon.start(TimerMode::SingleShot, TOO_SOON, || {});
         if is != 0 && was == 0 {
             *self.asks.under.borrow_mut() = self.asks.all.borrow().first().filter(|_| ui.get_away()).map(|q| q.1.clone());
             ui.invoke_arrive();
@@ -106,7 +107,7 @@ impl Shell {
     fn answer(&self, allow: bool) {
         let ui = self.ui();
         let id = ui.get_permission().id;
-        if id == 0 || self.asks.since.get().is_none_or(|t| t.elapsed() < TOO_SOON) { return }
+        if id == 0 || self.asks.soon.running() { return }
         self.asks.all.borrow_mut().retain(|q| q.0 as i32 != id);
         self.show_ask();
         self.tell(json!({ "action": "answer", "id": id, "allow": allow }));

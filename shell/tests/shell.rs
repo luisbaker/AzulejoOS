@@ -576,13 +576,13 @@ fn asks(p: &Phone, broker: &Broker) {
     p.shot("en-15-question");
     p.back();
     assert_eq!(ui.get_permission().id, 1, "a touch that came too soon is no answer");
-    std::thread::sleep(Duration::from_millis(750));
+    p.wait(400);
     p.tap("allow");
     p.until("allowed", || broker.heard(&json!({ "action": "answer", "id": 1, "allow": true })));
     assert!(!p.shows(says));
     broker.ask(json!([]));
     ask(2);
-    std::thread::sleep(Duration::from_millis(750));
+    p.wait(400);
     p.back();
     p.until("back is a no", || broker.heard(&json!({ "action": "answer", "id": 2, "allow": false })));
     broker.ask(json!([]));
