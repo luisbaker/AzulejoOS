@@ -446,6 +446,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-browser"
+version = "0.2.0"
+dependencies = [
+ "azulejo",
+ "azulejo-build",
+ "serde",
+ "serde_json",
+ "slint",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-build"
 version = "0.2.0"
 dependencies = [
