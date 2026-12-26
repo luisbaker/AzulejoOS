@@ -70,6 +70,16 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Puts so much of a colour, 0 to 255, over what is there.
+    fn mix_px(&mut self, x: i32, y: i32, color: u32, cover: u32) {
+        if cover == 0 || x < 0 || y < 0 || x >= self.width || y >= self.height {
+            return;
+        }
+        let under = &mut self.buf[(y * self.width + x) as usize];
+        let part = |shift: u32| ((color >> shift & 0xFF) * cover + (*under >> shift & 0xFF) * (255 - cover)) / 255;
+        *under = 0xFF00_0000 | part(16) << 16 | part(8) << 8 | part(0);
+    }
+
     /// Fills a rectangle in physical pixel coordinates.
     fn fill_px(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32) {
         if w <= 0 || h <= 0 {
@@ -133,6 +143,16 @@ impl<'a> Canvas<'a> {
 
     /// Draws a short ASCII string in logical coordinates; returns total logical width drawn.
     fn draw_text(&mut self, text: &str, x: i32, y: i32, cell: i32, color: u32) -> i32 {
+        if let Some(mask) = font().and_then(|f| azulejo_splash::text::draw(f, text, TEXT_SIZE * self.scale as f32)) {
+            // In the middle of where the squares would be.
+            let (left, top) = (x * self.scale, (y * 2 + 7 * cell) * self.scale / 2 - mask.height as i32 / 2);
+            for (dy, row) in mask.rows().enumerate() {
+                for (dx, cover) in row.iter().enumerate() {
+                    self.mix_px(left + dx as i32, top + dy as i32, color, *cover as u32);
+                }
+            }
+            return text_width(text, cell);
+        }
         let mut cx = x;
         for ch in text.chars() {
             let w = char_advance(ch, cell);
@@ -151,7 +171,24 @@ fn char_advance(ch: char, cell: i32) -> i32 {
     }
 }
 
+/// Logical size of the letters, as on the start screen's bar.
+const TEXT_SIZE: f32 = 16.0;
+
+/// The phone's font. Without it the letters are made of squares.
+fn font() -> Option<&'static [u8]> {
+    static FONT: std::sync::OnceLock<Option<Vec<u8>>> = std::sync::OnceLock::new();
+    FONT.get_or_init(|| {
+        ["/usr/share/fonts/TTF/OpenSans-Regular.ttf", "/usr/share/fonts/truetype/open-sans/OpenSans-Regular.ttf"]
+            .iter()
+            .find_map(|p| std::fs::read(p).ok())
+    })
+    .as_deref()
+}
+
 fn text_width(text: &str, cell: i32) -> i32 {
+    if let Some(mask) = font().and_then(|f| azulejo_splash::text::draw(f, text, TEXT_SIZE)) {
+        return mask.width as i32;
+    }
     if text.is_empty() {
         return 0;
     }

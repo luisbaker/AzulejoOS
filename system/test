@@ -51,11 +51,21 @@ grep -q azulejo.calendar /shots/typed.txt || { echo "what was typed didn't arriv
 grim /shots/4-notes.png
 wlrctl toplevel list | tee /shots/windows.txt
 azulejo-shell home; sleep 1; grim /shots/5-home.png
-# Ours keeps ending: the other one comes, and text still has a way in
+# Ours ends once while a text box is open, and is back by itself with it
+azulejo-shell search; sleep 1; pkill -f '^azulejo-keyboard'; sleep 4
+tap 191 954; sleep 1; grim /shots/5a-back-again.png
+azulejo-shell home; sleep 1
+# It keeps ending: the other one comes, and text still has a way in
 for _ in 1 2 3 4; do pkill -f '^azulejo-keyboard'; sleep 2; done
 sleep 2
 pgrep -f '^/usr/bin/squeekboard' || { echo "no keyboard in place of ours"; exit 1; }
-azulejo-shell search; sleep 2; grim /shots/5a-other-keyboard.png; azulejo-shell home
+gsettings get org.gnome.desktop.a11y.applications screen-keyboard-enabled
+azulejo-shell search
+shown() { busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible; }
+for _ in $(seq 10); do [[ $(shown) == "b true" ]] && break; sleep 1; done
+sleep 1; grim /shots/5b-other-keyboard.png
+[[ $(shown) == "b true" ]] || { echo "the other keyboard doesn't show"; exit 1; }
+azulejo-shell home
 # The screen: off by hand, on again to the lock, then off by itself
 azulejo-power off; sleep 1; [[ $(azulejo-power status) == off ]] || { echo "the screen stayed on"; exit 1; }
 azulejo-power on; sleep 1; [[ $(azulejo-power status) == on ]] || { echo "the screen stayed off"; exit 1; }

@@ -534,6 +534,7 @@ dependencies = [
 name = "azulejo-chrome"
 version = "0.2.0"
 dependencies = [
+ "azulejo-splash",
  "chrono",
  "libc",
  "serde_json",
