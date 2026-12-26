@@ -1,0 +1,388 @@
+// SPDX-License-Identifier: MIT
+import {
+    App, AppBar, AppBarButton, AppWindow, Empty, Icons, ListRow, MetroButton,
+    Page, Pivot, PivotPage, TextBox, Theme,
+} from "@azulejo";
+import { ListView } from "std-widgets.slint";
+export { App, Theme }
+
+export struct SongRow {
+    index: int,
+    title: string,
+    artist: string,
+    album: string,
+    duration: string,
+    playing: bool,
+}
+
+export struct GroupRow {
+    name: string,
+    subtitle: string,
+}
+
+export struct PlaylistRow {
+    id: string,
+    name: string,
+    subtitle: string,
+}
+
+export component MainWindow inherits AppWindow {
+    in-out property <int> tab;
+    in property <bool> has-track;
+    in property <string> now-title;
+    in property <string> now-artist;
+    in property <string> now-album;
+    in property <bool> playing;
+    in property <float> progress;
+    in property <string> elapsed-text;
+    in property <string> duration-text;
+    in property <bool> shuffle;
+    in property <int> repeat-mode;
+    in property <string> repeat-label;
+
+    in property <[SongRow]> songs;
+    in property <[GroupRow]> artists;
+    in property <[GroupRow]> albums;
+    in property <[PlaylistRow]> playlists;
+
+    in property <string> detail-title;
+    in property <[SongRow]> detail-songs;
+
+    in-out property <string> new-playlist-name;
+    in-out property <string> playlist-error;
+
+    callback toggle-play();
+    callback prev-track();
+    callback next-track();
+    callback toggle-shuffle();
+    callback cycle-repeat();
+    callback play-song(int);
+    callback open-artist(string);
+    callback open-album(string);
+    callback open-playlist(string);
+    callback play-detail(int);
+    callback open-new-playlist();
+    callback save-playlist();
+    callback delete-playlist(string);
+    callback pick-playlist(int);
+    callback add-to-playlist(string);
+    callback rescan();
+
+    private property <length> songs-at;
+    private property <length> artists-at;
+    private property <length> albums-at;
+    private property <length> playlists-at;
+
+    title: @tr("Music");
+    fixed-bottom: Theme.bar-height;
+
+    if root.page == 0: Page {
+        app-title: @tr("music");
+        bar: true;
+        parts := Pivot {
+            headers: [@tr("now playing"), @tr("songs"), @tr("artists"), @tr("albums"), @tr("playlists")];
+            current <=> root.tab;
+
+            PivotPage {
+                index: 0;
+                position: parts.position;
+                if root.has-track: Flickable {
+                    content-width: self.width;
+                    content-height: now-box.preferred-height;
+                    now-box := VerticalLayout {
+                        width: parent.width;
+                        padding: Theme.margin;
+                        spacing: Theme.gap-group;
+                        alignment: start;
+
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: root.now-artist;
+                                color: Theme.accent-text;
+                                font-size: Theme.text-heading;
+                                font-weight: Theme.weight-light;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: root.now-title;
+                                color: Theme.foreground;
+                                font-size: Theme.text-title;
+                                font-weight: Theme.weight-light;
+                                wrap: word-wrap;
+                            }
+                            if root.now-album != "": Text {
+                                text: root.now-album;
+                                color: Theme.subtle;
+                                font-size: Theme.text-body;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.gap;
+                            Rectangle {
+                                height: 6px;
+                                background: Theme.chrome;
+                                border-width: Theme.edge;
+                                border-color: Theme.foreground;
+                                Rectangle {
+                                    x: 0;
+                                    y: 0;
+                                    width: parent.width * max(0, min(1, root.progress));
+                                    height: parent.height;
+                                    background: Theme.fill;
+                                }
+                            }
+                            HorizontalLayout {
+                                Text {
+                                    text: root.elapsed-text;
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-caption;
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                Text {
+                                    text: root.duration-text;
+                                    color: Theme.subtle;
+                                    font-size: Theme.text-caption;
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.gap;
+                            MetroButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0;
+                                height: Theme.touch-large;
+                                glyph: Icons.back;
+                                label: @tr("previous");
+                                tapped => { root.prev-track(); }
+                            }
+                            MetroButton {
+                                horizontal-stretch: 2;
+                                preferred-width: 0;
+                                height: Theme.touch-large;
+                                filled: true;
+                                glyph: root.playing ? Icons.pause : Icons.play;
+                                text: root.playing ? @tr("pause") : @tr("play");
+                                tapped => { root.toggle-play(); }
+                            }
+                            MetroButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0;
+                                height: Theme.touch-large;
+                                glyph: Icons.arrow;
+                                label: @tr("next");
+                                tapped => { root.next-track(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.gap;
+                            MetroButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0;
+                                text: @tr("shuffle");
+                                text-size: min(Theme.text-body, 22px);
+                                on: root.shuffle;
+                                tapped => { root.toggle-shuffle(); }
+                            }
+                            MetroButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0;
+                                text: root.repeat-label;
+                                text-size: min(Theme.text-body, 22px);
+                                on: root.repeat-mode != 0;
+                                tapped => { root.cycle-repeat(); }
+                            }
+                        }
+                    }
+                }
+                if !root.has-track: Empty {
+                    text: @tr("Nothing playing");
+                    hint: root.songs.length == 0 ? @tr("Add audio files to your Music folder.") : @tr("Pick a song to start listening.");
+                }
+            }
+
+            PivotPage {
+                index: 1;
+                position: parts.position;
+                ListView {
+                    content-y <=> root.songs-at;
+                    for s[i] in root.songs: ListRow {
+                        index: i;
+                        glyph: Icons.music;
+                        title: s.title;
+                        subtitle: s.artist;
+                        detail: s.duration;
+                        strong: s.playing;
+                        action: Icons.add;
+                        action-label: @tr("add to playlist");
+                        tapped => { root.play-song(s.index); }
+                        acted => { root.pick-playlist(s.index); }
+                    }
+                }
+                if root.songs.length == 0: Empty {
+                    text: @tr("No songs found");
+                    hint: @tr("Add audio files to your Music folder.");
+                }
+            }
+
+            PivotPage {
+                index: 2;
+                position: parts.position;
+                ListView {
+                    content-y <=> root.artists-at;
+                    for a[i] in root.artists: ListRow {
+                        index: i;
+                        title: a.name;
+                        subtitle: a.subtitle;
+                        tapped => { root.open-artist(a.name); }
+                    }
+                }
+                if root.artists.length == 0: Empty {
+                    text: @tr("No artists yet");
+                }
+            }
+
+            PivotPage {
+                index: 3;
+                position: parts.position;
+                ListView {
+                    content-y <=> root.albums-at;
+                    for a[i] in root.albums: ListRow {
+                        index: i;
+                        glyph: Icons.music;
+                        title: a.name;
+                        subtitle: a.subtitle;
+                        tapped => { root.open-album(a.name); }
+                    }
+                }
+                if root.albums.length == 0: Empty {
+                    text: @tr("No albums yet");
+                }
+            }
+
+            PivotPage {
+                index: 4;
+                position: parts.position;
+                ListView {
+                    content-y <=> root.playlists-at;
+                    for p[i] in root.playlists: ListRow {
+                        index: i;
+                        glyph: Icons.music;
+                        title: p.name;
+                        subtitle: p.subtitle;
+                        action: Icons.bin;
+                        action-label: @tr("delete playlist");
+                        tapped => { root.open-playlist(p.id); }
+                        acted => { root.delete-playlist(p.id); }
+                    }
+                }
+                if root.playlists.length == 0: Empty {
+                    text: @tr("No playlists yet");
+                    hint: @tr("Tap new playlist to create one.");
+                }
+            }
+        }
+    }
+    if root.page == 0: AppBar {
+        AppBarButton {
+            glyph: root.playing ? Icons.pause : Icons.play;
+            text: root.playing ? @tr("pause") : @tr("play");
+            tapped => { root.toggle-play(); }
+        }
+        AppBarButton {
+            glyph: Icons.add;
+            text: @tr("new playlist");
+            tapped => { root.open-new-playlist(); }
+        }
+        AppBarButton {
+            glyph: Icons.reset;
+            text: @tr("refresh");
+            tapped => { root.rescan(); }
+        }
+    }
+
+    if root.page == 1: Page {
+        app-title: @tr("music");
+        title: root.detail-title;
+        bar: true;
+        ListView {
+            for s[i] in root.detail-songs: ListRow {
+                index: i;
+                glyph: Icons.music;
+                title: s.title;
+                subtitle: s.artist;
+                detail: s.duration;
+                strong: s.playing;
+                tapped => { root.play-detail(i); }
+            }
+        }
+        if root.detail-songs.length == 0: Empty {
+            text: @tr("No songs in this collection");
+        }
+    }
+    if root.page == 1: AppBar {
+        AppBarButton {
+            glyph: Icons.play;
+            text: @tr("play all");
+            tapped => { root.play-detail(0); }
+        }
+    }
+
+    if root.page == 2: Page {
+        app-title: @tr("music");
+        title: @tr("new playlist");
+        bar: true;
+        pl-box := TextBox {
+            x: Theme.margin;
+            y: 0;
+            width: parent.width - 2 * self.x;
+            label: @tr("Playlist name");
+            text <=> root.new-playlist-name;
+            error: root.playlist-error;
+            edited => { root.playlist-error = ""; }
+            accepted => { root.save-playlist(); }
+        }
+        Timer {
+            interval: 20ms;
+            running: self.interval == 20ms;
+            triggered => { self.running = false; pl-box.focus(); }
+        }
+    }
+    if root.page == 2: AppBar {
+        AppBarButton {
+            glyph: Icons.check;
+            text: @tr("save");
+            tapped => { root.save-playlist(); }
+        }
+    }
+
+    if root.page == 3: Page {
+        app-title: @tr("music");
+        title: @tr("add to playlist");
+        bar: true;
+        ListView {
+            for p[i] in root.playlists: ListRow {
+                index: i;
+                glyph: Icons.music;
+                title: p.name;
+                subtitle: p.subtitle;
+                tapped => { root.add-to-playlist(p.id); }
+            }
+        }
+        if root.playlists.length == 0: Empty {
+            text: @tr("No playlists yet");
+            hint: @tr("Tap new playlist to create one.");
+        }
+    }
+    if root.page == 3: AppBar {
+        AppBarButton {
+            glyph: Icons.add;
+            text: @tr("new playlist");
+            tapped => { root.open-new-playlist(); }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "azulejo-tasks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+azulejo.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+slint.workspace = true
+
+[build-dependencies]
+azulejo-build.workspace = true
+
+[dev-dependencies]
+azulejo = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
