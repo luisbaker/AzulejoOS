@@ -1,0 +1,14 @@
+{
+  "device": "cheetah",
+  "card_name": "aoc-snd-card",
+  "ucm_media_verb": "HiFi",
+  "ucm_call_verb": "Voice Call",
+  "speaker_max_db": -3.0,
+  "requires_speaker_protection": true,
+  "firmware_paths": [
+    "/lib/firmware/cirrus/cs35l41-dsp1-spk-prot-cheetah.wmfw",
+    "/lib/firmware/cirrus/cs35l41-dsp1-spk-prot-cheetah-top.bin",
+    "/lib/firmware/cirrus/cs35l41-dsp1-spk-prot-cheetah-bottom.bin"
+  ],
+  "routes": ["earpiece", "speaker", "headset", "bluetooth"]
+}

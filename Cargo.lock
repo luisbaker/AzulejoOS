@@ -446,6 +446,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "azulejo-audio"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "azulejo-build"
 version = "0.2.0"
 dependencies = [
