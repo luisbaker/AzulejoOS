@@ -69,10 +69,11 @@ pub fn hear(ui: &MainWindow) -> io::Result<()> {
 pub fn hear(_: &MainWindow) -> io::Result<()> { Ok(()) }
 
 pub fn show(ui: &MainWindow, word: &str) {
-    if word == "lock" {
+    if word == "lock" || word == "glance" {
         ui.set_pin("".into());
         ui.set_wrong(false);
         ui.set_asking(false);
+        ui.set_glance(word == "glance");
         ui.set_locked(true);
     } else if word == "search" {
         ui.invoke_arrive();
@@ -109,14 +110,69 @@ fn right_pin(pin: &str) -> bool {
     run().unwrap_or(false)
 }
 
-/// The level, and whether it is charging.
-fn battery() -> (i32, bool) {
+/// Battery level, charging state, and optional health/life details from sysfs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BatteryInfo {
+    pub level: i32,
+    pub charging: bool,
+    pub health: String,
+    pub cycles: String,
+    pub temp: String,
+    pub remaining: String,
+}
+impl Default for BatteryInfo {
+    fn default() -> Self { Self { level: -1, charging: false, health: String::new(), cycles: String::new(), temp: String::new(), remaining: String::new() } }
+}
+
+fn battery() -> BatteryInfo {
     let read = |d: &Path, f: &str| fs::read_to_string(d.join(f)).unwrap_or_default().trim().to_string();
+    let num = |d: &Path, f: &str| read(d, f).parse::<i64>().ok();
     for d in fs::read_dir(std::env::var("AZULEJO_POWER").unwrap_or_else(|_| "/sys/class/power_supply".into())).into_iter().flatten().flatten().map(|d| d.path()) {
         let level = read(&d, "capacity");
-        if let ("Battery", Ok(level)) = (read(&d, "type").as_str(), level.parse()) { return (level, read(&d, "status") == "Charging") }
+        if let ("Battery", Ok(level)) = (read(&d, "type").as_str(), level.parse()) {
+            let charging = read(&d, "status") == "Charging";
+            let full = num(&d, "charge_full").or_else(|| num(&d, "energy_full"));
+            let design = num(&d, "charge_full_design").or_else(|| num(&d, "energy_full_design"));
+            let health = match (full, design) {
+                (Some(f), Some(des)) if f > 0 && des > 0 => format!("{}%", (f * 100 / des).clamp(1, 100)),
+                _ => {
+                    let h = read(&d, "health");
+                    if h.is_empty() { String::new() } else { h }
+                }
+            };
+            let cycles = num(&d, "cycle_count").filter(|&c| c > 0).map(|c| c.to_string()).unwrap_or_default();
+            let temp = num(&d, "temp").map(|t| format!("{} °C", t / 10)).unwrap_or_default();
+            let now = num(&d, "charge_now").or_else(|| num(&d, "energy_now"));
+            let rate = num(&d, "current_now").or_else(|| num(&d, "power_now")).map(i64::abs).filter(|&r| r > 0);
+            let remaining = match (now, full, rate) {
+                (Some(n), Some(f), Some(r)) if charging && f > n => format_mins(((f - n) * 60 / r).clamp(1, 24 * 60)),
+                (Some(n), _, Some(r)) if !charging && n > 0 => format_mins((n * 60 / r).clamp(1, 99 * 60)),
+                _ => String::new(),
+            };
+            return BatteryInfo { level, charging, health, cycles, temp, remaining };
+        }
     }
-    (-1, false)
+    BatteryInfo::default()
+}
+
+fn format_mins(mins: i64) -> String {
+    let (h, m) = (mins / 60, mins % 60);
+    if h == 0 { format!("{m} min") } else if m == 0 { format!("{h} h") } else { format!("{h} h {m} min") }
+}
+
+fn torch_path() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("AZULEJO_TORCH") { return Some(PathBuf::from(p)) }
+    fs::read_dir("/sys/class/leds").ok()?.flatten().map(|d| d.path())
+        .find(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.contains("torch") || n.contains("flash")))
+        .map(|p| p.join("brightness"))
+}
+fn torch_on() -> bool {
+    torch_path().and_then(|p| fs::read_to_string(p).ok()).and_then(|s| s.trim().parse::<u32>().ok()).is_some_and(|v| v > 0)
+}
+fn toggle_torch() -> bool {
+    let Some(p) = torch_path() else { return false };
+    let next = if torch_on() { "0" } else { "1" };
+    fs::write(p, next).is_ok()
 }
 
 /// "Friday, 25 December", in the phone's language.
@@ -134,19 +190,26 @@ fn date() -> String {
 
 /// An app of the list or the tiles, with what its live tile says.
 #[derive(Clone, PartialEq)]
-struct Shown { id: String, name: String, icon: slint::Image, own: bool, count: i32, title: String, body: String, pictures: Vec<PathBuf> }
+struct Shown { id: String, name: String, icon: slint::Image, own: bool, recent: bool, count: i32, title: String, body: String, pictures: Vec<PathBuf> }
 
 fn picture(svg: &'static [u8]) -> slint::Image { slint::Image::load_from_svg_data(svg).unwrap_or_default() }
 
 fn shown(icons: &mut HashMap<PathBuf, slint::Image>) -> Vec<Shown> {
+    let three_days = Duration::from_secs(3 * 24 * 3600);
     let mut apps: Vec<_> = packages::installed().into_iter().map(|(id, (m, dir))| {
         let live: serde_json::Value = fs::read_to_string(azulejo::Tile::new(&id).path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         let text = |k: &str| live[k].as_str().unwrap_or("").to_string();
         let icon = dir.join(&m.icon);
+        let own = dir.starts_with(paths::apps());
+        let recent = own && fs::metadata(dir.join("azulejo.json"))
+            .and_then(|md| md.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_none_or(|age| age <= three_days);
         Shown {
             name: m.local_name().into(),
             icon: icons.entry(icon.clone()).or_insert_with(|| slint::Image::load_from_path(&icon).unwrap_or_default()).clone(),
-            own: dir.starts_with(paths::apps()),
+            own, recent,
             count: live["count"].as_i64().unwrap_or(0).clamp(0, 999) as i32,
             title: text("title"), body: text("body"),
             pictures: live["pictures"].as_array().into_iter().flatten().filter_map(|p| p.as_str().map(PathBuf::from)).take(5).collect(),
@@ -154,7 +217,7 @@ fn shown(icons: &mut HashMap<PathBuf, slint::Image>) -> Vec<Shown> {
         }
     }).collect();
     let part = |id: &str, name: String, svg| Shown {
-        id: id.into(), name, own: false, count: 0, title: String::new(), body: String::new(), pictures: Vec::new(),
+        id: id.into(), name, own: false, recent: false, count: 0, title: String::new(), body: String::new(), pictures: Vec::new(),
         icon: icons.entry(id.into()).or_insert_with(|| picture(svg)).clone(),
     };
     let mut part = part;
@@ -174,7 +237,7 @@ fn rows(apps: &[Shown], search: &str) -> Vec<AppRow> {
             out.push(AppRow { letter: letter.to_string().into(), ..Default::default() });
             last = Some(letter);
         }
-        out.push(AppRow { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), ..Default::default() });
+        out.push(AppRow { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), recent: a.recent, ..Default::default() });
     }
     out
 }
@@ -218,7 +281,10 @@ impl Shell {
         self.ui().set_can_undo(undo);
         self.ui().set_said(text.into());
     }
-    fn grid(&self) -> Grid { Grid::new(self.ui().global::<Theme>().get_large_tiles(), 480.) }
+    fn grid(&self) -> Grid {
+        let ui = self.ui();
+        Grid::with_density(ui.global::<Theme>().get_large_tiles(), ui.global::<Device>().get_more_tiles(), 480.)
+    }
 
     /// Reads what can change by itself.
     fn refresh(&self) {
@@ -238,6 +304,10 @@ impl Shell {
     fn list(&self) {
         let (ui, apps) = (self.ui(), self.apps.borrow());
         put(ui.get_rows(), rows(&apps, &ui.get_search()), |r| ui.set_rows(r));
+        let recent: Vec<AppRow> = apps.iter().filter(|a| a.recent).map(|a| AppRow {
+            id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), recent: true, ..Default::default()
+        }).collect();
+        put(ui.get_recent(), recent, |r| ui.set_recent(r));
         let all = rows(&apps, "");
         let letters = start::letters().map(|l| {
             let l: slint::SharedString = l.to_string().into();
@@ -247,28 +317,75 @@ impl Shell {
         put(ui.get_letters(), letters, |l| ui.set_letters(l));
     }
 
-    /// The pinned apps that are installed; one that isn't keeps its place in
+    /// The pinned apps (and folders) that are installed; one that isn't keeps its place in
     /// the file, for when it is back.
     fn there(&self) -> Vec<(Pinned, Shown)> {
         let apps = self.apps.borrow();
-        self.tiles.borrow().iter().filter_map(|t| Some((t.clone(), apps.iter().find(|a| a.id == t.app)?.clone()))).collect()
+        self.tiles.borrow().iter().filter_map(|t| {
+            if t.is_folder() {
+                let kids: Vec<&Shown> = t.children.iter().filter_map(|cid| apps.iter().find(|a| &a.id == cid)).collect();
+                if kids.is_empty() { return None }
+                let count = kids.iter().map(|k| k.count).sum::<i32>().clamp(0, 999);
+                let name = if t.folder_name.is_empty() { tr("Folder") } else { t.folder_name.clone() };
+                Some((t.clone(), Shown {
+                    id: t.app.clone(), name, icon: kids[0].icon.clone(), own: false, recent: false, count,
+                    title: String::new(), body: String::new(), pictures: Vec::new(),
+                }))
+            } else {
+                Some((t.clone(), apps.iter().find(|a| a.id == t.app)?.clone()))
+            }
+        }).collect()
     }
 
     /// Puts each tile in its place. A tile that is there is moved, not made
     /// again, so it glides.
     fn place(&self) {
         let (ui, there) = (self.ui(), self.there());
-        let (at, end) = start::places(&there.iter().map(|t| t.0.size).collect::<Vec<_>>(), &self.grid());
+        let (mut at, mut end) = start::places(&there.iter().map(|t| t.0.size).collect::<Vec<_>>(), &self.grid());
+        let apps = self.apps.borrow();
+        let open_id = ui.get_open_folder().to_string();
+        let mut drawer_y = 0f32;
+        let mut drawer_h = 0f32;
+        let mut drawer_items: Vec<FolderItem> = Vec::new();
+        if !open_id.is_empty() {
+            if let Some(idx) = there.iter().position(|(t, _)| t.app == open_id && t.is_folder()) {
+                let folder = &there[idx].0;
+                drawer_items = folder.children.iter().filter_map(|cid| apps.iter().find(|a| &a.id == cid)).map(|a| FolderItem {
+                    id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone(), count: a.count,
+                }).collect();
+                let rows = ((drawer_items.len().max(1) + 3) / 4) as f32;
+                drawer_y = at[idx].y + at[idx].h + 8.;
+                drawer_h = 68. + rows * 114.;
+                for p in &mut at {
+                    if p.y >= drawer_y - 4. { p.y += drawer_h + 8.; }
+                }
+                end += drawer_h + 8.;
+                ui.set_open_folder_name(folder.folder_name.as_str().into());
+            } else {
+                ui.set_open_folder("".into());
+            }
+        }
+        ui.set_folder_drawer_y(drawer_y);
+        ui.set_folder_drawer_h(drawer_h);
+        put(ui.get_folder_items(), drawer_items, |i| ui.set_folder_items(i));
         ui.set_rows_end(end);
         let new: Vec<_> = there.into_iter().zip(at).map(|((t, a), p)| {
-            let back = self.model.iter().any(|m| m.id == a.id.as_str() && m.back) && t.size == Size::Medium && !a.title.is_empty();
-            let (picture, last_picture, picture_no) = self.album.on_tile(&a.id, &a.pictures);
+            let back = !t.is_folder() && self.model.iter().any(|m| m.id == a.id.as_str() && m.back) && t.size == Size::Medium && !a.title.is_empty();
+            let (picture, last_picture, picture_no) = if t.is_folder() { (Default::default(), Default::default(), 0) } else { self.album.on_tile(&a.id, &a.pictures) };
+            let folder_icons: Vec<slint::Image> = if t.is_folder() {
+                t.children.iter().filter_map(|cid| apps.iter().find(|x| &x.id == cid).map(|x| x.icon.clone())).take(4).collect()
+            } else {
+                Vec::new()
+            };
             TileData {
                 picture, last_picture, picture_no,
                 id: a.id.into(), name: a.name.into(), icon: a.icon, count: a.count, title: a.title.into(), body: a.body.into(),
                 size: t.size as i32, x: p.x, y: p.y, w: p.w, h: p.h, back,
+                is_folder: t.is_folder(),
+                folder_icons: azulejo::list(folder_icons),
             }
         }).collect();
+        drop(apps);
         // While tiles are being changed they keep their rows; else the rows
         // go by place, which is how a screen reader reads them.
         if !ui.get_editing() && !self.model.iter().map(|m| m.id).eq(new.iter().map(|n| n.id.clone())) {
@@ -305,10 +422,79 @@ impl Shell {
 
     fn pin(&self, id: &str, size: Size) {
         if self.tiles.borrow().iter().any(|t| t.app == id) { return }
-        self.tiles.borrow_mut().push(Pinned { app: id.into(), size });
+        self.tiles.borrow_mut().push(Pinned { app: id.into(), size, folder_name: String::new(), children: Vec::new() });
         self.say("", false); // an older "undo" is of no use now
         self.save();
         self.place();
+    }
+    fn group_tile(&self, id: &str) {
+        if id == start::CLOCK { return }
+        let mut tiles = self.tiles.borrow_mut();
+        let Some(pos) = tiles.iter().position(|t| t.app == id && !t.is_folder()) else { return };
+        let folder_id = if let Some(f) = tiles.iter_mut().find(|t| t.is_folder()) {
+            if !f.children.iter().any(|c| c == id) { f.children.push(id.to_string()); }
+            let fid = f.app.clone();
+            tiles.remove(pos);
+            fid
+        } else {
+            let partner = tiles.iter().enumerate().find(|(i, t)| *i != pos && !t.is_folder() && t.app != start::CLOCK).map(|(i, t)| (i, t.app.clone()));
+            let Some((pidx, pid)) = partner else { return };
+            let fid = format!("folder:{}", tiles.len() + 1);
+            let new_folder = start::folder(&fid, "", vec![id.to_string(), pid]);
+            tiles[pos] = new_folder;
+            tiles.remove(pidx);
+            fid
+        };
+        drop(tiles);
+        self.ui().set_editing(false);
+        self.ui().set_open_folder(folder_id.into());
+        self.save();
+        self.place();
+    }
+    fn toggle_folder(&self, id: &str) {
+        let ui = self.ui();
+        if ui.get_open_folder().as_str() == id { ui.set_open_folder("".into()); }
+        else { ui.set_open_folder(id.into()); }
+        self.place();
+    }
+    fn rename_folder(&self, id: &str, name: &str) {
+        if let Some(f) = self.tiles.borrow_mut().iter_mut().find(|t| t.app == id && t.is_folder()) {
+            f.folder_name = name.to_string();
+        }
+        self.save();
+        self.place();
+    }
+    fn remove_from_folder(&self, folder_id: &str, app_id: &str) {
+        let mut tiles = self.tiles.borrow_mut();
+        let Some(idx) = tiles.iter().position(|t| t.app == folder_id && t.is_folder()) else { return };
+        tiles[idx].children.retain(|c| c != app_id);
+        let unwrapped = if tiles[idx].children.len() <= 1 {
+            let only = tiles[idx].children.pop();
+            if let Some(rem) = only {
+                tiles[idx] = Pinned { app: rem, size: Size::Medium, folder_name: String::new(), children: Vec::new() };
+            } else {
+                tiles.remove(idx);
+            }
+            true
+        } else { false };
+        if !tiles.iter().any(|t| t.app == app_id) {
+            tiles.insert((idx + 1).min(tiles.len()), Pinned { app: app_id.into(), size: Size::Medium, folder_name: String::new(), children: Vec::new() });
+        }
+        drop(tiles);
+        if unwrapped { self.ui().set_open_folder("".into()); }
+        self.save();
+        self.place();
+    }
+    fn refresh_tasks(&self) {
+        let mut running = self.running.borrow_mut();
+        running.retain(|_, c| c.try_wait().ok().flatten().is_none());
+        let apps = self.apps.borrow();
+        let cards: Vec<TaskCard> = running.keys().filter_map(|id| {
+            let a = apps.iter().find(|a| &a.id == id)?;
+            Some(TaskCard { id: a.id.as_str().into(), name: a.name.as_str().into(), icon: a.icon.clone() })
+        }).collect();
+        drop(running);
+        put(self.ui().get_tasks(), cards, |t| self.ui().set_tasks(t));
     }
     fn unpin(&self, id: &str) {
         let Some(name) = self.apps.borrow().iter().find(|a| a.id == id).map(|a| a.name.clone()) else { return };
@@ -349,7 +535,7 @@ impl Shell {
     fn turn(&self, tick: usize) {
         let ui = self.ui();
         if ui.get_locked() || ui.get_away() || ui.get_editing() || ui.get_page() != 0 || ui.get_panel() { return }
-        let still = ui.global::<Theme>().get_reduced_motion();
+        let still = ui.global::<Theme>().get_reduced_motion() || ui.global::<Device>().get_battery_saver();
         let live: Vec<_> = (0..self.model.row_count()).filter(|&i| self.model.row_data(i).is_some_and(|t| t.live())).collect();
         // With less motion the news stays up.
         for i in live.iter().copied().filter(|i| still || Some(i) == live.get(tick % live.len().max(1))) {
@@ -405,11 +591,38 @@ impl Shell {
         }
         if !ui.global::<Device>().get_show_waiting() { waiting.clear() }
         put(ui.get_waiting(), waiting, |w| ui.set_waiting(w));
+        ui.global::<Device>().set_app_count(apps.iter().filter(|a| a.id != start::CLOCK).count() as i32);
 
-        let battery = battery();
-        let status = settings::status(&s, battery);
+        let bat = battery();
+        if ui.global::<Device>().get_auto_battery_saver() && bat.level >= 0 && bat.level <= 20 && !bat.charging && !ui.global::<Device>().get_battery_saver() {
+            ui.global::<Device>().set_battery_saver(true);
+        }
+        let show_preview = ui.global::<Device>().get_show_lock_preview();
+        let detail = if show_preview {
+            if let Some(h) = held.last() {
+                let body = if !h.title.is_empty() { h.title.as_str() } else { h.text.as_str() };
+                if body.is_empty() { name(h) } else { format!("{}: {body}", name(h)) }
+            } else if let Some(a) = apps.iter().find(|a| a.count > 0 && !a.title.is_empty()) {
+                format!("{}: {}", a.name, a.title)
+            } else if bat.level >= 0 && bat.charging {
+                tr("Charging, {}%").replace("{}", &bat.level.to_string())
+            } else if (0..=15).contains(&bat.level) {
+                tr("Battery low, {}%").replace("{}", &bat.level.to_string())
+            } else {
+                String::new()
+            }
+        } else if bat.level >= 0 && bat.charging {
+            tr("Charging, {}%").replace("{}", &bat.level.to_string())
+        } else if (0..=15).contains(&bat.level) {
+            tr("Battery low, {}%").replace("{}", &bat.level.to_string())
+        } else {
+            String::new()
+        };
+        if ui.get_lock_detail().as_str() != detail { ui.set_lock_detail(detail.into()) }
+
+        let status = settings::status(&s, (bat.level, bat.charging));
         if ui.get_status() != status { ui.set_status(status) }
-        settings::show(&ui, &s, battery);
+        settings::show(&ui, &s, &bat);
         ui.set_has_light(s.light.is_some());
         let pic = ui.global::<Pics>();
         let switch = |id: &str, name: String, icon, on| Switch { id: id.into(), name: name.into(), icon, on };
@@ -421,6 +634,15 @@ impl Shell {
         all.push(switch("dark", tr("Dark"), pic.get_dark(), !ui.global::<Theme>().get_light()));
         // Among the first four, which always show.
         all.insert(all.len().min(3), switch("settings", tr("All settings"), ui.global::<Icons>().get_settings(), false));
+        all.push(switch("quiet", tr("Quiet hours"), pic.get_notices(), ui.global::<Device>().get_quiet_hours()));
+        all.push(switch("saver", tr("Battery saver"), pic.get_battery(), ui.global::<Device>().get_battery_saver()));
+        if let Some(level) = s.light { all.push(switch("bright", tr("Brightness level"), pic.get_brightness(), level >= 0.55)) }
+        all.push(switch("rotate", tr("Rotation lock"), pic.get_display(), ui.global::<Device>().get_rotation_lock()));
+        all.push(switch("torch", tr("Flashlight"), pic.get_bolt(), torch_on()));
+        all.push(switch("location", tr("Location"), pic.get_zone(), ui.global::<Device>().get_location_on()));
+        all.push(switch("hotspot", tr("Hotspot"), pic.get_network(), false));
+        all.push(switch("contrast", tr("High contrast"), pic.get_contrast(), ui.global::<Theme>().get_high_contrast()));
+        all.push(switch("motion", tr("Less motion"), pic.get_motion(), ui.global::<Theme>().get_reduced_motion()));
         put(ui.get_switches(), all, |a| ui.set_switches(a));
     }
 
@@ -436,6 +658,64 @@ impl Shell {
             "data" => system::Job::Data(flip(&mut s.data)),
             "bluetooth" => system::Job::Bluetooth(flip(&mut s.bluetooth)),
             "plane" => { s.plane = !s.plane; system::Job::Plane(s.plane) }
+            "bright" => {
+                let next = match s.light.unwrap_or(0.5) { l if l < 0.4 => 0.6, l if l < 0.85 => 1.0, _ => 0.25 };
+                s.light = Some(next);
+                self.ui().set_light(next);
+                system::Job::Light(next)
+            }
+            "quiet" => {
+                drop(s);
+                let on = !self.ui().global::<Device>().get_quiet_hours();
+                self.ui().global::<Device>().set_quiet_hours(on);
+                self.setting("quietHours", on.into());
+                return self.panel();
+            }
+            "saver" => {
+                drop(s);
+                let on = !self.ui().global::<Device>().get_battery_saver();
+                self.ui().global::<Device>().set_battery_saver(on);
+                self.setting("batterySaver", on.into());
+                return self.panel();
+            }
+            "contrast" => {
+                drop(s);
+                let on = !self.ui().global::<Theme>().get_high_contrast();
+                self.ui().global::<Theme>().set_high_contrast(on);
+                self.setting("highContrast", on.into());
+                return self.panel();
+            }
+            "motion" => {
+                drop(s);
+                let on = !self.ui().global::<Theme>().get_reduced_motion();
+                self.ui().global::<Theme>().set_reduced_motion(on);
+                self.setting("reducedMotion", on.into());
+                return self.panel();
+            }
+            "rotate" => {
+                drop(s);
+                let on = !self.ui().global::<Device>().get_rotation_lock();
+                self.ui().global::<Device>().set_rotation_lock(on);
+                self.setting("rotationLock", on.into());
+                return self.panel();
+            }
+            "location" => {
+                drop(s);
+                let on = !self.ui().global::<Device>().get_location_on();
+                self.ui().global::<Device>().set_location_on(on);
+                self.setting("locationOn", on.into());
+                return self.panel();
+            }
+            "torch" => {
+                drop(s);
+                if !toggle_torch() { self.say(&tr("Flashlight isn't available on this phone yet"), false); }
+                return self.panel();
+            }
+            "hotspot" => {
+                drop(s);
+                self.say(&tr("Mobile hotspot isn't working on this phone yet"), false);
+                return self.panel();
+            }
             _ => {
                 drop(s);
                 let light = !self.ui().global::<Theme>().get_light();
@@ -461,7 +741,7 @@ impl Shell {
         drop(held);
         self.panel();
         let ui = self.ui();
-        if ui.get_locked() || ui.get_panel() || !ui.global::<Device>().get_show_banners() { return }
+        if ui.get_locked() || ui.get_panel() || !ui.global::<Device>().get_show_banners() || ui.global::<Device>().get_quiet_hours() { return }
         if let Some(mut n) = ui.get_notices().iter().find(|n| n.id == id) {
             n.text = n.text.replace('\n', " ").into();
             ui.set_banner(n)
@@ -629,6 +909,15 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     device.set_show_waiting(start::setting("showWaiting") != false);
     device.set_tile_opacity(start::setting("tileOpacity").as_f64().unwrap_or(0.8).clamp(0., 1.) as f32);
     device.set_show_banners(start::setting("showBanners") != false);
+    device.set_show_lock_preview(start::setting("showLockPreview") == true);
+    device.set_hide_pin_keys(start::setting("hidePinKeys") == true);
+    device.set_quiet_hours(start::setting("quietHours") == true);
+    device.set_battery_saver(start::setting("batterySaver") == true);
+    device.set_auto_battery_saver(start::setting("autoBatterySaver") == true);
+    device.set_more_tiles(start::setting("moreTiles") == true);
+    device.set_glance_mode(start::setting("glanceMode").as_u64().unwrap_or(0).min(2) as i32);
+    device.set_rotation_lock(start::setting("rotationLock") == true);
+    device.set_location_on(start::setting("locationOn") == true);
     device.set_screen_off(start::setting("screenOff").as_u64().unwrap_or(60) as i32);
     ui.set_emergency_text(azulejo::phone::emergency_text().into());
 
@@ -711,6 +1000,20 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     });
     on!(on_unpin, |s, id| s.unpin(&id));
     on!(on_pin_tile, |s, id| { s.pin(&id, Size::Medium); let name = s.ui().get_menu_name(); s.say(&tr("{} is on Start").replace("{}", &name), false) });
+    on!(on_group_tile, |s, id| s.group_tile(&id));
+    on!(on_toggle_folder, |s, id| s.toggle_folder(&id));
+    on!(on_rename_folder, |s, id, name| s.rename_folder(&id, &name));
+    on!(on_remove_from_folder, |s, fid, aid| s.remove_from_folder(&fid, &aid));
+    on!(on_open_switcher, |s| { s.refresh_tasks(); s.ui().set_switcher_open(true); });
+    on!(on_focus_task, |s, id| s.open(&id));
+    on!(on_close_task, |s, id| {
+        if let Some(mut c) = s.running.borrow_mut().remove(id.as_str()) { let _ = c.kill(); let _ = c.wait(); }
+        s.refresh_tasks();
+    });
+    on!(on_close_all_tasks, |s| {
+        for (_, mut c) in s.running.borrow_mut().drain() { let _ = c.kill(); let _ = c.wait(); }
+        s.refresh_tasks();
+    });
     on!(on_undo, |s| if let Some(t) = s.before.borrow_mut().take() { *s.tiles.borrow_mut() = t; s.save(); s.place() });
     on!(on_shift, |s, id, by| s.shift(&id, by));
     on!(on_searched, |s, _text| s.list());
@@ -802,6 +1105,14 @@ fn connect_settings(ui: &MainWindow, s: &Rc<Shell>) {
     on!(on_clock, |s, on| if on { s.pin(start::CLOCK, Size::Wide) } else { s.unpin(start::CLOCK) });
     on!(on_waiting, |s, on| { s.ui().global::<Device>().set_show_waiting(on); s.setting("showWaiting", on.into()); s.panel() });
     on!(on_banners, |s, on| { s.ui().global::<Device>().set_show_banners(on); s.setting("showBanners", on.into()) });
+    on!(on_lock_preview, |s, on| { s.ui().global::<Device>().set_show_lock_preview(on); s.setting("showLockPreview", on.into()); s.panel() });
+    on!(on_hide_keys, |s, on| { s.ui().global::<Device>().set_hide_pin_keys(on); s.setting("hidePinKeys", on.into()) });
+    on!(on_quiet, |s, on| { s.ui().global::<Device>().set_quiet_hours(on); s.setting("quietHours", on.into()); s.panel() });
+    on!(on_saver, |s, on| { s.ui().global::<Device>().set_battery_saver(on); s.setting("batterySaver", on.into()); s.panel() });
+    on!(on_auto_saver, |s, on| { s.ui().global::<Device>().set_auto_battery_saver(on); s.setting("autoBatterySaver", on.into()); s.panel() });
+    on!(on_more, |s, on| { s.ui().global::<Device>().set_more_tiles(on); s.setting("moreTiles", on.into()); s.place() });
+    on!(on_set_glance, |s, mode| { let m = mode.clamp(0, 2); s.ui().global::<Device>().set_glance_mode(m); s.setting("glanceMode", m.into()) });
+    on!(on_preview_glance, |s| { show(&s.ui(), "glance") });
     on!(on_speak, |s, i| {
         let (ui, l) = (s.ui(), LANGUAGES[(i as usize).min(LANGUAGES.len() - 1)]);
         if let Err(e) = paths::write_atomic(&language_file(), l) { eprintln!("azulejo-shell: {e}") }

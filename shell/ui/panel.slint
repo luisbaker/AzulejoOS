@@ -70,7 +70,7 @@ component Card inherits Rectangle {
                     Pic { source: root.data.icon.width > 0 ? root.data.icon : Pics.notices; colorize: Theme.on-accent; }
                 }
                 words := HorizontalLayout {
-                    padding: 12px; padding-left: 72px; padding-right: Theme.margin; spacing: 12px;
+                    padding: 12px; padding-left: 72px; padding-right: 52px; spacing: 12px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: start; spacing: 2px;
                         Text { text: root.data.title; color: Theme.foreground; font-size: Theme.text-body; wrap: word-wrap; max-height: Theme.text-body * 2.8; overflow: elide; }
@@ -78,7 +78,16 @@ component Card inherits Rectangle {
                     }
                     Text { text: root.data.at; color: Theme.subtle; font-size: Theme.text-caption; }
                 }
-                touch := TouchArea { clicked => { root.open(); } }
+                touch := TouchArea { x: 0; width: parent.width - 48px; clicked => { root.open(); } }
+                Rectangle {
+                    x: parent.width - 48px; y: 4px; width: 48px; height: 48px;
+                    background: dismiss-touch.pressed ? Theme.pressed : transparent;
+                    accessible-role: button;
+                    accessible-label: @tr("Dismiss");
+                    accessible-action-default => { root.dismiss(); }
+                    Pic { width: 16px; source: Icons.close; colorize: Theme.subtle; }
+                    dismiss-touch := TouchArea { clicked => { root.dismiss(); } }
+                }
             }
         }
     }

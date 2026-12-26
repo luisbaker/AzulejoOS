@@ -62,10 +62,14 @@ fn net(n: &Network) -> Net {
 
 fn size(bytes: u64) -> SharedString { azulejo::bytes(bytes).into() }
 
-pub fn show(ui: &MainWindow, s: &State, (battery, charging): (i32, bool)) {
+pub fn show(ui: &MainWindow, s: &State, bat: &crate::BatteryInfo) {
     let d = ui.global::<Device>();
-    d.set_battery(battery);
-    d.set_charging(charging);
+    d.set_battery(bat.level);
+    d.set_charging(bat.charging);
+    d.set_battery_health(bat.health.as_str().into());
+    d.set_battery_cycles(bat.cycles.as_str().into());
+    d.set_battery_temp(bat.temp.as_str().into());
+    d.set_battery_remaining(bat.remaining.as_str().into());
     d.set_has_light(s.light.is_some());
     d.set_has_wifi(s.wifi.is_some());
     d.set_wifi(s.wifi == Some(true));

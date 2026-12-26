@@ -618,3 +618,183 @@ msgstr "Pede o PIN. Toca para o escrever."
 
 msgid "SIM locked: it wants its PUK"
 msgstr "SIM bloqueado: pede o PUK"
+
+msgid "Swipe up to unlock"
+msgstr "Desliza para cima para desbloquear"
+
+msgid "Dismiss"
+msgstr "Dispensar"
+
+msgid "Privacy & security"
+msgstr "Privacidade e segurança"
+
+msgid "Lock PIN, app permissions"
+msgstr "PIN de bloqueio, permissões de apps"
+
+msgid "Lock PIN"
+msgstr "PIN de bloqueio"
+
+msgid "Keys hidden"
+msgstr "Teclas ocultas"
+
+msgid "PIN protection"
+msgstr "Proteção por PIN"
+
+msgid "App permissions"
+msgstr "Permissões de apps"
+
+msgid "Location, camera, microphone"
+msgstr "Localização, câmara, microfone"
+
+msgid "Show notification text on the lock screen"
+msgstr "Mostrar o texto das notificações no ecrã de bloqueio"
+
+msgid "Quiet hours"
+msgstr "Horas de silêncio"
+
+msgid "Quiet hours stops notification banners over Start."
+msgstr "As horas de silêncio param os avisos por cima do Início."
+
+msgid "Battery saver"
+msgstr "Poupança de bateria"
+
+msgid "Pauses live tile flips and reduces motion to save power."
+msgstr "Pára a viragem dos mosaicos e reduz o movimento para poupar energia."
+
+msgid "Open-source licences"
+msgstr "Licenças de código aberto"
+
+msgid "Hide pressed PIN keys"
+msgstr "Ocultar as teclas do PIN ao tocar"
+
+msgid "The latest notification title shows on the lock screen."
+msgstr "O título da última notificação aparece no ecrã de bloqueio."
+
+msgid "Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."
+msgstr "O teu PIN desbloqueia o telemóvel. Ainda não é possível mudar o PIN nas Definições."
+
+msgid "Installed apps"
+msgstr "Apps instaladas"
+
+msgid "Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."
+msgstr "As permissões são pedidas quando uma app precisa delas pela primeira vez. Ainda não há interruptores por app neste telemóvel."
+
+msgid "Charging, {}%"
+msgstr "A carregar, {}%"
+
+msgid "Battery low, {}%"
+msgstr "Bateria fraca, {}%"
+
+msgid "Brightness level"
+msgstr "Nível de brilho"
+
+msgid "new"
+msgstr "nova"
+
+msgid "Recently added"
+msgstr "Adicionadas recentemente"
+
+msgid "Wake from Glance screen"
+msgstr "Acordar do ecrã Glance"
+
+msgid "Exit one-handed mode"
+msgstr "Sair do modo de uma mão"
+
+msgid "app info"
+msgstr "informação da app"
+
+msgid "Package: {} (installed by you)"
+msgstr "Pacote: {} (instalada por ti)"
+
+msgid "Package: {} (system app)"
+msgstr "Pacote: {} (app do sistema)"
+
+msgid "Open apps"
+msgstr "Apps abertas"
+
+msgid "No open apps"
+msgstr "Sem apps abertas"
+
+msgid "Apps you open appear here."
+msgstr "As apps que abrires aparecem aqui."
+
+msgid "Close {}"
+msgstr "Fechar {}"
+
+msgid "close all"
+msgstr "fechar tudo"
+
+msgid "Time until full"
+msgstr "Tempo até carregar"
+
+msgid "Estimated time remaining"
+msgstr "Tempo estimado restante"
+
+msgid "Battery health"
+msgstr "Estado da bateria"
+
+msgid "Charge cycles"
+msgstr "Ciclos de carga"
+
+msgid "Battery temperature"
+msgstr "Temperatura da bateria"
+
+msgid "Turn Battery saver on automatically at 20%"
+msgstr "Ligar a poupança de bateria automaticamente aos 20%"
+
+msgid "Tile transparency, {}%"
+msgstr "Transparência dos mosaicos, {}%"
+
+msgid "Tile transparency"
+msgstr "Transparência dos mosaicos"
+
+msgid "Show more tiles"
+msgstr "Mostrar mais mosaicos"
+
+msgid "Glance screen"
+msgstr "Ecrã Glance"
+
+msgid "Peek"
+msgstr "Espreitar"
+
+msgid "Always on"
+msgstr "Sempre ligado"
+
+msgid "preview glance"
+msgstr "pré-ver Glance"
+
+msgid "Folder name"
+msgstr "Nome da pasta"
+
+msgid "Name folder"
+msgstr "Dar nome à pasta"
+
+msgid "Close folder"
+msgstr "Fechar pasta"
+
+msgid "Remove {} from folder"
+msgstr "Tirar {} da pasta"
+
+msgid "Group {}"
+msgstr "Agrupar {}"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Rotation lock"
+msgstr "Bloqueio de rotação"
+
+msgid "Flashlight"
+msgstr "Lanterna"
+
+msgid "Location"
+msgstr "Localização"
+
+msgid "Hotspot"
+msgstr "Ponto de acesso"
+
+msgid "Flashlight isn't available on this phone yet"
+msgstr "A lanterna ainda não está disponível neste telemóvel"
+
+msgid "Mobile hotspot isn't working on this phone yet"
+msgstr "O ponto de acesso móvel ainda não funciona neste telemóvel"

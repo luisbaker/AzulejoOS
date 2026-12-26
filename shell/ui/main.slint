@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 // The start screen: live tiles, all apps, the panel, settings, and the lock.
 import { Theme, App, Icons } from "@azulejo";
-import { Button, Dialog, MenuRow, NavButton, Pace, Pics, Status, StatusBar } from "parts.slint";
+import { Button, Dialog, MenuRow, NavButton, Pace, Pic, Pics, Status, StatusBar } from "parts.slint";
 import { Lock, Waiting } from "lock.slint";
-import { Board, TileData } from "start.slint";
+import { Board, FolderItem, TileData } from "start.slint";
 import { AppList, AppRow, Letter, Letters } from "apps.slint";
 import { Banner, Notice, Panel, Switch } from "panel.slint";
 import { Device, Settings } from "settings.slint";
 import { SimAsk, SimPin } from "sim.slint";
 export { Theme, App, Icons, Pics, Device }
+
+export struct TaskCard { id: string, name: string, icon: image }
 
 export component MainWindow inherits Window {
     in property <string> time;
@@ -24,7 +26,9 @@ export component MainWindow inherits Window {
     in-out property <bool> checking;
     in-out property <int> seconds;
     in-out property <bool> emergency;
+    in-out property <bool> glance;
     in property <string> emergency-text;
+    in property <string> lock-detail;
     in property <[Waiting]> waiting;
     in-out property <string> after;     // the app to open once unlocked
     callback try(string);
@@ -45,6 +49,11 @@ export component MainWindow inherits Window {
     in property <length> rows-end;
     in-out property <bool> editing;
     in-out property <bool> away;        // an app is over the tiles
+    in-out property <string> open-folder;
+    in-out property <string> open-folder-name;
+    in property <[FolderItem]> folder-items;
+    in property <length> folder-drawer-y;
+    in property <length> folder-drawer-h;
     callback launch(string);
     callback choose(string);
     callback drag(string, length, length);
@@ -52,11 +61,16 @@ export component MainWindow inherits Window {
     callback resize();
     callback unpin(string);
     callback pin-tile(string);
+    callback group-tile(string);
+    callback toggle-folder(string);
+    callback rename-folder(string, string);
+    callback remove-from-folder(string, string);
     callback undo();
     callback shift(string, int);
 
     // ---- the apps
     in property <[AppRow]> rows;
+    in property <[AppRow]> recent;
     in property <[Letter]> letters;
     in-out property <string> search;
     in-out property <bool> letters-open;
@@ -67,8 +81,17 @@ export component MainWindow inherits Window {
     in-out property <bool> menu-pinned;
     in-out property <bool> menu-own;    // the user installed it
     in-out property <length> menu-y;
+    in-out property <bool> app-info-open;
     callback open-menu(string);
     callback uninstall(string);
+
+    // ---- the task switcher (hold Back)
+    in-out property <bool> switcher-open;
+    in property <[TaskCard]> tasks;
+    callback open-switcher();
+    callback focus-task(string);
+    callback close-task(string);
+    callback close-all-tasks();
 
     // ---- the panel
     in-out property <bool> panel;
@@ -121,7 +144,8 @@ export component MainWindow inherits Window {
     function clear-search() { root.search = ""; root.searched(""); keys.focus(); }
     // All that is open over a page.
     public function close-all() {
-        root.reach = false; root.question = ""; root.sim-skip(); root.menu-app = ""; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
+        root.reach = false; root.question = ""; root.sim-skip(); root.menu-app = ""; root.app-info-open = false; root.switcher-open = false; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
+        if (root.open-folder != "") { root.toggle-folder(root.open-folder); }
         if (root.search != "") { root.clear-search(); }
         if (root.editing) { root.finish(); }
         keys.focus();
@@ -144,16 +168,20 @@ export component MainWindow inherits Window {
     // One step, as the table in docs/DESIGN.md has it.
     public function back() {
         if (root.locked) {
-            if (root.emergency) { root.emergency = false; } else { root.rest(); }
+            if (root.glance) { root.glance = false; }
+            else if (root.emergency) { root.emergency = false; } else { root.rest(); }
         }
         else if (root.reach) { root.reach = false; }
+        else if (root.switcher-open) { root.switcher-open = false; }
         else if (root.sim-ask.warning) { root.sim-unsure(); }
         else if (root.sim-ask.on) { root.sim-skip(); }
+        else if (root.app-info-open) { root.app-info-open = false; }
         else if (root.question != "") { root.question = ""; }
         else if (root.menu-app != "") { root.menu-app = ""; }
         else if (root.letters-open) { root.letters-open = false; }
         else if (root.panel) { root.panel = false; }
         else if (root.editing) { root.finish(); }
+        else if (root.page == 0 && root.open-folder != "") { root.toggle-folder(root.open-folder); }
         else if (root.page == 1 && root.search != "") { root.clear-search(); }
         else if (root.page == 2) { root.settings-back(); }
         else if (root.page == 1) { root.page = 0; }
@@ -239,11 +267,21 @@ export component MainWindow inherits Window {
         body := Rectangle {
             y: 0; height: parent.height - Theme.nav-height;
             clip: true;
-            if !root.locked: TouchArea { clicked => { root.reach = false; } }
+            if !root.locked && root.reach: Rectangle {
+                y: 0; height: 400px; background: #000000;
+                TouchArea {
+                    clicked => { root.reach = false; }
+                    accessible-role: button;
+                    accessible-label: @tr("Exit one-handed mode");
+                    accessible-action-default => { root.reach = false; }
+                }
+                Pic { y: parent.height - 32px; width: 20px; source: Pics.up; colorize: #767676; accessible-role: none; }
+            }
+            if !root.locked && !root.reach: TouchArea { clicked => { root.reach = false; } }
             Timer { interval: 8s; running: root.reach; triggered => { root.reach = false; } }
             // What is under the panel and the pages over this one: gone once
             // they have come, for the screen reader too.
-            private property <bool> over: root.sim-ask.on || root.panel || root.letters-open || root.page == 2;
+            private property <bool> over: root.sim-ask.on || root.panel || root.letters-open || root.switcher-open || root.page == 2;
             private property <bool> covered;
             changed over => { if (!self.over) { self.covered = false; } }
             Timer { interval: 300ms; running: body.over && !body.covered; triggered => { body.covered = true; } }
@@ -290,6 +328,11 @@ export component MainWindow inherits Window {
                         tiles: root.tiles; chosen: root.chosen; rows-end: root.rows-end;
                         time: root.time; date: root.date;
                         editing <=> root.editing;
+                        open-folder: root.open-folder;
+                        open-folder-name <=> root.open-folder-name;
+                        folder-items: root.folder-items;
+                        folder-drawer-y: root.folder-drawer-y;
+                        folder-drawer-h: root.folder-drawer-h;
                         private property <int> go: root.top-count;
                         changed go => { self.to-top(); }
                         launch(id) => { root.launch(id); }
@@ -298,6 +341,10 @@ export component MainWindow inherits Window {
                         drop => { root.drop(); }
                         resize => { root.resize(); }
                         unpin => { root.unpin(root.chosen.id); }
+                        group-tile(id) => { root.group-tile(id); }
+                        toggle-folder(id) => { root.toggle-folder(id); }
+                        rename-folder(id, name) => { root.rename-folder(id, name); }
+                        remove-from-folder(fid, aid) => { root.remove-from-folder(fid, aid); }
                         shift(id, by) => { root.shift(id, by); }
                         finish => { root.finish(); }
                         all-apps => { root.page = 1; }
@@ -309,7 +356,7 @@ export component MainWindow inherits Window {
                         opacity: self.seen * root.found;
                         width: root.width; height: parent.height;
                         visible: root.slide > 0;
-                        rows: root.rows; search <=> root.search; letters-open <=> root.letters-open;
+                        rows: root.rows; recent: root.recent; search <=> root.search; letters-open <=> root.letters-open;
                         private property <int> go: root.find-count;
                         changed go => { self.focus-search(); }
                         private property <int> to: root.jump-count;
@@ -370,7 +417,7 @@ export component MainWindow inherits Window {
                     dismiss(id) => { root.dismiss(id); }
                     clear => { root.clear-notices(); }
                     toggle(id) => { if (id == "settings") { root.settings(""); } else { root.toggle(id); } }
-                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "settings" ? "" : id); }
+                    hold(id) => { root.settings(id == "data" ? "mobile" : id == "dark" ? "background" : id == "quiet" ? "notices" : id == "saver" ? "battery" : id == "bright" || id == "rotate" ? "display" : id == "location" ? "permissions" : id == "hotspot" ? "network" : id == "settings" ? "" : id); }
                     lighten(to) => { root.light = to; root.lighten(to); }
                 }
                 if root.menu-app != "": Rectangle {
@@ -387,6 +434,7 @@ export component MainWindow inherits Window {
                                 text: root.menu-pinned ? @tr("unpin from start") : @tr("pin to start");
                                 tapped => { if (root.menu-pinned) { root.unpin(root.menu-app); } else { root.pin-tile(root.menu-app); } root.menu-app = ""; }
                             }
+                            MenuRow { text: @tr("app info"); tapped => { root.app-info-open = true; } }
                             if root.menu-own: MenuRow { text: @tr("uninstall"); tapped => { root.question = "uninstall"; } }
                         }
                     }
@@ -431,6 +479,66 @@ export component MainWindow inherits Window {
                     unsure => { root.sim-unsure(); }
                     skip => { root.sim-skip(); }
                 }
+                if root.app-info-open: Dialog {
+                    title: root.menu-name;
+                    text: root.menu-own ? @tr("Package: {} (installed by you)", root.menu-app) : @tr("Package: {} (system app)", root.menu-app);
+                    cancel: @tr("close");
+                    cancelled => { root.app-info-open = false; root.menu-app = ""; }
+                }
+                if root.switcher-open: Rectangle {
+                    y: Theme.status-height; height: parent.height - self.y;
+                    background: #000000E6;
+                    TouchArea { clicked => { root.switcher-open = false; } }
+                    Text {
+                        x: Theme.margin; y: 16px; text: @tr("Open apps"); color: white;
+                        font-size: Theme.text-title; font-weight: Theme.weight-light;
+                        accessible-role: text; accessible-label: @tr("Open apps");
+                    }
+                    if root.tasks.length == 0: VerticalLayout {
+                        x: Theme.margin; y: 140px; width: parent.width - 2 * Theme.margin; spacing: 8px; alignment: start;
+                        Text { text: @tr("No open apps"); color: white; font-size: Theme.text-subheading; accessible-role: text; accessible-label: @tr("No open apps"); }
+                        Text { text: @tr("Apps you open appear here."); color: #A0A0A0; font-size: Theme.text-body; wrap: word-wrap; }
+                    }
+                    if root.tasks.length > 0: Flickable {
+                        x: 0; y: 112px; width: parent.width; height: 520px;
+                        content-width: max(self.width, root.tasks.length * 256px + 32px);
+                        content-height: self.height;
+                        for t[idx] in root.tasks: Rectangle {
+                            x: Theme.margin + idx * 256px; y: 8px; width: 240px; height: 480px;
+                            background: Theme.chrome;
+                            border-width: Theme.edge; border-color: white;
+                            Rectangle { y: 0; height: 4px; background: Theme.fill; }
+                            Text {
+                                x: 12px; y: 12px; width: parent.width - 60px;
+                                text: t.name; color: Theme.foreground; font-size: Theme.text-body; overflow: elide;
+                                accessible-role: none;
+                            }
+                            Rectangle {
+                                x: parent.width - 48px; y: 4px; width: 48px; height: 48px;
+                                background: close-t.pressed ? Theme.danger-fill : transparent;
+                                accessible-role: button; accessible-label: @tr("Close {}", t.name);
+                                accessible-action-default => { root.close-task(t.id); }
+                                Pic { width: 18px; source: Icons.close; colorize: Theme.foreground; }
+                                close-t := TouchArea { clicked => { root.close-task(t.id); } }
+                            }
+                            Rectangle {
+                                x: 0; y: 56px; width: parent.width; height: parent.height - 56px;
+                                background: focus-t.pressed ? Theme.pressed : transparent;
+                                accessible-role: button; accessible-label: t.name;
+                                accessible-action-default => { root.switcher-open = false; root.focus-task(t.id); }
+                                Rectangle {
+                                    width: 88px; height: 88px; background: Theme.tile;
+                                    Pic { width: 48px; source: t.icon; colorize: Theme.on-accent; }
+                                }
+                                focus-t := TouchArea { clicked => { root.switcher-open = false; root.focus-task(t.id); } }
+                            }
+                        }
+                    }
+                    if root.tasks.length > 0: HorizontalLayout {
+                        x: Theme.margin; y: parent.height - 72px; width: parent.width - 2 * Theme.margin; height: Theme.control;
+                        Button { horizontal-stretch: 1; text: @tr("close all"); tapped => { root.close-all-tasks(); } }
+                    }
+                }
                 if root.question != "" || root.asked > 0: Dialog {
                     private property <string> what: root.question != "" ? root.question : root.last-question;
                     open: root.question != "";
@@ -451,7 +559,7 @@ export component MainWindow inherits Window {
             width: 100%; height: 100%;
             y: (root.lock-in - 1) * self.height * Pace.way; opacity: Theme.reduced-motion ? root.lock-in : 1;
             live: root.locked;
-            time: root.time; date: root.date; status: root.status;
+            time: root.time; date: root.date; detail: root.lock-detail; hide-pin-keys: Device.hide-pin-keys; glance <=> root.glance; status: root.status;
             picture: Device.lock-picture;
             waiting: root.waiting; emergency-text: root.emergency-text;
             asking <=> root.asking; pin <=> root.pin; emergency <=> root.emergency;
@@ -468,6 +576,7 @@ export component MainWindow inherits Window {
             NavButton {
                 x: 0; width: parent.width / 3; glyph: Icons.back; label: @tr("Back");
                 tapped => { root.back(); }
+                hold => { if (!root.locked) { root.open-switcher(); } }
             }
             if !root.locked: NavButton {
                 x: parent.width / 3; width: parent.width / 3; glyph: Icons.start; label: @tr("Start");

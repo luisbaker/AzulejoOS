@@ -19,6 +19,10 @@ export global Device {
     in property <string> model;
     in property <int> battery: -1;
     in property <bool> charging;
+    in property <string> battery-health;
+    in property <string> battery-cycles;
+    in property <string> battery-temp;
+    in property <string> battery-remaining;
     in property <string> used;          // "12.3 GB"; nothing: not known
     in property <string> free;
     in property <string> size;
@@ -54,6 +58,16 @@ export global Device {
     in property <bool> clock-tile;
     in-out property <bool> show-waiting: true;
     in-out property <bool> show-banners: true;
+    in-out property <bool> show-lock-preview: false;
+    in-out property <bool> hide-pin-keys: false;
+    in-out property <bool> quiet-hours: false;
+    in-out property <bool> battery-saver: false;
+    in-out property <bool> auto-battery-saver: false;
+    in-out property <bool> more-tiles: false;
+    in-out property <int> glance-mode: 0;   // 0 Off, 1 Peek, 2 Always on
+    in-out property <bool> rotation-lock: false;
+    in-out property <bool> location-on: false;
+    in property <int> app-count;
     in property <int> scale;            // 0 to 5
     // Behind the lock and the tiles; no width: black, or the background.
     in property <image> lock-picture;
@@ -85,6 +99,14 @@ export global Device {
     callback clock(bool);
     callback waiting(bool);
     callback banners(bool);
+    callback lock-preview(bool);
+    callback hide-keys(bool);
+    callback quiet(bool);
+    callback saver(bool);
+    callback auto-saver(bool);
+    callback more(bool);
+    callback set-glance(int);
+    callback preview-glance();
     callback speak(int);
     pure callback matches(string, string) -> bool;
 }
@@ -101,6 +123,7 @@ global Map {
         { id: "time", in: "", name: @tr("Time & language"), about: @tr("Date, time zone, language"), icon: Pics.time },
         { id: "ease", in: "", name: @tr("Ease of access"), about: @tr("Text size, contrast, motion"), icon: Pics.ease },
         { id: "update", in: "", name: @tr("Update & security"), about: @tr("Version, restart, turn off"), icon: Pics.update },
+        { id: "privacy", in: "", name: @tr("Privacy & security"), about: @tr("Lock PIN, app permissions"), icon: Pics.lock },
         { id: "display", in: "system", name: @tr("Display"), about: @tr("Brightness, screen off"), icon: Pics.display },
         { id: "notices", in: "system", name: @tr("Notifications"), about: @tr("Where new ones show"), icon: Pics.notices },
         { id: "battery", in: "system", name: @tr("Battery"), about: Device.battery < 0 ? @tr("Level") : Device.battery + "%", icon: Pics.battery },
@@ -121,6 +144,8 @@ global Map {
         { id: "motion", in: "ease", name: @tr("Less motion"), about: Theme.reduced-motion ? @tr("On") : @tr("Off"), icon: Pics.motion },
         { id: "version", in: "update", name: @tr("Phone update"), about: Device.version, icon: Pics.update },
         { id: "power", in: "update", name: @tr("Restart and turn off"), about: "", icon: Pics.power },
+        { id: "pin", in: "privacy", name: @tr("Lock PIN"), about: Device.hide-pin-keys ? @tr("Keys hidden") : @tr("PIN protection"), icon: Pics.lock },
+        { id: "permissions", in: "privacy", name: @tr("App permissions"), about: @tr("Location, camera, microphone"), icon: Pics.about },
         // Under a page, so not in a list or a search.
         { id: "net", in: "wifi", name: Device.net.name, about: "", icon: Pics.wifi },
         { id: "esim", in: "mobile", name: "eSIM", about: "", icon: Pics.sim },
@@ -128,7 +153,7 @@ global Map {
         { id: "start-pictures", in: "tiles", name: @tr("Choose a picture"), about: "", icon: Pics.background },
         { id: "zones", in: "clock", name: @tr("Time zone"), about: "", icon: Pics.zone },
     ];
-    out property <int> places: 27;      // those that are in a list
+    out property <int> places: 30;      // those that are in a list
 }
 
 component Heading inherits Text {
@@ -402,10 +427,14 @@ export component Settings inherits Rectangle {
             RadioRow { text: @tr("1 minute"); on: Device.screen-off == 60; tapped => { Device.set-screen-off(60); } }
             RadioRow { text: @tr("2 minutes"); on: Device.screen-off == 120; tapped => { Device.set-screen-off(120); } }
             RadioRow { text: @tr("5 minutes"); on: Device.screen-off == 300; tapped => { Device.set-screen-off(300); } }
+            Row { icon: Pics.text; name: @tr("Text size"); about: round(Theme.text-scale * 100) + "%"; tapped => { root.go("text"); } }
         }
         if root.place == "notices": Scroll {
             ToggleRow { text: @tr("Show new ones over Start"); on: Device.show-banners; tapped => { Device.banners(!Device.show-banners); } }
             ToggleRow { text: @tr("Show how many wait on the lock screen"); on: Device.show-waiting; tapped => { Device.waiting(!Device.show-waiting); } }
+            ToggleRow { text: @tr("Show notification text on the lock screen"); on: Device.show-lock-preview; tapped => { Device.lock-preview(!Device.show-lock-preview); } }
+            ToggleRow { text: @tr("Quiet hours"); on: Device.quiet-hours; tapped => { Device.quiet(!Device.quiet-hours); } }
+            Note { text: @tr("Quiet hours stops notification banners over Start."); }
         }
         if root.place == "battery": Scroll {
             if Device.battery < 0: Note { text: @tr("This phone doesn't say how full its battery is."); }
@@ -415,6 +444,13 @@ export component Settings inherits Rectangle {
             }
             if Device.battery >= 0: Bar { value: Device.battery / 100; low: Device.battery <= 10 && !Device.charging; }
             if Device.battery >= 0: Note { text: Device.charging ? @tr("Charging") : @tr("Not charging"); }
+            if Device.battery-remaining != "": Fact { name: Device.charging ? @tr("Time until full") : @tr("Estimated time remaining"); value: Device.battery-remaining; }
+            if Device.battery-health != "": Fact { name: @tr("Battery health"); value: Device.battery-health; }
+            if Device.battery-cycles != "": Fact { name: @tr("Charge cycles"); value: Device.battery-cycles; }
+            if Device.battery-temp != "": Fact { name: @tr("Battery temperature"); value: Device.battery-temp; }
+            ToggleRow { text: @tr("Battery saver"); on: Device.battery-saver; tapped => { Device.saver(!Device.battery-saver); } }
+            ToggleRow { text: @tr("Turn Battery saver on automatically at 20%"); on: Device.auto-battery-saver; tapped => { Device.auto-saver(!Device.auto-battery-saver); } }
+            Note { text: @tr("Pauses live tile flips and reduces motion to save power."); }
         }
         if root.place == "storage": Scroll {
             if Device.size == "": Note { text: @tr("The phone couldn't read how much is free."); }
@@ -428,6 +464,7 @@ export component Settings inherits Rectangle {
             Fact { name: @tr("Version"); value: Device.version; }
             if Device.kernel != "": Fact { name: @tr("Kernel"); value: Device.kernel; }
             if Device.model != "": Fact { name: @tr("Model"); value: Device.model; }
+            Fact { name: @tr("Open-source licences"); value: "MIT, Apache-2.0, SIL OFL 1.1"; }
         }
         if root.place == "bluetooth": Scroll {
             if !Device.has-bluetooth: Note { text: @tr("Bluetooth isn't working on this phone yet."); }
@@ -442,10 +479,11 @@ export component Settings inherits Rectangle {
         if root.place == "tiles": Scroll {
             ToggleRow { text: @tr("Clock"); on: Device.clock-tile; tapped => { Device.clock(!Device.clock-tile); } }
             Behind { picture: Device.start-picture; label: @tr("The picture behind the tiles"); tiles: Device.tile-opacity; choose => { root.go("start-pictures"); } clear => { Device.no-picture(false); } }
-            if Device.start-picture.width > 0: Heading { text: @tr("Colour of the tiles, {}%", round(Device.tile-opacity * 100)); }
-            if Device.start-picture.width > 0: Slide { label: @tr("Colour of the tiles"); value: Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(to); } }
-            // Large text always has them.
+            Heading { text: @tr("Tile transparency, {}%", round((1 - Device.tile-opacity) * 100)); }
+            Slide { label: @tr("Tile transparency"); value: 1 - Device.tile-opacity; step: 0.2; moved(to) => { Device.see-through(1 - to); } }
+            // Large text always has larger tiles.
             if Theme.text-scale < 1.5: ToggleRow { text: @tr("Larger tiles"); on: Theme.large-tiles; tapped => { Device.large(!Theme.large-tiles); } }
+            if Theme.text-scale < 1.5 && !Theme.large-tiles: ToggleRow { text: @tr("Show more tiles"); on: Device.more-tiles; tapped => { Device.more(!Device.more-tiles); } }
         }
         if root.place == "colours": Scroll { Swatches { } }
         if root.place == "background": Scroll {
@@ -457,7 +495,17 @@ export component Settings inherits Rectangle {
         if root.place == "lock": Scroll {
             Behind { picture: Device.lock-picture; label: @tr("The picture on the lock screen"); choose => { root.go("lock-pictures"); } clear => { Device.no-picture(true); } }
             ToggleRow { text: @tr("Show how many wait on the lock screen"); on: Device.show-waiting; tapped => { Device.waiting(!Device.show-waiting); } }
-            Note { text: @tr("Only the app and the number show, never what a message says."); }
+            ToggleRow { text: @tr("Show notification text on the lock screen"); on: Device.show-lock-preview; tapped => { Device.lock-preview(!Device.show-lock-preview); } }
+            ToggleRow { text: @tr("Hide pressed PIN keys"); on: Device.hide-pin-keys; tapped => { Device.hide-keys(!Device.hide-pin-keys); } }
+            Note { text: Device.show-lock-preview ? @tr("The latest notification title shows on the lock screen.") : @tr("Only the app and the number show, never what a message says."); }
+            Heading { text: @tr("Glance screen"); }
+            RadioRow { text: @tr("Off"); on: Device.glance-mode == 0; tapped => { Device.set-glance(0); } }
+            RadioRow { text: @tr("Peek"); on: Device.glance-mode == 1; tapped => { Device.set-glance(1); } }
+            RadioRow { text: @tr("Always on"); on: Device.glance-mode == 2; tapped => { Device.set-glance(2); } }
+            Buttons {
+                Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("preview glance"); tapped => { Device.preview-glance(); } }
+            }
+            Row { icon: Pics.display; name: @tr("Turn the screen off after"); about: Device.screen-off == 30 ? @tr("30 seconds") : Device.screen-off == 60 ? @tr("1 minute") : Device.screen-off == 120 ? @tr("2 minutes") : @tr("5 minutes"); tapped => { root.go("display"); } }
         }
         if root.place == "clock": Scroll {
             if !Device.has-clock: Note { text: @tr("The time can't be changed on this phone yet."); }
@@ -490,6 +538,14 @@ export component Settings inherits Rectangle {
                 Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("restart"); tapped => { root.ask("reboot"); } }
                 Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("turn off"); tapped => { root.ask("poweroff"); } }
             }
+        }
+        if root.place == "pin": Scroll {
+            ToggleRow { text: @tr("Hide pressed PIN keys"); on: Device.hide-pin-keys; tapped => { Device.hide-keys(!Device.hide-pin-keys); } }
+            Note { text: @tr("Your PIN unlocks the phone. Changing the PIN isn't possible from Settings yet."); }
+        }
+        if root.place == "permissions": Scroll {
+            Fact { name: @tr("Installed apps"); value: Device.app-count + ""; }
+            Note { text: @tr("Permissions are asked when an app first needs them. Per-app switches aren't available on this phone yet."); }
         }
     }
 }
