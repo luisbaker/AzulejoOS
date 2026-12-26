@@ -53,7 +53,7 @@ Defined in `crates/power/`; full behaviour in [POWER.md](POWER.md).
 
 ## 3. Start screen (`azulejo-shell`)
 
-- **CLI control:** `azulejo-shell home`, `azulejo-shell lock`, `azulejo-shell search` notify the running shell process.
+- **CLI control:** `azulejo-shell home`, `azulejo-shell lock`, `azulejo-shell search`, `azulejo-shell panel` notify the running shell process. The last pulls the panel down, unless the phone is locked.
 - **Settings file:** `~/.config/azulejo/start.json` (shared JSON config for accent, scale, language, lock picture, pinned tiles, `screenOff` timeout in seconds).
 
 ## 4. Central system broker (`azulejo-system`)
