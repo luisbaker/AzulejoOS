@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Sources for the virtual ARM64 target.
+linux_version=6.12.74
+linux_sha256=3b56eeb1dc9a437f189ca56b823be3769994f59a4ea0895b08ec0d20acaca13e
+rust_version=1.101.0
+rust_target=aarch64-unknown-linux-musl

@@ -1,0 +1,15 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Boot the root filesystem on the isolated virtual ARM64 target.
+#   bash system/native-rootfs/test OUT
+set -euo pipefail
+cd -- "${1:?output directory required}"
+sha256sum -c --quiet SHA256SUMS
+if ! timeout 120s qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 256M \
+  -nographic -monitor none -nic none -no-reboot -kernel Image -initrd rootfs.cpio.gz \
+  -append 'console=ttyAMA0 rdinit=/init panic=1' > boot.log 2>&1; then
+  cat boot.log
+  exit 1
+fi
+cat boot.log
+grep -qF 'AzulejoOS native ARM64 rootfs ready' boot.log

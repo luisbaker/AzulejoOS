@@ -1,0 +1,67 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Build the virtual ARM64 kernel and userspace from pinned sources.
+#   bash system/native-rootfs/build OUT
+set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+src=$(cd -- "$here/../.." && pwd)
+. "$here/sources"
+out=$(realpath -m "${1:?output directory required}")
+[[ $(uname -s) == Linux && $(uname -m) == aarch64 ]] || { echo "the virtual target needs an ARM64 Linux build host" >&2; exit 1; }
+mkdir -p "$out/work" "$out/work/kernel"
+cd "$out/work"
+
+archive=linux-$linux_version.tar.xz
+if [[ ! -f $archive ]]; then
+  curl --fail --silent --show-error --location --retry 3 -o "$archive.part" "https://cdn.kernel.org/pub/linux/kernel/v6.x/$archive"
+  printf '%s  %s\n' "$linux_sha256" "$archive.part" | sha256sum -c --quiet
+  mv -- "$archive.part" "$archive"
+fi
+printf '%s  %s\n' "$linux_sha256" "$archive" | sha256sum -c --quiet
+tar -xf "$archive"
+linux=$PWD/linux-$linux_version
+
+make -C "$linux" O="$PWD/kernel" ARCH=arm64 KCONFIG_ALLCONFIG="$here/virt.config" allnoconfig
+while IFS= read -r setting; do
+  grep -qxF "$setting" "$PWD/kernel/.config" || { echo "the virtual kernel is missing $setting" >&2; exit 1; }
+done < "$here/virt.config"
+KBUILD_BUILD_TIMESTAMP='1970-01-01 00:00:00 UTC' KBUILD_BUILD_USER=azulejo KBUILD_BUILD_HOST=builder \
+  make -C "$linux" O="$PWD/kernel" ARCH=arm64 -j"$(nproc)" Image
+cp -- kernel/arch/arm64/boot/Image "$out/Image"
+
+host=$(rustc +"$rust_version" -vV | sed -n 's/^host: //p')
+sysroot=$(rustc +"$rust_version" --print sysroot)
+linker=$sysroot/lib/rustlib/$host/bin/rust-lld
+rustc +"$rust_version" --edition=2021 --target "$rust_target" -C opt-level=s -C strip=symbols \
+  -C linker="$linker" -C linker-flavor=ld.lld "$here/init.rs" -o init
+cargo +"$rust_version" rustc --manifest-path "$src/Cargo.toml" --locked --release --target "$rust_target" \
+  --target-dir "$PWD/rust" -p azulejo-modem --bin azulejo-modemd -- -C linker="$linker" -C linker-flavor=ld.lld
+modem=rust/$rust_target/release/azulejo-modemd
+for program in init "$modem"; do
+  readelf -l "$program" > headers
+  if grep -q INTERP headers; then echo "$program needs a dynamic loader" >&2; exit 1; fi
+done
+
+printf 'NAME=AzulejoOS\nID=azulejoos\n' > os-release
+cat > initramfs.list <<EOF
+dir /dev 0755 0 0
+nod /dev/console 0600 0 0 c 5 1
+dir /etc 0755 0 0
+dir /usr 0755 0 0
+dir /usr/bin 0755 0 0
+file /init init 0755 0 0
+file /etc/os-release os-release 0644 0 0
+file /usr/bin/azulejo-modemd $modem 0755 0 0
+EOF
+cc -O2 "$linux/usr/gen_init_cpio.c" -o gen_init_cpio
+./gen_init_cpio -t 0 initramfs.list | gzip -n > "$out/rootfs.cpio.gz"
+
+{
+  printf 'azulejo_revision=%s\n' "$(git -C "$src" rev-parse HEAD)"
+  printf 'linux_version=%s\nlinux_sha256=%s\n' "$linux_version" "$linux_sha256"
+  printf 'rust_target=%s\n' "$rust_target"
+  rustc +"$rust_version" --version
+  cc --version | sed -n '1p'
+  printf 'cargo_lock_sha256=%s\n' "$(sha256sum "$src/Cargo.lock" | cut -d' ' -f1)"
+} > "$out/sources.txt"
+(cd "$out" && sha256sum Image rootfs.cpio.gz sources.txt > SHA256SUMS)

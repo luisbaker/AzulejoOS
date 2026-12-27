@@ -27,6 +27,8 @@ Build an AzulejoOS-controlled root filesystem from pinned sources. The first tar
 
 The Pixel 7 Pro image is the working reference during this transition. It currently uses a distribution bootstrap and inherited device packages. The image builder checks the selected device profile against its kernel artifact. The [dependency inventory](docs/OURS.md) tracks replacements, and the [device integration contract](DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md) defines what belongs in the shared base and each device profile.
 
+The [native ARM64 virtual target](system/native-rootfs/README.md) builds and tests a minimal root filesystem from pinned sources. It provides the first boot check for the independent userspace.
+
 ## What we have verified
 
 | Evidence | What it covers |

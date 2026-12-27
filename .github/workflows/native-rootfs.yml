@@ -1,0 +1,40 @@
+name: native-rootfs
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "system/native-rootfs/**"
+      - "crates/modem/**"
+      - "Cargo.*"
+      - ".github/workflows/native-rootfs.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-rootfs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  virtual-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bc binutils bison build-essential flex libelf-dev libssl-dev qemu-system-arm xz-utils > /dev/null
+          . system/native-rootfs/sources
+          rustup toolchain install "$rust_version" --profile minimal --target "$rust_target"
+      - name: Build the kernel and root filesystem
+        run: bash system/native-rootfs/build out-native
+      - name: Boot the native root filesystem
+        run: bash system/native-rootfs/test out-native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzulejoOS-native-arm64-virt
+          path: |
+            out-native/Image
+            out-native/rootfs.cpio.gz
+            out-native/sources.txt
+            out-native/SHA256SUMS
+            out-native/boot.log
