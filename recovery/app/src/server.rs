@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: MIT
-//! The page the computer opens over the USB cable. Only that cable reaches
-//! it, everything but the page needs the code on the phone's screen, and an
-//! install also waits for a yes on the phone.
+//! The USB page. The phone enables an install session and confirms the write.
+//! Logs and radio backups use their own diagnostics code.
 
-use std::{fs::File, io::{self, Read}, sync::{atomic::{AtomicU32, Ordering}, Arc, Mutex}, time::Duration};
+use std::{fs::File, io::{self, Read}, sync::{atomic::{AtomicU32, Ordering}, Arc}, time::Duration};
 
 use tiny_http::{Header, Method, Request, Response, Server};
 
-use crate::{system::{first_start, Incoming, Phone}, Shared};
+use crate::{system::{Incoming, Phone}, Shared, Stage};
 
 const MAX_WRONG: u32 = 10;
 
-struct Page { phone: Phone, shared: Arc<Shared>, host: String, owner: Mutex<Option<String>>, wrong: AtomicU32, ask: Duration }
+struct Page { phone: Phone, shared: Arc<Shared>, host: String, wrong: AtomicU32, ask: Duration }
 
 /// Answers until the server closes. `host` is the address the browser must use.
 pub fn serve(server: Server, phone: Phone, shared: Arc<Shared>, host: &str, ask: Duration) {
-    let (server, page) = (Arc::new(server), Arc::new(Page { phone, shared, host: host.into(), owner: Mutex::new(None), wrong: AtomicU32::new(0), ask }));
+    let (server, page) = (Arc::new(server), Arc::new(Page { phone, shared, host: host.into(), wrong: AtomicU32::new(0), ask }));
     // Three: the page's other buttons work while a system comes in.
     let threads: Vec<_> = (0..3).map(|_| {
         let (server, page) = (server.clone(), page.clone());
@@ -38,6 +37,28 @@ impl Page {
                 .with_header(header("Content-Security-Policy", "default-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")));
             return;
         }
+        match (&method, url.as_str()) {
+            (Method::Post, "/api/install-session") => {
+                if value(&r, "X-Azulejo-USB") != "install" {
+                    return text(r, 403, "Use the recovery page to start the install");
+                }
+                let Some(token) = self.shared.usb_token() else {
+                    return text(r, 403, "Choose install over USB on the phone first");
+                };
+                let _ = r.respond(Response::from_string(token).with_header(header("Cache-Control", "no-store")));
+                return;
+            }
+            (Method::Put, "/api/install") => {
+                if !self.shared.accept_usb(value(&r, "X-Install-Token")) {
+                    return text(r, 403, "Choose install over USB on the phone and try again");
+                }
+                return match self.install(&mut r) {
+                    Ok(()) => text(r, 200, "ok"),
+                    Err(e) => text(r, 400, &e.to_string()),
+                };
+            }
+            _ => {}
+        }
         if self.wrong.load(Ordering::Relaxed) >= MAX_WRONG { return text(r, 429, "Too many wrong codes. Restart the recovery") }
         // In a header, which other sites aren't allowed to send.
         if value(&r, "X-Code") != self.shared.code {
@@ -59,24 +80,6 @@ impl Page {
                     None => text(r, 404, "Not found"),
                 }
             }
-            (Method::Post, "/api/owner") => {
-                #[derive(serde::Deserialize)]
-                struct Owner { user: String, password: String, zone: String }
-                let mut body = String::new();
-                let read = r.as_reader().take(4096).read_to_string(&mut body);
-                let made = read.map_err(|e| e.to_string()).and_then(|_| serde_json::from_str::<Owner>(&body).map_err(|e| e.to_string()))
-                    .and_then(|o| first_start(&o.user, &o.password, &o.zone));
-                match made {
-                    Ok(conf) => { *self.owner.lock().unwrap() = Some(conf); text(r, 200, "ok") }
-                    Err(e) => text(r, 400, &e),
-                }
-            }
-            (Method::Put, "/api/install") => {
-                match self.install(&mut r) {
-                    Ok(()) => text(r, 200, "ok"),
-                    Err(e) => text(r, 400, &e.to_string()),
-                }
-            }
             _ => text(r, 404, "Not found"),
         }
     }
@@ -85,10 +88,11 @@ impl Page {
         let stop = |why: &str| Err(io::Error::other(why.to_string()));
         let sum = value(r, "X-Sha256").to_string();
         if sum.len() != 64 || !sum.bytes().all(|b| b.is_ascii_hexdigit()) { return stop("The SHA-256 is missing") }
-        let Some(owner) = self.owner.lock().unwrap().take() else { return stop("The name and PIN are missing") };
-        if self.shared.busy() { return stop("An install is already running") }
-        let image = Incoming::open(r.as_reader())?;
-        crate::install(&self.phone, &self.shared, image, &sum, &owner, self.ask)
+        if !self.shared.begin(Stage::Working("Reading the image…".into())) { return stop("An install is already running") }
+        let image = Incoming::open(r.as_reader()).inspect_err(|error| {
+            self.shared.set(Stage::Failed(error.to_string()));
+        })?;
+        crate::install(&self.phone, &self.shared, image, &sum, None, self.ask)
     }
 }
 

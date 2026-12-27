@@ -7,11 +7,11 @@ A recovery for phones with an unlocked bootloader, written in Rust and Slint. It
 
 ## What it does
 
-- **Installs AzulejoOS over USB**, from any computer with a browser. Connect the cable, open `http://172.16.42.1` and type the code on the phone's screen. The image's SHA-256 is checked, and nothing is erased before you say yes on the phone.
+- **Installs AzulejoOS over USB**, from any computer with a browser. Choose **install over USB** on the phone and open `http://172.16.42.1` within three minutes. Choose the image and enter its SHA-256. Confirm the write on the phone. Once the image is written and verified, set up the owner on the phone before starting the system.
 - **One system and your things**, in AzulejoOS's own partitions. A new version replaces the system and your files stay. If an install stops halfway, the phone opens the recovery until you install again.
 - **Repairs** the file systems, and shows the **logs** of this start and of the one before, if it crashed.
 - **Saves the radio's partitions** (IMEI and calibration) on the computer. They are only ever read.
-- **Broken glass:** the code is also in `/run/azulejo-code`, for the root shell on the cable.
+- **USB diagnostics:** logs and radio backups use the code shown under **More → USB diagnostics code**. It is also available in `/run/azulejo-code` to the root shell on the cable.
 - **Debugging:** a root shell on the USB serial port, and SSH when the base's image has your key.
 
 It works with touch, or with the volume keys to move and Power to choose.

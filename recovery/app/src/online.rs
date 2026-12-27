@@ -46,7 +46,7 @@ pub fn start(mut net: Box<dyn Net>, phone: Phone, shared: Arc<Shared>) -> mpsc::
                 let got = net.image().and_then(|i| Ok((Incoming::open(i.body)?, i.sha256)));
                 match got {
                     // Shows how it ends by itself.
-                    Ok((image, sum)) => { let _ = install(&phone, &shared, image, &sum, &owner, Duration::from_secs(180)); continue }
+                    Ok((image, sum)) => { let _ = install(&phone, &shared, image, &sum, Some(&owner), Duration::from_secs(180)); continue }
                     Err(e) => Err(e),
                 }
             }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! What the screen shows and what each choice does.
 
-use std::{cell::RefCell, rc::Rc, sync::{mpsc, Arc}};
+use std::{cell::{Cell, RefCell}, rc::Rc, sync::{mpsc, Arc}};
 
 use crate::{online::{self, Job, Net, Network}, system::{first_start, good_name, good_password, Phone}, Row, Screen, Shared, Stage};
 use slint::ComponentHandle;
@@ -11,7 +11,7 @@ use slint::ComponentHandle;
 pub enum End { Start, Restart, Fastboot, PowerOff }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Do { Home, Online, Join(usize), Zone(usize), Install, Repair, Logs, Info, Original, More, End(End), Yes, No }
+enum Do { Home, Online, Join(usize), Zone(usize), Install, Setup, Diagnostics, Repair, Logs, Info, Original, More, End(End), Yes, No }
 
 /// What the keyboard is for.
 #[derive(Clone, Debug)]
@@ -41,6 +41,7 @@ pub struct Menu {
     typing: RefCell<Option<Typing>>,
     networks: RefCell<Vec<Network>>,
     owner: RefCell<(String, String)>,
+    setup_after_install: Cell<bool>,
 }
 
 fn row(title: &str, note: &str) -> Row { Row { title: title.into(), note: note.into() } }
@@ -48,7 +49,7 @@ fn row(title: &str, note: &str) -> Row { Row { title: title.into(), note: note.i
 impl Menu {
     pub fn new(ui: Screen, phone: Phone, shared: Arc<Shared>, net: Option<Box<dyn Net>>) -> Rc<Self> {
         let online = net.map(|n| online::start(n, phone.clone(), shared.clone()));
-        let m = Rc::new(Menu { ui, phone, shared, actions: Default::default(), shown: RefCell::new(Stage::Idle), end: Default::default(), online, typing: Default::default(), networks: Default::default(), owner: Default::default() });
+        let m = Rc::new(Menu { ui, phone, shared, actions: Default::default(), shown: RefCell::new(Stage::Idle), end: Default::default(), online, typing: Default::default(), networks: Default::default(), owner: Default::default(), setup_after_install: Cell::new(false) });
         let weak = Rc::downgrade(&m);
         m.ui.on_pick(move |i| if let Some(m) = weak.upgrade() { m.pick(i) });
         m.go(Do::Home);
@@ -56,6 +57,7 @@ impl Menu {
     }
 
     fn show(&self, title: &str, text: &str, rows: Vec<(Do, Row)>) {
+        self.shared.cancel_usb();
         let (actions, rows): (Vec<_>, Vec<_>) = rows.into_iter().unzip();
         *self.actions.borrow_mut() = actions;
         *self.typing.borrow_mut() = None;
@@ -136,9 +138,9 @@ impl Menu {
     }
     /// Marks the work as begun at once, so that the same answer twice still shows.
     fn job(&self, job: Job) {
-        let Some(online) = self.online.as_ref().filter(|_| !self.shared.busy()) else { return };
+        let Some(online) = self.online.as_ref() else { return };
         let begun = Stage::Working("One moment...".into());
-        self.shared.set(begun.clone());
+        if !self.shared.begin(begun.clone()) { return }
         self.show("Wi-Fi", "One moment...", vec![]);
         *self.shown.borrow_mut() = begun;
         let _ = online.send(job);
@@ -160,7 +162,9 @@ impl Menu {
     fn go(&self, to: Do) {
         match to {
             Do::Home => {
+                self.owner.take();
                 let ready = self.phone.installed();
+                let setup = self.phone.setup_pending();
                 let mut rows = vec![
                     (Do::Install, row("install over USB", "from a computer")),
                     (Do::Repair, row("repair the disk", "finds and fixes errors; erases nothing")),
@@ -169,10 +173,14 @@ impl Menu {
                 ];
                 if self.online.is_some() { rows.insert(0, (Do::Online, row("install over Wi-Fi", "the phone downloads the newest system"))) }
                 if ready { rows.insert(0, (Do::End(End::Start), row("start AzulejoOS", ""))) }
-                self.show("recovery", if ready { "What do you want to do?" } else { "AzulejoOS isn't installed on this phone yet." }, rows);
+                if setup { rows.insert(0, (Do::Setup, row("set up AzulejoOS", ""))) }
+                let text = if setup { "AzulejoOS is installed. Set up your account before the first start." }
+                    else if ready { "What do you want to do?" } else { "AzulejoOS isn't installed on this phone yet." };
+                self.show("recovery", text, rows);
             }
             Do::More => self.show("more", "", vec![
                 (Do::Info, row("information", "")),
+                (Do::Diagnostics, row("USB diagnostics code", "for logs and radio backup")),
                 (Do::Original, row("back to the original system", "")),
                 (Do::End(End::Fastboot), row("fastboot mode", "for a computer to write images")),
                 (Do::End(End::Restart), row("restart", "")),
@@ -192,6 +200,12 @@ impl Menu {
             Do::Zone(i) => {
                 let (user, pin) = self.owner.take();
                 match first_start(&user, &pin, ZONES[i]) {
+                    Ok(owner) if self.setup_after_install.get() => {
+                        match self.phone.finish(&owner).and_then(|()| self.phone.ready()) {
+                            Ok(()) => self.shared.set(Stage::Done),
+                            Err(e) => self.show("failed", &e.to_string(), vec![(Do::Setup, row("try again", "")), Self::back()]),
+                        }
+                    }
                     Ok(owner) => self.job(Job::Install(owner)),
                     Err(e) => self.show("failed", &e, vec![Self::back()]),
                 }
@@ -199,8 +213,18 @@ impl Menu {
             Do::Install => {
                 let what = if self.phone.erases_all() { "This erases everything in the phone's storage, including the original system's data.".to_string() }
                     else { "The new system replaces the one on the phone. Your things stay.".to_string() };
-                self.show("install", &format!("1. Connect the phone to a computer by USB\n2. On the computer, open in a browser:\n     http://172.16.42.1\n3. Type this code there:\n     {}\n\n{what}\n\nNothing is erased until you say yes here.", self.shared.code), vec![Self::back()]);
+                self.show("install", &format!("Connect by USB and open http://172.16.42.1 on your computer. Choose the image and start the install within three minutes.\n\n{what}\n\nNothing is erased until you say yes here."), vec![Self::back()]);
+                if let Err(e) = self.shared.arm_usb() {
+                    self.show("failed", &e.to_string(), vec![Self::back()]);
+                }
             }
+            Do::Setup => {
+                if self.phone.setup_pending() && !self.shared.busy() {
+                    self.setup_after_install.set(true);
+                    self.ask_for(Field::User, "");
+                }
+            }
+            Do::Diagnostics => self.show("USB diagnostics", &format!("Use this code to download logs or back up the radio.\n\n{}", self.shared.code), vec![Self::back()]),
             Do::Repair => {
                 let text = self.phone.repair().unwrap_or_else(|e| format!("It didn't work: {e}"));
                 self.show("repair", &text, vec![Self::back()]);
@@ -226,7 +250,7 @@ impl Menu {
         if now == *self.shown.borrow() { return }
         let before = self.shown.replace(now.clone());
         match now {
-            Stage::Working(words) => self.show("Wi-Fi", &words, vec![]),
+            Stage::Working(words) => self.show("recovery", &words, vec![]),
             Stage::Networks(all) => {
                 let mut rows: Vec<_> = all.iter().take(8).enumerate().map(|(i, n)| (Do::Join(i), row(&n.name, &n.note))).collect();
                 *self.networks.borrow_mut() = all;
@@ -236,7 +260,10 @@ impl Menu {
                 self.show("Wi-Fi", text, rows);
             }
             Stage::WrongPassword(n) => self.ask_for(Field::Password(n), "That password wasn't accepted."),
-            Stage::Joined => self.ask_for(Field::User, "Connected."),
+            Stage::Joined => {
+                self.setup_after_install.set(false);
+                self.ask_for(Field::User, "Connected.");
+            }
             Stage::Ask { erases_all } => {
                 let text = if erases_all { "This erases EVERYTHING in this phone's storage, including photos and the original system's data.\n\nIt can't be undone.".to_string() }
                     else { "This replaces the system. Your things stay.\n\nIf it stops halfway, the phone has no system until you install again from here.".to_string() };
@@ -251,6 +278,8 @@ impl Menu {
             }
             Stage::Done => self.show("installed", "AzulejoOS is ready to start.\n\nThe first start takes a few minutes.",
                 vec![(Do::End(End::Start), row("start AzulejoOS", "")), Self::back()]),
+            Stage::Setup => self.show("installed", "The image was written. Set up your account on the phone before starting AzulejoOS.",
+                vec![(Do::Setup, row("set up AzulejoOS", "")), Self::back()]),
             Stage::Failed(why) => self.show("failed", &format!("{why}\n\nYou can try again."), vec![Self::back()]),
             Stage::Idle => self.go(Do::Home),
         }

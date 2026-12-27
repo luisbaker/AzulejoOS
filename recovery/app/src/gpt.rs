@@ -14,6 +14,7 @@ const TABLE: u64 = (ENTRIES * ENTRY) as u64 / SECTOR; // 4 sectors
 const LINUX: [u8; 16] = [0xAF, 0x3D, 0xC6, 0x0F, 0x83, 0x84, 0x72, 0x47, 0x8E, 0x79, 0x3D, 0x69, 0xD8, 0x47, 0x7D, 0xE4];
 /// On `system`: a whole system is in there, ready to start.
 const READY: u64 = 1 << 48;
+const SETUP_PENDING: u64 = 1 << 49;
 const GIB: u64 = 1 << 30;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,7 +63,14 @@ impl Table {
     pub fn ready(&self) -> bool { self.part("system").is_some_and(|p| p.attributes & READY != 0) }
     pub fn set_ready(&mut self, ready: bool) {
         for p in self.parts.iter_mut().filter(|p| p.name == "system") {
-            p.attributes = if ready { p.attributes | READY } else { p.attributes & !READY };
+            p.attributes &= !(READY | SETUP_PENDING);
+            if ready { p.attributes |= READY; }
+        }
+    }
+    pub fn setup_pending(&self) -> bool { self.part("system").is_some_and(|p| p.attributes & SETUP_PENDING != 0) }
+    pub fn defer_setup(&mut self) {
+        for p in self.parts.iter_mut().filter(|p| p.name == "system") {
+            p.attributes = (p.attributes & !READY) | SETUP_PENDING;
         }
     }
 

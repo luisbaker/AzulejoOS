@@ -134,7 +134,7 @@ fn recovery() {
     shot("1-home");
     assert!(ElementHandle::find_by_accessible_label(&ui, "start AzulejoOS").next().is_none(), "nothing to start yet");
     tap("install over USB");
-    assert!(ui.get_text().contains("123456") && ui.get_text().contains("erases everything"));
+    assert!(ui.get_text().contains("erases everything") && !ui.get_text().contains("123456"));
     shot("2-install");
     tap("back"); tap("more"); shot("3-more"); tap("information"); shot("4-info"); tap("back");
 
@@ -150,33 +150,64 @@ fn recovery() {
     assert!(http(port, "GET", "/api/radio", &ok, b"").1.contains("\"efs\""));
     assert_eq!(http(port, "GET", "/api/radio/efs", &ok, b"").1.len(), 4096);
     assert_eq!(http(port, "GET", "/api/radio/userdata", &ok, b"").0, 404, "only the radio's parts");
-    assert_eq!(http(port, "POST", "/api/owner", &ok, br#"{"user":"root","password":"1234","zone":"UTC"}"#).0, 400);
-    let owner = || http(port, "POST", "/api/owner", &ok, br#"{"user":"ana","password":"2580","zone":"Europe/Lisbon"}"#);
-    let put = |body: Vec<u8>, s: String| { let h = with("123456", &format!("X-Sha256: {s}\r\n")); std::thread::spawn(move || http(port, "PUT", "/api/install", &h, &body)) };
+    let usb = format!("Host: {host}\r\nX-Azulejo-USB: install\r\n");
+    let grant = || http(port, "POST", "/api/install-session", &usb, b"");
+    assert_eq!(grant().0, 403, "the install screen is closed");
+    assert_eq!(http(port, "PUT", "/api/install", &ok, b"").0, 403, "diagnostics cannot install");
+    let put = |body: Vec<u8>, s: String, token: &str| {
+        let h = format!("Host: {host}\r\nX-Install-Token: {token}\r\nX-Sha256: {s}\r\n");
+        std::thread::spawn(move || http(port, "PUT", "/api/install", &h, &body))
+    };
     let finish = |t: std::thread::JoinHandle<(u16, String)>| { while !t.is_finished() { wait(20) } wait(40); t.join().unwrap() };
 
-    assert_eq!(finish(put(good.clone(), sum(&good))).0, 400, "no owner yet");
+    tap("install over USB");
+    assert_eq!(http(port, "POST", "/api/install-session", &format!("Host: {host}\r\n"), b"").0, 403);
+    let (status, token) = grant();
+    assert_eq!(status, 200);
+    assert_eq!(token.len(), 64);
+    assert_eq!(http(port, "GET", "/api/radio", &with(&token, ""), b"").0, 401);
     // Said no on the phone.
-    assert_eq!(owner().0, 200);
-    let t = put(good.clone(), sum(&good));
+    let t = put(good.clone(), sum(&good), &token);
     while !matches!(shared.stage(), Stage::Ask { .. }) { wait(10) }
     wait(40);
     shot("5-confirm");
     menu.press(); // Power, on the first choice: no
     let r = finish(t);
     assert_eq!(r.0, 400, "{r:?}");
-    assert!(!phone.installed());
+    assert!(phone.table().is_none(), "refusing does not touch the partition table");
+    assert_eq!(finish(put(Vec::new(), sum(&good), &token)).0, 403, "session cannot be reused");
+    tap("install over USB");
+    let (status, token) = grant();
+    assert_eq!(status, 200);
+    tap("back");
+    assert_eq!(finish(put(Vec::new(), sum(&good), &token)).0, 403, "leaving the install screen revokes the session");
     // Yes.
-    assert_eq!(owner().0, 200);
-    let t = put(good.clone(), sum(&good));
+    tap("install over USB");
+    let (status, token) = grant();
+    assert_eq!(status, 200);
+    let t = put(good.clone(), sum(&good), &token);
     while !matches!(shared.stage(), Stage::Ask { .. }) { wait(10) }
     wait(40);
     menu.step(1); menu.press();
     let r = finish(t);
     assert_eq!(r, (200, "ok".into()));
     shot("6-installed");
+    assert!(phone.setup_pending() && !phone.installed());
+    assert!(!root.join("run/azulejo-system/etc/omamobile/firstboot.conf").exists());
+    let write = |words: &str| for c in words.chars() {
+        let key = |label: &str| ElementHandle::find_by_accessible_label(&ui, label).next().is_some();
+        if c == ' ' { tap("space"); continue }
+        if !key(&c.to_string()) { tap(if c.is_ascii_uppercase() { "ABC" } else if c.is_ascii_lowercase() { "abc" } else { "#+=" }) }
+        tap(&c.to_string());
+    };
+    tap("back");
+    tap("set up AzulejoOS");
+    write("ana"); tap("done");
+    write("2580"); tap("done");
+    write("2580"); tap("done");
+    tap("Europe/Lisbon");
     let table = phone.table().unwrap();
-    assert!(table.ready() && phone.installed());
+    assert!(table.ready() && !table.setup_pending() && phone.installed());
     let mut f = fs::File::open(root.join("dev/sda30")).unwrap();
     let mut read = |name: &str, n: usize| { let mut v = vec![0; n]; f.seek(SeekFrom::Start(table.part(name).unwrap().offset())).unwrap(); f.read_exact(&mut v).unwrap(); v };
     assert!(read("system", good.len()) == good, "written whole");
@@ -197,12 +228,6 @@ fn recovery() {
     assert_eq!(fs::read(root.join("dev/sda5")).unwrap(), vec![7; 4096], "the radio's parts are untouched");
 
     // ---- over Wi-Fi, typed on the screen
-    let write = |words: &str| for c in words.chars() {
-        let key = |label: &str| ElementHandle::find_by_accessible_label(&ui, label).next().is_some();
-        if c == ' ' { tap("space"); continue }
-        if !key(&c.to_string()) { tap(if c.is_ascii_uppercase() { "ABC" } else if c.is_ascii_lowercase() { "abc" } else { "#+=" }) }
-        tap(&c.to_string());
-    };
     let until = |heading: &str| { for _ in 0..200 { if ui.get_heading() == heading { return } wait(20) } panic!("{heading:?} didn't come, but {:?}: {}", ui.get_heading(), ui.get_text()) };
     menu.refresh();
     if ElementHandle::find_by_accessible_label(&ui, "back").next().is_some() { tap("back") }

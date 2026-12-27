@@ -179,8 +179,18 @@ impl Phone {
 
     /// The system is whole: the phone starts it from now on.
     pub fn ready(&self) -> io::Result<()> {
+        self.update_install_state(|t| t.set_ready(true))
+    }
+
+    pub fn setup_pending(&self) -> bool { self.table().is_some_and(|t| t.setup_pending()) }
+
+    pub fn defer_setup(&self) -> io::Result<()> {
+        self.update_install_state(Table::defer_setup)
+    }
+
+    fn update_install_state(&self, update: impl FnOnce(&mut Table)) -> io::Result<()> {
         let mut t = self.table().ok_or_else(|| wrong("AzulejoOS isn't installed"))?;
-        t.set_ready(true);
+        update(&mut t);
         let mut dev = OpenOptions::new().write(true).open(self.space()?.path)?;
         t.write(&mut dev)?;
         dev.sync_all()

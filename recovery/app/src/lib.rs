@@ -12,7 +12,7 @@ pub mod system;
 #[cfg(target_os = "linux")]
 pub mod wireless;
 
-use std::sync::{Arc, Condvar, Mutex};
+use std::{sync::{Arc, Condvar, Mutex}, time::{Duration, Instant}};
 
 slint::include_modules!();
 
@@ -20,7 +20,7 @@ slint::include_modules!();
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stage {
     Idle,
-    /// Over Wi-Fi only, up to `Ask`.
+    /// Preparation, up to `Ask`.
     Working(String),
     Networks(Vec<online::Network>),
     WrongPassword(online::Network),
@@ -29,6 +29,7 @@ pub enum Stage {
     Ask { erases_all: bool },
     Writing { done: u64, total: u64 },
     Done,
+    Setup,
     Failed(String),
 }
 
@@ -37,13 +38,35 @@ pub struct Shared {
     pub code: String,
     stage: Mutex<(Stage, Option<bool>)>,
     answered: Condvar,
+    usb: Mutex<Option<(Instant, String)>>,
 }
 
 impl Shared {
-    pub fn new(code: String) -> Arc<Self> { Arc::new(Shared { code, stage: Mutex::new((Stage::Idle, None)), answered: Condvar::new() }) }
+    pub fn new(code: String) -> Arc<Self> { Arc::new(Shared { code, stage: Mutex::new((Stage::Idle, None)), answered: Condvar::new(), usb: Mutex::new(None) }) }
     pub fn stage(&self) -> Stage { self.stage.lock().unwrap().0.clone() }
     pub fn set(&self, s: Stage) { *self.stage.lock().unwrap() = (s, None) }
     pub fn busy(&self) -> bool { matches!(self.stage(), Stage::Working(_) | Stage::Ask { .. } | Stage::Writing { .. }) }
+    fn begin(&self, next: Stage) -> bool {
+        let mut stage = self.stage.lock().unwrap();
+        if matches!(stage.0, Stage::Working(_) | Stage::Ask { .. } | Stage::Writing { .. }) { return false }
+        *stage = (next, None);
+        true
+    }
+    fn arm_usb(&self) -> std::io::Result<()> {
+        let token = random_bytes::<32>()?.iter().map(|b| format!("{b:02x}")).collect();
+        *self.usb.lock().unwrap() = Some((Instant::now() + Duration::from_secs(180), token));
+        Ok(())
+    }
+    fn cancel_usb(&self) { self.usb.lock().unwrap().take(); }
+    fn usb_token(&self) -> Option<String> {
+        self.usb.lock().unwrap().as_ref().filter(|(until, _)| Instant::now() < *until).map(|(_, token)| token.clone())
+    }
+    fn accept_usb(&self, token: &str) -> bool {
+        let mut grant = self.usb.lock().unwrap();
+        let matches = grant.as_ref().is_some_and(|(until, issued)| Instant::now() < *until && issued == token);
+        if matches { grant.take(); }
+        matches
+    }
     /// Starts an install, unless one is on already.
     fn ask(&self, erases_all: bool, wait: std::time::Duration) -> bool {
         let mut s = self.stage.lock().unwrap();
@@ -60,14 +83,21 @@ impl Shared {
 }
 
 /// Asks the owner on the phone, writes the system and makes it the one that starts.
-fn install<R: std::io::Read>(phone: &system::Phone, shared: &Shared, image: system::Incoming<R>, sha256: &str, owner: &str, wait: std::time::Duration) -> std::io::Result<()> {
+fn install<R: std::io::Read>(phone: &system::Phone, shared: &Shared, image: system::Incoming<R>, sha256: &str, owner: Option<&str>, wait: Duration) -> std::io::Result<()> {
     if !shared.ask(phone.erases_all(), wait) { return Err(std::io::Error::other("It wasn't confirmed on the phone")) }
     let (total, mut last) = (image.bytes, 0);
     let done = phone.install(image, sha256, |done, _| if done - last > 8 << 20 {
         last = done;
         shared.set(Stage::Writing { done, total });
-    }).and_then(|()| phone.finish(owner)).and_then(|()| phone.ready());
-    shared.set(match &done { Ok(()) => Stage::Done, Err(e) => Stage::Failed(e.to_string()) });
+    }).and_then(|()| match owner {
+        Some(conf) => phone.finish(conf).and_then(|()| phone.ready()),
+        None => phone.defer_setup(),
+    });
+    shared.set(match &done {
+        Ok(()) if owner.is_none() => Stage::Setup,
+        Ok(()) => Stage::Done,
+        Err(e) => Stage::Failed(e.to_string()),
+    });
     done
 }
 

@@ -53,16 +53,16 @@ If the phone goes back to fastboot instead of starting, write down what it says 
 ## 4. Install the system
 
 1. The recovery opens. Leave the cable in.
-2. Open `http://172.16.42.1` on the computer and type the code on the phone's screen.
-3. **Save the radio's partitions.** They hold the phone's IMEI and calibration, and can't be made again. Keep them private.
-4. Choose `AzulejoOS-cheetah.img.zst`, paste its SHA-256, and say yes on the phone.
-5. When it's done, touch **start AzulejoOS**.
+2. Open `http://172.16.42.1` on the computer.
+3. **Save the radio's partitions.** Use the **USB diagnostics code** under **More** on the phone. They hold the phone's IMEI and calibration, and can't be made again. Keep them private.
+4. On the phone, choose **install over USB**. In the browser, choose `AzulejoOS-cheetah.img.zst`, paste its SHA-256 and start the install within three minutes. Read the phone's warning before confirming.
+5. After the write, choose **set up AzulejoOS** on the phone to create the account, then **start AzulejoOS**.
 
 The first start takes longer: the phone takes the firmware for Wi-Fi and the modem from its own partitions.
 
 ## Updating
 
-Hold **volume up** while the phone starts, and repeat step 4. Your files stay.
+Hold **volume up** while the phone starts, and repeat steps 4 and 5. Use the same user name to keep using your existing home folder.
 
 ## Going back
 
