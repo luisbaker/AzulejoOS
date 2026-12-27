@@ -7,7 +7,7 @@ use std::{
     env,
     ffi::{c_int, c_ulong, c_void, CStr},
     fs, io,
-    os::unix::net::UnixStream,
+    os::unix::{fs::PermissionsExt, net::UnixStream},
     path::Path,
     process::{self, Command},
     ptr,
@@ -47,17 +47,17 @@ extern "C" fn request_shutdown(_: c_int) {
     SHUTDOWN.store(true, Ordering::Relaxed);
 }
 
-fn mount_fs(target: &CStr, filesystem: &CStr) -> io::Result<()> {
+fn mount_fs(target: &CStr, filesystem: &CStr, options: Option<&CStr>) -> io::Result<()> {
     let path = target.to_str().expect("static mount path");
     fs::create_dir_all(path)?;
-    // Both names are static C strings and these filesystems take no mount data.
+    // The names and optional mount data are NUL-terminated.
     if unsafe {
         mount(
             filesystem.as_ptr(),
             target.as_ptr(),
             filesystem.as_ptr(),
             MOUNT_FLAGS,
-            ptr::null(),
+            options.map_or(ptr::null(), |value| value.as_ptr().cast()),
         )
     } != 0
     {
@@ -75,13 +75,16 @@ fn prepare_filesystems() -> io::Result<()> {
     let mounts = match fs::read_to_string(mountinfo) {
         Ok(mounts) => mounts,
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            mount_fs(c"/proc", c"proc")?;
+            mount_fs(c"/proc", c"proc", None)?;
             fs::read_to_string(mountinfo)?
         }
         Err(e) => return Err(e),
     };
 
-    for (target, filesystem) in [(c"/sys", c"sysfs"), (c"/run", c"tmpfs")] {
+    for (target, filesystem, options) in [
+        (c"/sys", c"sysfs", None),
+        (c"/run", c"tmpfs", Some(c"mode=0755")),
+    ] {
         let target_name = target.to_str().expect("static mount path");
         let filesystem_name = filesystem.to_str().expect("static filesystem name");
         let mounted = mounts
@@ -95,7 +98,7 @@ fn prepare_filesystems() -> io::Result<()> {
                     "unexpected filesystem at {target_name}"
                 )))
             }
-            None => mount_fs(target, filesystem)?,
+            None => mount_fs(target, filesystem, options)?,
         }
     }
     Ok(())
@@ -177,6 +180,9 @@ fn verify_socket() -> io::Result<()> {
 }
 
 fn supervise(verify: bool) -> io::Result<()> {
+    if verify && fs::metadata("/run")?.permissions().mode() & 0o777 != 0o755 {
+        return Err(io::Error::other("unexpected permissions on /run"));
+    }
     let mut crash_verified = false;
     while !SHUTDOWN.load(Ordering::Relaxed) {
         let started = Instant::now();
