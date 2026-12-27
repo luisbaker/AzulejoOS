@@ -6,19 +6,21 @@ set -euo pipefail
 cd -- "${1:?output directory required}"
 sha256sum -c --quiet SHA256SUMS
 boot() {
-  local log=$1
-  shift
+  local log=$1 ready=$2
+  shift 2
   if ! timeout 120s qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 256M \
     -nographic -monitor none -nic none -no-reboot -kernel Image "$@" > "$log" 2>&1; then
     cat "$log"
     return 1
   fi
   cat "$log"
-  grep -qF 'AzulejoOS native ARM64 rootfs ready' "$log"
+  grep -qF "$ready" "$log"
 }
 
-boot boot.log -initrd rootfs.cpio.gz -append 'console=ttyAMA0 rdinit=/init panic=1'
-boot boot-ext4.log -drive file=azulejo-virt.ext4,format=raw,if=none,id=rootfs,snapshot=on \
+boot boot.log 'AzulejoOS native ARM64 rootfs ready' \
+  -initrd rootfs.cpio.gz -append 'console=ttyAMA0 rdinit=/init panic=1'
+boot boot-ext4.log 'AzulejoOS native init recovered the modem service' \
+  -drive file=azulejo-virt.ext4,format=raw,if=none,id=rootfs,snapshot=on \
   -device virtio-blk-device,drive=rootfs \
-  -append 'console=ttyAMA0 root=/dev/vda rw rootwait init=/init panic=1'
+  -append 'console=ttyAMA0 root=/dev/vda rw rootwait init=/usr/lib/azulejo/init panic=1 -- --verify'
 grep -qF 'VFS: Mounted root (ext4 filesystem)' boot-ext4.log

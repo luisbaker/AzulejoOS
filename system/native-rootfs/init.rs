@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 //! Checks the native root filesystem as PID 1 on the virtual target.
 
+mod modem_probe;
+
 use std::{
     ffi::c_int,
     fs::{self, File},
-    io::{self, BufRead, BufReader, Read, Write},
+    io::{self, Read, Write},
     os::unix::net::UnixStream,
     process::{self, Child, Command},
     thread,
@@ -40,7 +42,7 @@ fn verify_root() -> io::Result<()> {
 
 fn check_modem(child: &mut Child) -> io::Result<()> {
     let deadline = Instant::now() + MODEM_WAIT;
-    let mut socket = loop {
+    let socket = loop {
         match UnixStream::connect(MODEM_SOCKET) {
             Ok(socket) => break socket,
             Err(error)
@@ -59,24 +61,7 @@ fn check_modem(child: &mut Child) -> io::Result<()> {
             Err(error) => return Err(error),
         }
     };
-    socket.set_read_timeout(Some(MODEM_WAIT))?;
-    socket.write_all(b"{\"action\":\"status\"}\n")?;
-    let mut reply = String::new();
-    BufReader::new(socket).read_line(&mut reply)?;
-    for field in [
-        r#""ok":true"#,
-        r#""present":false"#,
-        r#""sims":[]"#,
-        r#""main":null"#,
-    ] {
-        if !reply.contains(field) {
-            return Err(io::Error::other(
-                "unexpected modem status for the virtual target",
-            ));
-        }
-    }
-
-    Ok(())
+    modem_probe::check_status(socket, MODEM_WAIT)
 }
 
 fn stop_modem(child: &mut Child) -> io::Result<()> {

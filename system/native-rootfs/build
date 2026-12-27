@@ -34,16 +34,18 @@ sysroot=$(rustc +"$rust_version" --print sysroot)
 linker=$sysroot/lib/rustlib/$host/bin/rust-lld
 rustc +"$rust_version" --edition=2021 --target "$rust_target" -C opt-level=s -C strip=symbols \
   -C linker="$linker" -C linker-flavor=ld.lld "$here/init.rs" -o init
+rustc +"$rust_version" --edition=2021 --target "$rust_target" -C opt-level=s -C strip=symbols \
+  -C linker="$linker" -C linker-flavor=ld.lld "$here/native-init.rs" -o azulejo-init
 cargo +"$rust_version" rustc --manifest-path "$src/Cargo.toml" --locked --release --target "$rust_target" \
   --target-dir "$PWD/rust" -p azulejo-modem --bin azulejo-modemd -- -C linker="$linker" -C linker-flavor=ld.lld
 modem=rust/$rust_target/release/azulejo-modemd
-for program in init "$modem"; do
+for program in init azulejo-init "$modem"; do
   readelf -l "$program" > headers
   if grep -q INTERP headers; then echo "$program needs a dynamic loader" >&2; exit 1; fi
 done
 
 mkdir -p rootfs/dev
-install -Dm755 init rootfs/init
+install -Dm755 azulejo-init rootfs/usr/lib/azulejo/init
 install -Dm755 "$modem" rootfs/usr/bin/azulejo-modemd
 mkdir -p rootfs/etc
 printf 'NAME=AzulejoOS\nID=azulejoos\n' > rootfs/etc/os-release
@@ -53,7 +55,7 @@ nod /dev/console 0600 0 0 c 5 1
 dir /etc 0755 0 0
 dir /usr 0755 0 0
 dir /usr/bin 0755 0 0
-file /init rootfs/init 0755 0 0
+file /init init 0755 0 0
 file /etc/os-release rootfs/etc/os-release 0644 0 0
 file /usr/bin/azulejo-modemd rootfs/usr/bin/azulejo-modemd 0755 0 0
 EOF
