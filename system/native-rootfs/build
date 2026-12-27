@@ -42,19 +42,31 @@ for program in init "$modem"; do
   if grep -q INTERP headers; then echo "$program needs a dynamic loader" >&2; exit 1; fi
 done
 
-printf 'NAME=AzulejoOS\nID=azulejoos\n' > os-release
+mkdir -p rootfs/dev
+install -Dm755 init rootfs/init
+install -Dm755 "$modem" rootfs/usr/bin/azulejo-modemd
+mkdir -p rootfs/etc
+printf 'NAME=AzulejoOS\nID=azulejoos\n' > rootfs/etc/os-release
 cat > initramfs.list <<EOF
 dir /dev 0755 0 0
 nod /dev/console 0600 0 0 c 5 1
 dir /etc 0755 0 0
 dir /usr 0755 0 0
 dir /usr/bin 0755 0 0
-file /init init 0755 0 0
-file /etc/os-release os-release 0644 0 0
-file /usr/bin/azulejo-modemd $modem 0755 0 0
+file /init rootfs/init 0755 0 0
+file /etc/os-release rootfs/etc/os-release 0644 0 0
+file /usr/bin/azulejo-modemd rootfs/usr/bin/azulejo-modemd 0755 0 0
 EOF
 cc -O2 "$linux/usr/gen_init_cpio.c" -o gen_init_cpio
 ./gen_init_cpio -t 0 initramfs.list | gzip -n > "$out/rootfs.cpio.gz"
+
+truncate -s 0 rootfs.ext4
+truncate -s 32M rootfs.ext4
+fakeroot -- sh -ec '
+  chown -R 0:0 "$1"
+  mkfs.ext4 -q -F -m 0 -L azulejo-virt -d "$1" "$2"
+' sh rootfs rootfs.ext4
+mv -- rootfs.ext4 "$out/azulejo-virt.ext4"
 
 {
   printf 'azulejo_revision=%s\n' "$(git -C "$src" rev-parse HEAD)"
@@ -64,4 +76,4 @@ cc -O2 "$linux/usr/gen_init_cpio.c" -o gen_init_cpio
   cc --version | sed -n '1p'
   printf 'cargo_lock_sha256=%s\n' "$(sha256sum "$src/Cargo.lock" | cut -d' ' -f1)"
 } > "$out/sources.txt"
-(cd "$out" && sha256sum Image rootfs.cpio.gz sources.txt > SHA256SUMS)
+(cd "$out" && sha256sum Image rootfs.cpio.gz azulejo-virt.ext4 sources.txt > SHA256SUMS)
