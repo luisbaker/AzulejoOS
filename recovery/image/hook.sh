@@ -12,7 +12,7 @@ azulejo_start() {
   return "$status"
 }
 azulejo_try() {
-  local system data status open pair
+  local system data status open pair init
   pair=$(/azulejo/recovery map); status=$?
   if [ "$status" = 3 ]; then rm -f /run/omamobile-resizing; boot_root; return 1; fi
   [ "$status" = 0 ] || { say "azulejo: no system to start"; return 1; }
@@ -23,7 +23,11 @@ azulejo_try() {
   resize2fs "$system" >/dev/null 2>&1 || { e2fsck -f -p "$system" >/dev/null 2>&1; resize2fs "$system" >/dev/null 2>&1; }
   mkdir -p /newroot
   mount -t ext4 -o rw,relatime "$system" /newroot || { say "azulejo: cannot mount the system"; azulejo_unmap; return 1; }
-  if [ ! -x /newroot/usr/lib/systemd/systemd ]; then
+  if [ -x /newroot/usr/lib/systemd/systemd ]; then
+    init=/usr/lib/systemd/systemd
+  elif [ -x /newroot/usr/lib/azulejo/init ] && grep -qsx 'ID=azulejoos' /newroot/etc/os-release; then
+    init=/usr/lib/azulejo/init
+  else
     say "azulejo: no system in there"; azulejo_unmap; return 1
   fi
   # The owner's things: made only where the installer left nothing at all.
@@ -49,7 +53,7 @@ azulejo_try() {
   kill -9 -1 2>/dev/null
   sleep 1
   for m in /dev /proc /sys /run; do mkdir -p "/newroot$m" && mount --move "$m" "/newroot$m"; done
-  exec switch_root /newroot /usr/lib/systemd/systemd
+  exec switch_root /newroot "$init"
 }
 azulejo_unmap() {
   umount /newroot/home 2>/dev/null

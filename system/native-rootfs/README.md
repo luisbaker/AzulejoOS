@@ -17,6 +17,8 @@ bash system/native-rootfs/test out-native
 
 The test verifies artifact checksums and boots twice. The initial filesystem checks the release identity, binary architecture and the modem daemon's status and orderly shutdown. The kernel then boots directly from ext4 and runs the resident init in verification mode. This mode checks the modem status with zero hardware channels, kills the daemon, verifies that init restarts it despite the stale socket, requests status again and checks that shutdown removes the socket. The guest powers off after each check.
 
-`out-native` contains the virtual kernel, `rootfs.cpio.gz`, the `azulejo-virt.ext4` volume, boot logs, source record and checksums. The source record identifies the project revision, dependency lock, kernel archive and toolchains. Use these artifacts with the virtual target. The Pixel recovery still needs an image format and boot handoff for the native base.
+`out-native` contains the virtual kernel, `rootfs.cpio.gz`, the `azulejo-virt.ext4` volume, boot logs, source record and checksums. The source record identifies the project revision, dependency lock, kernel archive and toolchains. Use these artifacts with the virtual target.
+
+The [recovery boot script](../../recovery/image/hook.sh) can hand off to the native init from an installed AzulejoOS root. The [hook test](../../recovery/image/tests/hook_test.sh) covers the existing boot path, the native path and the disk safety checks. A device-specific image and a physical boot check are still required for the Pixel.
 
 The result verifies the source build, virtual ARM64 boot, and the modem service's socket and shutdown behavior with no hardware attached. Radio operations and the phone session need separate tests.
