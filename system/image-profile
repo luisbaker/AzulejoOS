@@ -14,15 +14,19 @@ folder=$src/device/$device
 
 fields=$(jq -ers --arg device "$device" '
   def matches($pattern): type == "string" and test($pattern);
+  def package: matches("\\A[a-z0-9][a-z0-9@._+-]*\\z");
   if length == 1 and (.[0] | type == "object" and .codename == $device
       and (.compatible | matches("\\A[a-z0-9][a-z0-9,._+-]*\\z"))
-      and (.build.devicePackage | matches("\\A[a-z0-9][a-z0-9@._+-]*\\z"))
+      and (.build.architecture == "aarch64" or .build.architecture == "armv7h")
+      and (.build.hardwarePackages | type == "array" and all(.[]; package))
+      and (.build.devicePackage | package)
       and (.build.audioProfile | matches("\\A[a-z0-9][a-z0-9._-]*[.]json\\z")))
-  then .[0] | [.compatible, .build.devicePackage, .build.audioProfile] | @tsv
+  then .[0] | [.compatible, .build.architecture, .build.devicePackage, .build.audioProfile,
+      (.build.hardwarePackages | join(" "))] | @tsv
   else error("invalid or incomplete image profile")
   end
 ' "$folder/device.json")
-IFS=$'\t' read -r compatible package audio <<< "$fields"
+IFS=$'\t' read -r compatible architecture package audio hardware_packages <<< "$fields"
 [[ -f $folder/$audio ]] || die "the profile's audio file is missing"
 
 match_kernel() {
@@ -35,4 +39,4 @@ match_kernel CODENAME "$device"
 match_kernel COMPATIBLE "$compatible"
 match_kernel PACKAGE "$package"
 
-printf '%s\t%s\n' "$package" "$audio"
+printf '%s\t%s\t%s\t%s\n' "$architecture" "$package" "$audio" "$hardware_packages"

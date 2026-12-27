@@ -3,7 +3,7 @@
 set -euo pipefail
 src=$(cd -- "$(dirname -- "$0")/.." && pwd)
 resolve=$src/system/image-profile
-[[ $(bash "$resolve" cheetah "$src/base/device/cheetah") == $'omamobile-device-cheetah\taudio.json' ]]
+[[ $(bash "$resolve" cheetah "$src/base/device/cheetah") == $'aarch64\tomamobile-device-cheetah\taudio.json\tlinux-omamobile omamobile-modem lpac omamobile-audio' ]]
 
 fixture=$(mktemp -d)
 cleanup() {
@@ -20,12 +20,17 @@ cat > "$fixture/device/sample/device.json" <<'EOF'
 {
   "codename": "sample",
   "compatible": "example,sample",
-  "build": {"devicePackage": "azulejo-device-sample", "audioProfile": "audio.json"}
+  "build": {
+    "architecture": "armv7h",
+    "devicePackage": "azulejo-device-sample",
+    "audioProfile": "audio.json",
+    "hardwarePackages": []
+  }
 }
 EOF
 printf '{}\n' > "$fixture/device/sample/audio.json"
 printf 'CODENAME=sample\nCOMPATIBLE="example,sample"\nPACKAGE=azulejo-device-sample\n' > "$kernel/device.conf"
-[[ $(bash "$resolve" sample "$kernel") == $'azulejo-device-sample\taudio.json' ]]
+[[ $(bash "$resolve" sample "$kernel") == $'armv7h\tazulejo-device-sample\taudio.json\t' ]]
 
 reject() {
   local error
@@ -52,6 +57,13 @@ if error=$(bash "$fixture/system/build" "$fixture" "$fixture" "$fixture/out" "$k
   exit 1
 fi
 [[ $error == *"PACKAGE does not match"* && ! -e $fixture/out ]] || { echo "$error" >&2; exit 1; }
+printf 'CODENAME=sample\nCOMPATIBLE=example,sample\nPACKAGE=azulejo-device-sample\n' > "$kernel/device.conf"
+(cd "$kernel" && sha256sum device.conf images/boot.img > SHA256SUMS)
+if error=$(bash "$fixture/system/build" "$fixture" "$fixture" "$fixture/out" "$kernel" sample 2>&1); then
+  echo "started an ARMv7 image build with the ARM64 builder" >&2
+  exit 1
+fi
+[[ $error == *"does not support armv7h yet"* && ! -e $fixture/out ]] || { echo "$error" >&2; exit 1; }
 rm -- "$fixture/device/sample/audio.json"
 reject sample "audio file is missing"
 printf '{"codename":"sample","compatible":"example,sample"}\n' > "$fixture/device/sample/device.json"

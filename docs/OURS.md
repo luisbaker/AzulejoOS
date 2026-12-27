@@ -25,12 +25,12 @@ Being independent does not mean rewriting the Linux ecosystem. These stay upstre
 | Firmware extraction (Wi-Fi/BT/modem) | **ours** | None | `system/files/bin/azulejo-firmware`, `azulejo-modem` |
 | Modem daemon (SIM, 4G/5G, data, SMS, calls) | **ours** | Already replaced `omamobile-modem-sit` | `crates/modem/` (`azulejo-modemd`) |
 | Power button, screen blanking, sleep | **ours** (branch `sleep`) | Replaces `swayidle` + `azulejo-screen` | `crates/power/` (`azulejo-power`) |
-| **1. Kernel & boot images** | **theirs** | `system/build` downloads Omamobile release `linux-omamobile` + `boot.img` | Switch `system/build` and `.github/workflows/system.yml` to our own `kernel.yml` artifact ([system/kernel/README.md](../system/kernel/README.md)), then fork/mirror kernel patches into our own repo |
+| **1. Kernel & boot images** | built here | The image consumes the kernel artifact from our workflow. Its package recipe and boot packer still come from `base/`. | Move the recipe and packer into `system/kernel/`. Verify the replacement against the current kernel and real-device boot. [Kernel workflow](../system/kernel/README.md) |
 | **2. Modem chip startup (`omamobile-modem`)** | built here (`base/packages/omamobile-modem`) | `omamobile-modem.service`, `omamobile-modem-inhibit.service`, `omamobile-modem-sleep-policy`, shell scripts launching `rfsd`/`cbd` | Rewrite chip bring-up and RAM NV copy in Rust (`crates/modem-boot` or inside `crates/modem`), move sleep policy into `azulejo-power` |
 | **3. Device support (`omamobile-device-cheetah`)** | built here (`base/packages/omamobile-device-cheetah`) | USB gadget/rescue, Wi-Fi reload & sleep hook, udev rules (`display`, `gpu`, `touch`), `logind`/`sleep` drop-ins, `firstboot.conf` path (`/etc/omamobile/firstboot.conf`) | Move small declarative rules into `device/cheetah/` and `system/files/`; rewrite USB rescue and Wi-Fi power/sleep hook in Rust; rename `/etc/omamobile/` → `/etc/azulejo/` |
 | **4. Keyring (`omamobile-keyring`)** | built here (`base/packages/omamobile-keyring`) | Package signing trust for `base/` builds | Replace with our own `azulejo-keyring` (or drop once no Omamobile pacman repo is referenced) |
-| **5. Audio (`omamobile-audio`)** | not in image yet (`base/packages/omamobile-audio`) | Speaker protection, UCM2, WirePlumber rules | Bring into AzulejoOS directly as `device/cheetah/audio/` + Rust helper (`crates/audio`), see [AUDIO.md](AUDIO.md) |
-| **6. GNSS / Fingerprint (`omamobile-gnss`, `base/fingerprint`)** | not in image yet | Bionic shim + GNSS/fingerprint daemons | Keep minimal bionic shim in `device/gs201/` only if required by vendor blobs; write our own Rust daemons when enabling GPS and fingerprint |
+| **5. Audio (`omamobile-audio`)** | built here and installed from the device profile | Speaker protection, UCM2, WirePlumber rules | Bring into AzulejoOS directly as `device/cheetah/audio/` + Rust helper (`crates/audio`), see [AUDIO.md](AUDIO.md) |
+| **6. GNSS / Fingerprint (`omamobile-gnss`, `base/fingerprint`)** | The image recipe installs GNSS integration and the vendor shim from `base/`. Fingerprint support remains separate. | Bionic shim + GNSS/fingerprint daemons | Keep a minimal shim only where vendor firmware needs it. Replace the service integration in stages. |
 | **7. Mesa patches (`base/packages/mesa`)** | built here | Custom PKGBUILD in `base/` | Move recipe to `system/packages/mesa/` and upstream patches to Mesa until Arch Linux ARM's Mesa works unmodified |
 | **8. Build helper (`base/bin/omamobile`, `base/initramfs`)** | built here | Boot image packing in `system/kernel/build` | Replace with a small standalone script or Rust tool in `system/kernel/` using standard `mkbootimg`/`avbtool` |
 | **9. Legacy QML/Python prototype** | in repo (`plugin/`, `sdk/`, `preview/`, `bin/`) | Old non-Rust prototype | Delete once Rust tests and apps cover every remaining check |
@@ -38,12 +38,14 @@ Being independent does not mean rewriting the Linux ecosystem. These stay upstre
 ## Step-by-step removal order
 
 1. ~~**Modem service (`omamobile-modem-sit`)**~~ — Done (`azulejo-modemd`).
-2. **Switch the image to our own kernel build** — Boot-test the artifact from `.github/workflows/kernel.yml` on a real Pixel 7 Pro, store the verified kernel in an AzulejoOS GitHub release, and remove the download of Omamobile's release from `system/build`. **After this step, building an image downloads nothing from Omamobile.**
+2. **Use our kernel artifact** — The image workflow now consumes an artifact from the project's kernel workflow. Keep the kernel recipe, boot packer and external comparison inputs visible as separate migration items.
 3. **Absorb `omamobile-device-cheetah` into `device/cheetah/` and `system/files/`** — Move udev/systemd/modprobe configs out of `base/`, rewrite `omamobile-sleep` and `omamobile-usb-rescue` cleanly under AzulejoOS names, and switch `/etc/omamobile/firstboot.conf` → `/etc/azulejo/firstboot.conf` (updating `recovery/` and `azulejo-firstboot` together).
 4. **Replace `omamobile-modem` bring-up in Rust** — Move S5300 chip boot (`rfsd`/`cbd` supervision, NV checks, early sleep guard check) into our Rust modem stack; delete `base/packages/omamobile-modem`.
 5. **Bring up Audio, GNSS, and Camera as ours from the start** — Use `device/cheetah/` configs and Rust services; never ship `omamobile-audio` or `omamobile-gnss` packages in the image.
 6. **Own the kernel patch queue and boot-image packer** — Host our kernel tree (or clean patch stack on mainline) and drop `base/bin/omamobile` and `base/omamobile.conf`.
 7. **Remove `base/` completely** — Once nothing in `system/` or `.github/workflows/` reads `base/`, delete `base/` and drop all remaining `omamobile-*` package/path names (keeping full licence and author attribution in `NOTICE`).
+
+The shared userspace package list lives in [`system/packages`](../system/packages). The [Pixel 7 Pro profile](../device/cheetah/device.json) lists the remaining kernel, modem and audio packages used for that hardware. The image build removes the legacy pacman repository added by the device package. The current bootstrap is Arch Linux ARM for ARM64.
 
 ## Rules when replacing a piece
 

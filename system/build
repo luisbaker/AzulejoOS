@@ -16,7 +16,8 @@ for member in device.conf images/boot.img; do
 done
 (cd "$kernel" && sha256sum -c --quiet SHA256SUMS)
 profile=$(bash "$src/system/image-profile" "$device" "$kernel")
-IFS=$'\t' read -r device_package audio_profile <<< "$profile"
+IFS=$'\t' read -r architecture device_package audio_profile hardware_packages <<< "$profile"
+[[ $architecture == aarch64 ]] || { echo "the image builder does not support $architecture yet" >&2; exit 1; }
 
 mkdir -p "$out"
 exec 9>"$out/.build.lock"
@@ -36,4 +37,5 @@ echo "the phone's kernel: ${release:?not found in boot.img}"
 mkdir -p target && bash "$src/system/builder" "$PWD/builder"
 systemd-nspawn -q -D builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$programs:/programs" --bind="$packages:/packages" \
   --setenv=RELEASE="$release" --setenv=COMMIT="${GITHUB_SHA:-local}" --setenv=DEVICE="$device" \
-  --setenv=DEVICE_PACKAGE="$device_package" --setenv=DEVICE_AUDIO_PROFILE="$audio_profile" /bin/bash /src/system/build-inside
+  --setenv=DEVICE_PACKAGE="$device_package" --setenv=DEVICE_AUDIO_PROFILE="$audio_profile" \
+  --setenv=DEVICE_HARDWARE_PACKAGES="$hardware_packages" /bin/bash /src/system/build-inside

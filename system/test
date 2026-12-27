@@ -7,6 +7,11 @@ set -euo pipefail
 tests=$(cd -- "$(dirname -- "$0")" && pwd)
 out=$(realpath "$1")
 cd "$out/work"
+if grep -Eq '^\[omamobile\]$|^Include = /etc/pacman.d/omamobile-mirrorlist$' target/etc/pacman.conf ||
+   [[ -e target/etc/pacman.d/omamobile-mirrorlist ]]; then
+  echo "the image enables the legacy package repository" >&2
+  exit 1
+fi
 mkdir -p upper overlay merged "$out/shots"
 mount -t overlay overlay -o "lowerdir=target,upperdir=upper,workdir=overlay" merged
 trap 'umount -l merged' EXIT

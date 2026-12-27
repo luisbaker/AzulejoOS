@@ -43,6 +43,8 @@ The kernel's part (device tree, overlays, boot settings) is in `base/device/chee
 
 The image build accepts the device as its fifth argument, for example `sudo bash system/build target/release packages out kernel cheetah`. It defaults to `cheetah`. The builder verifies the kernel artifact and matches its device descriptor before assembling the image. Use a separate output directory for each target. The CI package, kernel, recovery and firmware recipes still target the reference phone.
 
+The device profile selects its architecture and hardware packages. Keep shared Linux userspace dependencies in [`system/packages`](../system/packages). The ARM64 builder rejects ARMv7 targets before preparing the image. ARMv7 still needs a compatible builder, userspace packages, Rust binaries, kernel and a physical target.
+
 ## What to verify on a new target
 
 | Area | Record in the port notes | Pass condition |

@@ -4,8 +4,10 @@
   "compatible": "google,gs201-cheetah",
   "status": "boots",
   "build": {
+    "architecture": "aarch64",
     "devicePackage": "omamobile-device-cheetah",
-    "audioProfile": "audio.json"
+    "audioProfile": "audio.json",
+    "hardwarePackages": ["linux-omamobile", "omamobile-modem", "lpac", "omamobile-audio"]
   },
   "shell": {
     "columns": 6,

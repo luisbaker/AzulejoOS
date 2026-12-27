@@ -32,6 +32,8 @@ One folder per phone, by codename. Each has a `device.json`, with the correction
 | `shell.sideMargin`, `shell.topMargin` | Space around the tiles, in logical pixels (default 10) |
 | `build.devicePackage` | Device package installed into the image. It must match `PACKAGE` in the kernel artifact. |
 | `build.audioProfile` | Audio profile filename in this device folder. |
+| `build.architecture` | Userspace package architecture. The builder currently supports `aarch64`. It can read an `armv7h` profile and reports that the build is unavailable. |
+| `build.hardwarePackages` | Packages specific to the hardware, added to the shared list in `system/packages`. |
 
 An image build selects the descriptor by codename and checks both `codename` and `compatible` against the kernel artifact. A device folder without the `build` fields can still document a planned port.
 

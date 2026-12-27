@@ -19,14 +19,18 @@ done_
 
 step "The packages"
 mapfile -t packages < <(sed 's/#.*//' /src/system/packages | tr -s ' ' '\n' | grep .)
+read -r -a hardware_packages <<< "$DEVICE_HARDWARE_PACKAGES"
 # Boot files are the recovery's, so the base's writer of them isn't needed.
-pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" "$DEVICE_PACKAGE" --assume-installed omamobile-boot-update=1 \
+pacstrap -C /etc/pacman.conf -c -G -M "$T" "${packages[@]}" "$DEVICE_PACKAGE" "${hardware_packages[@]}" --assume-installed omamobile-boot-update=1 \
   --assume-installed "omamobile-gnss=$(cat /src/base/packages/omamobile-gnss/version)"
-for p in linux-omamobile "$DEVICE_PACKAGE" omamobile-keyring mesa wlrctl omamobile-modem omamobile-audio lpac; do
+for p in "$DEVICE_PACKAGE" "${hardware_packages[@]}" omamobile-keyring mesa wlrctl; do
   grep -q '^AzulejoOS <' < <(pacman -r "$T" -Qi "$p" | sed -n 's/^Packager *: //p') || { echo "::error::$p isn't our own build"; exit 1; }
 done
 got=$(cat "$T/usr/share/omamobile/linux/kernel.release")
 [[ $got == "$RELEASE" ]] || { echo "::error::the drivers are for $got and the phone starts $RELEASE"; exit 1; }
+# The device package registers its upstream repository when installed.
+sed -i '/^\[omamobile\]$/d; /^Include = \/etc\/pacman.d\/omamobile-mirrorlist$/d' "$T/etc/pacman.conf"
+rm -f -- "$T/etc/pacman.d/omamobile-mirrorlist"
 # The Wi-Fi driver with WPA3 takes the place of the kernel's.
 for m in /packages/driver/*.ko; do
   [[ $(modinfo -F vermagic "$m") == "$RELEASE "* ]] || { echo "::error::$m is for another kernel"; exit 1; }
