@@ -6,7 +6,7 @@ Apps and the shell talk to system hardware only through our own daemons and the 
 
 The [systemd units](../system/files/units/) define process identity, startup dependencies and access. The [device integration contract](../DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md) defines which hardware inputs can vary. A port should reuse these services and supply device configuration or a backend where needed.
 
-The [architecture comparison](../DOCUMENTATION/AOSP_ARCHITECTURE_COMPARISON.md#3-service-lifecycle-and-ipc) connects these ownership boundaries to service restart and capability tests.
+The [device integration plan](../DOCUMENTATION/DEVICE_INTEGRATION_PLAN.md#3-service-lifecycle-and-ipc) connects these ownership boundaries to service restart and capability tests.
 
 | Layer | Units or programs | Responsibility |
 | --- | --- | --- |

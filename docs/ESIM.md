@@ -28,7 +28,7 @@ An eSIM is a SIM chip that stays in the phone (the **eUICC**). Instead of one fi
 5. The profile is installed and still **off**. It's turned on, and the modem reads the SIM again.
 6. The phone sends the chip's **notice** to the server: installed.
 
-**Turning on, off and changing.** With one available eUICC port, enabling a second profile replaces the first active profile on that port. The physical tray and the eSIM have separate modem channels on the reference device. Two active eSIM profiles require support in the eUICC, modem integration and service. See the [slot, subscription and line model](../DOCUMENTATION/AOSP_ARCHITECTURE_COMPARISON.md#5-modem-sim-subscriptions-and-esim).
+**Turning on, off and changing.** With one available eUICC port, enabling a second profile replaces the first active profile on that port. The physical tray and the eSIM have separate modem channels on the reference device. Two active eSIM profiles require support in the eUICC, modem integration and service. See the [slot, subscription and line model](../DOCUMENTATION/DEVICE_INTEGRATION_PLAN.md#5-modem-sim-subscriptions-and-esim).
 
 **Deleting can't be undone.** Most QR codes work once, so the carrier has to give a new one. Deleting a profile doesn't end the contract.
 

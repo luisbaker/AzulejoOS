@@ -44,7 +44,7 @@ O que um sistema de telemóvel precisa de ter, o que já existe e o que falta. A
 | Teclado que corrige e sugere, com emojis | falta |
 | Gestão do eSIM | falta |
 
-## 3. O que tornava o Windows Phone especial
+## 3. A experiência do AzulejoOS
 
 | Função | Estado |
 | --- | --- |

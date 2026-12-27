@@ -69,7 +69,7 @@ See the [built-in app plan](APPS.md) for priorities, shared dependencies and acc
 | Updates on the phone | written | The checks and going back; downloading and installing are missing |
 | App store | to do | Permissions and signed packages are written |
 
-## Stage 3: what made Windows Phone special
+## Stage 3: the AzulejoOS shell and app experience
 
 | Feature | State | Notes |
 | --- | --- | --- |

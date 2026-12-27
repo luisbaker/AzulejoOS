@@ -22,7 +22,7 @@ flowchart TD
 
 ## PHASE 1 — Complete Audit & Documentation *(COMPLETED on `audit-docs`)*
 - Full inventory of 18 applications, 17 crates, 14 systemd units, 7 workflows.
-- Android/iOS comparative audit, security audit, technical debt, code/feature maps, and task backlog.
+- Mobile feature audit, security audit, technical debt, code and feature maps, and task backlog.
 
 ## PHASE 2 — Critical Defects (P0)
 - `TSK-001`: Fix `apps/recorder` pause privacy bug (`pause_recording()` must halt capture) + `SIGTERM` WAV finalization + real error reporting.

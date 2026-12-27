@@ -4,7 +4,7 @@ The rules for every screen of AzulejoOS: the system, its apps and apps made with
 
 All sizes are logical pixels (px). The first phone, the Pixel 7 Pro, has 1440 × 3120 pixels at scale 3, so **480 × 1040 px**, and 1 mm is 6.7 px. Colours, sizes and times come from the [tokens](#tokens), never from numbers in an app.
 
-1. [Principles](#principles) · 2. [Where it comes from](#where-it-comes-from) · 3. [Screen and grid](#screen-and-grid) · 4. [Type](#type) · 5. [Colour](#colour) · 6. [Tiles](#tiles) · 7. [Start and the app list](#start-and-the-app-list) · 8. [Lock screen](#lock-screen) · 9. [Status bar, notifications, quick settings](#status-bar-notifications-and-quick-settings) · 10. [Navigation and Back](#navigation) · 11. [Apps](#how-an-app-is-built), [Settings](#settings) · 12. [Controls](#controls) · 13. [Touch](#touch) · 14. [Motion](#motion) · 15. [Keyboard](#keyboard) · 16. [Sound and vibration](#sound-and-vibration) · 17. [Words](#words) · 18. [Accessibility](#accessibility) · 19. [Landscape](#landscape) · 20. [Icons](#icons) · 21. [Tokens](#tokens) · 22. [Checklist](#checklist-for-a-new-screen)
+[Principles](#principles) · [Screen and grid](#screen-and-grid) · [Type](#type) · [Colour](#colour) · [Tiles](#tiles) · [Start and the app list](#start-and-the-app-list) · [Lock screen](#lock-screen) · [Status bar, notifications, quick settings](#status-bar-notifications-and-quick-settings) · [Navigation and Back](#navigation) · [Apps](#how-an-app-is-built), [Settings](#settings) · [Controls](#controls) · [Touch](#touch) · [Motion](#motion) · [Keyboard](#keyboard) · [Sound and vibration](#sound-and-vibration) · [Words](#words) · [Accessibility](#accessibility) · [Landscape](#landscape) · [Icons](#icons) · [Tokens](#tokens) · [Checklist](#checklist-for-a-new-screen)
 
 ## Principles
 
@@ -17,39 +17,6 @@ All sizes are logical pixels (px). The first phone, the Pixel 7 Pro, has 1440 ×
 | **Fast before pretty.** | Something changes within 100 ms of a touch. No motion makes the user wait |
 | **Honest.** | The interface never says that something worked, is safe or is possible when it isn't |
 | **Everyone.** | It works at text size 200 %, without colour, and with a screen reader |
-
-## Where it comes from
-
-The inspiration is Windows Phone 8.1 and Windows 10 Mobile. AzulejoOS isn't made or approved by Microsoft, and must not contain its fonts, icons, logos, sounds, pictures or product names. Microsoft's older pages are written for Windows Phone 8. What has no link below comes from knowing the phones.
-
-| Subject | Phone 8 / 8.1 | Windows 10 | We follow | Why |
-| --- | --- | --- | --- | --- |
-| Headers | Very large, light, lower case | Smaller, sentence case | 8.1 | Fills the part the thumb can't reach, and gives the system its face |
-| Layout unit | 12 px margins on a 480 px wide screen ([theme resources][theme]) | Multiples of 4 ([layout][layout]) | 10, with 16 px margins | Sharp at every scale; room for the curved edge |
-| Touch target | 9 mm; 7 mm is the least ([interactions][touch]) | Similar | 8.1 | It's a measured size, and we know the phone's |
-| Command bar | 72 px, up to 4 buttons, a menu behind the dots ([graphics][bars]) | At the bottom on phones; labels hidden until opened ([command bar][cmd]) | 8.1: icons in circles, in the middle; labels when it is lifted | A quiet bar, and the names are one touch away |
-| Tiles | Three sizes ([tiles][tiles]) | Four, but not the large one on phones | 8.1 | Three are enough for 480 px |
-| Badge | Upper right in 8.1 | Lower right ([live tiles][live]) | 10 | Beside the name, clear of the live text |
-| Picture on Start | Seen through the tiles | Behind the tiles | 10 | Works with coloured tiles too |
-| Quick settings | At the top | At the top, can expand | 10 | They come under the finger that pulls the panel down |
-| Dialogs | At the top | Centre or top | Neither: at the bottom | Same |
-| Notifications | Accent bar on top, about 10 s | Dark card with actions and reply | 10 | You can answer without leaving the app |
-| Back | Button; closes pop-ups first, then goes back ([navigation][nav]) | Same ([back][back]) | Both | They agree |
-| Lock screen | Clock low, text over a picture ([lock][lock]) | Same | Both | It goes up when the keypad needs the room |
-| Settings | One long list | Search, then categories with an icon and a line of grey text | 10 | Nothing is more than three steps away |
-| Motion | Turnstile, slide, tilt; fast in, soft stop ([motion][motion]) | Shorter and flatter | 8.1's kinds, 10's lengths | Character without the wait |
-
-[theme]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/ff769552(v=vs.105)
-[layout]: https://learn.microsoft.com/en-us/windows/apps/design/layout/screen-sizes-and-breakpoints-for-responsive-design
-[touch]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/hh202889(v=vs.105)
-[bars]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/hh202884(v=vs.105)
-[cmd]: https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/command-bar
-[tiles]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/hh202948(v=vs.105)
-[live]: https://learn.microsoft.com/en-us/archive/blogs/tiles_and_toasts/whats-new-with-live-tiles-in-windows-10
-[nav]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/hh202911(v=vs.105)
-[back]: https://learn.microsoft.com/en-us/windows/uwp/ui-input/back-navigation
-[lock]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/jj662927(v=vs.105)
-[motion]: https://learn.microsoft.com/en-us/previous-versions/windows/apps/hh202871(v=vs.105)
 
 ## Screen and grid
 
@@ -445,7 +412,7 @@ For `global Theme` in `crates/azulejo/ui/azulejo.slint`. Colours are dark / ligh
 | `box`, `box-focus` | `#CCCCCC` / `#E6E6E6`, `#FFFFFF` | new (fixed in `TextBox`) |
 | `box-text`, `box-hint`, `dim` | `#000000`, `#505050`, `#00000099` | new (hint is `#666666`) |
 | `light`, `high-contrast`, `reduced-motion` | `false` | new |
-| `font` | `"Open Sans"` | present; changed on Windows in `lib.rs` |
+| `font` | `"Open Sans"` | present, with a desktop fallback in `lib.rs` |
 | `text-scale`, `weight-light`, `weight-regular`, `weight-strong` | 1.0 to 2.0, 300, 400, 600 | new |
 | `text-display`, `text-hero` | 96px, 64px | new |
 | `text-title`, `text-pivot` | 48px, 44px | new (fixed in `Page`, `PivotHeaders`) |
