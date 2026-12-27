@@ -279,9 +279,13 @@ impl Service {
                 "emergency_calls": false,
             })
         };
-        let main = self.main();
+        let main = (self.modem.sims() > 0).then(|| self.main());
+        let modem = main.map_or_else(
+            || json!({ "present": false, "on": false, "stage": "unavailable", "state": "unavailable" }),
+            |i| one(i, self.modem.line(i)),
+        );
         let mut out = json!({
-            "modem": one(main, self.modem.line(main)), "sims": self.lines().map(|(i, l)| one(i, l)).collect::<Vec<_>>(), "main": main,
+            "modem": modem, "sims": self.lines().map(|(i, l)| one(i, l)).collect::<Vec<_>>(), "main": main,
             "data": { "on": self.wanted.data, "abroad": self.wanted.data_abroad, "sim": self.data_sim, "chosen": self.chosen.data },
             "call_sim": self.chosen.calls,
             "calls": self.calls.iter().map(|c| c.say(whole)).collect::<Vec<_>>(),

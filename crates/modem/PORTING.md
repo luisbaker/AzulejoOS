@@ -267,7 +267,7 @@ against it using the built-in test environment overrides:
 
 | Environment variable | Purpose |
 | --- | --- |
-| `AZULEJO_MODEM_LINES` | Comma-separated simulator socket paths |
+| `AZULEJO_MODEM_LINES` | Comma-separated simulator socket paths. An empty value runs the socket service with no modem channels. |
 | `AZULEJO_MODEM_STATE=none` | Skips the kernel readiness `ioctl` |
 | `AZULEJO_MODEM_RUN` | Temporary directory for `socket` and `state.json` |
 | `AZULEJO_MODEM_SAVED` | Temporary path for saved preferences (`modem.json`) and `texts/` |

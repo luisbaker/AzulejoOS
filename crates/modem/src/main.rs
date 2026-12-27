@@ -201,8 +201,12 @@ mod phone {
             std::thread::spawn(move || give_files(Path::new(path), answer, &given, &note));
         }
         online(kind)?;
-        println!("modem: {}", kind.name);
-        let paths: Vec<&str> = lines.as_deref().map_or_else(|| kind.channels.to_vec(), |l| l.split(',').collect());
+        let paths: Vec<&str> = match lines.as_deref() {
+            None => kind.channels.to_vec(),
+            Some("") => Vec::new(),
+            Some(lines) => lines.split(',').collect(),
+        };
+        println!("modem: {}", if paths.is_empty() { "unavailable" } else { kind.name });
         let mut channels = paths.iter().map(|path| Channel::open(path.as_ref()).map_err(|e| io::Error::other(format!("{path}: {e}")))).collect::<io::Result<Vec<_>>>()?;
 
         let start = Instant::now();

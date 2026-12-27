@@ -26,8 +26,10 @@ impl Shannon {
         let mut stacks: Vec<Stack> = (0..start.channels as u32).map(|i| Stack::new(start.seed.wrapping_add(i << 24), wanted).choosing(profile::find, start.files_given.clone())).collect();
         // The first also takes what is for the whole modem. Not how many
         // SIMs: whether there's more than one.
-        stacks[0].ask(sit::STACKS, vec![(start.channels > 1) as u8]);
-        stacks[0].ask(sit::CLOCK, start.clock.into());
+        if let Some(first) = stacks.first_mut() {
+            first.ask(sit::STACKS, vec![(start.channels > 1) as u8]);
+            first.ask(sit::CLOCK, start.clock.into());
+        }
         Shannon { stacks, log: vec![] }
     }
 }
