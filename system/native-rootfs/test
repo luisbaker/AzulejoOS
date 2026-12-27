@@ -5,11 +5,20 @@
 set -euo pipefail
 cd -- "${1:?output directory required}"
 sha256sum -c --quiet SHA256SUMS
-if ! timeout 120s qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 256M \
-  -nographic -monitor none -nic none -no-reboot -kernel Image -initrd rootfs.cpio.gz \
-  -append 'console=ttyAMA0 rdinit=/init panic=1' > boot.log 2>&1; then
-  cat boot.log
-  exit 1
-fi
-cat boot.log
-grep -qF 'AzulejoOS native ARM64 rootfs ready' boot.log
+boot() {
+  local log=$1
+  shift
+  if ! timeout 120s qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 256M \
+    -nographic -monitor none -nic none -no-reboot -kernel Image "$@" > "$log" 2>&1; then
+    cat "$log"
+    return 1
+  fi
+  cat "$log"
+  grep -qF 'AzulejoOS native ARM64 rootfs ready' "$log"
+}
+
+boot boot.log -initrd rootfs.cpio.gz -append 'console=ttyAMA0 rdinit=/init panic=1'
+boot boot-ext4.log -drive file=azulejo-virt.ext4,format=raw,if=none,id=rootfs,snapshot=on \
+  -device virtio-blk-device,drive=rootfs \
+  -append 'console=ttyAMA0 root=/dev/vda rw rootwait init=/init panic=1'
+grep -qF 'VFS: Mounted root (ext4 filesystem)' boot-ext4.log
