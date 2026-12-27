@@ -1,0 +1,16 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Check ARM64 binaries and report the dynamic loader and libraries they link.
+#   bash system/platform/elf-dependencies ROOT
+set -euo pipefail
+export LC_ALL=C
+cd -- "${1:?platform root required}"
+
+for program in usr/bin/* usr/lib/azulejo/apps/*/bin/*; do
+  [[ -f $program && -x $program ]] || { echo "no executable at $program" >&2; exit 1; }
+  headers=$(readelf --wide -h -l -d "$program")
+  grep -Eq '^ *Machine: +AArch64$' <<< "$headers" || { echo "$program is not ARM64" >&2; exit 1; }
+  printf '/%s\n' "$program"
+  sed -n -e 's/.*Requesting program interpreter: \([^]]*\)].*/  interpreter \1/p' \
+    -e 's/.*(NEEDED).*\[\([^]]*\)\].*/  library \1/p' <<< "$headers"
+done

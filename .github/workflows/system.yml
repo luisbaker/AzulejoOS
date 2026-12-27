@@ -122,8 +122,53 @@ jobs:
           name: packages-shim
           path: packages-shim.tar
 
+  platform:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends binutils libfontconfig-dev zstd > /dev/null
+          . system/native-rootfs/sources
+          rustup toolchain install "$rust_version" --profile minimal
+      - uses: actions/cache/restore@v4
+        id: apps
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: apps-arm-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: apps-arm-
+      - name: Build the common programs
+        run: |
+          . system/native-rootfs/sources
+          cargo +"$rust_version" build --locked --release --workspace
+      - uses: actions/cache/save@v4
+        if: steps.apps.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.apps.outputs.cache-primary-key }}
+      - name: Pack the common platform
+        run: |
+          mkdir -p platform-root platform-bundle
+          bash system/platform/install target/release platform-root | tee platform-bundle/apps.txt
+          bash system/platform/elf-dependencies platform-root > platform-bundle/elf-dependencies.txt
+          git rev-parse HEAD > platform-bundle/revision
+          tar --sort=name --owner=0 --group=0 -C platform-root -cf - usr |
+            zstd -T0 -8 -q -o platform-bundle/platform-arm64.tar.zst
+          install -m755 target/release/azulejo-escape platform-bundle/azulejo-escape
+          (cd platform-bundle && sha256sum platform-arm64.tar.zst azulejo-escape > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzulejoOS-platform-arm64
+          path: platform-bundle/
+          compression-level: 0
+          if-no-files-found: error
+
   image:
-    needs: [packages, driver, shim]
+    needs: [platform, packages, driver, shim]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     permissions:
@@ -135,24 +180,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup update stable && rustup default stable
       - run: sudo apt-get update -qq && sudo apt-get install -y jq libfontconfig-dev systemd-container lz4 zstd > /dev/null
-      - uses: actions/cache/restore@v4
-        id: apps
+      - uses: actions/download-artifact@v4
         with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: apps-arm-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: apps-arm-
-      - run: cargo build --release --workspace
-      - run: cargo build --release --manifest-path recovery/vendor/Cargo.toml --target-dir target
-      # At once, so that a later step's failure doesn't lose it.
-      - uses: actions/cache/save@v4
-        if: steps.apps.outputs.cache-hit != 'true'
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: ${{ steps.apps.outputs.cache-primary-key }}
+          name: AzulejoOS-platform-arm64
+          path: platform-bundle
+      - name: Unpack the common platform
+        run: |
+          test "$(cat platform-bundle/revision)" = "$GITHUB_SHA"
+          (cd platform-bundle && sha256sum -c SHA256SUMS)
+          mkdir -p platform-root
+          tar --zstd -xf platform-bundle/platform-arm64.tar.zst -C platform-root
+          install -Dm755 platform-bundle/azulejo-escape target/release/azulejo-escape
+      - run: cargo build --locked --release --manifest-path recovery/vendor/Cargo.toml --target-dir target
       - uses: actions/download-artifact@v4
         with:
           pattern: packages-*
@@ -170,7 +209,10 @@ jobs:
           gh run download 51865227685 -R "$GITHUB_REPOSITORY" -n kernel
           tar -xf kernel.tar && cp kernel/linux-omamobile-*.pkg.tar.zst packages/
       - name: The image
-        run: sudo --preserve-env=GITHUB_SHA bash system/build target/release packages out kernel "$DEVICE"
+        run: |
+          export AZULEJO_PLATFORM="$PWD/platform-root"
+          sudo --preserve-env=GITHUB_SHA,AZULEJO_PLATFORM bash system/build target/release packages out kernel "$DEVICE"
+          diff -r platform-root/usr/lib/azulejo/apps out/work/target/usr/lib/azulejo/apps
       - name: It starts
         run: sudo bash system/test out
       - uses: actions/upload-artifact@v4

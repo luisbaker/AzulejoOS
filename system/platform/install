@@ -1,0 +1,27 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Install the device-independent programs and built-in apps.
+#   bash system/platform/install PROGRAMS ROOT
+set -euo pipefail
+src=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+programs=${1:?program directory required}
+root=${2:?destination root required}
+
+for program in azulejo-shell azulejo-chrome azulejo-splash azulejo-modemd \
+  azulejo-audiod azulejo-notifyd azulejo-btd azulejo-power azulejo-system \
+  azulejo-sandbox azulejo azulejo-keyboard azulejo-sensord azulejo-alarmd azulejo-updated azulejo-web; do
+  install -Dm755 "$programs/$program" "$root/usr/bin/$program"
+done
+install -Dm755 "$src/system/files/bin/azulejo-desktop" "$root/usr/lib/azulejo/desktop"
+install -Dm644 -t "$root/usr/share/licenses/azulejo" "$src/LICENSE" "$src/NOTICE"
+
+for app in "$src"/apps/*/; do
+  name=$(basename -- "$app")
+  manifest=$app/azulejo.json
+  program=$(sed -n 's/^ *"exec": *"\(.*\)",*$/\1/p' "$manifest")
+  [[ $program =~ ^azulejo-[a-z0-9-]+$ ]] || { echo "invalid executable in $manifest" >&2; exit 1; }
+  to=$root/usr/lib/azulejo/apps/$name
+  install -Dm755 "$programs/$program" "$to/bin/$program"
+  install -Dm644 -t "$to" "$manifest" "$app/icon.svg"
+  printf '%s\t%s\n' "$name" "$program"
+done

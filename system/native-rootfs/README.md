@@ -21,4 +21,6 @@ The test verifies artifact checksums and boots twice. The initial filesystem che
 
 The [recovery boot script](../../recovery/image/hook.sh) can hand off to the native init from an installed AzulejoOS root. The [hook test](../../recovery/image/tests/hook_test.sh) covers the existing boot path, the native path and the disk safety checks. A device-specific image and a physical boot check are still required for the Pixel.
 
+The [common ARM64 platform](../platform) contains the shell, service executables and built-in apps. The native filesystem still needs to provide their runtime and start the user session before it can run that layer.
+
 The result verifies the source build, virtual ARM64 boot, and the modem service's socket and shutdown behavior with no hardware attached. Radio operations and the phone session need separate tests.

@@ -5,10 +5,13 @@
 #   system/build PROGRAMS PACKAGES OUT KERNEL [DEVICE]
 # PROGRAMS: the built Rust programs. PACKAGES: what system/package built.
 # KERNEL: the folder unpacked from our kernel workflow artifact.
+# AZULEJO_PLATFORM: an optional preassembled arm64 platform directory.
 set -euo pipefail
 src=$(cd -- "$(dirname -- "$0")/.." && pwd)
 programs=$(realpath "$1") packages=$(realpath "$2") out=$(realpath -m "$3") kernel=$(realpath "$4")
 device=${5:-cheetah}
+platform=
+if [[ -n ${AZULEJO_PLATFORM:-} ]]; then platform=$(realpath -e "$AZULEJO_PLATFORM"); fi
 
 for member in device.conf images/boot.img; do
   awk -v file="$member" 'length($1) == 64 && ($2 == file || $2 == "*" file) { found = 1 } END { exit !found }' "$kernel/SHA256SUMS" ||
@@ -29,13 +32,18 @@ if [[ -f $out/work/device && $(cat "$out/work/device") != "$device" ]] ||
 fi
 mkdir -p "$out/work" && cd "$out/work"
 printf '%s\n' "$device" > device
+if [[ -z $platform ]]; then
+  platform=$(mktemp -d "$out/work/platform.XXXXXXXX")
+  trap 'rm -rf -- "$platform"' EXIT
+  bash "$src/system/platform/install" "$programs" "$platform"
+fi
 size=$(od -An -tu4 -j8 -N4 "$kernel/images/boot.img" | tr -d ' ')
 dd if="$kernel/images/boot.img" of=kernel.lz4 iflag=skip_bytes,count_bytes skip=4096 count="$size" bs=1M status=none
 lz4 -dcq kernel.lz4 > kernel || true   # the padding after it is no lz4
 release=$(grep -aoE -m1 'Linux version [^ ]+' kernel | cut -d' ' -f3)
 echo "the phone's kernel: ${release:?not found in boot.img}"
 mkdir -p target && bash "$src/system/builder" "$PWD/builder"
-systemd-nspawn -q -D builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$programs:/programs" --bind="$packages:/packages" \
+systemd-nspawn -q -D builder --resolv-conf=replace-host --bind="$out:/out" --bind-ro="$src:/src" --bind-ro="$programs:/programs" --bind-ro="$platform:/platform" --bind="$packages:/packages" \
   --setenv=RELEASE="$release" --setenv=COMMIT="${GITHUB_SHA:-local}" --setenv=DEVICE="$device" \
   --setenv=DEVICE_PACKAGE="$device_package" --setenv=DEVICE_AUDIO_PROFILE="$audio_profile" \
   --setenv=DEVICE_HARDWARE_PACKAGES="$hardware_packages" /bin/bash /src/system/build-inside

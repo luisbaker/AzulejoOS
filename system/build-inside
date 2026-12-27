@@ -95,23 +95,7 @@ step "AzulejoOS"
 f=/src/system/files
 [[ -f $T/usr/share/fonts/TTF/OpenSans-Light.ttf ]] || { echo "::error::the start-up picture has no font"; exit 1; }
 for b in session firstboot firmware modem keep; do install -Dm755 "$f/bin/azulejo-$b" "$T/usr/bin/azulejo-$b"; done
-install -Dm755 "$f/bin/azulejo-desktop" "$T/usr/lib/azulejo/desktop"
-install -Dm755 /programs/azulejo-shell "$T/usr/bin/azulejo-shell"
-install -Dm755 /programs/azulejo-chrome "$T/usr/bin/azulejo-chrome"
-install -Dm755 /programs/azulejo-splash "$T/usr/bin/azulejo-splash"
-install -Dm755 /programs/azulejo-modemd "$T/usr/bin/azulejo-modemd"
-install -Dm755 /programs/azulejo-audiod "$T/usr/bin/azulejo-audiod"
-install -Dm755 /programs/azulejo-notifyd "$T/usr/bin/azulejo-notifyd"
-install -Dm755 /programs/azulejo-btd "$T/usr/bin/azulejo-btd"
-install -Dm755 /programs/azulejo-power "$T/usr/bin/azulejo-power"
-install -Dm755 /programs/azulejo-system "$T/usr/bin/azulejo-system"
-install -Dm755 /programs/azulejo-sandbox "$T/usr/bin/azulejo-sandbox"
-install -Dm755 /programs/azulejo "$T/usr/bin/azulejo"
-install -Dm755 /programs/azulejo-keyboard "$T/usr/bin/azulejo-keyboard"
-install -Dm755 /programs/azulejo-sensord "$T/usr/bin/azulejo-sensord"
-install -Dm755 /programs/azulejo-alarmd "$T/usr/bin/azulejo-alarmd"
-install -Dm755 /programs/azulejo-updated "$T/usr/bin/azulejo-updated"
-install -Dm755 /programs/azulejo-web "$T/usr/bin/azulejo-web"
+cp -a --no-preserve=ownership /platform/usr/. "$T/usr/"
 install -Dm755 /programs/azulejo-vendor "$T/usr/lib/azulejo/vendor"
 install -Dm644 "/src/device/$DEVICE/$DEVICE_AUDIO_PROFILE" "$T/usr/share/azulejo/device/audio.json"
 install -Dm644 -t "$T/usr/share/azulejo/labwc" "$f"/labwc/*
@@ -121,17 +105,10 @@ install -Dm644 "$f/power/touch.rules" "$T/usr/lib/udev/rules.d/71-azulejo-touch.
 install -Dm644 "$f/power/freq.rules" "$T/usr/lib/udev/rules.d/71-azulejo-freq.rules"
 install -Dm644 "$f/power/freq.tmpfiles" "$T/usr/lib/tmpfiles.d/azulejo-power.conf"
 install -Dm644 "$f/power/suspend.conf" "$T/usr/lib/systemd/system/systemd-suspend.service.d/azulejo.conf"
-install -Dm644 -t "$T/usr/share/licenses/azulejo" /src/LICENSE /src/NOTICE
 install -Dm644 "$f/debug/sshd_config" "$T/usr/lib/azulejo/debug/sshd_config"
 install -Dm644 "$f/network/modem.conf" "$T/usr/lib/NetworkManager/conf.d/90-azulejo-modem.conf"
 install -Dm644 "$f/network/dns.conf" "$T/usr/lib/systemd/resolved.conf.d/azulejo.conf"
 install -Dm644 "$f/network/azulejo.conf" "$T/usr/lib/systemd/network/20-usb-gadget.network.d/azulejo.conf"
-for app in /src/apps/*/; do
-  to=$T/usr/lib/azulejo/apps/$(basename "$app")
-  exec=$(sed -n 's/^ *"exec": *"\(.*\)",*$/\1/p' "$app/azulejo.json")
-  install -Dm755 "/programs/$exec" "$to/bin/$exec"
-  install -Dm644 -t "$to" "$app/azulejo.json" "$app/icon.svg"
-done
 cat > "$T/usr/lib/os-release" <<EOF
 NAME="AzulejoOS"
 PRETTY_NAME="AzulejoOS 0.2 (${COMMIT:0:7})"
