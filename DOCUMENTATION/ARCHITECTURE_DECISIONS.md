@@ -1,7 +1,7 @@
 # Architecture Decisions & Strategic Recommendations (ADRs) — AzulejoOS
 
 > **Scope:** Authoritative architectural decisions for **AzulejoOS**, an independent Linux mobile operating system built in **Rust + Slint + Wayland (`labwc`) + systemd**.  
-> **Non-Negotiable Identity:** AzulejoOS is **NOT** Android, AOSP, an Android ROM, or an Android launcher. Do not introduce Android SDK, Kotlin, Jetpack Compose, AOSP frameworks, or Android repository layouts. External open-source Linux infrastructure (`systemd`, Mesa, NetworkManager, PipeWire, BlueZ, `labwc`) is permitted when properly licensed, maintained, and integrated into AzulejoOS's own build and release pipeline.
+> **Platform identity:** AzulejoOS owns its system interfaces, application SDK and image build. Standard open-source Linux components such as `systemd`, Mesa, NetworkManager, PipeWire, BlueZ and `labwc` are integrated under their licenses and tracked in the AzulejoOS build.
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## ADR-003 — Sandboxed First-Class WebApps (PWAs) with Live Tiles
 - **Status:** `RECOMMENDED` (Target: Post-`TSK-002`)
-- **Context:** As an independent non-Android mobile OS, everyday usability requires access to banking, transit, messaging, and media services that do not ship native Rust/Slint apps.
+- **Context:** Everyday use requires access to banking, transit, messaging and media services that are available on the web.
 - **Decision:** Once `apps/browser` runs inside `crates/sandbox` (`TSK-002`), support pinning any HTTPS origin to the Home screen as an isolated WebApp with its own sandboxed profile/storage, monochrome Metro icon, Live Tile badge support, and chromeless window mode.
 
 ## ADR-004 — System Portals in `crates/system` Broker Before Third-Party SDK 1.0

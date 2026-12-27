@@ -24,8 +24,7 @@ This `DOCUMENTATION/` directory is the **canonical shared engineering context** 
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — 8-phase engineering roadmap with explicit dependencies.
 - [GLOBAL_CHECKLIST.md](GLOBAL_CHECKLIST.md) — Master checklist toward v1.0 production readiness.
 
-### 2. Mobile Audit & Comparative Analysis (`AUDIT/`)
-- [AUDIT/MOBILE_ANDROID_IOS_COMPARISON.md](AUDIT/MOBILE_ANDROID_IOS_COMPARISON.md) — Feature-by-feature comparison against modern Android and iOS reference behaviors.
+### 2. Feature and engineering audits (`AUDIT/`)
 - [AUDIT/MOBILE_FEATURE_GAPS.md](AUDIT/MOBILE_FEATURE_GAPS.md) — Essential mobile capabilities missing vs. UX and optional improvements.
 - [AUDIT/DEFECTS_AND_FINDINGS.md](AUDIT/DEFECTS_AND_FINDINGS.md) — Formal finding registry (`FND-001` through `FND-020`) with severity, classification, evidence, and validation criteria.
 - [AUDIT/TECHNICAL_DEBT.md](AUDIT/TECHNICAL_DEBT.md) — Architectural, SDK, persistence, i18n, and CI technical debt.
@@ -42,11 +41,12 @@ This `DOCUMENTATION/` directory is the **canonical shared engineering context** 
 - [DEVELOPERS/README_DEVELOPERS.md](DEVELOPERS/README_DEVELOPERS.md) — Developer onboarding, environment setup, build/run, testing, APIs, coding standards, deployment, and troubleshooting.
 
 ### 5. Multi-Agent Engineering Context (`AI/`) & Workspace Skills (`.agents/skills/`)
-- [AI/AI_CONTEXT_MAP.md](AI/AI_CONTEXT_MAP.md) — Master routing table across all repo `.md` docs, workspace skills, and parallel agent lanes.
+- [AI/AGENT_STATUS.md](AI/AGENT_STATUS.md) — Active claims, owned paths and recorded verification.
+- [AI/AI_CONTEXT_MAP.md](AI/AI_CONTEXT_MAP.md) — Routing table for repository guides and workspace skills.
 - [AI/AI_CONTEXT.md](AI/AI_CONTEXT.md) — Fast-load technical context for any agent entering the repository.
 - [AI/AI_PROJECT_RULES.md](AI/AI_PROJECT_RULES.md) — Non-negotiable engineering, i18n, security, git, and real-phone safety rules.
 - [AI/AI_WORKFLOW_AND_COORDINATION.md](AI/AI_WORKFLOW_AND_COORDINATION.md) — Development workflow, code review gates, conflict resolution, and agent coordination protocol.
-- [AI/AI_HANDOFF.md](AI/AI_HANDOFF.md) — Live handoff state, completed work, blockers, and next recommended actions.
+- [AI/AI_HANDOFF.md](AI/AI_HANDOFF.md) — Handoff template for results, blockers and next steps.
 
 ### 6. Central Task Registry (`TASKS/`)
 - [TASKS/BACKLOG.md](TASKS/BACKLOG.md) — Prioritized P0–P3 engineering task backlog (`TSK-001` through `TSK-022`) with acceptance criteria.

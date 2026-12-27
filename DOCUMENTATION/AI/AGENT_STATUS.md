@@ -1,8 +1,15 @@
-# Agent Work Status & Lane Traffic Board
+# Agent work board
 
-Updated 2026-12-26. The [engineering backlog](../TASKS/BACKLOG.md) tracks Milestones (`M1`–`M4`), scope, and acceptance criteria. This board is the single live traffic controller so parallel agents never collide on the same files.
+The [engineering backlog](../TASKS/BACKLOG.md) defines task scope and acceptance criteria. The coordinator uses this board and the shared task session to record ownership and evidence. Follow the [coordination workflow](AI_WORKFLOW_AND_COORDINATION.md) for claims, handoff and authorized integration.
 
-## Active & Recently Merged Lanes
+## Active claims
+
+Record a task ID or outcome, the owner, the exact paths, and its local branch or worktree. Confirm claims from the current session too, since local worktrees may be absent from remote branch lists.
+
+| Task | Owner | Owned paths | Branch or worktree | State | Evidence or blocker |
+| --- | --- | --- | --- | --- | --- |
+
+## Merged work recorded on 26 December 2026
 
 | Lane | Owned Paths | Agent | Assignment | Branch / Revision | State | Verification & Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -16,10 +23,3 @@ Updated 2026-12-26. The [engineering backlog](../TASKS/BACKLOG.md) tracks Milest
 | **Recorder** | `apps/recorder/` | Coordinator / Recorder pause | `TSK-001` · Capture error reporting & native pause/WAV | `integration/agent-work` · `0876890`..`cbad7c8` | **Merged to main** | Unit, UI, and ARM64 compile checks passed; real mic routing pending device check. |
 | **Session** | `system/files/bin/azulejo-desktop` | Session | `TSK-006` · Keep compositor running on shell restart | `integration/agent-work` · `ea03889` | **Merged to main** | Syntax and isolated restart simulation passed; full container regression on Linux CI. |
 | **i18n / Apps** | `apps/{calculator,tasks,weather}/`, `site/` | Calculator / Tasks / Weather / Start | `TSK-014` (Calc/Weather i18n), `TSK-015` (Tasks date, Weather delete), Start showcase | `integration/agent-work` · `18c60e0`..`f204e8f` | **Merged to main** | All targeted unit and UI tests passed. |
-
-## Coordination & Merge Rules
-
-1. **One Lane per Agent:** Never assign two agents to overlapping paths (`Owned Paths` column above).
-2. **Worktree Isolation:** Always branch from latest `origin/main` in a dedicated worktree (`git worktree add ../azulejo-<id> -b <type>/<name> origin/main`).
-3. **Mandatory Multi-Device Gate:** Before merging into `main`, verify the diff introduces **zero** device-specific hardcodes (board names, fixed sysfs paths, vendor package names, or single-modem assumptions). Device-specific details belong in `device/<codename>/` or behind a trait.
-4. **Handoff Hygiene:** Record commit hash, exact tests run, and any remaining hardware/CI checks in the table above when merging.

@@ -1,6 +1,6 @@
 # AzulejoOS — Project Status Dashboard
 
-The tables below record the initial audit. For the later source baseline, verified paths and remaining architecture gaps, see the [AOSP architecture comparison](AOSP_ARCHITECTURE_COMPARISON.md#what-the-evidence-covers) and [work status board](AI/AGENT_STATUS.md).
+The tables below record the initial audit. For the later source baseline, verified paths and remaining architecture gaps, see the [device integration plan](DEVICE_INTEGRATION_PLAN.md#what-the-evidence-covers) and [work status board](AI/AGENT_STATUS.md).
 
 > **Audited Snapshot:** `d99d782` (worktree `azulejo-audit`, branch `audit-docs`)  
 > **Upstream `origin/main` Head:** `e27aae1` (+3 commits since `d99d782`: `9419f8f` Position/Maps, `37bd956` modem simulator, `e27aae1` web engine library path)  

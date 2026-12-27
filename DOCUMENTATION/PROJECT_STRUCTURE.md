@@ -79,6 +79,6 @@ apps/<name>/
 │   ├── main.rs                # Thin binary entrypoint calling lib::open()
 │   ├── lib.rs                 # Slint controller & callbacks
 │   └── model.rs (or similar)  # Pure Rust domain logic + unit tests
-├── ui/main.slint              # Slint declarative UI (Windows Phone 10 / Metro-inspired layout)
+├── ui/main.slint              # Slint declarative interface
 └── tests/app.rs               # Headless Slint UI integration tests
 ```

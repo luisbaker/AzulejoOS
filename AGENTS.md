@@ -1,15 +1,15 @@
 # Working on AzulejoOS (Automation & Agent Guide)
 
-Read this file first before editing any code or running any command. It tells you **which docs to read for your task**, **what rules are non-negotiable**, **how to pick the next work automatically**, and **how to verify safely**.
+Read this file first. Use the [coordination workflow](DOCUMENTATION/AI/AI_WORKFLOW_AND_COORDINATION.md) to claim work, verify a change and hand it off. Check the [agent board](DOCUMENTATION/AI/AGENT_STATUS.md) before you edit any shared path.
 
 ## 1. Reading map (read ONLY what matches your task)
 
 | If you are working on… | Read first |
 | --- | --- |
 | Anything in the repo (first time) | `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `DOCUMENTATION/AI/AI_CONTEXT_MAP.md` |
-| Multi-agent status, backlog & handoff | `DOCUMENTATION/AI/AGENT_STATUS.md`, `DOCUMENTATION/PROJECT_STATUS.md`, `DOCUMENTATION/TASKS/BACKLOG.md`, `DOCUMENTATION/AI/AI_HANDOFF.md` |
+| Assignments, scope and handoff | [Agent board](DOCUMENTATION/AI/AGENT_STATUS.md), [engineering backlog](DOCUMENTATION/TASKS/BACKLOG.md), [handoff template](DOCUMENTATION/AI/AI_HANDOFF.md) |
 | Workspace agent skills | `.agents/skills/*/SKILL.md` (`azulejo-multi-agent-workflow`, `azulejo-app-dev`, `azulejo-security-audit`, `azulejo-multi-device`, `azulejo-hardware-validation`) |
-| Multi-device architecture & ADRs | `DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md`, `DOCUMENTATION/ARCHITECTURE_DECISIONS.md` |
+| Multi-device architecture & ADRs | `DOCUMENTATION/MULTI_DEVICE_ARCHITECTURE.md`, `DOCUMENTATION/DEVICE_INTEGRATION_PLAN.md`, `DOCUMENTATION/ARCHITECTURE_DECISIONS.md` |
 | Picking the next feature or milestone | `docs/ROADMAP.md` (status by stage), `docs/OURS.md` (independence checklist) |
 | Daemon IPC, sockets, or adding a service | `docs/SERVICES.md`, `docs/INTERNAL-API.md` |
 | UI, shell, tiles, Settings, or apps | `docs/DESIGN.md`, `docs/SDK.md` |
@@ -36,14 +36,14 @@ Read this file first before editing any code or running any command. It tells yo
    - Russian (`ru` — Русский)
    - Indonesian (`id` — Bahasa Indonesia)
    Every new or changed user-facing string in `crates/azulejo/`, `shell/`, `apps/`, or `crates/cli/template/` MUST be translated in all 9 matching `lang/*.po` catalogs (`zh.po`, `hi.po`, `es.po`, `fr.po`, `ar.po`, `bn.po`, `pt.po`, `ru.po`, `id.po`), and built-in app manifests (`apps/*/azulejo.json`) MUST keep localized `names` for all 9 non-English languages. Verify with `cargo test -p azulejo --test languages`.
-3. **Naming:** Never name other mobile operating systems in code or docs except for licence credits or exact technical format names (APK, AOSP, Waydroid).
+3. **Naming:** Document AzulejoOS in its own terms. Keep required license attribution and exact technical format names where applicable.
 4. **No vendor blobs or secrets:** Never commit firmware, calibration, modem NV, factory images, SSH keys, or passwords.
 5. **Privacy in logs and outputs:** Never print, log, or save Wi-Fi SSIDs, passwords, MAC addresses, phone numbers, IMEI, IMSI, ICCID, serial numbers, or board IDs.
 6. **Git hygiene:**
    - Work in an isolated branch/worktree per feature so parallel tasks never collide.
    - Commit with the repository's configured git user (`luisbaker`). Do not add `Co-Authored-By` trailers or tool/assistant mentions in commits, code, or docs.
-   - Never force-push shared branches, never create releases/PRs unless explicitly asked.
-   - On Windows worktrees with long paths, if `git push` fails with `fatal: '$GIT_DIR' too big`, push from the main repo folder: `git -C <main-repo> push -u origin <branch>`.
+   - Publish, open a pull request, merge, or release only within the owner's authorization. Shared branches must retain their history.
+   - If an authorized push from a worktree hits `fatal: '$GIT_DIR' too big`, run `git -C <main-repo> push -u origin <branch>`.
 7. **One door per resource:** Never add a second side-channel into hardware or daemon state. Follow `docs/INTERNAL-API.md` and keep app-side clients inside `crates/azulejo`.
 8. **Zero new Omamobile dependencies or names:** Never add new `omamobile-*` packages, services, paths (`/etc/omamobile/`, `/usr/lib/omamobile-vendor/`), or external downloads from `pkgs.omamobile.org` / `github.com/omamobile`. Every new or adapted component must be multi-device and live under AzulejoOS names (`azulejo-*`, `/etc/azulejo/`, `/run/azulejo-*`, `device/<codename>/`), keeping original open-source licence and author attribution in `NOTICE`.
 
@@ -57,22 +57,8 @@ If a test phone is attached over USB (`root@172.16.42.1:2222`):
 - **Never stop or alter unrelated services** (do not touch `azulejo-modemd`, `NetworkManager`, Wi-Fi, or `/dev/umts_*` when working on shell/power/apps).
 - Always leave the phone clean (remove temporary files in `/run`, restore any manually toggled setting).
 
-## 4. Automated work cycle
+## 4. Work and verification
 
-Follow this loop for every task:
+Use the [claim-to-handoff workflow](DOCUMENTATION/AI/AI_WORKFLOW_AND_COORDINATION.md) for scopes, local tests and authorized integration. Separate pure logic from hardware I/O and update the contract document when a protocol, boot step or permission changes.
 
-1. **Check state first:** read the relevant `docs/*.md` from Section 1 and inspect existing code/tests before writing anything.
-2. **Keep edits minimal and testable:** separate pure logic (state machines, parsers, policies) from Linux/hardware I/O so unit tests run on any machine without a phone.
-3. **Test fast locally:** run targeted crate checks (`cargo test -p azulejo-modem`, `cargo test -p azulejo-power`, `cargo test -p azulejo-shell`). Leave full workspace/ARM64/image builds to GitHub Actions.
-4. **Push branch and verify CI:** push your feature branch and check `.github/workflows/test.yml` and `.github/workflows/system.yml` with `gh run list`. Fix any failure before reporting done.
-5. **Update docs:** if you changed a protocol, boot step, permission, or feature status, update `docs/SERVICES.md`, `docs/ROADMAP.md`, `docs/OURS.md`, or `README.md` in the same branch.
-
-## 5. Current priority queue toward v1.0 (in order)
-
-Pick the highest unfinished item that does not overlap an active branch:
-
-1. **Emergency calls & voice audio** (`docs/AUDIO.md`, `docs/MODEM.md`): bring PipeWire/AoC/CS35L41 safely into the image, wire call audio & proximity blanking, verify VoLTE calls and SMS end-to-end.
-2. **Screen off & sleep proven on hardware** (`docs/POWER.md`, branch `sleep`): verify `azulejo-power` and `s2idle` RTC-wake cycles on Pixel 7 Pro.
-3. **Zero external Omamobile dependencies** (`docs/OURS.md`, branch `own-kernel`): boot-test our kernel from `luisbaker/linux-azulejo`, absorb `omamobile-device-cheetah` and `omamobile-modem` bring-up in Rust, delete `base/`.
-4. **Security foundation** (`docs/SECURITY.md`): central `azulejo-system` permission broker, per-app sandbox, storage encryption backed by the hardware security chip, signed packages.
-5. **Everyday apps & OTA** (`docs/ROADMAP.md`, `docs/UPDATES.md`): clock with RTC alarms, contacts, calendar, browser, camera, Bluetooth, and signed A/B OTA updates with automatic rollback.
+The current priority is an independently built AzulejoOS base from pinned source inputs. Prove ARM64 first, keep the Pixel 7 Pro as the hardware reference, and bring up ARM32 separately. Use the [engineering backlog](DOCUMENTATION/TASKS/BACKLOG.md) for task dependencies and the [device integration plan](DOCUMENTATION/DEVICE_INTEGRATION_PLAN.md) for verification stages.
