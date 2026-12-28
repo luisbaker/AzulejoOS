@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Arm GNU Toolchain runtime for the common GNU ARM64 programs.
+libgcc_origin=https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel
+libgcc_archive=arm-gnu-toolchain-14.3.rel1-x86_64-aarch64-none-linux-gnu.tar.xz
+libgcc_sha256=ddeaff1ea60d4135acba271b0143d9f5add02b68ab9e9be39672d1965c12e82f
+libgcc_member_sha256=39cb707913508b296a26e1a3141d2a0f2d4f7c81ff35e4faebde90f6a58369d4
+libgcc_license_sha256=9b47c67a1d2421fa5724e2bfd9e2be03f399ade15273b6e38a8f2a3c9bfe31d6

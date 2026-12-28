@@ -201,6 +201,54 @@ fn memory_sample(child: c_int) -> io::Result<()> {
     Ok(())
 }
 
+fn check_dynamic_program(program: &Path) -> io::Result<()> {
+    let result = Command::new("/lib/ld-linux-aarch64.so.1")
+        .arg("--list")
+        .arg(program)
+        .output()?;
+    if !result.status.success() {
+        return Err(io::Error::other(format!(
+            "{}: {}",
+            program.display(),
+            String::from_utf8_lossy(&result.stderr).trim()
+        )));
+    }
+    Ok(())
+}
+
+fn verify_platform() -> io::Result<()> {
+    let apps = Path::new("/usr/lib/azulejo/apps");
+    if !apps.try_exists()? {
+        return Ok(());
+    }
+    check_dynamic_program(Path::new("/usr/bin/azulejo-shell"))?;
+    let mut count = 0;
+    for app in fs::read_dir(apps)? {
+        let app = app?.path();
+        if !app.join("azulejo.json").is_file() || !app.join("icon.svg").is_file() {
+            return Err(io::Error::other(format!(
+                "incomplete app at {}",
+                app.display()
+            )));
+        }
+        let mut files = fs::read_dir(app.join("bin"))?;
+        let program = files
+            .next()
+            .transpose()?
+            .ok_or_else(|| io::Error::other(format!("missing program at {}", app.display())))?;
+        if !program.file_type()?.is_file() || files.next().is_some() {
+            return Err(io::Error::other(format!(
+                "unexpected programs at {}",
+                app.display()
+            )));
+        }
+        check_dynamic_program(&program.path())?;
+        count += 1;
+    }
+    println!("AzulejoOS native platform: shell and {count} app binaries resolved");
+    Ok(())
+}
+
 fn supervise(verify: bool) -> io::Result<()> {
     if verify && fs::metadata("/run")?.permissions().mode() & 0o777 != 0o755 {
         return Err(io::Error::other("unexpected permissions on /run"));
@@ -272,6 +320,7 @@ fn main() -> io::Result<()> {
             }
             let version = String::from_utf8_lossy(&version.stdout);
             println!("AzulejoOS native runtime: {}", version.trim());
+            verify_platform()?;
         }
         supervise(verify)
     });

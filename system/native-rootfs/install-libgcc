@@ -1,0 +1,39 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Install only the shared compiler runtime and license from the pinned archive.
+#   bash system/native-rootfs/install-libgcc WORK ROOT
+set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+. "$here/platform-sources"
+work=$(realpath -m "${1:?work directory required}")
+root=$(realpath -m "${2:?root directory required}")
+runtime=$work/runtime
+mkdir -p "$runtime"
+cd "$work"
+
+verify_runtime() {
+  test -f "$runtime/libgcc_s.so.1" &&
+    test -f "$runtime/license.txt" &&
+    (cd "$runtime" && printf '%s  %s\n' "$libgcc_member_sha256" libgcc_s.so.1 \
+      "$libgcc_license_sha256" license.txt | sha256sum -c --quiet)
+}
+
+if ! verify_runtime; then
+  if [[ ! -f $libgcc_archive ]]; then
+    curl --fail --silent --show-error --location --retry 3 -o "$libgcc_archive.part" "$libgcc_origin/$libgcc_archive"
+    printf '%s  %s\n' "$libgcc_sha256" "$libgcc_archive.part" | sha256sum -c --quiet
+    mv -- "$libgcc_archive.part" "$libgcc_archive"
+  fi
+  printf '%s  %s\n' "$libgcc_sha256" "$libgcc_archive" | sha256sum -c --quiet
+  prefix=${libgcc_archive%.tar.xz}
+  member=$prefix/aarch64-none-linux-gnu/libc/usr/lib64/libgcc_s.so.1
+  extract=$(mktemp -d "$work/extract.XXXXXXXX")
+  trap 'rm -rf -- "$extract"' EXIT
+  tar -xf "$libgcc_archive" -C "$extract" "$member" "$prefix/license.txt"
+  install -m755 "$extract/$member" "$runtime/libgcc_s.so.1"
+  install -m644 "$extract/$prefix/license.txt" "$runtime/license.txt"
+  verify_runtime
+fi
+
+install -Dm755 "$runtime/libgcc_s.so.1" "$root/usr/lib/libgcc_s.so.1"
+install -Dm644 "$runtime/license.txt" "$root/usr/share/licenses/libgcc/license.txt"

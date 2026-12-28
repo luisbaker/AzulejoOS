@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Boot the root filesystem on the isolated virtual ARM64 target.
-#   bash system/native-rootfs/test OUT
+#   bash system/native-rootfs/test OUT [APP_COUNT]
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 . "$here/sources"
@@ -28,3 +28,6 @@ boot boot-ext4.log 'AzulejoOS native init recovered the modem service' \
 grep -qF 'VFS: Mounted root (ext4 filesystem)' boot-ext4.log
 grep -xF "AzulejoOS native runtime: glibc $glibc_version" <(tr -d '\r' < boot-ext4.log) >/dev/null
 grep -qF 'AzulejoOS native memory: used_kib=' boot-ext4.log
+if [[ -n ${2:-} ]]; then
+  grep -qF "AzulejoOS native platform: shell and $2 app binaries resolved" boot-ext4.log
+fi

@@ -8,10 +8,15 @@ on:
       - "Cargo.*"
       - ".github/workflows/native-rootfs.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      platform:
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: native-rootfs-${{ github.ref }}
+  group: native-rootfs-${{ github.ref }}-${{ inputs.platform && 'platform' || 'minimal' }}
   cancel-in-progress: true
 jobs:
   virtual-arm64:
@@ -22,7 +27,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends bc binutils bison build-essential e2fsprogs fakeroot flex gawk libelf-dev libssl-dev python3 qemu-system-arm rsync texinfo time xz-utils > /dev/null
+          sudo apt-get install -y --no-install-recommends bc binutils bison build-essential e2fsprogs fakeroot flex gawk libelf-dev libssl-dev python3 qemu-system-arm rsync texinfo time xz-utils zstd > /dev/null
           . system/native-rootfs/sources
           rustup toolchain install "$rust_version" --profile minimal --target "$rust_target"
       - name: Identify the C toolchain
@@ -34,15 +39,40 @@ jobs:
         with:
           path: out-native/work/libc/runtime
           key: native-glibc-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('system/native-rootfs/sources', 'system/native-rootfs/install-libc') }}
+      - uses: actions/cache@v4
+        if: inputs.platform
+        with:
+          path: out-native/work/libgcc/runtime
+          key: native-libgcc-${{ runner.arch }}-${{ hashFiles('system/native-rootfs/platform-sources', 'system/native-rootfs/install-libgcc') }}
+      - uses: actions/download-artifact@v4
+        if: inputs.platform
+        with:
+          name: AzulejoOS-platform-arm64
+          path: platform-bundle
+      - name: Unpack all system apps
+        if: inputs.platform
+        run: |
+          test "$(cat platform-bundle/revision)" = "$GITHUB_SHA"
+          (cd platform-bundle && sha256sum -c SHA256SUMS)
+          mkdir -p platform-root
+          tar --zstd -xf platform-bundle/platform-arm64.tar.zst -C platform-root
       - name: Build the kernel and root filesystem
         run: |
           mkdir -p out-native
+          platform=()
+          if [[ -d platform-root ]]; then platform=(platform-root); fi
           /usr/bin/time -q -f 'elapsed_seconds=%e\nmax_process_rss_kib=%M' -o out-native/build-usage.txt \
-            bash system/native-rootfs/build out-native
+            bash system/native-rootfs/build out-native "${platform[@]}"
       - name: Boot the native root filesystem
         run: |
+          apps=()
+          if [[ -f platform-bundle/apps.txt ]]; then
+            count=$(wc -l < platform-bundle/apps.txt)
+            test "$count" -gt 0
+            apps=("$count")
+          fi
           /usr/bin/time -q -f 'elapsed_seconds=%e\nmax_process_rss_kib=%M' -o out-native/boot-usage.txt \
-            bash system/native-rootfs/test out-native
+            bash system/native-rootfs/test out-native "${apps[@]}"
       - name: Report time and RAM
         if: always()
         run: |
@@ -63,7 +93,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: AzulejoOS-native-arm64-virt
+          name: ${{ inputs.platform && 'AzulejoOS-native-platform-arm64-virt' || 'AzulejoOS-native-arm64-virt' }}
           path: |
             out-native/Image
             out-native/rootfs.cpio.gz
@@ -74,3 +104,4 @@ jobs:
             out-native/boot-ext4.log
             out-native/build-usage.txt
             out-native/boot-usage.txt
+            platform-bundle/apps.txt

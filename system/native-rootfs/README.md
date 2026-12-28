@@ -21,7 +21,9 @@ The test verifies artifact checksums and boots twice. The initial filesystem che
 
 The [recovery boot script](../../recovery/image/hook.sh) can hand off to the native init from an installed AzulejoOS root. The [hook test](../../recovery/image/tests/hook_test.sh) covers the existing boot path, the native path and the disk safety checks. A device-specific image and a physical boot check are still required for the Pixel.
 
-The [common ARM64 platform](../platform) contains the shell, service executables and built-in apps. The native ext4 volume builds GNU libc from its pinned source against the pinned kernel headers. Its boot test runs the dynamically linked `getconf` inside the guest and checks the reported libc version. The common platform still needs its other runtime libraries, a compositor and the owner session before it can run here.
+The native ext4 volume builds GNU libc from its pinned source against the pinned kernel headers. Its boot test runs the dynamically linked `getconf` inside the guest and checks the reported libc version.
+
+The [system workflow](../../.github/workflows/system.yml) also builds `AzulejoOS-native-platform-arm64-virt`, with the [common ARM64 platform](../platform) installed on the native ext4 root. This profile includes the shell, service binaries and every built-in app. It adds `libgcc_s` from the pinned Arm GNU Toolchain archive to complete the direct ELF runtime. The guest verifies that the loader resolves the shell and each app and reports the count. Running the graphical apps still requires the compositor, fonts, libraries loaded at runtime and an owner session.
 
 CI reuses the built libc runtime when the source inputs, recipe and C toolchain match. The build still boots the resulting image on each run. Its summary reports elapsed time and maximum single-process resident memory on the runner for each phase. The ext4 boot log records guest RAM in use and modem RSS after the modem finishes restarting. The guest RAM figure uses `MemTotal - MemAvailable`.
 
