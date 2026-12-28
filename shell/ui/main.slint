@@ -640,15 +640,17 @@ export component MainWindow inherits Window {
         }
 
         if root.power-menu: Rectangle {
+            width: parent.width; height: parent.height;
             background: Theme.dim;
-            TouchArea { clicked => { root.power-menu = false; } }
+            TouchArea { width: parent.width; height: parent.height; clicked => { root.power-menu = false; } }
             Rectangle {
-                y: parent.height - self.height;
+                y: parent.height - self.height; width: parent.width;
                 height: power-items.preferred-height;
                 background: Theme.chrome;
                 border-width: Theme.edge; border-color: Theme.foreground;
-                TouchArea {}
+                TouchArea { width: parent.width; height: parent.height; }
                 power-items := VerticalLayout {
+                    width: parent.width; height: parent.height;
                     padding: Theme.margin; padding-bottom: 24px; spacing: 12px;
                     Text {
                         text: @tr("Restart and turn off"); color: Theme.foreground;
