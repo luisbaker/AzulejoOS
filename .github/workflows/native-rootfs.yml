@@ -13,6 +13,10 @@ on:
         description: "Successful system run with matching platform sources"
         type: string
         required: false
+      graphics_test:
+        description: "Run each app with a headless Wayland test compositor"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       platform:
@@ -82,11 +86,18 @@ jobs:
           (cd platform-bundle && sha256sum -c SHA256SUMS)
           mkdir -p platform-root
           tar --zstd -xf platform-bundle/platform-arm64.tar.zst -C platform-root
+      - name: Stage the graphical test environment
+        if: inputs.graphics_test
+        run: |
+          test -d platform-root
+          sudo apt-get install -y --no-install-recommends weston libwayland-client0 libwayland-cursor0 libxkbcommon0 libfontconfig1 fonts-open-sans xkb-data > /dev/null
+          bash system/native-rootfs/install-graphics-test graphics-root
       - name: Build the kernel and root filesystem
         run: |
           mkdir -p out-native
           platform=()
           if [[ -d platform-root ]]; then platform=(platform-root); fi
+          if [[ -d graphics-root ]]; then platform+=(graphics-root); fi
           /usr/bin/time -q -f 'elapsed_seconds=%e\nmax_process_rss_kib=%M' -o out-native/build-usage.txt \
             bash system/native-rootfs/build out-native "${platform[@]}"
       - name: Boot the native root filesystem
@@ -98,6 +109,7 @@ jobs:
             cp platform-bundle/apps.txt out-native/apps.txt
             apps=("$count")
           fi
+          if [[ -d graphics-root ]]; then apps+=(graphics); fi
           /usr/bin/time -q -f 'elapsed_seconds=%e\nmax_process_rss_kib=%M' -o out-native/boot-usage.txt \
             bash system/native-rootfs/test out-native "${apps[@]}"
       - name: Report time and RAM
@@ -120,7 +132,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ (inputs.platform || inputs.platform_run) && 'AzulejoOS-native-platform-arm64-virt' || 'AzulejoOS-native-arm64-virt' }}
+          name: ${{ inputs.graphics_test && 'AzulejoOS-native-graphics-arm64-virt' || (inputs.platform || inputs.platform_run) && 'AzulejoOS-native-platform-arm64-virt' || 'AzulejoOS-native-arm64-virt' }}
           path: |
             out-native/Image
             out-native/rootfs.cpio.gz

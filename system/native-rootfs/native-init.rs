@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 //! PID 1 for the native ARM64 filesystem.
 
+mod graphics_probe;
 mod modem_probe;
 
 use std::{
@@ -309,7 +310,8 @@ fn main() -> io::Result<()> {
             return Err(io::Error::last_os_error());
         }
     }
-    let verify = env::args_os().nth(1).is_some_and(|arg| arg == "--verify");
+    let verify = env::args_os().any(|arg| arg == "--verify");
+    let graphics = env::args_os().any(|arg| arg == "--graphics");
     let result = prepare_filesystems().and_then(|()| {
         if verify {
             let version = Command::new("/usr/bin/getconf")
@@ -321,6 +323,9 @@ fn main() -> io::Result<()> {
             let version = String::from_utf8_lossy(&version.stdout);
             println!("AzulejoOS native runtime: {}", version.trim());
             verify_platform()?;
+            if graphics {
+                graphics_probe::verify()?;
+            }
         }
         supervise(verify)
     });

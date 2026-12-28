@@ -1,0 +1,45 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Stage the runner's headless display fixture for the VM test.
+#   bash system/native-rootfs/install-graphics-test ROOT
+set -euo pipefail
+root=${1:?destination root required}
+lib=/usr/lib/aarch64-linux-gnu
+files=(/usr/bin/weston "$lib"/libweston-*/headless-backend.so "$lib"/weston/kiosk-shell.so
+  "$lib"/libwayland-client.so.0 "$lib"/libwayland-cursor.so.0 "$lib"/libxkbcommon.so.0
+  "$lib"/libfontconfig.so.1)
+
+for file in "${files[@]}"; do
+  install -Dm755 "$file" "$root$file"
+  dependencies=$(ldd "$file")
+  if grep -q 'not found' <<< "$dependencies"; then
+    printf '%s\n' "$dependencies" >&2
+    exit 1
+  fi
+  while IFS= read -r library; do
+    case "${library##*/}" in
+      ld-linux-*|libc.so.*|libm.so.*|libmvec.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libgcc_s.so.*|libutil.so.*|libanl.so.*)
+        continue ;;
+    esac
+    case "$library" in
+      /lib/*) target=/usr$library ;;
+      /usr/lib/*) target=$library ;;
+      *) echo "unexpected library path $library" >&2; exit 1 ;;
+    esac
+    install -Dm755 "$library" "$root$target"
+  done < <(awk '$2 == "=>" && $3 ~ /^\// {print $3}' <<< "$dependencies")
+done
+
+install -Dm644 -t "$root/usr/share/fonts/truetype/open-sans" /usr/share/fonts/truetype/open-sans/*.ttf
+mkdir -p "$root/etc/fonts" "$root/usr/share/X11"
+cp -a /usr/share/X11/xkb "$root/usr/share/X11/"
+printf 'root:x:0:0:root:/root:/bin/false\nazulejo-test:x:1000:1000:Graphics test:/run/azulejo-graphics/home:/bin/false\n' > "$root/etc/passwd"
+printf 'root:x:0:\nazulejo-test:x:1000:\n' > "$root/etc/group"
+cat > "$root/etc/fonts/fonts.conf" <<'EOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts/truetype/open-sans</dir>
+  <cachedir prefix="xdg">fontconfig</cachedir>
+</fontconfig>
+EOF

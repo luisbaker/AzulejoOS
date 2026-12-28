@@ -1,16 +1,22 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Boot the root filesystem on the isolated virtual ARM64 target.
-#   bash system/native-rootfs/test OUT [APP_COUNT]
+#   bash system/native-rootfs/test OUT [APP_COUNT [graphics]]
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 . "$here/sources"
 cd -- "${1:?output directory required}"
 sha256sum -c --quiet SHA256SUMS
+timeout_seconds=120
+init_args='--verify'
+if [[ ${3:-} == graphics ]]; then
+  timeout_seconds=300
+  init_args+=' --graphics'
+fi
 boot() {
   local log=$1 ready=$2
   shift 2
-  if ! timeout 120s qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 256M \
+  if ! timeout "${timeout_seconds}s" qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 256M \
     -nographic -monitor none -nic none -no-reboot -kernel Image "$@" > "$log" 2>&1; then
     cat "$log"
     return 1
@@ -24,10 +30,13 @@ boot boot.log 'AzulejoOS native ARM64 rootfs ready' \
 boot boot-ext4.log 'AzulejoOS native init recovered the modem service' \
   -drive file=azulejo-virt.ext4,format=raw,if=none,id=rootfs,snapshot=on \
   -device virtio-blk-device,drive=rootfs \
-  -append 'console=ttyAMA0 root=/dev/vda rw rootwait init=/usr/lib/azulejo/init panic=1 -- --verify'
+  -append "console=ttyAMA0 root=/dev/vda rw rootwait init=/usr/lib/azulejo/init panic=1 -- $init_args"
 grep -qF 'VFS: Mounted root (ext4 filesystem)' boot-ext4.log
 grep -xF "AzulejoOS native runtime: glibc $glibc_version" <(tr -d '\r' < boot-ext4.log) >/dev/null
 grep -qF 'AzulejoOS native memory: used_kib=' boot-ext4.log
 if [[ -n ${2:-} ]]; then
   grep -qF "AzulejoOS native platform: shell and $2 app binaries resolved" boot-ext4.log
+fi
+if [[ ${3:-} == graphics ]]; then
+  grep -qF "AzulejoOS graphical session: shell and $2 app frames" boot-ext4.log
 fi

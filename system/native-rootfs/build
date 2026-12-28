@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Build the virtual ARM64 kernel and userspace from pinned sources.
-#   bash system/native-rootfs/build OUT [PLATFORM_ROOT]
+#   bash system/native-rootfs/build OUT [PLATFORM_ROOT [GRAPHICS_TEST_ROOT]]
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 src=$(cd -- "$here/../.." && pwd)
@@ -9,6 +9,11 @@ src=$(cd -- "$here/../.." && pwd)
 out=$(realpath -m "${1:?output directory required}")
 platform=
 if [[ -n ${2:-} ]]; then platform=$(realpath -e "$2"); fi
+graphics=
+if [[ -n ${3:-} ]]; then
+  test -n "$platform"
+  graphics=$(realpath -e "$3")
+fi
 [[ $(uname -s) == Linux && $(uname -m) == aarch64 ]] || { echo "the virtual target needs an ARM64 Linux build host" >&2; exit 1; }
 mkdir -p "$out/work" "$out/work/kernel"
 cd "$out/work"
@@ -73,6 +78,10 @@ if [[ -n $platform ]]; then
   cp -a -- "$platform/usr/." "$rootfs/usr/"
   bash "$here/install-libgcc" "$PWD/libgcc" "$PWD/$rootfs"
 fi
+if [[ -n $graphics ]]; then
+  test -x "$graphics/usr/bin/weston"
+  cp -a -- "$graphics/." "$rootfs/"
+fi
 
 root_kib=$(du -sk "$rootfs" | cut -f1)
 truncate -s 0 rootfs.ext4
@@ -91,6 +100,7 @@ mv -- rootfs.ext4 "$out/azulejo-virt.ext4"
     . "$here/platform-sources"
     printf 'libgcc_archive=%s\nlibgcc_archive_sha256=%s\n' "$libgcc_archive" "$libgcc_sha256"
   fi
+  if [[ -n $graphics ]]; then printf '%s\n' 'graphics=test-fixture'; fi
   printf 'rust_target=%s\n' "$rust_target"
   rustc +"$rust_version" --version
   cc --version | sed -n '1p'
