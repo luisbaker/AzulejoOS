@@ -238,7 +238,20 @@ fn main() -> io::Result<()> {
         }
     }
     let verify = env::args_os().nth(1).is_some_and(|arg| arg == "--verify");
-    match prepare_filesystems().and_then(|()| supervise(verify)) {
+    let result = prepare_filesystems().and_then(|()| {
+        if verify {
+            let version = Command::new("/usr/bin/getconf")
+                .arg("GNU_LIBC_VERSION")
+                .output()?;
+            if !version.status.success() {
+                return Err(io::Error::other("could not run the dynamic libc probe"));
+            }
+            let version = String::from_utf8_lossy(&version.stdout);
+            println!("AzulejoOS native runtime: {}", version.trim());
+        }
+        supervise(verify)
+    });
+    match result {
         Ok(()) => {
             // Flush filesystem writes before the Linux power-off request.
             unsafe {

@@ -3,6 +3,8 @@
 # Boot the root filesystem on the isolated virtual ARM64 target.
 #   bash system/native-rootfs/test OUT
 set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+. "$here/sources"
 cd -- "${1:?output directory required}"
 sha256sum -c --quiet SHA256SUMS
 boot() {
@@ -24,3 +26,4 @@ boot boot-ext4.log 'AzulejoOS native init recovered the modem service' \
   -device virtio-blk-device,drive=rootfs \
   -append 'console=ttyAMA0 root=/dev/vda rw rootwait init=/usr/lib/azulejo/init panic=1 -- --verify'
 grep -qF 'VFS: Mounted root (ext4 filesystem)' boot-ext4.log
+grep -xF "AzulejoOS native runtime: glibc $glibc_version" <(tr -d '\r' < boot-ext4.log) >/dev/null

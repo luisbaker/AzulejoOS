@@ -62,8 +62,9 @@ EOF
 cc -O2 "$linux/usr/gen_init_cpio.c" -o gen_init_cpio
 ./gen_init_cpio -t 0 initramfs.list | gzip -n > "$out/rootfs.cpio.gz"
 
+bash "$here/install-libc" "$linux" "$PWD/libc" "$PWD/rootfs"
 truncate -s 0 rootfs.ext4
-truncate -s 32M rootfs.ext4
+truncate -s 64M rootfs.ext4
 fakeroot -- sh -ec '
   chown -R 0:0 "$1"
   mkfs.ext4 -q -F -m 0 -L azulejo-virt -d "$1" "$2"
@@ -73,6 +74,7 @@ mv -- rootfs.ext4 "$out/azulejo-virt.ext4"
 {
   printf 'azulejo_revision=%s\n' "$(git -C "$src" rev-parse HEAD)"
   printf 'linux_version=%s\nlinux_sha256=%s\n' "$linux_version" "$linux_sha256"
+  printf 'glibc_version=%s\nglibc_sha256=%s\n' "$glibc_version" "$glibc_sha256"
   printf 'rust_target=%s\n' "$rust_target"
   rustc +"$rust_version" --version
   cc --version | sed -n '1p'

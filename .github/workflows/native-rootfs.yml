@@ -22,7 +22,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends bc binutils bison build-essential e2fsprogs fakeroot flex libelf-dev libssl-dev qemu-system-arm xz-utils > /dev/null
+          sudo apt-get install -y --no-install-recommends bc binutils bison build-essential e2fsprogs fakeroot flex gawk libelf-dev libssl-dev python3 qemu-system-arm rsync texinfo xz-utils > /dev/null
           . system/native-rootfs/sources
           rustup toolchain install "$rust_version" --profile minimal --target "$rust_target"
       - name: Build the kernel and root filesystem
