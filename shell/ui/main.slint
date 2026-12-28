@@ -228,8 +228,17 @@ export component MainWindow inherits Window {
         else { root.top-count += 1; }
     }
     changed locked => {
+        if (root.locked) {
+            root.close-all(); root.rest(); root.page = 0; root.there = false; root.away = false;
+        }
+    }
+    public function unlock() {
+        let power = root.power-after-unlock;
         root.close-all();
-        if (root.locked) { root.rest(); root.page = 0; root.there = false; root.away = false; }
+        root.rest();
+        root.power-after-unlock = "";
+        root.locked = false;
+        root.question = power;
     }
 
     // ---- motion. What the user does counts at once; these only follow.

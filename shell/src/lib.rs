@@ -879,15 +879,11 @@ impl Shell {
         if right {
             self.tries.set(0);
             let after = ui.get_after();
-            let power = ui.get_power_after_unlock();
-            ui.set_after("".into());
-            ui.set_power_after_unlock("".into());
-            ui.set_locked(false);
+            ui.invoke_unlock();
             self.show_ring();
             self.sims_soon();
             self.show_ask();
-            if !power.is_empty() { ui.set_question(power); }
-            else if !after.is_empty() { self.open(&after) }
+            if !after.is_empty() && ui.get_question().is_empty() { self.open(&after) }
             return;
         }
         self.tries.set(self.tries.get() + 1);

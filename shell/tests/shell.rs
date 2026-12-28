@@ -584,7 +584,9 @@ fn power_menu(p: &Phone, home: &Path) {
 
     open();
     p.tap("restart");
+    assert_eq!(ui.get_power_after_unlock(), "reboot");
     p.pin("2580", "Unlock");
+    p.until("unlocked for confirmation", || !ui.get_locked());
     p.until("the owner's confirmation opens", || ui.get_question() == "reboot");
     p.wait(400);
     assert!(p.shows("Restart the phone?"));
