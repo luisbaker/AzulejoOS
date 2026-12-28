@@ -2,7 +2,7 @@
 //! The same picture over the windows, from the session's start until the start
 //! screen has drawn itself. Touches go through it.
 
-use crate::{kms::{now, shared, wait}, Moment, Splash};
+use crate::{kms::{now, shared, wait}, Look, Moment, Splash};
 use std::{error::Error, fs::File, os::fd::{AsFd, AsRawFd, FromRawFd}, time::Duration};
 use wayland_client::{
     event_created_child,
@@ -26,6 +26,8 @@ use wayland_protocols_wlr::{
 const START: &str = "azulejo.start";
 const LIMIT: Duration = Duration::from_secs(20);
 const FADE: Duration = Duration::from_millis(120);
+/// Leave the screen dark while the system takes the display back.
+const SHUTDOWN_LIMIT: Duration = Duration::from_secs(2);
 
 #[derive(Default)]
 struct State { scale: i32, size: Option<(u32, u32)>, waiting: bool, there: bool, closed: bool, busy: [bool; 2] }
@@ -79,6 +81,14 @@ fn fade(p: u32, solid: u32) -> u32 { [24, 16, 8, 0].iter().fold(0, |o, s| o | ((
 pub fn run() -> Result<(), Box<dyn Error>> {
     // Without the first part there is nothing to carry on.
     let Some((start, look)) = shared() else { return Ok(()) };
+    show(Some(start), look)
+}
+
+pub fn shutdown(look: Look) -> Result<(), Box<dyn Error>> {
+    show(None, look)
+}
+
+fn show(boot: Option<Duration>, look: Look) -> Result<(), Box<dyn Error>> {
     let began = now();
     let connection = Connection::connect_to_env()?;
     let (globals, mut queue) = registry_queue_init::<State>(&connection)?;
@@ -87,13 +97,16 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let shm: WlShm = globals.bind(&qh, 1..=1, ())?;
     let _output: WlOutput = globals.bind(&qh, 2..=2, ())?;
     let shell: LayerShell = globals.bind(&qh, 1..=4, ())?;
-    let _windows: Manager = globals.bind(&qh, 1..=3, ())?;
+    let _windows: Option<Manager> = if boot.is_some() { Some(globals.bind(&qh, 1..=3, ())?) } else { None };
     let mut state = State { scale: 1, ..State::default() };
     queue.roundtrip(&mut state)?; // the screen's scale
 
     let surface = compositor.create_surface(&qh, ());
-    let nothing = compositor.create_region(&qh, ());
-    surface.set_input_region(Some(&nothing));
+    if boot.is_some() {
+        let nothing = compositor.create_region(&qh, ());
+        surface.set_input_region(Some(&nothing));
+        nothing.destroy();
+    }
     let role = shell.get_layer_surface(&surface, None, Layer::Overlay, "azulejo-splash".into(), &qh, ());
     role.set_anchor(Anchor::all());
     role.set_exclusive_zone(-1);
@@ -104,7 +117,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut pictures: Option<Pictures> = None;
     let mut last = None;
     let mut fading: Option<Duration> = None;
-    while !state.closed && now() - began < LIMIT {
+    let limit = if boot.is_some() { LIMIT } else { SHUTDOWN_LIMIT };
+    while !state.closed && now() - began < limit {
         let t = now();
         if state.there && fading.is_none() { fading = Some(t) }
         // Reduced motion fades too: that is what it has in place of the rest.
@@ -118,7 +132,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 last = None;
             }
             let p = pictures.as_mut().expect("made above");
-            let next = (Moment::at(t.saturating_sub(start), look.still), solid);
+            let moment = match boot {
+                Some(start) => Moment::at(t.saturating_sub(start), look.still),
+                None => Moment::shutdown(t - began, look.still),
+            };
+            let next = (moment, solid);
             if last.as_ref() != Some(&next) {
                 if let Some(n) = state.busy.iter().position(|b| !b) {
                     p.paint(n, &next.0, solid)?;
@@ -138,7 +156,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         if queue.dispatch_pending(&mut state)? > 0 { continue }
         if let Some(read) = queue.prepare_read() {
             // Until something moves, or the windows' program says something.
-            let quiet = if fading.is_some() { Duration::ZERO } else { Moment::quiet(now().saturating_sub(start), look.still) };
+            let quiet = match boot {
+                Some(start) if fading.is_none() => Moment::quiet(now().saturating_sub(start), look.still),
+                None if now() - began >= Duration::from_millis(450) => Duration::from_millis(500),
+                _ => Duration::ZERO,
+            };
             let idle = if state.waiting || state.size.is_none() { Duration::from_millis(500) } else { quiet.max(Duration::from_millis(8)) };
             let fd = read.connection_fd().as_raw_fd();
             wait(&[fd], idle);
@@ -152,7 +174,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     role.destroy();
     surface.destroy();
     connection.flush()?;
-    println!("azulejo-splash: {} after {} ms", if state.there { "the start screen is there" } else { "stopped waiting" }, (now() - began).as_millis());
+    if boot.is_some() {
+        println!("azulejo-splash: {} after {} ms", if state.there { "the start screen is there" } else { "stopped waiting" }, (now() - began).as_millis());
+    }
     Ok(())
 }
 

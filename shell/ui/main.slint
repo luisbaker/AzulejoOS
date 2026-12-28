@@ -125,6 +125,9 @@ export component MainWindow inherits Window {
 
     // ---- settings
     callback power(string);
+    in-out property <bool> power-menu;
+    in-out property <bool> power-running;
+    in-out property <string> power-after-unlock;
     // The page of the settings; none: the first one. The two before it are for
     // Back, and "-" is where the settings were opened from.
     in-out property <string> place;
@@ -161,13 +164,30 @@ export component MainWindow inherits Window {
     function clear-search() { root.search = ""; root.searched(""); keys.focus(); }
     // All that is open over a page.
     public function close-all() {
-        root.reach = false; root.question = ""; root.sim-skip(); root.menu-app = ""; root.app-info-open = false; root.switcher-open = false; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
+        root.reach = false; root.power-menu = false; root.question = ""; root.sim-skip(); root.menu-app = ""; root.app-info-open = false; root.switcher-open = false; root.letters-open = false; root.panel = false; root.said = ""; root.banner = { id: 0 };
         if (root.open-folder != "") { root.toggle-folder(root.open-folder); }
         if (root.search != "") { root.clear-search(); }
         if (root.editing) { root.finish(); }
         keys.focus();
     }
     public function rest() { root.emergency = false; root.asking = false; root.pin = ""; root.after = ""; }
+    public function open-power-menu() {
+        if (root.power-running || root.ring.id != "" || root.emergency || root.checking) { return; }
+        root.close-all();
+        root.rest();
+        root.power-menu = true;
+    }
+    function choose-power(what: string) {
+        root.power-menu = false;
+        if (root.locked) {
+            root.glance = false;
+            root.power-after-unlock = what;
+            root.asking = true;
+        } else {
+            root.question = what;
+        }
+    }
+    changed asking => { if (!root.asking) { root.power-after-unlock = ""; } }
     public function home() {
         if (root.locked) { return; }
         root.close-all();
@@ -185,6 +205,7 @@ export component MainWindow inherits Window {
     // One step, as the table in docs/DESIGN.md has it.
     public function back() {
         if (root.ring.id != "") { }     // it wants an answer
+        else if (root.power-menu) { root.power-menu = false; }
         else if (root.locked) {
             if (root.glance) { root.glance = false; }
             else if (root.emergency) { root.emergency = false; } else { root.rest(); }
@@ -615,6 +636,32 @@ export component MainWindow inherits Window {
             if !root.locked: NavButton {
                 x: parent.width * 2 / 3; width: parent.width / 3; glyph: Icons.search; label: @tr("Search");
                 tapped => { root.search-apps(); }
+            }
+        }
+
+        if root.power-menu: Rectangle {
+            background: Theme.dim;
+            TouchArea { clicked => { root.power-menu = false; } }
+            Rectangle {
+                y: parent.height - self.height;
+                height: power-items.preferred-height;
+                background: Theme.chrome;
+                border-width: Theme.edge; border-color: Theme.foreground;
+                TouchArea {}
+                power-items := VerticalLayout {
+                    padding: Theme.margin; padding-bottom: 24px; spacing: 12px;
+                    Text {
+                        text: @tr("Restart and turn off"); color: Theme.foreground;
+                        font-size: Theme.text-heading; font-weight: Theme.weight-light; wrap: word-wrap;
+                        accessible-role: text; accessible-label: self.text;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.gap;
+                        Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("restart"); tapped => { root.choose-power("reboot"); } }
+                        Button { horizontal-stretch: 1; preferred-width: 0; text: @tr("turn off"); tapped => { root.choose-power("poweroff"); } }
+                    }
+                    Button { text: @tr("cancel"); tapped => { root.power-menu = false; } }
+                }
             }
         }
 

@@ -94,6 +94,21 @@ impl Moment {
         }
         m
     }
+
+    /// The finished mark closes along its diagonal before the screen goes black.
+    pub fn shutdown(t: Duration, still: bool) -> Moment {
+        let ms = t.as_secs_f32() * 1000.0;
+        if still {
+            return if ms < 140.0 { Moment::rest() } else { Moment { tiles: [(0.0, true); TILES], name: 0.0 } };
+        }
+        let mut m = Moment::rest();
+        m.name = 1.0 - enter(part(ms, 0.0, 170.0));
+        for (i, tile) in m.tiles.iter_mut().enumerate() {
+            let diagonal = (2 * SIDE - 2 - i % SIDE - i / SIDE) as f32;
+            *tile = (1.0 - enter(part(ms, 70.0 + diagonal * 27.0, 180.0)), true);
+        }
+        m
+    }
     fn wave_length() -> f32 { (2 * SIDE - 2) as f32 * 60.0 + TURN }
 
     /// How long from `t` until something moves; zero while it does.
@@ -299,6 +314,18 @@ mod tests {
     fn reduced_motion_only_fades() {
         assert_eq!(Moment::at(Duration::ZERO, true).tiles, Moment::rest().tiles);
         for t in [100, 2500, 4000, 60_000] { assert_eq!(Moment::at(Duration::from_millis(t), true), Moment::rest()) }
+    }
+
+    #[test]
+    fn shutdown_closes_the_mark_and_ends_on_black() {
+        assert_eq!(Moment::shutdown(Duration::ZERO, false), Moment::rest());
+        let a = Moment::shutdown(ms(130.0), false);
+        assert!(a.tiles[0].0 > a.tiles[TILES - 1].0);
+        let end = Moment::shutdown(ms(450.0), false);
+        assert_eq!(end.name, 0.0);
+        assert!(end.tiles.iter().all(|tile| tile.0 == 0.0));
+        assert_eq!(Moment::shutdown(ms(100.0), true), Moment::rest());
+        assert_eq!(Moment::shutdown(ms(150.0), true), end);
     }
 
     #[test]

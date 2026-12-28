@@ -5,7 +5,7 @@
 use crate::{
     alarm, calls, fade_ramp, has_bit, inhibitor, is_button,
     thermal::{classify_zones, cpu_pct, gpu_pct, parse_freqs, pick_freq, state_json, Temps, Thermal, THERMAL_POLL},
-    timeout, Do, Event, Facts, Policy, FADE_STEP, FADE_STEPS, LOOK,
+    timeout, ButtonAction, ButtonHold, Do, Event, Facts, Key, Policy, FADE_STEP, FADE_STEPS, LOOK,
 };
 use std::{
     env, error::Error, fs::{self, File, OpenOptions}, io::Read, os::{fd::{AsRawFd, RawFd}, unix::{fs::OpenOptionsExt, net::UnixDatagram}},
@@ -130,10 +130,13 @@ fn read_backlights() -> Vec<BacklightLevel> {
 
 /// Smoothly ramps sysfs backlight brightness down before blanking or up after waking.
 fn fade_backlights(levels: &[BacklightLevel], fade_in: bool) {
+    let less_motion = serde_json::from_str::<serde_json::Value>(&screen_settings())
+        .is_ok_and(|settings| settings["reducedMotion"] == true);
+    let steps = if less_motion { 4 } else { FADE_STEPS };
     let ramps: Vec<(&Path, Vec<u32>)> = levels.iter().filter_map(|b| {
         if b.raw == 0 || b.max == 0 { return None }
         let (from, to) = if fade_in { (0, b.raw) } else { (b.raw, 0) };
-        Some((b.path.as_path(), fade_ramp(from, to, b.max, FADE_STEPS)))
+        Some((b.path.as_path(), fade_ramp(from, to, b.max, steps)))
     }).collect();
     if ramps.is_empty() { return }
     let steps = ramps.iter().map(|(_, r)| r.len()).max().unwrap_or(0);
@@ -166,33 +169,37 @@ fn touch(deaf: bool) {
 
 // ----------------------------------------------------------------- the button
 
+struct Button { input: File, hold: ButtonHold }
+
 /// Every device with a power button.
-fn buttons(warn: bool) -> Vec<File> {
+fn buttons(warn: bool) -> Vec<Button> {
     list("/sys/class/input").filter_map(|e| {
         let name = e.file_name()?.to_str()?.to_owned();
         if !name.starts_with("event") || !has_bit(&read(e.join("device/capabilities/key"))?, KEY_POWER) { return None }
         OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(Path::new("/dev/input").join(name))
             .inspect_err(|e| if warn { eprintln!("azulejo-power: the power button: {e}") }).ok()
+            .map(|input| Button { input, hold: ButtonHold::default() })
     }).collect()
 }
 
-/// How often the button went down since the last look; an error when it is gone.
-fn presses(button: &mut File) -> std::io::Result<usize> {
+/// Button edges since the last look. Kernel repeats don't count as presses.
+fn edges(button: &mut File) -> std::io::Result<Vec<Key>> {
     const SIZE: usize = size_of::<libc::input_event>();
     const AT: usize = std::mem::offset_of!(libc::input_event, type_);
-    let (mut n, mut b) = (0, [0; SIZE * 16]);
+    let mut keys = Vec::new();
+    let mut b = [0; SIZE * 16];
     loop {
         match button.read(&mut b) {
             Ok(0) => return Err(std::io::ErrorKind::UnexpectedEof.into()),
-            Ok(got) => n += b[..got].chunks_exact(SIZE).filter(|e| {
-                // The kind (a key), the code and the value (down), as the kernel lays them out.
-                let mut down = [0; 8];
-                down[..2].copy_from_slice(&1u16.to_ne_bytes());
-                down[2..4].copy_from_slice(&(KEY_POWER as u16).to_ne_bytes());
-                down[4..].copy_from_slice(&1i32.to_ne_bytes());
-                e[AT..AT + 8] == down
-            }).count(),
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(n),
+            Ok(got) => for e in b[..got].chunks_exact(SIZE) {
+                if e[AT..AT + 2] != 1u16.to_ne_bytes() || e[AT + 2..AT + 4] != (KEY_POWER as u16).to_ne_bytes() { continue }
+                match i32::from_ne_bytes(e[AT + 4..AT + 8].try_into().unwrap()) {
+                    0 => keys.push(Key::Up),
+                    1 => keys.push(Key::Down),
+                    _ => {}
+                }
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(keys),
             Err(e) => return Err(e),
         }
     }
@@ -247,7 +254,7 @@ fn slept() -> Option<(u64, u64)> { Some((note("success").parse().ok()?, note("fa
 
 /// Asks for sleep and says how it went, when the phone is back. The button and
 /// a call still count until it sleeps: `may_sleep` then calls it off.
-fn sleep(buttons: &mut [File]) -> Event {
+fn sleep(buttons: &mut [Button]) -> Event {
     let Some(before) = slept() else { return Event::Refused };
     println!("azulejo-power: to sleep");
     // Through logind: it asks who else must stay awake, and tells the services.
@@ -265,7 +272,7 @@ fn sleep(buttons: &mut [File]) -> Event {
             println!("azulejo-power: awake{}", if by_button { ", by the power button" } else { "" });
             return Event::Woke { by_button };
         }
-        if buttons.iter_mut().any(|b| presses(b).is_ok_and(|n| n > 0)) { return Event::Button }
+        if buttons.iter_mut().any(|b| edges(&mut b.input).is_ok_and(|keys| keys.contains(&Key::Down))) { return Event::Button }
         let f = facts();
         if f.ringing || f.alarm { return Event::On }
         thread::sleep(Duration::from_millis(50));
@@ -384,13 +391,13 @@ impl Governor {
 
 // ---------------------------------------------------------------- the service
 
-fn settings() -> Duration {
+fn screen_settings() -> String {
     let home = || env::var_os("HOME").map(|h| PathBuf::from(h).join(".config"));
     let dir = env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).or_else(home);
-    timeout(&dir.and_then(|d| read(d.join("azulejo/start.json"))).unwrap_or_default())
+    dir.and_then(|d| read(d.join("azulejo/start.json"))).unwrap_or_default()
 }
 
-struct Service { display: Display, policy: Policy, notifier: Notifier, seat: WlSeat, idle: Option<Idle>, buttons: Vec<File>, governor: Governor, saved_brightness: Vec<BacklightLevel>, start: Instant }
+struct Service { display: Display, policy: Policy, notifier: Notifier, seat: WlSeat, idle: Option<Idle>, buttons: Vec<Button>, governor: Governor, saved_brightness: Vec<BacklightLevel>, start: Instant }
 
 impl Service {
     fn now(&self) -> Duration { self.start.elapsed() }
@@ -400,7 +407,7 @@ impl Service {
         if let Some(i) = self.idle.take() { i.destroy() }
         self.display.state.idle = false;
         if self.policy.dark() { return }
-        self.idle = Some(self.notifier.get_idle_notification(settings().as_millis() as u32, &self.seat, &self.display.queue.handle(), ()));
+        self.idle = Some(self.notifier.get_idle_notification(timeout(&screen_settings()).as_millis() as u32, &self.seat, &self.display.queue.handle(), ()));
     }
     fn light(&mut self) -> Done {
         self.governor.apply_freqs(false);
@@ -410,23 +417,25 @@ impl Service {
         }
         self.display.set(true)?;
         panel("0");
+        fade_backlights(&saved, true);
         touch(false);
         self.count();
         self.governor.write_state(false);
-        fade_backlights(&saved, true);
         Ok(())
     }
     fn darken(&mut self) -> Done {
         self.policy.ringing(calls(&read("/run/azulejo-modem/state.json").unwrap_or_default()).1 || alarm_rings());
+        for button in &mut self.buttons { button.hold.cancel(); }
+        touch(true);
+        let lock_at = Instant::now();
+        let locked = Command::new("azulejo-shell").arg("lock").stdin(Stdio::null()).status();
+        if !locked.is_ok_and(|s| s.success()) { eprintln!("azulejo-power: the start screen didn't lock") }
         let levels = read_backlights();
         fade_backlights(&levels, false);
         self.saved_brightness = levels;
         panel("4");
-        touch(true);
         self.count();
-        let locked = Command::new("azulejo-shell").arg("lock").stdin(Stdio::null()).status();
-        if !locked.is_ok_and(|s| s.success()) { eprintln!("azulejo-power: the start screen didn't lock") }
-        thread::sleep(DRAW);
+        thread::sleep(DRAW.saturating_sub(lock_at.elapsed()));
         let done = self.display.set(false);
         if done.is_ok() { self.governor.apply(true) }
         done
@@ -434,6 +443,48 @@ impl Service {
     fn hear(&mut self, event: Event) -> Done {
         let what = self.policy.hear(event, self.now());
         self.act(what)
+    }
+
+    fn button(&mut self, action: Option<ButtonAction>) -> Done {
+        match action {
+            Some(ButtonAction::Toggle) => self.hear(Event::Button),
+            Some(ButtonAction::Menu) if !self.policy.dark() => {
+                let opened = Command::new("azulejo-shell").arg("power-menu").stdin(Stdio::null()).status();
+                if !opened.is_ok_and(|s| s.success()) {
+                    eprintln!("azulejo-power: the shell didn't accept the power menu request");
+                }
+                self.count();
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn read_buttons(&mut self) -> Done {
+        let mut i = 0;
+        while i < self.buttons.len() {
+            let keys = match edges(&mut self.buttons[i].input) {
+                Ok(keys) => keys,
+                Err(e) => {
+                    eprintln!("azulejo-power: the power button: {e}");
+                    self.buttons.remove(i);
+                    continue;
+                }
+            };
+            for key in keys {
+                let now = self.now();
+                let hold = &mut self.buttons[i].hold;
+                let already_pending = hold.deadline().is_some();
+                let action = hold.key(key, now, self.policy.dark(), self.policy.accepts_button(now));
+                if !already_pending && hold.deadline().is_some() { self.count(); }
+                self.button(action)?;
+            }
+            let now = self.now();
+            let action = self.buttons[i].hold.tick(now);
+            self.button(action)?;
+            i += 1;
+        }
+        Ok(())
     }
     fn act(&mut self, what: Option<Do>) -> Done {
         match what {
@@ -474,8 +525,10 @@ pub fn run() -> Done {
         if s.display.queue.dispatch_pending(&mut s.display.state)? == 0 {
             if let Some(read) = s.display.queue.prepare_read() {
                 let mut fds = vec![read.connection_fd().as_raw_fd(), words.as_raw_fd()];
-                fds.extend(s.buttons.iter().map(|b| b.as_raw_fd()));
-                let wait_for = if s.policy.dark() { Some(LOOK) } else { Some(THERMAL_POLL) };
+                fds.extend(s.buttons.iter().map(|b| b.input.as_raw_fd()));
+                let usual = if s.policy.dark() { LOOK } else { THERMAL_POLL };
+                let deadline = s.buttons.iter().filter_map(|b| b.hold.deadline()).min();
+                let wait_for = Some(deadline.map_or(usual, |at| usual.min(at.saturating_sub(s.now()))));
                 wait(&fds, wait_for);
                 match read.read() {
                     Err(wayland_client::backend::WaylandError::Io(e)) if e.kind() == std::io::ErrorKind::WouldBlock => {}
@@ -496,14 +549,12 @@ pub fn run() -> Done {
                 missing = false;
             }
         }
-        let mut pressed = 0;
-        s.buttons.retain_mut(|b| presses(b).map(|n| pressed += n).inspect_err(|e| eprintln!("azulejo-power: the power button: {e}")).is_ok());
+        s.read_buttons()?;
         if s.buttons.is_empty() && !missing {
             eprintln!("azulejo-power: no power button");
             missing = true;
             last_button_try = Instant::now();
         }
-        for _ in 0..pressed { s.hear(Event::Button)? }
         let mut b = [0; 16];
         while let Ok(n) = words.recv(&mut b) {
             match &b[..n] {

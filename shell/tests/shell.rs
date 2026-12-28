@@ -466,6 +466,7 @@ fn main() {
     let p = Phone::new();
     p.boot();
     lock(&p);
+    power_menu(&p, home.path());
     rings(&p, &alarms);
     texts(&p, home.path());
     navigation(&p);
@@ -562,6 +563,33 @@ fn lock(p: &Phone) {
     assert!(p.all("Unlock").is_empty() && p.all("Unlock the phone").is_empty(), "nothing is left of the lock");
     assert_eq!((p.opacity("Phone"), p.opacity("Settings"), p.place("Phone").0), (1., 1., 320.));
     assert!(p.shows("Battery 68%"));
+}
+
+fn power_menu(p: &Phone, home: &Path) {
+    let ui = p.ui();
+    azulejo_shell::show(&ui, "lock");
+    azulejo_shell::show(&ui, "power-menu");
+    p.wait(400);
+    assert!(p.shows("Restart and turn off"));
+    p.tap("turn off");
+    assert!(ui.get_locked() && ui.get_asking());
+    assert!(!home.join("power").exists());
+    p.back();
+    assert!(ui.get_power_after_unlock().is_empty(), "Back clears the pending action");
+
+    azulejo_shell::show(&ui, "power-menu");
+    p.tap("restart");
+    p.pin("2580", "Unlock");
+    p.until("the owner's confirmation opens", || ui.get_question() == "reboot");
+    p.wait(400);
+    assert!(p.shows("Restart the phone?"));
+    assert!(!home.join("power").exists(), "unlocking never starts the power action");
+    p.tap("cancel");
+    azulejo_shell::show(&ui, "power-menu");
+    p.tap("turn off");
+    assert_eq!(ui.get_question(), "poweroff");
+    p.back();
+    assert!(ui.get_question().is_empty() && !home.join("power").exists());
 }
 
 /// Over the lock and over Start: put off, stopped, one after the other.
@@ -1090,6 +1118,7 @@ fn options(p: &Phone, home: &Path) {
     p.tap("restart");
     // The button of the question, not the one behind it.
     p.tap("restart");
+    p.until("the confirmed restart is sent", || home.join("power").exists());
     assert_eq!(fs::read_to_string(home.join("power")).unwrap(), "reboot");
     // What was typed is found among the pages, by name or by what is in them.
     p.settings(&[]);

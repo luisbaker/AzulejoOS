@@ -27,6 +27,58 @@ const FADE_GAMMA: f32 = 2.2;
 pub const FADE_STEP: Duration = Duration::from_millis(16);
 /// Number of steps for screen fade-out and fade-in (~288 ms total).
 pub const FADE_STEPS: usize = 18;
+#[cfg(any(target_os = "linux", test))]
+const MENU_HOLD: Duration = Duration::from_millis(650);
+
+#[cfg(any(target_os = "linux", test))]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Key { Down, Up }
+
+#[cfg(any(target_os = "linux", test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ButtonAction { Toggle, Menu }
+
+/// One input device. A hold that woke the display never turns into a menu.
+#[cfg(any(target_os = "linux", test))]
+#[derive(Default)]
+enum ButtonHold {
+    #[default]
+    Up,
+    Pending(Duration),
+    Consumed,
+}
+
+#[cfg(any(target_os = "linux", test))]
+impl ButtonHold {
+    fn key(&mut self, key: Key, now: Duration, dark: bool, accepted: bool) -> Option<ButtonAction> {
+        match key {
+            Key::Down if !matches!(self, Self::Up) => None,
+            Key::Down if !accepted => { *self = Self::Consumed; None }
+            Key::Down if dark => { *self = Self::Consumed; Some(ButtonAction::Toggle) }
+            Key::Down => { *self = Self::Pending(now + MENU_HOLD); None }
+            Key::Up => match std::mem::take(self) {
+                Self::Pending(deadline) if now >= deadline => Some(ButtonAction::Menu),
+                Self::Pending(_) => Some(ButtonAction::Toggle),
+                _ => None,
+            },
+        }
+    }
+
+    fn deadline(&self) -> Option<Duration> {
+        match self { Self::Pending(at) => Some(*at), _ => None }
+    }
+
+    fn tick(&mut self, now: Duration) -> Option<ButtonAction> {
+        if self.deadline().is_some_and(|at| now >= at) {
+            *self = Self::Consumed;
+            Some(ButtonAction::Menu)
+        } else { None }
+    }
+
+    fn cancel(&mut self) {
+        if matches!(self, Self::Pending(_)) { *self = Self::Consumed; }
+    }
+}
 
 /// Eased perceptual brightness ramp from `from_raw` to `to_raw` over `steps` frames.
 pub fn fade_ramp(from_raw: u32, to_raw: u32, max_raw: u32, steps: usize) -> Vec<u32> {
@@ -99,6 +151,8 @@ pub struct Policy { dark: bool, sleep_at: Duration, deaf_until: Duration, refuse
 impl Policy {
     pub fn dark(&self) -> bool { self.dark }
 
+    fn accepts_button(&self, now: Duration) -> bool { now >= self.deaf_until }
+
     /// Remember whether a call or an alarm was already ringing when the screen went dark.
     pub fn ringing(&mut self, now: bool) { self.rang = now }
 
@@ -115,7 +169,7 @@ impl Policy {
 
     pub fn hear(&mut self, event: Event, now: Duration) -> Option<Do> {
         match event {
-            Event::Button if now < self.deaf_until => None,
+            Event::Button if !self.accepts_button(now) => None,
             Event::Button | Event::Toggle => if self.dark { self.light() } else { self.darken(now) },
             Event::On => self.light(),
             Event::Off | Event::Idle => self.darken(now),
@@ -289,6 +343,37 @@ mod tests {
         assert_eq!(p.hear(Event::Button, secs(9)), Some(Do::Light));
         assert_eq!(p.hear(Event::Woke { by_button: true }, secs(9)), None);
         assert!(!p.dark());
+    }
+
+    #[test]
+    fn a_tap_toggles_and_a_hold_opens_the_menu_once() {
+        let mut hold = ButtonHold::default();
+        let at = Duration::from_millis;
+        assert_eq!(hold.key(Key::Down, at(0), false, true), None);
+        assert_eq!(hold.deadline(), Some(MENU_HOLD));
+        assert_eq!(hold.key(Key::Up, at(200), false, true), Some(ButtonAction::Toggle));
+        assert_eq!(hold.key(Key::Down, at(1000), false, true), None);
+        assert_eq!(hold.tick(at(1649)), None);
+        assert_eq!(hold.tick(at(1650)), Some(ButtonAction::Menu));
+        assert_eq!(hold.tick(at(2000)), None);
+        assert_eq!(hold.key(Key::Up, at(2200), false, true), None);
+        assert_eq!(hold.key(Key::Down, at(3000), false, true), None);
+        assert_eq!(hold.key(Key::Up, at(3651), false, true), Some(ButtonAction::Menu));
+    }
+
+    #[test]
+    fn a_wake_echo_and_a_cancelled_hold_do_not_open_the_menu() {
+        let mut hold = ButtonHold::default();
+        assert_eq!(hold.key(Key::Down, secs(0), true, true), Some(ButtonAction::Toggle));
+        assert_eq!(hold.tick(secs(1)), None);
+        assert_eq!(hold.key(Key::Up, secs(2), false, true), None);
+        assert_eq!(hold.key(Key::Down, secs(3), false, false), None);
+        assert_eq!(hold.tick(secs(4)), None);
+        assert_eq!(hold.key(Key::Up, secs(5), false, true), None);
+        assert_eq!(hold.key(Key::Down, secs(6), false, true), None);
+        hold.cancel();
+        assert_eq!(hold.tick(secs(7)), None);
+        assert_eq!(hold.key(Key::Up, secs(8), true, true), None);
     }
 
     #[test]

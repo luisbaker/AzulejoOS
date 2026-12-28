@@ -77,11 +77,16 @@ pub fn hear(_: &MainWindow) -> io::Result<()> { Ok(()) }
 
 pub fn show(ui: &MainWindow, word: &str) {
     if word == "lock" || word == "glance" {
+        ui.set_power_menu(false);
+        ui.set_power_after_unlock("".into());
         ui.set_pin("".into());
         ui.set_wrong(false);
         ui.set_asking(false);
         ui.set_glance(word == "glance");
         ui.set_locked(true);
+    } else if word == "power-menu" {
+        ui.invoke_arrive();
+        ui.invoke_open_power_menu();
     } else if word == "search" {
         ui.invoke_arrive();
         if !ui.get_locked() { ui.invoke_search_apps() }
@@ -874,12 +879,15 @@ impl Shell {
         if right {
             self.tries.set(0);
             let after = ui.get_after();
+            let power = ui.get_power_after_unlock();
             ui.set_after("".into());
+            ui.set_power_after_unlock("".into());
             ui.set_locked(false);
             self.show_ring();
             self.sims_soon();
             self.show_ask();
-            if !after.is_empty() { self.open(&after) }
+            if !power.is_empty() { ui.set_question(power); }
+            else if !after.is_empty() { self.open(&after) }
             return;
         }
         self.tries.set(self.tries.get() + 1);
@@ -1111,8 +1119,36 @@ pub fn open() -> Result<MainWindow, slint::PlatformError> {
     on!(on_sim_skip, |s| s.skip_sim());
     on!(on_sim_first, |s| s.open_first_sim());
     on!(on_power, |s, what| {
-        let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into())).arg(what.as_str()).stdin(Stdio::null()).status();
-        if !done.is_ok_and(|d| d.success()) { s.say(&tr("The phone didn't accept that"), false) }
+        let ui = s.ui();
+        if ui.get_locked() || ui.get_power_running() || !matches!(what.as_str(), "reboot" | "poweroff") { return; }
+        ui.set_power_running(true);
+        let theme = ui.global::<Theme>();
+        let accent = theme.get_accent();
+        let look = format!("#{:02X}{:02X}{:02X}{}", accent.red(), accent.green(), accent.blue(),
+            if theme.get_reduced_motion() { " still" } else { "" });
+        let before = if theme.get_reduced_motion() { 160 } else { 460 };
+        let back = ui.as_weak();
+        thread::spawn(move || {
+            let mut splash = Command::new("azulejo-splash").args(["shutdown", &look])
+                .stdin(Stdio::null()).spawn().ok();
+            if let Some(window) = &mut splash {
+                let until = Instant::now() + Duration::from_millis(before);
+                while Instant::now() < until && window.try_wait().is_ok_and(|s| s.is_none()) {
+                    thread::sleep(Duration::from_millis(12));
+                }
+            }
+            let done = Command::new(std::env::var("AZULEJO_SYSTEMCTL").unwrap_or_else(|_| "systemctl".into()))
+                .arg(what.as_str()).stdin(Stdio::null()).status();
+            let accepted = done.is_ok_and(|d| d.success());
+            if !accepted {
+                if let Some(window) = &mut splash { let _ = window.kill(); }
+            }
+            if let Some(mut window) = splash { let _ = window.wait(); }
+            let _ = back.upgrade_in_event_loop(move |ui| {
+                ui.set_power_running(false);
+                if !accepted { with(&ui, |s| s.say(&tr("The phone didn't accept that"), false)); }
+            });
+        });
     });
     connect_settings(&ui, &s);
     permissions::connect(&ui, &s);

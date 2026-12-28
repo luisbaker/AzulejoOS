@@ -6,12 +6,11 @@ How AzulejoOS blanks the display, handles the power button, and puts the phone t
 
 Turning the screen off is **real hardware blanking**, never a black window:
 
-1. **Panel off:** write `4` (`FB_BLANK_POWERDOWN`) to `/sys/class/backlight/*/bl_power` (on Pixel 7 Pro, `panel-samsung-s6e3hc4` runs its display-off DCS sequence immediately).
-2. **Touch deaf:** write `1` to `/sys/class/input/input*/inhibited` on the touchscreen device so touches are ignored completely while the screen is off and cannot wake or tap the lock screen.
-3. **Lock before compositor blank:** call `azulejo-shell lock` and wait briefly (~300 ms) so the lock screen is the last frame presented before the display turns off — avoiding a flash of the unlocked app when waking.
-4. **Compositor output off:** request `Mode::Off` over Wayland `zwlr_output_power_v1` (handled by `labwc` → DRM/KMS `gs-decon`).
+1. Inhibit touchscreen input and ask the shell to lock as soon as the display starts dimming.
+2. Fade the backlight to zero and blank the panel through `/sys/class/backlight/*/bl_power`.
+3. Give the shell a short period to present the lock screen before switching the compositor output off over `zwlr_output_power_v1`.
 
-Turning the screen back on reverses the order: Wayland output `Mode::On` → `bl_power = 0` → touchscreen `inhibited = 0` → restart the idle timer.
+On wake, the output turns on, the panel unblanks, and the backlight fades to its previous level. Touch input then resumes. The idle timer starts again. Less Motion uses a shorter fade in both directions.
 
 ### Idle timeout
 
@@ -22,7 +21,9 @@ Turning the screen back on reverses the order: Wayland output `Mode::On` → `bl
 - `systemd-logind` ignores short and long power key presses (`HandlePowerKey=ignore`, `HandlePowerKeyLongPress=ignore`). Long-press hardware reset stays in the PMIC.
 - `labwc` binds `XF86PowerOff` to `None` so it does not compete with `azulejo-power`.
 - `azulejo-power` reads `KEY_POWER` directly from `/dev/input/event*` (non-blocking).
+- A short press wakes a dark display immediately or locks and dims a lit display on release. Holding the button for 650 ms with the display lit opens the shell's power menu. Releasing after the menu opens does not turn off the screen.
 - After waking from sleep due to the power button (verified via `/sys/power/pm_wakeup_irq` and `/proc/interrupts`), a 1.5-second echo window prevents a late press event from immediately turning the screen back off.
+- Restart and turn off require confirmation. When the phone is locked, choosing either option opens the PIN screen before confirmation. After confirmation, the existing splash closes the AzulejoOS mark before the shell requests the action through systemd.
 
 ## System sleep (`s2idle` vs `deep`)
 
