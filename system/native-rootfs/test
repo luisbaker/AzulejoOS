@@ -39,4 +39,6 @@ if [[ -n ${2:-} ]]; then
 fi
 if [[ ${3:-} == graphics ]]; then
   grep -qF "AzulejoOS graphical session: shell and $2 app frames" boot-ext4.log
+  samples=$(grep -cF 'AzulejoOS Wayland memory: program=' boot-ext4.log)
+  [[ $samples -eq $(("$2" + 1)) ]]
 fi

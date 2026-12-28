@@ -128,6 +128,7 @@ jobs:
             done
             if [[ -f out-native/boot-ext4.log ]]; then
               sed -n 's/^AzulejoOS native memory: /- Guest: /p' out-native/boot-ext4.log | tr -d '\r'
+              sed -n 's/^AzulejoOS Wayland memory: /- App frame: /p' out-native/boot-ext4.log | tr -d '\r'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

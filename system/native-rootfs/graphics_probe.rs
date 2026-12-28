@@ -84,31 +84,37 @@ fn frame_presented(trace: &str) -> bool {
     false
 }
 
-fn app_first_frame(program: &Path) -> io::Result<()> {
-    let log = "/run/azulejo-graphics/app.log";
+fn app_first_frame(program: &Path) -> io::Result<Child> {
+    let name = program.file_name().unwrap_or_default();
+    let log = Path::new("/run/azulejo-graphics")
+        .join(name)
+        .with_extension("log");
     let mut child = guest(program)
         .env("WAYLAND_DEBUG", "client")
         .stdout(Stdio::null())
-        .stderr(File::create(log)?)
+        .stderr(File::create(&log)?)
         .spawn()?;
+    let pid = child.id() as i32;
     let result = wait_for(&mut child, || {
-        Ok(frame_presented(&fs::read_to_string(log)?))
-    });
-    let stopped = stop(&mut child);
-    if let Err(error) = result {
-        let trace = fs::read_to_string(log)?;
-        let tail = trace.lines().rev().take(12).collect::<Vec<_>>();
-        for line in tail.into_iter().rev() {
-            eprintln!("{line}");
+        Ok(frame_presented(&fs::read_to_string(&log)?))
+    })
+    .and_then(|()| super::memory_usage(pid));
+    let (used, _, resident) = match result {
+        Ok(sample) => sample,
+        Err(error) => {
+            stop(&mut child)?;
+            let trace = fs::read_to_string(log)?;
+            let tail = trace.lines().rev().take(12).collect::<Vec<_>>();
+            for line in tail.into_iter().rev() {
+                eprintln!("{line}");
+            }
+            return Err(io::Error::other(format!("{}: {error}", program.display())));
         }
-        return Err(io::Error::other(format!("{}: {error}", program.display())));
-    }
-    stopped?;
-    println!(
-        "AzulejoOS Wayland frame: {}",
-        program.file_name().unwrap_or_default().to_string_lossy()
-    );
-    Ok(())
+    };
+    let name = name.to_string_lossy();
+    println!("AzulejoOS Wayland frame: {name}");
+    println!("AzulejoOS Wayland memory: program={name} used_kib={used} program_rss_kib={resident}");
+    Ok(child)
 }
 
 fn collect_apps() -> io::Result<Vec<PathBuf>> {
@@ -145,16 +151,19 @@ pub fn verify() -> io::Result<()> {
     let result = (|| {
         let socket = Path::new(RUNTIME).join(DISPLAY);
         wait_for(&mut compositor, || socket.try_exists())?;
-        app_first_frame(Path::new("/usr/bin/azulejo-shell"))?;
-        let apps = collect_apps()?;
-        for app in &apps {
-            app_first_frame(app)?;
-        }
-        println!(
-            "AzulejoOS graphical session: shell and {} app frames",
-            apps.len()
-        );
-        Ok(())
+        let mut shell = app_first_frame(Path::new("/usr/bin/azulejo-shell"))?;
+        let frames = (|| {
+            let apps = collect_apps()?;
+            for app in &apps {
+                stop(&mut app_first_frame(app)?)?;
+            }
+            println!(
+                "AzulejoOS graphical session: shell and {} app frames",
+                apps.len()
+            );
+            Ok(())
+        })();
+        frames.and(stop(&mut shell))
     })();
     let stopped = stop(&mut compositor);
     if result.is_err() {

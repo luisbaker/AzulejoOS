@@ -189,16 +189,18 @@ fn memory_kib(stats: &str, field: &str) -> io::Result<u64> {
         .ok_or_else(|| io::Error::other(format!("missing memory field {field}")))
 }
 
-fn memory_sample(child: c_int) -> io::Result<()> {
+fn memory_usage(child: c_int) -> io::Result<(u64, u64, u64)> {
     let system = fs::read_to_string("/proc/meminfo")?;
     let total = memory_kib(&system, "MemTotal:")?;
     let available = memory_kib(&system, "MemAvailable:")?;
     let process = fs::read_to_string(format!("/proc/{child}/status"))?;
-    let modem = memory_kib(&process, "VmRSS:")?;
-    println!(
-        "AzulejoOS native memory: used_kib={} total_kib={total} modem_rss_kib={modem}",
-        total.saturating_sub(available)
-    );
+    let resident = memory_kib(&process, "VmRSS:")?;
+    Ok((total.saturating_sub(available), total, resident))
+}
+
+fn memory_sample(child: c_int) -> io::Result<()> {
+    let (used, total, modem) = memory_usage(child)?;
+    println!("AzulejoOS native memory: used_kib={used} total_kib={total} modem_rss_kib={modem}");
     Ok(())
 }
 
@@ -250,7 +252,7 @@ fn verify_platform() -> io::Result<()> {
     Ok(())
 }
 
-fn supervise(verify: bool) -> io::Result<()> {
+fn supervise(verify: bool, graphics: bool) -> io::Result<()> {
     if verify && fs::metadata("/run")?.permissions().mode() & 0o777 != 0o755 {
         return Err(io::Error::other("unexpected permissions on /run"));
     }
@@ -264,10 +266,16 @@ fn supervise(verify: bool) -> io::Result<()> {
                 return Err(error);
             }
             if crash_verified {
+                let session = if graphics {
+                    graphics_probe::verify()
+                } else {
+                    Ok(())
+                };
                 let sample = memory_sample(child);
                 if stop_child(child)? != 0 || Path::new(MODEM_SOCKET).exists() {
                     return Err(io::Error::other("the restarted modem did not stop cleanly"));
                 }
+                session?;
                 sample?;
                 println!("AzulejoOS native init recovered the modem service");
                 return Ok(());
@@ -323,11 +331,8 @@ fn main() -> io::Result<()> {
             let version = String::from_utf8_lossy(&version.stdout);
             println!("AzulejoOS native runtime: {}", version.trim());
             verify_platform()?;
-            if graphics {
-                graphics_probe::verify()?;
-            }
         }
-        supervise(verify)
+        supervise(verify, graphics)
     });
     match result {
         Ok(()) => {

@@ -27,7 +27,7 @@ The [system workflow](../../.github/workflows/system.yml) also builds `AzulejoOS
 
 For changes to the native root, dispatch the native workflow with `platform_run` set to a successful system run. It reuses the platform only when the program sources, packaging inputs and Rust toolchain match.
 
-Set `graphics_test` in the same dispatch to exercise the shell and built-in apps with a headless Wayland compositor under an unprivileged user. The test waits for a top-level Wayland surface with a committed buffer from each program. The runner's Weston, font and input libraries are staged only for this test artifact. The device image still needs its graphical runtime and hardware profile.
+Set `graphics_test` in the same dispatch to exercise the shell and built-in apps with a headless Wayland compositor under an unprivileged user. The test keeps the shell and modem running, opens one app at a time and waits for a top-level surface with a committed buffer. CI reports the guest RAM in use and the app's RSS at that frame. The runner's Weston, font and input libraries are staged only for this test artifact. The device image still needs its graphical runtime and hardware profile.
 
 CI reuses the built libc runtime when the source inputs, recipe and C toolchain match. The build still boots the resulting image on each run. Its summary reports elapsed time and maximum single-process resident memory on the runner for each phase. The ext4 boot log records guest RAM in use and modem RSS after the modem finishes restarting. The guest RAM figure uses `MemTotal - MemAvailable`.
 
