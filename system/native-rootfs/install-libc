@@ -8,32 +8,49 @@ here=$(cd -- "$(dirname -- "$0")" && pwd)
 linux=$(realpath "${1:?kernel source directory required}")
 work=$(realpath -m "${2:?work directory required}")
 root=$(realpath -m "${3:?root directory required}")
-mkdir -p "$work/build" "$work/kernel-uapi"
+mkdir -p "$work"
 cd "$work"
 
-archive=glibc-$glibc_version.tar.xz
-if [[ ! -f $archive ]]; then
-  curl --fail --silent --show-error --location --retry 3 -o "$archive.part" "$glibc_origin/$archive"
-  printf '%s  %s\n' "$glibc_sha256" "$archive.part" | sha256sum -c --quiet
-  mv -- "$archive.part" "$archive"
+inputs=$(
+  (cd "$here" && sha256sum sources install-libc)
+  cc --version
+  ld --version
+  uname -m
+)
+key=$(printf '%s\n' "$inputs" | sha256sum | cut -d' ' -f1)
+runtime=$work/runtime/$key
+
+if [[ -f $runtime/.ready ]]; then
+  echo "Using cached glibc runtime"
+else
+  echo "Building glibc runtime from source"
+  archive=glibc-$glibc_version.tar.xz
+  if [[ ! -f $archive ]]; then
+    curl --fail --silent --show-error --location --retry 3 -o "$archive.part" "$glibc_origin/$archive"
+    printf '%s  %s\n' "$glibc_sha256" "$archive.part" | sha256sum -c --quiet
+    mv -- "$archive.part" "$archive"
+  fi
+  printf '%s  %s\n' "$glibc_sha256" "$archive" | sha256sum -c --quiet
+  tar -xf "$archive"
+  source=$work/glibc-$glibc_version
+  build=$work/build/$key
+  mkdir -p "$build/kernel-uapi" "$runtime/usr/lib"
+  make -C "$linux" O="$build/kernel-uapi" ARCH=arm64 INSTALL_HDR_PATH="$build/headers" headers_install
+  cd "$build"
+  libc_cv_slibdir=/usr/lib "$source/configure" --prefix=/usr --with-headers="$build/headers/include" --disable-werror
+  make -j"$(nproc)"
+  make install DESTDIR="$build/stage"
+  cp -a -- "$build"/stage/usr/lib/*.so.* "$runtime/usr/lib/"
+  install -Dm755 "$build/stage/usr/bin/getconf" "$runtime/usr/bin/getconf"
+  install -Dm644 -t "$runtime/usr/share/licenses/glibc" "$source/COPYING.LIB" "$source/LICENSES"
+  touch "$runtime/.ready"
 fi
-printf '%s  %s\n' "$glibc_sha256" "$archive" | sha256sum -c --quiet
-tar -xf "$archive"
-source=$work/glibc-$glibc_version
 
-make -C "$linux" O="$work/kernel-uapi" ARCH=arm64 INSTALL_HDR_PATH="$work/headers" headers_install
-cd "$work/build"
-libc_cv_slibdir=/usr/lib "$source/configure" --prefix=/usr --with-headers="$work/headers/include" --disable-werror
-make -j"$(nproc)"
-make install DESTDIR="$work/stage"
-
-mkdir -p "$root/usr/lib"
-cp -a -- "$work"/stage/usr/lib/*.so.* "$root/usr/lib/"
+mkdir -p "$root/usr"
+cp -a -- "$runtime/usr/." "$root/usr/"
 ln -sfn usr/lib "$root/lib"
 test -x "$root/lib/ld-linux-aarch64.so.1"
 test -f "$root/usr/lib/libc.so.6"
-install -Dm755 "$work/stage/usr/bin/getconf" "$root/usr/bin/getconf"
-install -Dm644 -t "$root/usr/share/licenses/glibc" "$source/COPYING.LIB" "$source/LICENSES"
 headers=$(readelf --wide -l -d "$root/usr/bin/getconf")
-grep -qF '[Requesting program interpreter: /lib/ld-linux-aarch64.so.1]' <<< "$headers"
+grep -qF '[Requesting program interpreter: /usr/lib/ld-linux-aarch64.so.1]' <<< "$headers"
 grep -qF 'Shared library: [libc.so.6]' <<< "$headers"

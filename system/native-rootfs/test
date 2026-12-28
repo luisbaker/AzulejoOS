@@ -27,3 +27,4 @@ boot boot-ext4.log 'AzulejoOS native init recovered the modem service' \
   -append 'console=ttyAMA0 root=/dev/vda rw rootwait init=/usr/lib/azulejo/init panic=1 -- --verify'
 grep -qF 'VFS: Mounted root (ext4 filesystem)' boot-ext4.log
 grep -xF "AzulejoOS native runtime: glibc $glibc_version" <(tr -d '\r' < boot-ext4.log) >/dev/null
+grep -qF 'AzulejoOS native memory: used_kib=' boot-ext4.log

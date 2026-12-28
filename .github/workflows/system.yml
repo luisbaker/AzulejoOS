@@ -3,7 +3,7 @@ name: system
 on:
   push:
     branches: ["**"]
-    paths: ["system/**", "base/**", "device/**", "shell/**", "apps/**", "crates/**", "recovery/vendor/**", "tests/test_image_profile.sh", "Cargo.*", ".github/workflows/system.yml", ".github/workflows/driver.yml"]
+    paths: ["system/**", "!system/native-rootfs/**", "system/native-rootfs/sources", "base/**", "device/**", "shell/**", "apps/**", "crates/**", "recovery/vendor/**", "tests/test_image_profile.sh", "Cargo.*", ".github/workflows/system.yml", ".github/workflows/driver.yml"]
   workflow_dispatch:
 permissions:
   contents: read

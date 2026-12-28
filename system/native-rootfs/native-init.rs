@@ -179,6 +179,28 @@ fn verify_socket() -> io::Result<()> {
     }
 }
 
+fn memory_kib(stats: &str, field: &str) -> io::Result<u64> {
+    stats
+        .lines()
+        .find_map(|line| line.strip_prefix(field))
+        .and_then(|value| value.split_whitespace().next())
+        .and_then(|value| value.parse::<u64>().ok())
+        .ok_or_else(|| io::Error::other(format!("missing memory field {field}")))
+}
+
+fn memory_sample(child: c_int) -> io::Result<()> {
+    let system = fs::read_to_string("/proc/meminfo")?;
+    let total = memory_kib(&system, "MemTotal:")?;
+    let available = memory_kib(&system, "MemAvailable:")?;
+    let process = fs::read_to_string(format!("/proc/{child}/status"))?;
+    let modem = memory_kib(&process, "VmRSS:")?;
+    println!(
+        "AzulejoOS native memory: used_kib={} total_kib={total} modem_rss_kib={modem}",
+        total.saturating_sub(available)
+    );
+    Ok(())
+}
+
 fn supervise(verify: bool) -> io::Result<()> {
     if verify && fs::metadata("/run")?.permissions().mode() & 0o777 != 0o755 {
         return Err(io::Error::other("unexpected permissions on /run"));
@@ -193,9 +215,11 @@ fn supervise(verify: bool) -> io::Result<()> {
                 return Err(error);
             }
             if crash_verified {
+                let sample = memory_sample(child);
                 if stop_child(child)? != 0 || Path::new(MODEM_SOCKET).exists() {
                     return Err(io::Error::other("the restarted modem did not stop cleanly"));
                 }
+                sample?;
                 println!("AzulejoOS native init recovered the modem service");
                 return Ok(());
             }

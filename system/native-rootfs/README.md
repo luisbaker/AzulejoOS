@@ -23,4 +23,6 @@ The [recovery boot script](../../recovery/image/hook.sh) can hand off to the nat
 
 The [common ARM64 platform](../platform) contains the shell, service executables and built-in apps. The native ext4 volume builds GNU libc from its pinned source against the pinned kernel headers. Its boot test runs the dynamically linked `getconf` inside the guest and checks the reported libc version. The common platform still needs its other runtime libraries, a compositor and the owner session before it can run here.
 
+CI reuses the built libc runtime when the source inputs, recipe and C toolchain match. The build still boots the resulting image on each run. Its summary reports elapsed time and maximum single-process resident memory on the runner for each phase. The ext4 boot log records guest RAM in use and modem RSS after the modem finishes restarting. The guest RAM figure uses `MemTotal - MemAvailable`.
+
 The result verifies the source build, virtual ARM64 boot, and the modem service's socket and shutdown behavior with no hardware attached. Radio operations and the phone session need separate tests.

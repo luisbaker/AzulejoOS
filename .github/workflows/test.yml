@@ -2,6 +2,9 @@ name: test
 on:
   push:
     branches: ["**"]
+    paths-ignore:
+      - "system/native-rootfs/**"
+      - ".github/workflows/native-rootfs.yml"
   pull_request:
 permissions:
   contents: read
