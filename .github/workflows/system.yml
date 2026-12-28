@@ -151,6 +151,7 @@ jobs:
             target
           key: ${{ steps.apps.outputs.cache-primary-key }}
       - name: Pack the common platform
+        shell: bash
         run: |
           mkdir -p platform-root platform-bundle
           bash system/platform/install target/release platform-root | tee platform-bundle/apps.txt

@@ -69,6 +69,7 @@ jobs:
           if [[ -f platform-bundle/apps.txt ]]; then
             count=$(wc -l < platform-bundle/apps.txt)
             test "$count" -gt 0
+            cp platform-bundle/apps.txt out-native/apps.txt
             apps=("$count")
           fi
           /usr/bin/time -q -f 'elapsed_seconds=%e\nmax_process_rss_kib=%M' -o out-native/boot-usage.txt \
@@ -104,4 +105,4 @@ jobs:
             out-native/boot-ext4.log
             out-native/build-usage.txt
             out-native/boot-usage.txt
-            platform-bundle/apps.txt
+            out-native/apps.txt
