@@ -170,6 +170,9 @@ jobs:
 
   native-platform:
     needs: [platform]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/native-rootfs.yml
     with:
       platform: true

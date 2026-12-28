@@ -61,7 +61,7 @@ dir /usr 0755 0 0
 dir /usr/bin 0755 0 0
 file /init init 0755 0 0
 file /etc/os-release $rootfs/etc/os-release 0644 0 0
-file /usr/bin/azulejo-modemd rootfs/usr/bin/azulejo-modemd 0755 0 0
+file /usr/bin/azulejo-modemd $rootfs/usr/bin/azulejo-modemd 0755 0 0
 EOF
 cc -O2 "$linux/usr/gen_init_cpio.c" -o gen_init_cpio
 ./gen_init_cpio -t 0 initramfs.list | gzip -n > "$out/rootfs.cpio.gz"

@@ -8,6 +8,11 @@ on:
       - "Cargo.*"
       - ".github/workflows/native-rootfs.yml"
   workflow_dispatch:
+    inputs:
+      platform_run:
+        description: "Successful system run with matching platform sources"
+        type: string
+        required: false
   workflow_call:
     inputs:
       platform:
@@ -15,8 +20,9 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: native-rootfs-${{ github.ref }}-${{ inputs.platform && 'platform' || 'minimal' }}
+  group: native-rootfs-${{ github.ref }}-${{ inputs.platform_run && 'reused-platform' || inputs.platform && 'platform' || 'minimal' }}
   cancel-in-progress: true
 jobs:
   virtual-arm64:
@@ -40,7 +46,7 @@ jobs:
           path: out-native/work/libc/runtime
           key: native-glibc-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('system/native-rootfs/sources', 'system/native-rootfs/install-libc') }}
       - uses: actions/cache@v4
-        if: inputs.platform
+        if: inputs.platform || inputs.platform_run
         with:
           path: out-native/work/libgcc/runtime
           key: native-libgcc-${{ runner.arch }}-${{ hashFiles('system/native-rootfs/platform-sources', 'system/native-rootfs/install-libgcc') }}
@@ -49,10 +55,30 @@ jobs:
         with:
           name: AzulejoOS-platform-arm64
           path: platform-bundle
-      - name: Unpack all system apps
-        if: inputs.platform
+      - name: Reuse an approved platform build
+        if: inputs.platform_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM_RUN: ${{ inputs.platform_run }}
         run: |
-          test "$(cat platform-bundle/revision)" = "$GITHUB_SHA"
+          [[ "$PLATFORM_RUN" =~ ^[0-9]+$ ]]
+          revision=$(gh run view "$PLATFORM_RUN" -R "$GITHUB_REPOSITORY" \
+            --json workflowName,conclusion,headSha \
+            --jq 'select(.workflowName == "system" and .conclusion == "success") | .headSha')
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 origin "$revision"
+          git diff --exit-code "$revision" "$GITHUB_SHA" -- \
+            Cargo.toml Cargo.lock apps crates shell system/platform/install \
+            system/platform/elf-dependencies system/files/bin/azulejo-desktop LICENSE NOTICE
+          old_rust=$(git show "$revision:system/native-rootfs/sources" | grep '^rust_version=')
+          test "$old_rust" = "$(grep '^rust_version=' system/native-rootfs/sources)"
+          gh run download "$PLATFORM_RUN" -R "$GITHUB_REPOSITORY" \
+            --name AzulejoOS-platform-arm64 --dir platform-bundle
+          echo "PLATFORM_SOURCE_REVISION=$revision" >> "$GITHUB_ENV"
+      - name: Unpack all system apps
+        if: inputs.platform || inputs.platform_run
+        run: |
+          test "$(cat platform-bundle/revision)" = "${PLATFORM_SOURCE_REVISION:-$GITHUB_SHA}"
           (cd platform-bundle && sha256sum -c SHA256SUMS)
           mkdir -p platform-root
           tar --zstd -xf platform-bundle/platform-arm64.tar.zst -C platform-root
@@ -94,7 +120,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.platform && 'AzulejoOS-native-platform-arm64-virt' || 'AzulejoOS-native-arm64-virt' }}
+          name: ${{ (inputs.platform || inputs.platform_run) && 'AzulejoOS-native-platform-arm64-virt' || 'AzulejoOS-native-arm64-virt' }}
           path: |
             out-native/Image
             out-native/rootfs.cpio.gz

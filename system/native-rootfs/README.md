@@ -25,6 +25,8 @@ The native ext4 volume builds GNU libc from its pinned source against the pinned
 
 The [system workflow](../../.github/workflows/system.yml) also builds `AzulejoOS-native-platform-arm64-virt`, with the [common ARM64 platform](../platform) installed on the native ext4 root. This profile includes the shell, service binaries and every built-in app. It adds `libgcc_s` from the pinned Arm GNU Toolchain archive to complete the direct ELF runtime. The guest verifies that the loader resolves the shell and each app and reports the count. Running the graphical apps still requires the compositor, fonts, libraries loaded at runtime and an owner session.
 
+For changes to the native root, dispatch the native workflow with `platform_run` set to a successful system run. It reuses the platform only when the program sources, packaging inputs and Rust toolchain match.
+
 CI reuses the built libc runtime when the source inputs, recipe and C toolchain match. The build still boots the resulting image on each run. Its summary reports elapsed time and maximum single-process resident memory on the runner for each phase. The ext4 boot log records guest RAM in use and modem RSS after the modem finishes restarting. The guest RAM figure uses `MemTotal - MemAvailable`.
 
 The result verifies the source build, virtual ARM64 boot, and the modem service's socket and shutdown behavior with no hardware attached. Radio operations and the phone session need separate tests.
